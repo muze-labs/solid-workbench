@@ -1226,6 +1226,24 @@ behavior. With multiple profile storage roots, the default home contains only
 the corresponding Files links; adding a shortcut through the dialog adds that
 item without introducing permanent built-in app tiles.
 
+### Shortcut metadata cache and icon delivery
+
+Have the [shortcut metadata service](solid-workbench-launcher-links-and-widgets.md#automatic-shortcut-metadata)
+cache discovery results for an operator-configurable period. Key results by the
+submitted URL without its fragment, preserving the path and query. Serve fresh
+cache hits without contacting upstream servers. Coalesce concurrent lookups for
+the same URL, and verify the number of page, manifest and icon requests on a
+cold lookup, a repeat lookup within the cache lifetime and after expiry. Decide
+how to handle misses and transient upstream failures during cycle planning.
+
+Evaluate returning a direct remote icon URL versus serving a cached, normalized
+copy from the metadata service. The current Launcher accepts discovered icon
+URLs only from the selected service's origin. Compare upstream request volume
+across repeated Launcher loads, browser caching, privacy of client requests to
+third-party hosts, offline or broken-image fallback, and the service's storage
+and image-processing cost. Check both approaches with the same sites before
+choosing an icon policy.
+
 ### Workspace home-screen direction under discussion, 2026-11-08
 
 The maintainer explicitly leaves cycle selection open to discuss the eventual
