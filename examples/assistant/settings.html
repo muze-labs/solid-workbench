@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="solid-assistant-first-site" content="{{callerOrigin}}" />
+    <meta name="solid-assistant-second-site" content="{{secondCallerOrigin}}" />
+    <title>Assistant settings</title>
+    <link rel="stylesheet" href="/preview.css" />
+    <script type="module" src="/settings.js"></script>
+  </head>
+  <body>
+    <main class="solid-assistant-proof">
+      <h1>Assistant settings</h1>
+      <p
+        role="status"
+        data-simply-field="status"
+        data-simply-transform="escape_html"
+      ></p>
+      <section
+        aria-label="Settings"
+        data-simply-field="controls"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+        hidden
+      >
+        <label for="solid-assistant-model">Preview model</label>
+        <select
+          id="solid-assistant-model"
+          data-simply-field="model"
+          data-simply-command="solidAssistantChooseModel"
+        >
+          <option value="mock-topic-labels">mock-topic-labels</option>
+          <option value="mock-title-labels">mock-title-labels</option>
+        </select>
+        <h2>App grants</h2>
+        <ul class="solid-assistant-list" data-simply-list="sites">
+          <template
+            ><li>
+              <h3
+                data-simply-field="label"
+                data-simply-transform="escape_html"
+              ></h3>
+              <p
+                class="solid-assistant-url"
+                data-simply-field="id"
+                data-simply-transform="escape_html"
+              ></p>
+              <p
+                data-simply-field="connection"
+                data-simply-transform="escape_html"
+              ></p>
+              <p>
+                Suggest topics permission:
+                <span
+                  data-simply-field="grant"
+                  data-simply-transform="escape_html"
+                ></span>
+              </p>
+              <p
+                data-simply-field="activity"
+                data-simply-transform="escape_html"
+              ></p>
+              <p>
+                Mock requests sent:
+                <span
+                  data-simply-field="dispatchCount"
+                  data-simply-transform="escape_html"
+                ></span>
+              </p>
+              <button
+                type="button"
+                data-simply-command="solidAssistantOpenFixture"
+                data-simply-value=":value.id"
+              >
+                Open Bookmarks
+              </button>
+              <button
+                type="button"
+                data-simply-command="solidAssistantToggleGrant"
+                data-simply-value=":value.id"
+                data-simply-field="grantAction"
+                data-simply-transform="escape_html"
+              ></button></li
+          ></template>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

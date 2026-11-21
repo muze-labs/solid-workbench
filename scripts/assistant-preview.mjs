@@ -39,7 +39,7 @@ async function bundle(entries) {
   }
 }
 
-function listen(assets, pages, policy, port) {
+function listen(assets, pages, policy, port, host = '127.0.0.1') {
   const server = createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
     const page = pages.get(url.pathname);
@@ -60,7 +60,7 @@ function listen(assets, pages, policy, port) {
   });
   return new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, '127.0.0.1', () => resolve(server));
+    server.listen(port, host, () => resolve(server));
   });
 }
 
@@ -77,71 +77,119 @@ function policy({ child = "'none'", parent = "'none'" }) {
 
 export async function startAssistantPreview({
   callerPort = 0,
-  assistantPort = 0
+  assistantPort = 0,
+  secondCallerPort = 0
 } = {}) {
-  const [fixtureAssets, assistantAssets, style, index, bookmarks, panel] =
-    await Promise.all([
-      bundle(['bookmarks']),
-      bundle(['panel']),
-      ...['preview.css', 'index.html', 'bookmarks.html', 'panel.html'].map(
-        (file) => readFile(new URL(file, source), 'utf8')
-      )
-    ]);
+  const [
+    fixtureAssets,
+    assistantAssets,
+    style,
+    index,
+    bookmarks,
+    panel,
+    settings
+  ] = await Promise.all([
+    bundle(['bookmarks']),
+    bundle(['panel', 'settings']),
+    ...[
+      'preview.css',
+      'index.html',
+      'bookmarks.html',
+      'panel.html',
+      'settings.html'
+    ].map((file) => readFile(new URL(file, source), 'utf8'))
+  ]);
   const css = { body: style, type: 'text/css' };
   fixtureAssets.set('/preview.css', css);
   assistantAssets.set('/preview.css', css);
-  const fixturePages = new Map();
+  const firstPages = new Map();
+  const secondPages = new Map();
   const assistantPages = new Map();
   let assistantOrigin;
   let callerOrigin;
-  const fixtureServer = await listen(
-    fixtureAssets,
-    fixturePages,
-    (route) =>
-      route === '/bookmarks'
-        ? policy({ child: assistantOrigin, parent: "'self'" })
-        : policy({ child: "'self'" }),
-    callerPort
-  );
+  let secondCallerOrigin;
+  const servers = [];
+  const fixturePolicy = (route) =>
+    route === '/bookmarks'
+      ? policy({ child: assistantOrigin, parent: "'self'" })
+      : policy({ child: "'self'" });
   try {
+    const firstServer = await listen(
+      fixtureAssets,
+      firstPages,
+      fixturePolicy,
+      callerPort
+    );
+    servers.push(firstServer);
+    const secondServer = await listen(
+      fixtureAssets,
+      secondPages,
+      fixturePolicy,
+      secondCallerPort,
+      '127.0.0.2'
+    );
+    servers.push(secondServer);
     const assistantServer = await listen(
       assistantAssets,
       assistantPages,
       (route) =>
-        policy({ parent: route === '/panel' ? callerOrigin : "'none'" }),
+        policy({
+          parent: {
+            '/panel': callerOrigin,
+            '/panel-second': secondCallerOrigin
+          }[route]
+        }),
       assistantPort
     );
-    callerOrigin = 'http://localhost:' + fixtureServer.address().port;
+    servers.push(assistantServer);
+    callerOrigin = 'http://localhost:' + firstServer.address().port;
+    secondCallerOrigin = 'http://127.0.0.2:' + secondServer.address().port;
     assistantOrigin = 'http://127.0.0.1:' + assistantServer.address().port;
-    fixturePages.set('/', index);
-    fixturePages.set(
-      '/bookmarks',
-      bookmarks.replace('{{assistantOrigin}}', assistantOrigin)
-    );
+    const settingsUrl = assistantOrigin + '/settings';
+    for (const [pages, origin, panelPath] of [
+      [firstPages, callerOrigin, '/panel'],
+      [secondPages, secondCallerOrigin, '/panel-second']
+    ]) {
+      pages.set('/', index);
+      pages.set(
+        '/bookmarks',
+        bookmarks
+          .replace('{{assistantPanel}}', assistantOrigin + panelPath)
+          .replace('{{assistantSettings}}', settingsUrl)
+      );
+      assistantPages.set(panelPath, panel.replace('{{callerOrigin}}', origin));
+    }
     assistantPages.set(
-      '/panel',
-      panel.replace('{{callerOrigin}}', callerOrigin)
+      '/settings',
+      settings
+        .replace('{{callerOrigin}}', callerOrigin)
+        .replace('{{secondCallerOrigin}}', secondCallerOrigin)
     );
     return {
       callerOrigin,
+      secondCallerOrigin,
       assistantOrigin,
+      settingsUrl,
       sizes: Object.fromEntries(
         [
           ...fixtureAssets,
           ...assistantAssets,
-          ...[...fixturePages, ...assistantPages].map(([key, body]) => [
+          ...[...firstPages, ...assistantPages].map(([key, body]) => [
             key,
             { body }
           ])
         ].map(([name, { body }]) => [name, gzipSync(body).length])
       ),
       close() {
-        fixtureServer.close();
-        assistantServer.close();
+        for (const server of servers) {
+          server.close();
+        }
       }
     };
   } catch (error) {
-    fixtureServer.close();
+    for (const server of servers) {
+      server.close();
+    }
     throw error;
   }
 }
@@ -149,7 +197,8 @@ export async function startAssistantPreview({
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const preview = await startAssistantPreview({
     callerPort: 4310,
-    assistantPort: 4311
+    assistantPort: 4311,
+    secondCallerPort: 4312
   });
-  console.log('Social Bookmarks fixture: ' + preview.callerOrigin);
+  console.log('Assistant settings: ' + preview.settingsUrl);
 }

@@ -7,35 +7,49 @@ export const suggestTopics =
   'https://vocab.muze.nl/capabilities/suggest-topics';
 export const readBookmarkSelection =
   'https://vocab.muze.nl/capabilities/read-bookmark-selection';
+export const settingsState = 'solid-assistant:settings-state';
+export const mockModels = ['mock-topic-labels', 'mock-title-labels'];
 
-export function selectionFrom(input) {
+export function modelInput(input) {
+  return bookmarksList(input).map(bookmarkFields);
+}
+
+function bookmarksList(input) {
   if (!Array.isArray(input) || !input.length || input.length > 12) {
     throw capabilityError('Select between 1 and 12 bookmarks.', 'invalid');
   }
+  return input;
+}
+
+function bookmarkFields({ title, url }) {
+  if (
+    typeof title !== 'string' ||
+    title.length > 250 ||
+    typeof url !== 'string' ||
+    url.length > 2000
+  ) {
+    throw capabilityError('Invalid bookmark selection.', 'invalid');
+  }
+  const address = new URL(url);
+  if (
+    !['http:', 'https:'].includes(address.protocol) ||
+    address.username ||
+    address.password
+  ) {
+    throw capabilityError('Invalid bookmark URL.', 'invalid');
+  }
+  return { title, url };
+}
+
+export function selectionFrom(input) {
   const ids = new Set();
-  return input.map(({ id, title, url }) => {
-    if (
-      typeof id !== 'string' ||
-      id.length > 100 ||
-      !id ||
-      ids.has(id) ||
-      typeof title !== 'string' ||
-      title.length > 250 ||
-      typeof url !== 'string' ||
-      url.length > 2000
-    ) {
+  return bookmarksList(input).map((bookmark) => {
+    const { id } = bookmark;
+    if (typeof id !== 'string' || id.length > 100 || !id || ids.has(id)) {
       throw capabilityError('Invalid bookmark selection.', 'invalid');
     }
-    const address = new URL(url);
-    if (
-      !['http:', 'https:'].includes(address.protocol) ||
-      address.username ||
-      address.password
-    ) {
-      throw capabilityError('Invalid bookmark URL.', 'invalid');
-    }
     ids.add(id);
-    return { id, title, url };
+    return { id, ...bookmarkFields(bookmark) };
   });
 }
 

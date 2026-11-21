@@ -14,9 +14,10 @@ import {
   suggestTopics
 } from './protocol.mjs';
 
-const assistantOrigin = document.querySelector(
-  '[name="solid-assistant-origin"]'
-).content;
+const assistantPanel = new URL(
+  document.querySelector('[name="solid-assistant-panel"]').content
+);
+const assistantOrigin = assistantPanel.origin;
 const storageKey = 'solid-assistant-proof-bookmark-tags';
 const tagPredicate = 'https://vocab.muze.nl/bookmarks#tag';
 const hidden = { hidden: '' };
@@ -27,7 +28,9 @@ const readPermission = container.querySelector(
   '.solid-bookmarks-read-permission'
 );
 const frame = dock.querySelector('iframe');
-const closeButton = dock.querySelector('button');
+const closeButton = dock.querySelector(
+  '[data-simply-command="solidAssistantClose"]'
+);
 const fixture = [
   {
     id: 'urn:bookmark:identity',
@@ -80,6 +83,7 @@ const mount = {
       panel?.answerRead?.(false);
     },
     async solidAssistantSuggest(button) {
+      await this.binding.whenIdle();
       if (request) {
         return;
       }
@@ -130,6 +134,7 @@ const mount = {
       }
     },
     async solidAssistantManualTag(form) {
+      await this.binding.whenIdle();
       const tag = new FormData(form).get('tag').trim();
       const selected = this.data.bookmarks.filter(({ selected }) => selected);
       if (!tag || !selected.length) {
@@ -299,8 +304,12 @@ function openDock(context, button) {
   resize();
   context.data.panelStatus = 'Opening assistant…';
   const key = crypto.randomUUID();
-  const address = new URL('/panel', assistantOrigin);
-  address.hash = key;
+  const address = new URL(assistantPanel);
+  const launched = new URLSearchParams(window.top.location.hash.slice(1));
+  address.hash = new URLSearchParams({
+    dock: key,
+    session: launched.get('session') || ''
+  });
   const current = {};
   panel = current;
   current.ready = new Promise((resolve, reject) => {

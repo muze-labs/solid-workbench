@@ -2,18 +2,24 @@ import { app } from '@muze-labs/simplyflow/app';
 import { capabilityError } from '../../packages/solid-app-data/src/capabilities.mjs';
 import {
   acceptPort,
+  mockModels,
   readBookmarkSelection,
   selectionFrom,
+  settingsState,
   suggestTopics
 } from './protocol.mjs';
 
 const caller = document.querySelector(
   '[name="solid-assistant-caller"]'
 ).content;
-const key = location.hash.slice(1);
+const launch = new URLSearchParams(location.hash.slice(1));
+const key = launch.get('dock');
+const settingsSession = launch.get('session');
+const authority = window.top.opener;
 const hidden = { hidden: '' };
 const visible = { hidden: null };
 let connection;
+let settingsConnection;
 let request;
 
 const view = app({
@@ -22,6 +28,8 @@ const view = app({
     solidAssistantControl: {
       data: {
         caller,
+        effectiveModel: '',
+        settingsStatus: 'Reconnect in Assistant settings.',
         status: 'Select bookmarks and choose Suggest topics.',
         bookmarks: [],
         approve: hidden,
@@ -33,8 +41,12 @@ const view = app({
         readBookmarks: []
       },
       commands: {
-        solidAssistantApprove() {
+        async solidAssistantApprove() {
           if (request && !request.approved && !request.signal.aborted) {
+            if (!settingsConnection || settingsConnection.closed) {
+              this.data.settingsStatus = 'Reconnect in Assistant settings.';
+              return;
+            }
             request.approved = true;
             this.data.approve = hidden;
             this.data.selection = hidden;
@@ -46,20 +58,32 @@ const view = app({
               url
             }));
             const current = request;
-            mockTopics(input, current.signal)
-              .then((tags) => {
-                current.signal.throwIfAborted();
-                current.suggestions = current.bookmarks.map(
-                  ({ id }, index) => ({
-                    id,
-                    tag: tags[index]
-                  })
-                );
-                this.data.status = 'Topic suggestions are ready.';
-                this.data.bookmarkCapability = visible;
-                this.data.returnSuggestions = visible;
-              })
-              .catch(current.reject);
+            try {
+              const result = await settingsConnection.call(
+                suggestTopics,
+                input,
+                { signal: current.signal }
+              );
+              current.signal.throwIfAborted();
+              current.suggestions = current.bookmarks.map(({ id }, index) => ({
+                id,
+                tag: result.tags[index]
+              }));
+              this.data.status =
+                'Topic suggestions are ready from ' + result.model + '.';
+              this.data.bookmarkCapability = visible;
+              this.data.returnSuggestions = visible;
+            } catch (error) {
+              if (!current.signal.aborted) {
+                this.data.status =
+                  error.code === 'denied'
+                    ? 'Suggest topics permission is unavailable. Check Assistant settings.'
+                    : 'The preview model request could not finish.';
+                current.approved = false;
+                this.data.approve = visible;
+                this.data.selection = visible;
+              }
+            }
           }
         },
         solidAssistantReturnSuggestions() {
@@ -139,31 +163,73 @@ function handle(method, input, { signal }) {
   });
 }
 
-async function mockTopics(input, signal) {
-  // Model the time between dispatch and a response without any service call.
-  await new Promise((resolve, reject) => {
-    const abort = () => {
-      clearTimeout(timer);
-      reject(signal.reason);
-    };
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', abort);
-      resolve();
-    }, 900);
-    signal.addEventListener('abort', abort, { once: true });
-  });
-  return input.map(
-    ({ title }) =>
-      title.toLowerCase().split(' ').slice(0, 2).join(' ') || 'bookmark'
-  );
+function showSettings(summary) {
+  if (
+    !mockModels.includes(summary?.model) ||
+    typeof summary.allowed !== 'boolean'
+  ) {
+    throw capabilityError('Invalid settings.', 'invalid');
+  }
+  view.data.effectiveModel = summary.model;
+  view.data.settingsStatus = summary.allowed
+    ? 'Connected to Assistant settings.'
+    : 'Allow Suggest topics for this app in Assistant settings.';
+}
+
+function receiveSettings(method, input) {
+  if (method !== settingsState) {
+    throw capabilityError('Unsupported settings message.', 'denied');
+  }
+  showSettings(input);
+  return null;
 }
 
 window.addEventListener('message', (event) => {
   if (!connection && parent !== window) {
     connection = acceptPort(event, parent, caller, key, handle);
   }
+  if (!settingsConnection && settingsSession && authority) {
+    settingsConnection = acceptPort(
+      event,
+      authority,
+      location.origin,
+      key,
+      receiveSettings
+    );
+    settingsConnection
+      ?.call(settingsState, null)
+      .then(showSettings)
+      .catch(() => {});
+  }
 });
-window.addEventListener('pagehide', () => connection?.close());
-if (parent !== window && key) {
-  parent.postMessage({ type: 'solid-assistant:ready', key }, caller);
+function requestPorts() {
+  if (!connection && parent !== window && key) {
+    parent.postMessage({ type: 'solid-assistant:ready', key }, caller);
+  }
+  if (
+    !settingsConnection &&
+    settingsSession &&
+    authority &&
+    !authority.closed
+  ) {
+    authority.postMessage(
+      { type: 'solid-assistant:settings-ready', session: settingsSession, key },
+      location.origin
+    );
+  }
 }
+requestPorts();
+const watchSettings = setInterval(() => {
+  if (settingsConnection && (settingsConnection.closed || authority.closed)) {
+    settingsConnection.close();
+    settingsConnection = undefined;
+    view.data.effectiveModel = '';
+    view.data.settingsStatus = 'Reconnect in Assistant settings.';
+  }
+  requestPorts();
+}, 250);
+window.addEventListener('pagehide', () => {
+  clearInterval(watchSettings);
+  settingsConnection?.close();
+  connection?.close();
+});
