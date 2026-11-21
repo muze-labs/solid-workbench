@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="solid-assistant-origin" content="{{assistantOrigin}}" />
+    <meta name="solid-assistant-panel" content="{{assistantPanel}}" />
     <title>Social Bookmarks · Assistant preview</title>
     <link rel="stylesheet" href="/preview.css" />
     <script type="module" src="/bookmarks.js"></script>
@@ -120,6 +120,9 @@
       <dialog class="solid-assistant-dock" aria-label="Assistant">
         <header class="solid-assistant-toolbar">
           <h2>Assistant</h2>
+          <a href="{{assistantSettings}}" target="_blank" rel="noopener"
+            >Assistant settings</a
+          >
           <button type="button" data-simply-command="solidAssistantClose">
             Close assistant
           </button>

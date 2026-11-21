@@ -42,16 +42,43 @@ async function evaluate(page, expression) {
 const preview = await startAssistantPreview();
 let browser;
 try {
-  browser = await startChrome('about:blank');
-  const page = await browser.page();
+  browser = await startChrome('about:blank', { allowPopups: true });
+  const settings = await browser.page();
+  await settings.ready();
+  await settings.send('Page.navigate', { url: preview.settingsUrl });
+  await waitFor(
+    () =>
+      settings.evaluate(() =>
+        document.querySelector('li button')?.checkVisibility()
+      ),
+    'Assistant settings did not start.'
+  );
+  await settings.evaluate(() => {
+    document
+      .querySelector('li [data-simply-command="solidAssistantToggleGrant"]')
+      .click();
+  });
+  await settings.evaluate(() => {
+    document
+      .querySelector('li [data-simply-command="solidAssistantOpenFixture"]')
+      .click();
+  });
+  const fixture = await waitFor(async () => {
+    const { targetInfos } = await settings.send('Target.getTargets');
+    return targetInfos.find(
+      ({ type, url }) =>
+        type === 'page' && url.startsWith(preview.callerOrigin + '/#session=')
+    );
+  }, 'Settings did not open the Bookmarks fixture.');
+  const page = await browser.page(fixture.targetId);
   await page.ready();
+  await page.send('Page.bringToFront');
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 390,
     height: 844,
     mobile: true,
     deviceScaleFactor: 1
   });
-  await page.send('Page.navigate', { url: preview.callerOrigin });
   const bookmarks = (fn, arg) =>
     evaluate(
       page,
@@ -85,8 +112,17 @@ try {
   );
 
   async function findPanel() {
+    const address = await waitFor(async () => {
+      const url = await bookmarks(
+        (document) => document.querySelector('.solid-assistant-dock iframe').src
+      );
+      return isAssistant({ type: 'iframe', url }) && url;
+    }, 'Bookmarks did not request the assistant iframe.');
     const target = await waitFor(
-      async () => (await targets()).find(isAssistant),
+      async () =>
+        (await targets()).find(
+          (target) => isAssistant(target) && target.url === address
+        ),
       'The cross-origin assistant iframe did not load.'
     );
     return browser.page(target.targetId);
@@ -97,6 +133,15 @@ try {
     const panel = await findPanel();
     await waitFor(
       () =>
+        panel.evaluate(() =>
+          document
+            .querySelector('[data-simply-field="settingsStatus"]')
+            ?.textContent.includes('Connected to Assistant settings.')
+        ),
+      'The assistant frame did not connect to settings.'
+    );
+    await waitFor(
+      () =>
         panel.evaluate(
           () =>
             document.querySelector(
@@ -104,7 +149,15 @@ try {
             )?.hidden === false
         ),
       'The assistant frame did not show model approval.'
-    );
+    ).catch(async (error) => {
+      const [app, assistant] = await Promise.all([
+        bookmarks((document) => document.body.innerText),
+        panel.evaluate(() => document.body.innerText)
+      ]);
+      throw new Error([error.message, app, assistant].join('\n'), {
+        cause: error
+      });
+    });
     await key(page, 'Tab', 9);
     await waitFor(
       () =>
@@ -313,7 +366,7 @@ try {
   assert.equal(await readResults(), '');
   assert.equal(
     (await targets()).filter(({ type }) => type === 'page').length,
-    1
+    2
   );
 
   await key(page, 'Escape', 27);
@@ -492,6 +545,7 @@ try {
   );
   await key(page, 'Escape', 27);
   page.close();
+  settings.close();
   console.log('Assistant preview passed. Gzip bytes by asset:', preview.sizes);
 } finally {
   await browser?.close();
