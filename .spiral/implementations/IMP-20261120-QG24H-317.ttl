@@ -6,4 +6,6 @@ project:IMP-20261120-QG24H-317 a sd:Implementation ;
     dcterms:identifier "IMP-20261120-QG24H-317" ;
     sd:repositoryPath ".spiral/implementations/IMP-20261120-QG24H-317.md" ;
     sd:status sd:Active ;
-    sd:derivedFrom project:SRC-20261120-QG24H-316 .
+    sd:derivedFrom [ a sd:ArtifactReference ;
+        sd:artifact project:SRC-20261120-QG24H-316 ;
+        sd:gitCommit "9f2798033f39f8b7f29c05f9b386f171e9471abc" ] .
