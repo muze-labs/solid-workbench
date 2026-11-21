@@ -1,5 +1,15 @@
 # Solid Workbench project context
 
+## CYC315 shared Assistant settings accepted, 2026-11-21
+
+The maintainer selects the trusted settings-tab proof after CYC310. The
+cycle ran on `spiral/CYC-20261120-QG24H-315-assistant-settings`
+from `3fdad9c`. SRC316 records the scope. IMP317 and EVD318 cover
+two embedding sites, shared model selection, per-app assistant grants,
+queued revocation and disconnection. The preview uses a mock model and
+launches both fixtures from Settings. The maintainer accepted the cycle on
+21 November 2026. ACC319 binds the implementation and evidence.
+
 ## CYC310 shared assistant proof accepted, 2026-11-20
 
 The maintainer confirms a shared assistant first, with one **Suggest topics**
