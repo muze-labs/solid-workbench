@@ -437,6 +437,32 @@ Pod-wide full-text search, catalogue sharding, general migration tooling and a
 universal trash service are deferred. Link-metadata compliance is part of the
 initial physical lifecycle work.
 
+## Local-first search across apps
+
+The [local-first search design](solid-workbench-search-design.md) proposes an
+account-scoped index for finding targets and their backlinks across editors.
+Previously indexed records are searchable offline. Opening a result offline
+also requires a local copy of the target. Bound the device cache by last use,
+report partial coverage and retain personal descriptions and unsynced changes
+when evicting recoverable data.
+
+Start with a proposed proof in Notebook and PDF annotations using a shared SLO
+curriculum objective. Verify offline lookup, backlink navigation to the original
+passage and account isolation. In Notebook, demonstrate inserting a link, a live
+embed or an independent copy, both from search and directly from another app.
+Verify that these choices preserve source access rules and that the workflow
+works by keyboard and on a phone. Measure local query latency and index size,
+plus cold transfer and indexing costs.
+
+Evaluate private Pod sync and deliberate public publication independently.
+Private sync preserves concurrent edits and deletions. Public subscriptions
+use a Turtle manifest and distributions containing only explicitly published
+records and relationships. Later proofs cover downloadable SLO datasets and
+optional live providers, with remote queries sent only to selected sources.
+The proposed broker operations are recorded in the
+[capability-broker roadmap](solid-capability-broker-roadmap.md#local-first-search).
+The design's milestones are inputs to future cycle planning.
+
 ## Application icon family and favicons
 
 Requested by the maintainer on 2026-11-09 and reaffirmed on 2026-11-12

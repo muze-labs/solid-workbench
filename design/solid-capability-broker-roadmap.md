@@ -404,6 +404,17 @@ Optional AI and composition retain their separate
 [deferred roadmap section](solid-apps-roadmap.md#deferred-optional-ai-and-composable-interfaces)
 and existing implementation deferral; they do not advance ahead of Phase 4.
 
+### Local-first search
+
+The [suite roadmap](solid-apps-roadmap.md#local-first-search-across-apps) retains
+the [search design](solid-workbench-search-design.md) for future planning.
+It proposes two scoped read operations: find targets by text and find
+references to an exact target IRI. Results retain source attribution,
+coverage and freshness. Bind calls to the active account and its grants,
+and discard late results on account switch. Opening a result uses its IRI
+and the target's own access checks. Operation names, contracts and provider
+selection remain open within the existing broker phase order.
+
 ### Retained roadmap item — Pod-synced workspaces
 
 **Status:** Partially advanced by the explicitly revised managed-workspace cycle.
