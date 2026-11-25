@@ -80,6 +80,13 @@
     overflow: auto;
     padding: var(--swb-dialog-content-padding, var(--swb-dialog-space, 1rem));
   }
+  .solid-dialog-content .solid-control {
+    max-inline-size: 100%;
+    box-sizing: border-box;
+  }
+  .solid-dialog-content [role="status"] {
+    overflow-wrap: anywhere;
+  }
   .solid-dialog-footer {
     display: flex;
     flex-wrap: wrap;

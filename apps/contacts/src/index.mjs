@@ -2,6 +2,24 @@ import '@muze-labs/solid-app-data/simply-runtime.mjs';
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import { describeRecipient } from '@muze-labs/solid-app-data/recipient.mjs';
 import {
+  newBookCard,
+  parsePhoneContacts,
+  importLinkedCard,
+  importDeviceCard
+} from './phone-import.mjs';
+import { discoverContactCollections } from './discover-address-books.mjs';
+import { loadRegisteredResource }
+  from '@muze-labs/solid-app-data/registered-resources.mjs';
+import { createBookGroup } from './book-groups.mjs';
+import {
+  configuredAddressBook,
+  LinkedAddressBook
+} from './linked-address-book.mjs';
+import {
+  prepareBookChange,
+  confirmBookChange
+} from './address-book-changes.mjs';
+import {
   selectRecipientCapability,
   recipientId
 } from '@muze-labs/solid-app-data/capabilities.mjs';
@@ -26,6 +44,8 @@ import {
 } from '@muze-labs/solid-app-data/definition.mjs';
 import {
   profileLabel,
+  contactWebIds,
+  contactListLabel,
   readProfile,
   applyProfileEdits,
   scalarPredicates
@@ -39,6 +59,8 @@ import {
 import { writeDraft, readDraft } from '@muze-labs/solid-profile/state.mjs';
 import {
   contactList,
+  swbBookGroups,
+  swbPhoneImport,
   contactEditing,
   contactSession,
   swbRecipientPicker
@@ -56,6 +78,8 @@ const definition = {
     solidListDetails,
     solidToolbar,
     ...profileComponents,
+    swbBookGroups,
+    swbPhoneImport,
     contactList,
     contactEditing,
     contactSession,
@@ -69,6 +93,32 @@ const definition = {
     swb_recipientRequester: '',
     swb_recipientSelected: '',
     swb_recipientDescription: '',
+    swb_recipientCard: { hidden: null },
+    swb_recipientWebIds: [],
+    swb_recipientHeading: 'Select a recipient',
+    swb_recipientDisclosure: '',
+    swb_letterGroups: [],
+    swb_letterNavigation: { 'data-index': null },
+    swb_importRows: [],
+    swb_importBusy: { disabled: null },
+    swb_importStatus: '',
+    swb_importLinkedLabel: '',
+    swb_importLinkedOption: { disabled: '' },
+    swb_bookName: 'Device address book',
+    swb_bookError: '',
+    swb_registeredBooks: [],
+    swb_registeredContacts: [],
+    swb_registeredContactVisibility: { hidden: '' },
+    swb_discoveryStatus: '',
+    swb_groupError: '',
+    swb_memberships: [],
+    swb_affectedGroups: [],
+    swb_deleteGroups: [],
+    swb_deleteCard: '',
+    swb_deleteMetadata: '',
+    swb_deleteSummary: '',
+    swb_localBookActions: { hidden: null },
+    swb_linkedBookActions: { hidden: '' },
     swb_recipientStatus: 'Waiting for a recipient request…',
     profile: profileDefaults(),
     peopleModel: null,
@@ -76,6 +126,17 @@ const definition = {
     visibility: { hidden: '' }
   },
   api: {
+    newBookCard,
+    parsePhoneContacts,
+    importLinkedCard,
+    importDeviceCard,
+    createBookGroup,
+    discoverContactCollections,
+    loadRegisteredResource,
+    configuredAddressBook,
+    LinkedAddressBook,
+    prepareBookChange,
+    confirmBookChange,
     selectRecipientCapability,
     recipientId,
     describeRecipient,
@@ -86,6 +147,8 @@ const definition = {
     AppState,
     apps,
     profileLabel,
+    contactWebIds,
+    contactListLabel,
     readProfile,
     applyProfileEdits,
     scalarPredicates,

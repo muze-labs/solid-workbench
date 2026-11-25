@@ -10,6 +10,51 @@ export const resourcePicker = {
     'files-picker-actions': sourcePickerActions
   },
   commands: {
+    swb_pickUpload() {
+      const request = this.runtime.pending;
+      if (
+        !request ||
+        request.selection.mode === 'save' ||
+        this.runtime.uploadingSelection
+      ) {
+        return;
+      }
+      this.runtime.fileChoice = {
+        request,
+        folder: this.runtime.current,
+        owner: this.runtime.host.selectedWebId
+      };
+      this.container.querySelector('.swb-picker-file-input').click();
+    },
+    async swb_uploadSelection(input) {
+      const file = input.files[0];
+      input.value = '';
+      const choice = this.runtime.fileChoice;
+      this.runtime.fileChoice = null;
+      if (!file || !this.actions.swb_currentUpload(choice)) {
+        return;
+      }
+      this.runtime.uploadingSelection = true;
+      try {
+        const session = this.runtime.host.requireSession();
+        const url = this.actions.child(file.name);
+        this.data.muzeSolidFilesPickerStatus = 'Uploading ' + file.name + '…';
+        await session.perform(() =>
+          this.api.uploadFiles(session, [file], () => url)
+        );
+        if (this.actions.swb_currentUpload(choice)) {
+          await this.actions.finishSelection({ result: { '@id': url } });
+        }
+      }
+      catch (error) {
+        if (this.actions.swb_currentUpload(choice)) {
+          this.data.muzeSolidFilesPickerStatus = error.message;
+        }
+      }
+      finally {
+        this.runtime.uploadingSelection = false;
+      }
+    },
     muzeSolidFilesChooseNewFile(form) {
       let url;
       try {
@@ -60,6 +105,14 @@ export const resourcePicker = {
     }
   },
   actions: {
+    swb_currentUpload(choice) {
+      return Boolean(
+        choice &&
+          this.runtime.pending === choice.request &&
+          this.runtime.current === choice.folder &&
+          this.runtime.host.selectedWebId === choice.owner
+      );
+    },
     renderPicker() {
       const pending = this.runtime.pending;
       this.data.picker = { hidden: pending ? null : '' };
@@ -96,6 +149,9 @@ export const resourcePicker = {
       };
       this.data.muzeSolidFilesPickerFolder = {
         hidden: pending && mode === 'resource' ? null : ''
+      };
+      this.data.swb_pickerUpload = {
+        hidden: pending && mode !== 'save' ? null : ''
       };
       this.runtime.files.state.options.picker = Boolean(
         pending || this.runtime.host?.task
@@ -185,9 +241,7 @@ export const resourcePicker = {
       }
     },
     selectFile(url) {
-      const selected = jaqt.from(this.data.entries)
-        .where({ url })
-        .toArray()[0];
+      const selected = jaqt.from(this.data.entries).where({ url }).toArray()[0];
       if (!selected) {
         throw new Error('files: Select a resource from the current folder.');
       }

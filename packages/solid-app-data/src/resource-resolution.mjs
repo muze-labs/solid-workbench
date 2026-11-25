@@ -1,39 +1,7 @@
-import { loadContainerMetadata, parentContainer } from './link-metadata.mjs';
-import { StateGraph, named } from './state-rdf.mjs';
-import { httpUrl, documentUrl, prefixes } from './index.mjs';
+import { loadContainerMetadata, parentContainer, metadataState } from './link-metadata.mjs';
+import { httpUrl, documentUrl } from './index.mjs';
 
-const predicates = [
-  'redirectPermanent',
-  'redirectTemporary',
-  'deleted',
-  'forget'
-];
-export function metadataState(document, subject) {
-  if (!document || document.missing) {
-    return null;
-  }
-  const graph = new StateGraph(document.source, document.url);
-  const markers = predicates.flatMap((kind) =>
-    graph
-      .values(named(subject), prefixes.lm + kind)
-      .map((value) => ({ kind, value }))
-  );
-  if (markers.length > 1) {
-    throw new Error(
-      'resource-resolution: Conflicting link metadata; no action was taken.'
-    );
-  }
-  const marker = markers[0];
-  if (marker?.kind.startsWith('redirect')) {
-    if (marker.value.termType !== 'NamedNode') {
-      throw new Error(
-        'resource-resolution: A forwarding target must be a named HTTP resource.'
-      );
-    }
-    marker.target = httpUrl(marker.value.id);
-  }
-  return marker || null;
-}
+export { metadataState } from './link-metadata.mjs';
 function containers(uri) {
   const result = [];
   let folder = parentContainer(uri);

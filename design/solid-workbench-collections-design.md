@@ -82,6 +82,14 @@ The collection switcher provides Create collection and Open collection through t
 
 Collection names may change without changing their URIs. A physical move of the collection file follows the same link-metadata rules as a document move. Resolving a permanent move may repair the saved default reference.
 
+Collection controls include resources discovered through the account's public
+and private type indexes when the app supports their registered RDF types.
+Registered collections can be opened at their existing location. Registered
+items open as links and do not become members of the current collection.
+Contacts treats each native address book and the device address book as a
+collection. The native book remains authoritative for contacts and groups.
+[Solid Type Index registrations](https://solid.github.io/type-indexes/#type-index-registration-entries)
+
 ### Individual documents
 
 Existing document entry points remain supported. A direct document resource opens the document without requiring a new collection or silently importing it.

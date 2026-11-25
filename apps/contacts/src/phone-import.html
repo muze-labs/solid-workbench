@@ -1,0 +1,102 @@
+<dialog
+  class="ds-dialog solid-dialog swb-phone-import"
+  aria-labelledby="swb-phone-import-title"
+  data-simply-behavior="solidDialog"
+>
+  <form class="swb-dialog-form" data-simply-command="swb_saveImport">
+    <header class="solid-dialog-header">
+      <h2 class="swb-dialog-title" id="swb-phone-import-title">
+        Import phone contacts
+      </h2>
+      <button
+        type="button"
+        class="ds-button solid-marker-button solid-dialog-close"
+        data-simply-command="solidCloseDialog"
+        aria-label="Close import"
+      >
+        ×
+      </button>
+    </header>
+    <div class="solid-dialog-content">
+      <label class="solid-label"
+        >Address book
+        <select
+          name="destination"
+          class="solid-control"
+          data-simply-command="swb_importDestination"
+        >
+          <option value="device">Default address book on this device</option>
+          <option
+            value="linked"
+            data-simply-field="swb_importLinkedOption"
+            data-simply-transform="attributes"
+            data-simply-attributes="disabled"
+          >
+            Open SolidOS address book
+          </option>
+        </select>
+      </label>
+      <p
+        data-simply-field="swb_importLinkedLabel"
+        data-simply-transform="escape_html"
+      ></p>
+      <label class="solid-label"
+        >Exported contacts file (.vcf)
+        <input
+          autofocus
+          name="vcard"
+          type="file"
+          accept=".vcf,.vcard,text/vcard,text/x-vcard"
+          class="solid-control"
+          data-simply-command="swb_previewImport"
+        />
+      </label>
+      <p
+        role="status"
+        data-simply-field="swb_importStatus"
+        data-simply-transform="escape_html"
+      ></p>
+      <ul data-simply-list="swb_importRows">
+        <template
+          ><li>
+            <label
+              ><input
+                class="solid-choice-input"
+                name="include"
+                type="checkbox"
+                data-simply-field="selected" />
+              <strong
+                data-simply-field="label"
+                data-simply-transform="escape_html"
+              ></strong
+            ></label>
+            <div
+              data-simply-field="info"
+              data-simply-transform="escape_html"
+            ></div>
+            <p
+              data-simply-field="warning"
+              data-simply-transform="escape_html"
+            ></p></li
+        ></template>
+      </ul>
+    </div>
+    <footer class="solid-dialog-footer">
+      <button
+        class="solid-button ds-button ds-button-primary"
+        data-simply-field="swb_importBusy"
+        data-simply-transform="attributes"
+        data-simply-attributes="disabled"
+      >
+        Import selected
+      </button>
+      <button
+        type="button"
+        class="solid-button ds-button"
+        data-simply-command="solidCloseDialog"
+      >
+        Cancel
+      </button>
+    </footer>
+  </form>
+</dialog>

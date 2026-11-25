@@ -108,3 +108,26 @@ test('published workspace classifies HTTP failures while local RDF stays usable'
   assert.equal(ws.status.sources.remote.state, 'offline');
   assert.equal(ws.status.sources.remote.error, offline);
 });
+
+test('WebID discovery preserves quoted types in a Pod profile', async (t) => {
+  const webId = 'https://id.example/';
+  const issuer = 'https://issuer.example/';
+  const storage = 'https://storage.example/';
+  const source = `<> <http://www.w3.org/ns/solid/terms#oidcIssuer> <${issuer}> ;
+    <http://www.w3.org/ns/pim/space#storage> <${storage}> ;
+    <http://www.w3.org/2006/vcard/ns#hasEmail> <#email> .
+    <#email> a "urn:Personal" .`;
+  t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(source, {
+    headers: { 'Content-Type': 'text/turtle;charset=UTF-8' }
+  })));
+  const result = await metro.solidApi(webId).discoverWebId(webId);
+  assert.equal(result.issuer, issuer);
+  assert.deepEqual(result.storage, [storage]);
+  const document = result.profile.graph;
+  assert(sameGraph(await document.write(), source, webId));
+  const email = document.get(webId + '#email');
+  const Personal = shape('urn:Personal', { id: id(uri()) });
+  assert.throws(() => Personal.fromOldm(email), /shape conversion failed/);
+  document.add(email, 'a', 'urn:Personal');
+  assert.equal(Personal.fromOldm(email).id, email.id);
+});

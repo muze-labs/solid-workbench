@@ -2,6 +2,14 @@
 
 The [open-web Launcher and reusable app components roadmap](workbench-component-roadmap.md) inventories existing app UI and proposes the next personal-app work on web shortcuts, author documentation, component extraction and large tables.
 
+## Core apps release, 25 November 2026
+
+One four-phase cycle covers Contacts and contact selection, Files and shared
+dialogs, public Profile, and phone vCard import. The first Profile release
+prioritizes public identity and contact information. Track résumé and
+education, skills, languages, projects, and social accounts for subsequent
+SolidOS parity work. [Cycle scope and evidence](../.spiral/cycles/CYC-20261125-QG24H-320.md)
+
 Naming update, 2026-11-07: the repository is now
 [muze-labs/solid-workbench](https://github.com/muze-labs/solid-workbench), and
 the Launcher is named **Solid Workbench**. Earlier references to Launcher
@@ -431,8 +439,9 @@ managed-versus-linked lifecycle exception and transfer rules, collection discove
 preference predicates and selected-document URI parameter, server metadata
 placement, recovery-record storage/resumption and recoverable versus permanent
 deletion. Proposed collection/group deletion choices also need confirmation.
-Resolve the proposal to discover and offer existing collections before initial
-creation, including Type Indexes as a candidate convention for replacement apps.
+Collection controls offer compatible registered resources from public and
+private Type Indexes. Whether to offer discovery before initial default
+creation remains open.
 Pod-wide full-text search, catalogue sharding, general migration tooling and a
 universal trash service are deferred. Link-metadata compliance is part of the
 initial physical lifecycle work.

@@ -44,6 +44,9 @@ function sharedChunk(id, { getModuleInfo }) {
   ) {
     return 'inspector/host';
   }
+  if (id.includes('/node_modules/ical.js/')) {
+    return 'contacts/vcard-parser';
+  }
   if (id.includes('/node_modules/pdfjs-dist/')) {
     return 'documents/pdf-engine';
   }
@@ -75,6 +78,10 @@ function sharedChunk(id, { getModuleInfo }) {
     id.includes('collection-browser')
   ) {
     return 'shared/collection-browser';
+  }
+  if (id.endsWith('/solid-app-data/src/registered-resources.mjs') ||
+      (id.includes('/solid-app-ui/src/') && id.includes('collection-discovery'))) {
+    return 'shared/collection-discovery';
   }
   // Only the two document apps need their shared save/recovery owner, including
   // its optional source descriptor. Keep that cost out of unrelated app graphs.

@@ -6,11 +6,40 @@ import editorTemplate from '../editor.html' with { type: 'text' };
 export const profileDetails = {
   styles: { 'swb-profile-details': styles },
   templates: { 'profile-editor': editorTemplate },
+  commands: {
+    async swb_viewPhotos() {
+      const profile = this.runtime.profile;
+      const subject = profile.subject;
+      this.data.profile.photoAction = { hidden: '' };
+      for (const url of profile.values.photos.split('\n').filter(Boolean)) {
+        try {
+          const src = await this.api.profile.photoUrl(url);
+          if (profile.subject !== subject) {
+            URL.revokeObjectURL(src);
+            return;
+          }
+          profile.photoUrls.push(src);
+          this.data.profile.photoViews = profile.photoUrls.map((src) => ({
+            image: { src, alt: 'Photo of ' + this.data.profile.title }
+          }));
+        }
+        catch (error) {
+          if (profile.subject === subject) {
+            this.data.profile.photoStatus =
+              error.message || 'Could not load the photo.';
+          }
+        }
+      }
+    }
+  },
   actions: {
     initializeProfileDetails() {
       const owner = this;
       const list = simply.model({
-        data: this.api.profile.fields,
+        data: [
+          ...this.api.profile.fields,
+          { name: 'postal', label: 'Postal addresses' }
+        ],
         options: { values: {} }
       });
       list.addEffect(function (input) {
@@ -29,6 +58,10 @@ export const profileDetails = {
       });
     },
     showProfile(subject, settings = {}) {
+      for (const url of this.runtime.profile.photoUrls || []) {
+        URL.revokeObjectURL(url);
+      }
+      this.runtime.profile.photoUrls = [];
       this.runtime.profile.subject = subject;
       this.runtime.profile.options = settings;
       const values = subject
@@ -38,9 +71,30 @@ export const profileDetails = {
           );
       this.runtime.profile.values = values;
       this.runtime.profile.draftValues = { ...values };
-      this.runtime.profile.details.state.options.values = values;
+      const addresses = subject
+        ? this.api.profile.readAddresses?.(subject) || []
+        : [];
+      this.runtime.profile.originalAddresses = addresses;
+      this.runtime.profile.draftAddresses = addresses.map((row) => ({
+        ...row
+      }));
+      this.runtime.profile.addressesChanged = false;
+      this.data.profile.addresses = this.runtime.profile.draftAddresses;
+      this.runtime.profile.details.state.options.values = {
+        ...values,
+        postal: addresses.map((row) => row.label).join('\n')
+      };
       Object.assign(this.data.profile, values, {
         visibility: { hidden: subject ? null : '' },
+        photoViews: [],
+        photoStatus: '',
+        photoAction: { hidden: values.photos ? null : '' },
+        linkActions: {
+          hidden:
+            this.runtime.host?.managed?.ready && !this.runtime.host.task
+              ? null
+              : ''
+        },
         empty: subject ? '' : this.runtime.profile.emptyText,
         detailsVisibility: { hidden: null },
         formVisibility: { hidden: '' },
@@ -54,13 +108,17 @@ export const profileDetails = {
         title: subject ? this.api.profile.profileLabel(subject) : '',
         id: subject?.id || '',
         sourceLabel: settings.sourceLabel || '',
-        noDetails: Object.values(values).some(Boolean)
-          ? ''
-          : 'No profile details yet.',
+        noDetails:
+          addresses.length || Object.values(values).some(Boolean)
+            ? ''
+            : 'No profile details yet.',
         error: ''
       });
     },
     cleanupProfile() {
+      for (const url of this.runtime.profile.photoUrls || []) {
+        URL.revokeObjectURL(url);
+      }
       simply.destroy(this.runtime.profile.detailEffect);
       this.runtime.profile.details.destroy();
     },

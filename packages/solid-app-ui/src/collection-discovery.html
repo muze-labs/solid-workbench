@@ -1,0 +1,64 @@
+<section aria-label="Registered resources">
+  <p
+    role="status"
+    data-simply-field="muzeSolidCollectionDiscoveryStatus"
+    data-simply-transform="escape_html"
+  ></p>
+  <div
+    hidden
+    data-simply-field="muzeSolidRegisteredCollectionSection"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <h3>Registered collections</h3>
+    <ul
+      aria-label="Registered collections"
+      data-simply-list="muzeSolidRegisteredCollections"
+    >
+      <template
+        ><li>
+          <a
+            data-simply-field="link"
+            data-simply-transform="attributes"
+            data-simply-attributes="href data-muze-solid-registered-resource"
+          >
+            <span
+              data-simply-field="label"
+              data-simply-transform="escape_html"
+            ></span>
+            <span
+              data-simply-field="id"
+              data-simply-transform="escape_html"
+            ></span>
+          </a></li
+      ></template>
+    </ul>
+  </div>
+  <div
+    hidden
+    data-simply-field="muzeSolidRegisteredItemSection"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <h3>Linked items</h3>
+    <ul aria-label="Linked items" data-simply-list="muzeSolidRegisteredItems">
+      <template
+        ><li>
+          <a
+            data-simply-field="link"
+            data-simply-transform="attributes"
+            data-simply-attributes="href data-muze-solid-registered-resource"
+          >
+            <span
+              data-simply-field="label"
+              data-simply-transform="escape_html"
+            ></span>
+            <span
+              data-simply-field="id"
+              data-simply-transform="escape_html"
+            ></span>
+          </a></li
+      ></template>
+    </ul>
+  </div>
+</section>

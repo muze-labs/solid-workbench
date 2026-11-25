@@ -1,15 +1,30 @@
 export const lifecycle = {
   actions: {
     async initialize() {
-      this.runtime.container =
-        this.runtime.host.main.querySelector('.swb-profile-content');
+      this.runtime.container = this.runtime.host.main.querySelector(
+        '.swb-profile-content'
+      );
       this.runtime.widget = this.api.profileView(this.runtime.container, {
         app: this,
         emptyText: 'Enter a profile URL or connect to view your own profile.',
-        onChange: () =>
-          this.runtime.host.managed
+        onChange: () => {
+          const copies = this.runtime.publicProfileCopies;
+          if (
+            copies &&
+            !this.runtime.host.task &&
+            !this.runtime.profile.saving
+          ) {
+            const draft = this.runtime.widget.draft();
+            this.runtime.profileDraftWrite = Promise.resolve(
+              this.runtime.profileDraftWrite
+            )
+              .then(() => copies.remember(draft))
+              .catch((error) => this.runtime.host.message(error));
+          }
+          return this.runtime.host.managed
             ?.publish()
-            .catch((error) => this.runtime.host.message(error))
+            .catch((error) => this.runtime.host.message(error));
+        }
       });
       this.runtime.launchPending =
         Boolean(this.runtime.host.launch.resource) && !this.runtime.host.task;
@@ -38,6 +53,11 @@ export const lifecycle = {
         });
       }
       this.runtime.host.onContext = async () => {
+        if (!this.runtime.contactId && this.runtime.publicProfileCopies) {
+          this.runtime.publicProfileCopies = null;
+          this.runtime.openProfileAttempt++;
+          this.runtime.widget.show(null);
+        }
         if (this.runtime.contactId) {
           const owner = this.runtime.host.selectedWebId || 'anonymous';
           this.runtime.store = await this.api.openCollection('contacts', {
@@ -54,6 +74,16 @@ export const lifecycle = {
       await this.runtime.host.ready;
       if (!this.runtime.launchAttempted) {
         await this.runtime.host.run(this.actions.openLaunch, { network: true });
+      }
+      const owner = this.runtime.host.selectedWebId;
+      if (
+        owner &&
+        !this.runtime.launchAttempted &&
+        !this.runtime.contactId &&
+        !this.runtime.host.task &&
+        localStorage.getItem('solid-profile.last-own-profile') === owner
+      ) {
+        await this.runtime.host.run(() => this.actions.showRemote(owner));
       }
       this.runtime.appState = new this.api.AppState();
       this.runtime.host.manage({

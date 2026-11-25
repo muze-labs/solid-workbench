@@ -51,6 +51,75 @@ function owner(t) {
   return view;
 }
 
+test('profile save notices refresh only the matching online session', async (t) => {
+  const view = owner(t);
+  const webId = view.runtime.host.selectedWebId;
+  const saved = { id: webId, name: 'Saved name' };
+  const session = {
+    webId,
+    profile: { id: webId },
+    perform(operation, options) {
+      assert.deepEqual(options, { interactive: false });
+      return operation();
+    }
+  };
+  view.runtime.session = session;
+  view.actions.muzeSolidUiShowAccount = () => {};
+  let reads = 0;
+  view.api.loadDocument = async (client, url, options) => {
+    reads++;
+    assert.equal(url, webId);
+    assert.deepEqual(options, { cache: 'reload' });
+    return { graph: { get: () => saved } };
+  };
+  await view.actions.accountRemoved({
+    key: 'solid-apps.profile-change:https://other.example/#me', newValue: 'one'
+  });
+  Object.defineProperty(navigator, 'onLine', { value: false });
+  await view.actions.accountRemoved({
+    key: 'solid-apps.profile-change:' + webId, newValue: 'two'
+  });
+  assert.equal(reads, 0);
+  assert.equal(session.profile.name, undefined);
+  Object.defineProperty(navigator, 'onLine', { value: true });
+  await view.actions.muzeSolidUiRefreshPendingProfile();
+  assert.equal(reads, 1);
+  assert.equal(session.profile, saved);
+  await view.actions.muzeSolidUiRefreshPendingProfile();
+  assert.equal(reads, 1);
+});
+
+test('late profile refreshes cannot overwrite a newer result or account', async (t) => {
+  const view = owner(t);
+  const webId = view.runtime.host.selectedWebId;
+  const session = { webId, perform: (operation) => operation() };
+  view.runtime.session = session;
+  view.actions.muzeSolidUiShowAccount = () => {};
+  const finish = [];
+  view.api.loadDocument = () => new Promise((resolve) => {
+    finish.push((subject) => resolve({ graph: { get: () => subject } }));
+  });
+  const signal = (newValue) => view.actions.accountRemoved({
+    key: 'solid-apps.profile-change:' + webId, newValue
+  });
+  const first = signal('one');
+  const second = signal('two');
+  const newest = { id: webId, name: 'Newer name' };
+  finish[1](newest);
+  await second;
+  finish[0]({ id: webId, name: 'Older name' });
+  await first;
+  assert.equal(session.profile, newest);
+
+  const third = signal('three');
+  const replacement = { webId: 'https://other.example/#me' };
+  view.runtime.session = replacement;
+  finish[2]({ id: webId, name: 'Another name' });
+  await third;
+  assert.equal(session.profile, newest);
+  assert.equal(replacement.profile, undefined);
+});
+
 test('authentication feedback uses toolbar state and preserves other messages', (t) => {
   const view = owner(t);
   const error = new Error('Sign in again');

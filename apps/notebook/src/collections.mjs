@@ -1,11 +1,22 @@
 import template from './collections.html?template' with { type: 'text' };
 import styles from './collections.css' with { type: 'text' };
 import { muzeSolidCollectionBrowser } from '@muze-labs/solid-app-ui/components/collection-browser.mjs';
+import { muzeSolidCollectionDiscovery }
+  from '@muze-labs/solid-app-ui/components/collection-discovery.mjs';
+import { notebook } from './document.mjs';
+import { documentCollections }
+  from '@muze-labs/solid-app-data/document-collection-rdf.mjs';
 export const muzeSolidNotebookCollections = {
   templates: { 'muze-solid-notebook-collections': template },
   styles: { 'muze-solid-notebook-collections': styles },
-  components: { muzeSolidCollectionBrowser },
+  components: { muzeSolidCollectionBrowser, muzeSolidCollectionDiscovery },
   api: {
+    muzeSolidRegisteredDocument: {
+      collectionType: documentCollections + 'Collection',
+      type: notebook + 'Notebook',
+      label: 'Notebook',
+      title: notebook + 'title'
+    },
     muzeSolidCollectionBrowser: {
       allLabel: 'All notebooks',
       newLabel: 'New notebook',
@@ -37,6 +48,7 @@ export const muzeSolidNotebookCollections = {
   commands: {
     muzeSolidNotebookCollectionTools() {
       this.actions.muzeSolidNotebookProjectCollection();
+      this.actions.muzeSolidDiscoverCollections();
       return this.actions.solidOpenDialog(
         this.container.querySelector('.muze-solid-notebook-collection-dialog')
       );
