@@ -31,7 +31,7 @@ data workflow, take one demonstrable task through review before expanding it.
 
 | Order | Work | Demonstration for review |
 | --- | --- | --- |
-| 1. People browsing and the recipient picker | Start on a phone with a populated book. Implement the sticky title and account corner, pane-owned app bar, search command, letter tiles and aligned pictures or initials, and a readable detail card with frequent actions first. Use normal links for record navigation and native controls for picking. Widen to two panes. Introduce only the shared theme and components used here, with opt-in layout while other apps migrate. | Find a person, open the card, use Back and Forward, reopen a deep link and return to the same search result. From Files, pick one of several WebIDs, review a full-card request separately, and cancel back to the caller. Repeat with a cached book offline and in a narrow provider frame. |
+| 1. People browsing and the recipient picker | Start on a phone with a populated book. Implement the sticky title and account corner, persistent People app bar, search command, letter tiles and aligned pictures or initials, and a readable detail card with frequent actions first. Use normal links for record navigation and native controls for picking. Widen to two panes. Introduce only the shared theme and components used here, with opt-in layout while other apps migrate. | Find a person, open the card, use Back and Forward, reopen a deep link and return to the same search result. From Files, pick one of several WebIDs, review a full-card request separately, and cancel back to the caller. Repeat with a cached book offline and in a narrow provider frame. |
 | 2. Collections, contact editing and Profile | Show a workspace’s selected books, with source labels, a remembered filter and a writable destination for a new contact. Combine matching identities for display. Then implement the in-place Edit/Done interaction in the shared contact/profile view. Use friendly property labels, keyboard-operable rows and native datalists where appropriate. Keep public Profile and private address-book edits visibly distinct. | Display one person from two books, one read-only. Edit a writable value, inspect the correct source document, and reopen both. Exercise repeated and structured fields, group review, vCard preview, a competing edit, and an offline draft after reload. Verify that edits survive reload locally, that typing stays responsive on a slow connection, and that sync reaches the correct Pod resource when available. |
 | 3. Files and Resource Viewer | Apply list and detail navigation to folders, breadcrumbs, row actions, views and picker mode. Put the primary actions where they remain reachable on a phone. Show provider loading, blocked access, failure, retry and open-in-app in the host. Use compatible views available through the existing provider contract. | Browse from a Pod root, preview a file, return to its folder, upload and select from another app, and recover from a failed preview. Check embedded and standalone Viewer, keyboard cancellation and focus return. Verify conditional tombstones through the existing deletion flow. |
 | 4. Launcher, Account and Preferences | Apply the tile grid and account corner to the workspace home. Preserve saved screens, links, placement, account recovery and Inspect. Apply the theme, accent choices and form patterns to the real preferences and connection flows. Verify standalone, managed and embedded layouts. | Reopen an existing workspace, launch a saved deep link, rearrange a tile by keyboard and touch, change appearance, and reconnect without losing a draft. Review live widgets separately against the broker roadmap when a real provider is available. |
@@ -55,7 +55,7 @@ unfinished.
   light typography, accessible accent text, visible focus and reduced
   motion. Keep collection colour secondary to a readable source label.
   Bind lists, visibility and commands with SimplyFlow. Use model options
-  for search and filtering. Keep the exploration out of the runtime graph.
+  for search and filtering. Use the reference CSS directly and keep its demonstration scripts in the exploration.
 - Verify navigation through existing [launch context](solid-app-launch-context.md),
   including resource URLs with their own fragment, standalone links,
   managed restore and embedded cancellation. Retain app navigation in
@@ -86,6 +86,13 @@ unfinished.
 - Use **People** as the user-facing app name across the suite. The pilot
   can keep the existing Contacts route and capability identifiers so saved
   links and callers continue to work.
+- A full-card recipient request returns the reviewed merged person from the
+  visible books. Offline, the user can send a reviewed partial card after
+  seeing which contributing book is unavailable. A WebID-only request
+  returns the chosen WebID. Offer a locally edited WebID pending group
+  review with a clear label. Sending that identity does not approve a group change.
+- If a cached source's write access is unknown, allow a local draft, label
+  it pending and show the result of synchronization.
 - All edits are local-first, including public Profile edits. Persist an edit
   on the device and sync opportunistically. Typing, navigation and local
   persistence must stay responsive when a Pod is slow or unavailable. Test
@@ -105,4 +112,92 @@ the starting point for the People pilot. Workbench keeps the OIDC nonce
 for every issuer, and the maintainer owns the issuer repair. The
 [suite roadmap](solid-apps-roadmap.md#cyc320-follow-up-after-acceptance-28-november-2026)
 tracks the remaining verification, performance and interoperability work.
-Select the pilot’s goal with the maintainer before starting its branch.
+
+The maintainer accepted the [CYC325 People pilot](../.spiral/cycles/CYC-20261128-QG24H-325.md)
+on 28 November 2026. Its [evaluation](../.spiral/evidence/EVD-20261128-QG24H-328.md)
+covers browsing and editing, the shared command bar, keyboard focus and
+reviewed recipient selection. The [remaining People design work](#remaining-people-design-work)
+is deferred to future cycles.
+
+## People property vocabularies
+
+Offer known properties under friendly labels. Refer to each published
+ontology by its durable URL. An ad hoc ontology may live on its author's
+personal Pod. Its property IRIs appear directly as predicates in a
+contact's native Turtle. The URL identifying a vocabulary can differ
+from the namespace of the terms it describes.
+
+In **Collections → Property vocabularies**, People accepts a published
+URL and requests Turtle. It remembers the URL as an RDF link on the
+device and caches supported text and link definitions. The user can
+inspect the URL, refresh it, or forget it. An offline addition waits for
+connectivity. A failed refresh preserves the last usable copy.
+A URL can be reused by anyone with access to the published document.
+
+Track final response URL support in published Metro Core. Version 0.9.4
+wraps a followed response and loses its retrieval URL. When a redirect
+leads to Turtle with relative property IRIs and no absolute base, People
+needs the final document URL to interpret them. A durable URL that serves
+Turtle directly, or redirects to absolute definitions, works with the
+existing client.
+
+## People design comparison
+
+People ships the component styles and the People example's card and editor
+styles from solid-design revision `3f99575`. The build combines the
+licensed copies into one local stylesheet for the app and its picker.
+The source package is private. The input files, revision and update
+instructions live in [the CSS directory](../packages/solid-design/upstream/README.md).
+
+| Existing People surface | Design elements used |
+| --- | --- |
+| App header and account | Context line, display title, slanted account corner, menu and menu items |
+| Browse and search | Letter tiles, alphabet index, square portraits or initials, row notes, bottom command bar and search field |
+| Read a contact | Responsive list and detail panes, contact heading and byline, action rows, labelled properties, address-book colours |
+| Edit a contact | Square portrait and photo action, inline property rows, repeatable phone, email and website rows, property picker and Done |
+| Request failure | Design-system toast with an explicit dismiss button and keyboard focus return |
+| Choose a recipient | Selectable contact rows, letter index, search, confirm and cancel actions |
+| New contact and Address books | Short dialog frame, close corner, title, radio choices, book checklist and bottom command bar |
+| Import and access reviews | Panel headers and footers, labelled fields, buttons and checklists |
+
+### Existing workflows without a matching example
+
+These workflows use design-system controls. Their content and sequence
+remain specific to Workbench.
+
+- **Group and deletion reviews.** Show the effect of a WebID change on
+  SolidOS groups and the tombstone destination before a deletion.
+- **vCard import.** Select a file and destination, then review duplicates,
+  skipped fields and the records to include.
+- **Sharing disclosure.** Identify the requesting app, choose a WebID and
+  review the actual merged RDF, including pending identities or missing
+  sources for a partial offline card.
+- **Native profile fields and drafts.** Keep the stored full name, separate pronouns, public profile colors and Discard draft action in the inline editor.
+- **Access, sync and recovery.** Review a pending write, check access to a
+  source, retry sync or recover contacts from an earlier device store.
+- **Inspection and provider recovery.** The account menu exposes the
+  Workbench inspector when enabled. Embedded tasks retain the existing
+  provider loading, retry and recovery controls.
+- **Ontology management.** Add, refresh or forget a published Turtle
+  vocabulary and show the status of its cached definitions.
+
+### Remaining People design work
+
+Compare these items with the People example at `3f99575` when selecting
+a later cycle. The list, editor, picker and dropdown alignment above were
+accepted in CYC325.
+
+| Surface | What to review or add |
+| --- | --- |
+| Header and search bar | Let the context line scroll away while the title and account corner remain visible. Compare the separate search bar and its result count above the app commands at phone and desktop widths. |
+| Browse, search and empty panes | Distinguish an empty book, a search with no matches, and all books hidden. Use the reference's title, guidance and **Choose address books** action where applicable. Show the choose-a-person prompt in the empty detail pane. |
+| Address books and workspaces | Group books by this workspace, other workspaces and temporarily opened books. Show owner, read-only status and count. Offer the Files picker, a temporary or remembered opening, a preferred writable book and a destination on the new-contact form. The account corner's workspace switch affects only the current managed app. |
+| Combined cards | Show the source beside each value and action, with readable book names as well as colour. Show which values are locked inline and where new values will go. Build on the existing source-specific editor and merged-card review. |
+| Person and organisation cards | Follow a person's organisation link and show the people and roles on the organisation's card. Review organisation kind, the **you** label and suggestions for creating or linking an organisation. Preserve explicit RDF identity when names match. |
+| Contact fields and photos | Review typed phone and email labels such as **call work**, structured name fields where present, suggestions, and keyboard navigation between editable rows. Compare photo change and removal with the example while preserving local drafts and multiple stored values. |
+| Linked records | Show friendly labels and destinations for linked values and **same as** records. Review embedded previews, choice of a compatible viewer and **Open in Zett** with the provider roadmap. Keep ordinary links usable when a preview is unavailable. |
+
+Retain physical-phone, Safari and human screen-reader review. Track cold
+picker startup and the advisory JavaScript budget. The Notebook collection
+reload timeout and the separate Assistant preview check remain open suite
+verification items. See the [cycle evidence](../.spiral/evidence/EVD-20261128-QG24H-328.md).

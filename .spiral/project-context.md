@@ -1,16 +1,20 @@
 # Solid Workbench project context
 
-## People design pilot, 28 November 2026
+## People design pilot accepted, 28 November 2026
 
 [CYC325](cycles/CYC-20261128-QG24H-325.md) starts the
 [design rollout](../design/solid-design-rollout.md) with the People list
-and recipient selection. The active branch now includes record navigation,
+and recipient selection. The accepted cycle includes record navigation,
 visible address books, reviewed merged and partial cards, source-specific
 edits and pending WebIDs. Group-access changes require a separate review.
 The property editor offers known RDF terms and can extend that list by
 following a published ontology's durable URL. Ad hoc ontologies can live
 on a personal Pod. The contact uses the property's IRI, and People keeps
 a native local reference and cached definitions for offline editing.
+
+[ACC329](acceptance/ACC-20261128-QG24H-329.md) records the maintainer's
+acceptance of People. The [remaining design work](../design/solid-design-rollout.md#remaining-people-design-work)
+is deferred for future cycle selection.
 
 ## Core apps release cycle, 2026-11-25
 
