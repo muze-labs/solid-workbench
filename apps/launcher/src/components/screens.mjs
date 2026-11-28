@@ -58,9 +58,10 @@ export const launcherScreens = {
       const scroller = this.container.querySelector(
         '.muze-solid-launcher-screens'
       );
-      const left = scroller.scrollLeft > 1;
+      const offset = Math.abs(scroller.scrollLeft);
+      const left = offset > 1;
       const right =
-        scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft > 1;
+        scroller.scrollWidth - scroller.clientWidth - offset > 1;
       const focused = document.activeElement;
       const command = focused?.dataset?.simplyCommand;
       const focusWillHide =
@@ -114,7 +115,8 @@ export const launcherScreens = {
           return 0;
         };
         scroller.scrollLeft += edgeSpeed(point.x, innerWidth);
-        scroller.scrollTop += edgeSpeed(point.y, innerHeight);
+        const page = scroller.closest('.swb-root');
+        page.scrollTop += edgeSpeed(point.y, innerHeight);
         this.runtime.launcherDragScroll = requestAnimationFrame(step);
       };
       this.runtime.launcherDragScroll = requestAnimationFrame(step);
@@ -143,7 +145,7 @@ export const launcherScreens = {
             attributes: {
               'data-muze-solid-launcher-screen': group.id,
               'aria-label': 'Screen ' + (index + 1),
-              class: 'muze-solid-launcher-screen'
+              class: 'launcher-screen muze-solid-launcher-screen'
             },
             shortcuts: jaqt.from(shortcuts)
               .where((row) => row.group === group.id)
@@ -206,8 +208,11 @@ export const launcherScreens = {
       const scroller = this.container.querySelector(
         '.muze-solid-launcher-screens'
       );
+      const style = getComputedStyle(scroller);
+      const screen = scroller.querySelector('.launcher-screen');
+      const step = screen.offsetWidth + parseFloat(style.columnGap);
       scroller.scrollBy({
-        left: direction * scroller.clientWidth * 0.9,
+        left: direction * step * (style.direction === 'rtl' ? -1 : 1),
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'instant'
           : 'smooth'

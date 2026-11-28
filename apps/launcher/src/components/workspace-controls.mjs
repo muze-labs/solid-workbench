@@ -396,7 +396,7 @@ export const workspaceControls = {
       }
     },
     workspaceNotice(message) {
-      return this.actions.workspaceMessage(message);
+      return this.actions.workspaceFailure(new Error(message));
     },
     async stageWorkspace(snapshot, keys) {
       if (this.runtime.workspace?.closing) {

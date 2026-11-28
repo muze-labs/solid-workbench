@@ -118,7 +118,7 @@ export const shortcutMenu = {
       };
       this.data.muzeSolidLauncherDragScreens = {
         class:
-          'muze-solid-launcher-screens muze-solid-launcher-screens-moving'
+          'launcher muze-solid-launcher-screens muze-solid-launcher-screens-moving'
       };
       this.runtime.host.notify(
         'Choose a shortcut or a screen’s Move here control. Escape cancels.'
@@ -268,7 +268,7 @@ export const shortcutMenu = {
       ).dataset.swbShortcut;
       this.data.muzeSolidLauncherDragScreens = {
         class:
-          'muze-solid-launcher-screens muze-solid-launcher-screens-dragging'
+          'launcher muze-solid-launcher-screens muze-solid-launcher-screens-dragging'
       };
       this.data.muzeSolidLauncherDropScreen = {
         hidden: null,
@@ -323,7 +323,7 @@ export const shortcutMenu = {
       this.runtime.swbShortcutMoving = null;
       this.data.muzeSolidLauncherDropScreen = { hidden: '' };
       this.data.muzeSolidLauncherDragScreens = {
-        class: 'muze-solid-launcher-screens'
+        class: 'launcher muze-solid-launcher-screens'
       };
       this.actions.swbShortcutClearPreview();
     },
@@ -395,7 +395,7 @@ export const shortcutMenu = {
       this.runtime.launcherDragScroll = null;
       this.runtime.launcherDragPoint = null;
       this.data.muzeSolidLauncherDragScreens = {
-        class: 'muze-solid-launcher-screens'
+        class: 'launcher muze-solid-launcher-screens'
       };
       this.data.muzeSolidLauncherDropScreen = { hidden: '' };
       this.runtime.swbShortcutDragging = null;

@@ -443,7 +443,15 @@ try {
     ),
     'Manual app'
   );
+  const errorToast = '.muze-solid-catalog-dialog .solid-toast';
+  await wait(`document.querySelector('${errorToast}:not([hidden]) .solid-toast-text')
+    ?.textContent.includes('404')`);
+  assert.equal(await evaluate("document.querySelector('.swb-suite-status').textContent"), '');
+  await evaluate("solidLauncher.host.notify('Background save finished.')");
+  assert.match(await evaluate(`document.querySelector('${errorToast}').textContent`), /404/);
   await screenshot('catalog-manual-error');
+  await click(errorToast + ' button');
+  await wait(`document.querySelector('${errorToast}').hidden`);
   await click('.muze-solid-catalog-manual-form [name=manifest]');
   await page.send('Input.dispatchKeyEvent', {
     type: 'keyDown',

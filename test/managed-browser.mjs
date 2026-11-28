@@ -608,8 +608,8 @@ try {
     await click(launcher, '[data-simply-command=closeWorkspace]');
     await wait(
       launcher,
-      'document.querySelector(".swb-suite-status").textContent' +
-        '.toLowerCase().includes(' +
+      'document.querySelector(".swb-diagnostics .solid-toast:not([hidden])")?.textContent' +
+        '?.toLowerCase().includes(' +
         JSON.stringify(message) +
         ')'
     );

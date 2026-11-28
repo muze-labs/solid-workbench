@@ -9,6 +9,7 @@ import { httpUrl } from './index.mjs';
 import { workspaceSettingKeys } from './workspace-settings.mjs';
 export { workspaceSettingKeys };
 const titlePredicate = 'http://purl.org/dc/terms/title';
+const wavesBackground = 'urn:muze:solid-workbench:background:bg6';
 const emptyState = () => ({ version: 2, apps: [], launcher: {} });
 function error(message) {
   throw new Error('workspace-directory: ' + message);
@@ -117,6 +118,7 @@ export function initializeDirectory(snapshot, settings = {}) {
       {
         id: 'default',
         title: 'Solid Workbench',
+        background: wavesBackground,
         storage: [],
         settings: { ...settings }
       }
@@ -172,6 +174,7 @@ export function addWorkspace(snapshot, title) {
   const entry = {
     id,
     title: title.trim(),
+    background: wavesBackground,
     storage: [],
     settings,
     saved: emptyState()

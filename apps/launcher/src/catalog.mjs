@@ -130,6 +130,7 @@ export class AppCatalog {
       source.status =
         (source.entries.length ? 'Showing saved apps. ' : 'Unavailable. ') +
         error.message;
+      return new Error(source.status, { cause: error });
     }
   }
   async manifest(url) {

@@ -45,19 +45,28 @@ await writeFile(
   })
 );
 // The upstream package is private. Ship the selected, versioned CSS sources
-// as one People asset, above shared legacy components and below app styles.
-const peopleDesign = path.join(root, 'packages/solid-design/upstream');
-const componentSheets = [
+// per app, above shared legacy components and below app styles.
+const designSources = path.join(root, 'packages/solid-design/upstream');
+const peopleComponents = [
   'theme', 'accents', 'heading', 'button', 'command-bar', 'menu', 'field',
   'choices', 'form', 'grouped-list', 'row-actions', 'collections', 'jump-index',
   'list-detail', 'app', 'toast', 'alert', 'empty', 'panel', 'people-example'
 ];
-const peopleSheets = await Promise.all(componentSheets.map(name =>
-  readFile(path.join(peopleDesign, name + '.css'), 'utf8')));
-const designLicense = await readFile(path.join(peopleDesign, 'LICENSE'), 'utf8');
-await writeFile(path.join(root, 'www/assets/people-design.css'),
-  '/*! ' + designLicense + ' */\n@layer solid-design {\n' +
-  peopleSheets.join('\n') + '\n}\n');
+const launcherComponents = [
+  'theme', 'accents', 'heading', 'button', 'menu', 'field', 'choices',
+  'form', 'panel', 'app', 'toast', 'launcher-example'
+];
+const designLicense = await readFile(path.join(designSources, 'LICENSE'), 'utf8');
+for (const [app, components] of Object.entries({
+  people: peopleComponents,
+  launcher: launcherComponents
+})) {
+  const sheets = await Promise.all(components.map(name =>
+    readFile(path.join(designSources, name + '.css'), 'utf8')));
+  await writeFile(path.join(root, 'www/assets', app + '-design.css'),
+    '/*! ' + designLicense + ' */\n@layer solid-design {\n' +
+    sheets.join('\n') + '\n}\n');
+}
 const designExamples = path.join(root, 'www/design-examples');
 await mkdir(designExamples, { recursive: true });
 for (const filename of ['index.html', 'simplyflow.html']) {
@@ -139,9 +148,10 @@ for (const name of [
       path.join(root, `www/${route}/${asset}`)
     );
   }
-  const designLayer = name === 'contacts' ? 'solid-design, ' : '';
-  const designSheet = name === 'contacts'
-    ? '<link rel="stylesheet" href="../assets/people-design.css">'
+  const designName = { contacts: 'people', launcher: 'launcher' }[name];
+  const designLayer = designName ? 'solid-design, ' : '';
+  const designSheet = designName
+    ? `<link rel="stylesheet" href="../assets/${designName}-design.css">`
     : '';
   await writeFile(
     path.join(root, `www/${route}/index.html`),

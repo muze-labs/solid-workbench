@@ -94,8 +94,11 @@ export const muzeSolidLauncherCatalog = {
       return this.actions.muzeSolidCatalogOperation(async () => {
         const source = await this.runtime.catalog.addSource(url);
         form.reset();
-        await this.runtime.catalog.refresh(source);
+        const error = await this.runtime.catalog.refresh(source);
         this.actions.muzeSolidCatalogRender();
+        if (error) {
+          throw error;
+        }
       });
     },
     muzeSolidCatalogRemoveSource(_button, url) {
@@ -222,7 +225,8 @@ export const muzeSolidLauncherCatalog = {
         }
       }
       catch (error) {
-        this.data.muzeSolidCatalogStatus = error.message;
+        this.data.muzeSolidCatalogStatus = '';
+        this.runtime.host.message(error);
       }
       finally {
         this.runtime.catalogBusy = false;
@@ -233,10 +237,14 @@ export const muzeSolidLauncherCatalog = {
       const catalog = this.runtime.catalog;
       catalog.session = this.runtime.host.session;
       // A failed source records its own status and keeps the previous entries.
-      await Promise.all(
+      const results = await Promise.all(
         [...catalog.sources.keys()].map((url) => catalog.refresh(url))
       );
       this.actions.muzeSolidCatalogRender();
+      const failure = results.find(Boolean);
+      if (failure) {
+        throw failure;
+      }
     },
     muzeSolidCatalogRender() {
       const sources = [...this.runtime.catalog.sources.values()];

@@ -4,7 +4,7 @@ import { launcherScreens } from './screens.mjs';
 import { shortcutMenu } from './shortcut-menu.mjs';
 import styles from './shortcuts.css' with { type: 'text' };
 import sourceLauncherNavigation from '../navigation.html' with { type: 'text' };
-import sourceLauncherShortcuts from '../shortcuts.html' with { type: 'text' };
+import sourceLauncherShortcuts from '../shortcuts.html?template' with { type: 'text' };
 
 export const shortcuts = {
   components: { shortcutMenu, launcherScreens },
@@ -28,11 +28,15 @@ export const shortcuts = {
       this.actions.muzeSolidCatalogSelectCategory('manual');
       this.actions.muzeSolidCatalogFocusDetails();
     },
-    swb_shortcutSettings(button) {
+    swb_shortcutSettings(button, id) {
       button.closest('[popover]')?.hidePopover();
-      return this.actions.solidOpenDialog(
-        button.closest('li').querySelector('dialog')
-      );
+      const dialog = button.closest('li').querySelector('dialog');
+      const row = this.data.shortcuts.find(shortcut => shortcut.id === id);
+      // Bind the shared notice only in the settings dialog being used.
+      row.dialogNotices = [{ solidNotice: this.runtime.host.view.data.solidNotice }];
+      dialog.addEventListener('close', () => { row.dialogNotices = []; },
+        { once: true });
+      return this.actions.solidOpenDialog(dialog);
     },
     swb_editShortcut(button, id) {
       const details = button.closest('dialog');
@@ -420,21 +424,34 @@ export const shortcuts = {
       }
       catch {}
       const sprite = new URL('../assets/feather-icons.svg', location.href);
-      if (!override) {
-        for (const [app, symbol] of Object.entries({
-          files: 'folder',
-          contacts: 'users',
-          profile: 'user',
-          workbench: 'grid'
-        })) {
-          const appUrl = new URL('../' + app + '/', location.href);
-          const isLocalApp = url?.split(/[?#]/, 1)[0] === appUrl.href;
-          const oldDefault = sprite.href + '#' + symbol;
-          if (isLocalApp && (!icon || icon === oldDefault)) {
-            // Update the view of cached default artwork without rewriting RDF
-            // or replacing a user-selected or external application's image.
-            icon = new URL('icon.svg', appUrl).href;
-          }
+      const homeStyles = {
+        contacts: { symbol: 'users', artwork: true },
+        files: { symbol: 'folder', artwork: true },
+        notebook: {
+          symbol: 'book-open', artwork: true, tile: 'launcher-shortcut-tile'
+        },
+        presenter: {
+          symbol: 'airplay', artwork: true,
+          tile: 'launcher-shortcut-tile solid-accent-lime'
+        },
+        preferences: {
+          symbol: 'settings', tile: 'launcher-shortcut-tile solid-accent-steel'
+        },
+        profile: { artwork: true, symbol: 'user' },
+        workbench: { artwork: true, symbol: 'grid' }
+      };
+      const address = url?.split(/[?#]/, 1)[0];
+      const appName = Object.keys(homeStyles).find((app) =>
+        address === new URL('../' + app + '/', location.href).href
+      );
+      const homeStyle = homeStyles[appName];
+      if (homeStyle && !override) {
+        const symbol = sprite.href + '#' + homeStyle.symbol;
+        const artwork = new URL('icon.svg', address).href;
+        // Adapt built-in default art in the view. A chosen image and the RDF
+        // used by other apps keep their original meaning.
+        if (!icon || icon === artwork || icon === symbol) {
+          icon = homeStyle.artwork ? artwork : symbol;
         }
       }
       const discoveredIcon = settings.web && icon && !override;
@@ -454,6 +471,7 @@ export const shortcuts = {
         this.api.valueAt(node, this.api.prefixes.schema + 'name') || url
       );
       const view = {
+        dialogNotices: [],
         id: node.id,
         order,
         group: this.api.launcherGroups.shortcutGroup(node),
@@ -471,16 +489,13 @@ export const shortcuts = {
         spriteIcon: { href: usesSprite ? icon : null },
         spriteVisibility: { hidden: usesSprite ? null : '' },
         label,
-        labelAttributes: {
-          class: 'muze-solid-launcher-label ' +
-            (/\s/.test(label) ? 'solid-label-two-lines'
-              : 'solid-label-one-line')
-        },
         mode: settings.override,
         anonymous: settings.anonymous,
         modeNote,
         problem,
         link: {
+          class: 'launcher-shortcut swb-shortcut-link' +
+            (homeStyle?.tile ? ' ' + homeStyle.tile : ''),
           href: settings.href,
           target: '_blank',
           rel: settings.web ? 'noopener noreferrer' : 'opener',

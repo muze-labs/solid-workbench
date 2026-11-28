@@ -43,7 +43,15 @@ export async function checkAppIcons(page, origin) {
     delete node[apps + 'iconOverride'];
     node[schema + 'url'] = { id: 'https://external.example/files/' };
     const external = app.actions.shortcutRow(node).view;
+    const builtInTiles = ['notebook', 'presenter'].map(route => {
+      const url = location.origin + '/' + route + '/';
+      node[schema + 'url'] = { id: url + '?example=1#selection' };
+      node[schema + 'image'] = { id: url + 'icon.svg' };
+      const tile = app.actions.shortcutRow(node).view;
+      return { icon: tile.icon.src, classes: tile.link.class };
+    });
     return {
+      builtInTiles,
       current: current.icon.src,
       unchanged,
       custom: custom.icon.src,
@@ -54,6 +62,11 @@ export async function checkAppIcons(page, origin) {
     };
   });
   assert.equal(result.current, origin + '/files/icon.svg');
+  assert.deepEqual(result.builtInTiles.map(tile => tile.icon), [
+    origin + '/notebook/icon.svg', origin + '/presenter/icon.svg'
+  ]);
+  assert.ok(result.builtInTiles.every(tile =>
+    tile.classes.split(' ').includes('launcher-shortcut-tile')));
   assert.equal(result.unchanged, true, 'Default refresh preserves stored RDF');
   assert.equal(result.custom, 'https://custom.example/icon.svg');
   assert.equal(result.external, origin + '/assets/feather-icons.svg#folder');

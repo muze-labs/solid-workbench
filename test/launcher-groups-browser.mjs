@@ -161,6 +161,20 @@ async function visit(route) {
   await page.send('Page.navigate', { url: origin + '/' + route + '/' });
   await page.ready();
 }
+async function swipe(x, y, dx, dy) {
+  await page.send('Input.dispatchTouchEvent', {
+    type: 'touchStart', touchPoints: [{ x, y }]
+  });
+  for (let step = 1; step <= 10; step++) {
+    await page.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: x + dx * step / 10, y: y + dy * step / 10 }]
+    });
+    await new Promise(resolve => setTimeout(resolve, 16));
+  }
+  await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
 async function capture(name) {
   await wait('!document.getAnimations().some(a => a.playState === "running")');
   assert.equal(
@@ -197,8 +211,11 @@ try {
   });
   await evaluate(`(async () => {
     const app=solidLauncher.ui;
-    for (const name of ['Notebook','Presenter','Preferences','Contacts and profiles','Files']) {
-      await app.actions.addShortcut({name,url:location.origin+'/files/?'+name,
+    for (const [name, route] of [
+      ['Notebook','notebook'], ['Presenter','presenter'], ['Preferences','preferences'],
+      ['Contacts and profiles','contacts'], ['Files','files']
+    ]) {
+      await app.actions.addShortcut({name,url:location.origin+'/'+route+'/?'+name,
         mode:'',anonymous:false});
     }
   })()`);
@@ -273,6 +290,11 @@ try {
   allowAuthoring = false;
   assert.equal(authoringRequests, 1);
   console.log('PASS live Launcher group reader replacement and native RDF preservation');
+  await evaluate(`solidLauncher.host.run(() => solidLauncher.ui.api
+    .readApplicationManifest(location.origin + '/missing-manifest.ttl'))`);
+  const homeToast = '.swb-suite-account-owner .solid-toast';
+  await wait(`document.querySelector('${homeToast}:not([hidden])')?.textContent.includes('404')`);
+  assert.equal(await evaluate("document.querySelector('.swb-suite-status').textContent"), '');
   const floating = {};
   for (const mode of ['light', 'dark']) {
     floating[mode] = await evaluate(`(() => {
@@ -284,40 +306,67 @@ try {
         radius:style.borderRadius,shadow:style.boxShadow,background:style.backgroundColor,
         width:button.getBoundingClientRect().width};
     })()`);
+    const colours = await evaluate(`(() => {
+      const labels = {};
+      for (const link of document.querySelectorAll('.launcher-shortcut')) {
+        labels[link.title] = getComputedStyle(link.querySelector('.launcher-shortcut-label')).color;
+      }
+      const toast = document.querySelector('.swb-suite-account-owner .solid-toast');
+      return {labels, toastText: getComputedStyle(toast.querySelector('p')).color,
+        toastFill: getComputedStyle(toast).backgroundColor};
+    })()`);
+    const white = 'rgb(255, 255, 255)';
+    const black = 'rgb(0, 0, 0)';
+    assert.equal(colours.labels.Preferences, white, 'White on steel');
+    assert.equal(colours.labels.Presenter, black, 'Black on lime');
+    assert.equal(colours.labels.Notebook, mode === 'light' ? white : black);
+    if (mode === 'dark') {
+      assert.equal(colours.toastText, white);
+      assert.equal(colours.toastFill, 'rgb(31, 31, 31)');
+    }
     assert.equal(floating[mode].label, 'Add apps');
     assert.equal(floating[mode].text, '');
     assert.equal(floating[mode].radius, '50%');
     assert.equal(floating[mode].width, 56);
-    assert.notEqual(floating[mode].shadow, 'none');
+    assert.equal(floating[mode].shadow, 'none');
     assert.notEqual(floating[mode].background, 'rgba(0, 0, 0, 0)');
   }
-  assert.notEqual(floating.light.shadow, floating.dark.shadow);
+  assert.notEqual(floating.light.background, floating.dark.background);
   assert.equal(
     await evaluate(`(() => {
     const label=document.querySelector('.muze-solid-launcher-label');
-    return getComputedStyle(label).fontSize==='16px' &&
-      label.getBoundingClientRect().width>=90;
+    return getComputedStyle(label).fontSize==='12px' &&
+      label.getBoundingClientRect().width>=44;
   })()`),
     true
   );
   assert.equal(
     await evaluate(`(() => {
-    const scroller=document.querySelector('.muze-solid-launcher-screens');
-    const screen=scroller.querySelector('.muze-solid-launcher-screen');
+    const screen=document.querySelector('.launcher-screen').getBoundingClientRect();
+    const link=document.querySelector('.launcher-shortcut').getBoundingClientRect();
     const add=document.querySelector('.swb-add-shortcut').getBoundingClientRect();
-    return Math.abs(scroller.getBoundingClientRect().bottom-innerHeight)<1 &&
-      screen.getBoundingClientRect().height+0.5>=scroller.clientHeight && add.left===16;
+    return screen.left>0 && screen.right<innerWidth && link.width===link.height &&
+      Math.abs(screen.left-link.left)<1 && add.left===16;
   })()`),
     true,
-    'Screens fill available viewport; scrollbar stays at bottom and Add is at left'
+    'The phone screen has four inset square cells and a reachable Add action'
   );
+  await evaluate("solidLauncher.host.notify('Shortcut saved.')");
+  assert.match(await evaluate(`document.querySelector('${homeToast}').textContent`), /404/);
+  await evaluate(`(() => {
+    document.querySelector('.launcher-shortcut').focus();
+    document.querySelector('${homeToast} button').focus();
+  })()`);
+  await key('Enter', 'Enter', 13, '\r');
+  await wait(`document.querySelector('${homeToast}').hidden &&
+    document.activeElement.matches('.launcher-shortcut')`);
   await capture('launcher-four-column-labels-phone');
   await evaluate(`document.documentElement.style.fontSize='120%'`);
   assert.equal(await evaluate(`(() => {
-    const labels=[...document.querySelectorAll('.solid-label-one-line')];
+    const labels=[...document.querySelectorAll('.launcher-shortcut-label')];
     return labels.some(label=>label.scrollWidth>label.clientWidth) &&
       labels.every(label=>getComputedStyle(label).textOverflow==='ellipsis' &&
-        getComputedStyle(label).whiteSpace==='nowrap' && getComputedStyle(label).display==='block');
+        getComputedStyle(label).whiteSpace==='nowrap');
   })()`),true,'Overflowing single-word names use native ellipsis at enlarged text size');
   await capture('launcher-label-ellipsis-phone-120');
   await evaluate(`document.documentElement.style.fontSize='100%'`);
@@ -340,6 +389,13 @@ try {
     ),
     true
   );
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await swipe(300, 680, -240, 0);
+  await wait('document.querySelector(".muze-solid-launcher-screens").scrollLeft > 300');
+  await swipe(70, 680, 240, 0);
+  await wait('document.querySelector(".muze-solid-launcher-screens").scrollLeft < 1');
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  console.log('PASS native touch swipes between short screens from the wallpaper');
   await click('[data-simply-command=muzeSolidLauncherNextScreen]');
   await wait(
     '!document.querySelector("[data-simply-command=muzeSolidLauncherPreviousScreen]").hidden'
@@ -357,20 +413,19 @@ try {
     ),
     initialIconTop
   );
+  assert.equal(await evaluate(`(() => {
+    const button = document.querySelector('.muze-solid-launcher-chevron:not([hidden])');
+    const rect = button.getBoundingClientRect();
+    return Math.abs(rect.top + rect.height / 2 - innerHeight / 2) < 1;
+  })()`), true, 'The visible chevron is vertically centered in the viewport');
   assert.equal(
     await evaluate(
-      "getComputedStyle(document.querySelector('.muze-solid-launcher-chevron')).position"
+      "getComputedStyle(document.querySelector('.muze-solid-launcher-chevron')).height"
     ),
-    'fixed'
-  );
-  assert.equal(
-    await evaluate(
-      "getComputedStyle(document.querySelector('.muze-solid-launcher-chevron')).fontSize"
-    ),
-    '48px'
+    '66px'
   );
   console.log(
-    'PASS independent chevrons, readable labels and round floating Add action with shadow/glow'
+    'PASS independent chevrons, readable labels and floating Add action'
   );
   const group = await evaluate(
     'solidLauncher.ui.runtime.launcherScreens.state.data[0].id'
@@ -480,7 +535,7 @@ try {
   );
   assert.equal(
     await evaluate(
-      `[...document.querySelectorAll('.muze-solid-launcher-screen')].every(screen=>getComputedStyle(screen).borderTopStyle==='dashed')`
+      `[...document.querySelectorAll('.muze-solid-launcher-screen')].every(screen=>getComputedStyle(screen).outlineStyle==='dashed')`
     ),
     true
   );
@@ -712,6 +767,13 @@ try {
   );
   await new Promise((resolve) => setTimeout(resolve, 100));
   await page.send('Input.setInterceptDrags', { enabled: true });
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await swipe(195, 660, 0, -370);
+  await wait('document.querySelector(".swb-root").scrollTop > 100');
+  await swipe(195, 250, 0, 370);
+  await wait('document.querySelector(".swb-root").scrollTop < 1');
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  console.log('PASS native touch scrolls tall shortcut screens in both directions');
   const tallSource = await evaluate(`(async () => {
     const link=document.querySelector('.swb-shortcut-link');
     link.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
@@ -750,16 +812,17 @@ try {
     data: tallDrag.data
   });
   await wait(
-    'document.querySelector(".muze-solid-launcher-screens").scrollTop>100'
+    'document.querySelector(".swb-root").scrollTop>100'
   );
   assert.equal(
     await evaluate(`(() => {
-    const scroller=document.querySelector('.muze-solid-launcher-screens');
-    return scroller.querySelector('.muze-solid-launcher-screen').getBoundingClientRect().height>scroller.clientHeight &&
-      Math.abs(scroller.getBoundingClientRect().bottom-innerHeight)<1;
+    const home=document.querySelector('.swb-root');
+    const header=document.querySelector('.swb-suite-header').getBoundingClientRect();
+    return home.scrollHeight>home.clientHeight && header.top<0 &&
+      document.querySelector('.swb-account-button').getBoundingClientRect().top===0;
   })()`),
     true,
-    'Tall screens grow while the horizontal scrollbar stays at the viewport bottom'
+    'The heading scrolls away on tall screens while the account stays reachable'
   );
 
   await page.send('Input.dispatchDragEvent', {
@@ -775,7 +838,7 @@ try {
     data: tallDrag.data
   });
   await wait(
-    'document.querySelector(".muze-solid-launcher-screens").scrollTop<10'
+    'document.querySelector(".swb-root").scrollTop<10'
   );
   await page.send('Input.dispatchDragEvent', {
     type: 'dragOver',

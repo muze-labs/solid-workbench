@@ -1,15 +1,15 @@
 <dialog
-  class="ds-dialog solid-dialog muze-solid-catalog-dialog"
+  class="ds-dialog solid-dialog solid-form-dialog muze-solid-catalog-dialog"
   data-simply-behavior="solidDialog"
   aria-labelledby="muze-solid-catalog-title"
 >
-  <header class="solid-dialog-header">
-    <h2 id="muze-solid-catalog-title" class="swb-dialog-title">
+  <header class="solid-dialog-header solid-panel-header">
+    <h2 id="muze-solid-catalog-title" class="swb-dialog-title solid-panel-title">
       Choose an app to add to Workbench
     </h2>
     <button
       type="button"
-      class="ds-button solid-marker-button solid-dialog-close"
+      class="ds-button solid-close solid-dialog-close"
       data-simply-command="muzeSolidCatalogClose"
       aria-label="Close app catalog"
     >
@@ -276,4 +276,5 @@
       </section>
     </div>
   </fieldset>
+  {{include:../../../packages/solid-design/src/toast.html}}
 </dialog>

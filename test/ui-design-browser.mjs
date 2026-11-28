@@ -60,6 +60,7 @@ const server = createServer(async (request, response) => {
         svg: 'image/svg+xml',
         ttl: 'text/turtle',
         ico: 'image/x-icon',
+        jpg: 'image/jpeg',
         png: 'image/png'
       }[path.split('.').pop()] || 'text/html'
     );
@@ -203,20 +204,25 @@ try {
     for (const scale of [100, 120]) {
       const label = await evaluate(`(() => {
         document.documentElement.style.fontSize = '${scale}%';
-        const label = [...document.querySelectorAll('.solid-label-two-lines')]
+        const label = [...document.querySelectorAll('.launcher-shortcut-label')]
           .find(element => element.textContent.includes('deliberately long'));
         const style=getComputedStyle(label);
         return {headerSize:parseFloat(getComputedStyle(document.querySelector('.swb-header-title')).fontSize),
-          height:label.getBoundingClientRect().height,
-          line:parseFloat(style.lineHeight),clamp:style.webkitLineClamp,
+          width:label.clientWidth, fullWidth:label.scrollWidth,
+          ellipsis:style.textOverflow, wrap:style.whiteSpace,
+          tileWidth:label.closest('a').offsetWidth,
+          tileHeight:label.closest('a').offsetHeight,
           title:label.closest('a').title,text:label.textContent.trim(),
           gap:getComputedStyle(document.querySelector('.swb-launcher-grid')).rowGap};
       })()`);
-      assert.ok(Math.abs(label.headerSize - 24 * scale / 100) < 0.01);
-      assert.equal(label.clamp, '2');
-      assert.ok(label.height <= label.line * 2 + 1);
+      const expectedTitle = (width === 390 ? 44 : 80) * scale / 100;
+      assert.ok(Math.abs(label.headerSize - expectedTitle) < 0.01);
+      assert.equal(label.ellipsis, 'ellipsis');
+      assert.equal(label.wrap, 'nowrap');
+      assert.ok(label.fullWidth > label.width);
+      assert.equal(label.tileWidth, label.tileHeight);
       assert.equal(label.title, label.text);
-      assert.equal(label.gap, '12px');
+      assert.equal(parseFloat(label.gap), 8 * scale / 100);
       await capture('ui-launcher-' + width + '-text-' + scale);
     }
   }
@@ -345,17 +351,18 @@ try {
         const style = getComputedStyle(document.querySelector('.swb-shortcut-menu:popover-open'));
         return {
           border:style.borderTopWidth, shadow:style.boxShadow,
+          background:style.backgroundColor,
           titleShadow:getComputedStyle(document.querySelector('.swb-header-title')).textShadow,
           labelShadow:getComputedStyle(document.querySelector('.swb-shortcut-link')).textShadow
         };
       })()`);
       assert.equal(popupThemes[mode].border, '0px');
-      assert.notEqual(popupThemes[mode].shadow, 'none');
-      assert.equal(popupThemes[mode].titleShadow, popupThemes[mode].labelShadow);
-      assert.equal(popupThemes[mode].titleShadow === 'none', mode === 'light');
+      assert.equal(popupThemes[mode].shadow, 'none');
+      assert.notEqual(popupThemes[mode].titleShadow, 'none');
+      assert.notEqual(popupThemes[mode].labelShadow, 'none');
     }
-    assert.notEqual(popupThemes.light.shadow, popupThemes.dark.shadow);
-    assert.match(popupThemes.dark.shadow, /0px 0px/);
+    assert.notEqual(popupThemes.light.background, popupThemes.dark.background);
+
     assert.equal(
       await evaluate(`(() => {
       const rect = document.querySelector('.swb-shortcut-menu:popover-open').getBoundingClientRect();
@@ -370,6 +377,7 @@ try {
       await evaluate('document.activeElement.matches(".swb-shortcut-link")'),
       true
     );
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 });
     assert.equal(
       await evaluate(`(() => {
       const link = document.querySelector('.swb-shortcut-link');
@@ -377,7 +385,7 @@ try {
       return getComputedStyle(link).backgroundColor === 'rgba(0, 0, 0, 0)' &&
         getComputedStyle(link).borderWidth === '0px' &&
         getComputedStyle(icon).backgroundColor === 'rgba(0, 0, 0, 0)' &&
-        parseFloat(getComputedStyle(link).gap) <= 4;
+        getComputedStyle(link).display === 'grid';
     })()`),
       true
     );

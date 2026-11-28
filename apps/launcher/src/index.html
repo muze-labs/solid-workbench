@@ -2,15 +2,15 @@
 {{view:swb-workspace-home:./workspace-home.html}}
 {{view:launcher-shortcuts:./shortcuts.html}}
 <dialog
-  class="ds-dialog solid-dialog swb-diagnostics"
+  class="ds-dialog solid-dialog solid-form-dialog swb-diagnostics"
   data-simply-behavior="solidDialog"
   aria-labelledby="swb-diagnostics-title"
 >
-  <header class="solid-dialog-header">
-    <h2 class="swb-dialog-title" id="swb-diagnostics-title">Diagnostics</h2>
+  <header class="solid-dialog-header solid-panel-header">
+    <h2 class="swb-dialog-title solid-panel-title" id="swb-diagnostics-title">Diagnostics</h2>
     <button
       type="button"
-      class="ds-button solid-marker-button solid-dialog-close"
+      class="ds-button solid-close solid-dialog-close"
       data-simply-command="solidCloseDialog"
       aria-label="Close diagnostics"
     >
@@ -19,7 +19,7 @@
       </svg>
     </button>
   </header>
-  <div class="solid-dialog-content">
+  <div class="solid-dialog-content solid-panel-content">
     <button
       type="button"
       class="solid-button ds-button"
@@ -31,6 +31,7 @@
     {{view:launcher-resource-selection:./resource-selection.html}}
     {{view:launcher-workspace:./workspace.html}}
   </div>
+  {{include:../../../packages/solid-design/src/toast.html}}
 </dialog>
 
 {{view:muze-solid-launcher-catalog:./catalog.html}}

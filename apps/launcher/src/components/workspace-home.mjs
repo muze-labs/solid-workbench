@@ -1,10 +1,21 @@
+import { solidToast } from '@muze-labs/solid-design';
 import template from '../workspace-home.html' with { type: 'text' };
 import styles from './workspace-home.css' with { type: 'text' };
 
 export const workspaceHome = {
   templates: { 'swb-workspace-home': template },
   styles: { 'swb-workspace-home': styles },
+  behaviors: { solidToast: solidToast.behaviors.solidToast },
   commands: {
+    // A modal makes the home toast inert. Its copy uses the same notice and
+    // dismisses it through the shell, keeping focus inside the open dialog.
+    solidDismissToast(button) {
+      const previous = this.runtime.solidToastReturn;
+      if (button.closest('dialog')?.contains(previous)) {
+        previous.focus({ preventScroll: true });
+      }
+      this.runtime.host.view.actions.solidHideToast();
+    },
     swb_workspaceRecovery() {
       return this.actions.swb_openDiagnostics();
     }
@@ -166,6 +177,8 @@ export const workspaceHome = {
       document.title = entry.title.trim() || 'Solid Workbench';
       const account = this.runtime.host.view;
       account.runtime.workbench = this;
+      account.data.muzeSolidUiContext = entry.title === 'Solid Workbench'
+        ? 'Workspace' : 'Solid Workbench';
       account.data.muzeSolidUiTitle = entry.title;
       account.data.swb_workspaceMenuVisibility = {
         hidden: snapshot.directory.entries.length > 1 ? null : ''
@@ -243,6 +256,8 @@ export const workspaceHome = {
       };
       this.actions.render();
       this.actions.swb_renderDirectory();
+      this.container.querySelector('.muze-solid-launcher-screens')
+        .scrollTo({ left: 0, behavior: 'instant' });
       this.runtime.workspace.restore();
       this.actions.workspaceMessage(
         'Opened ' + entry.title + '. Changes are saved on this device.'

@@ -233,6 +233,7 @@ async function openPreferences() {
   );
 }
 async function closePreferences() {
+  await wait('!swbPreferencesApp.runtime.localWrites', true);
   await click('[aria-label="Close dialog"]');
   await wait(
     '!document.querySelector(".muze-solid-ui-capability-dialog").open'
@@ -305,8 +306,9 @@ try {
       JSON.stringify(privateId) +
       ').settings.filesRoot.endsWith("/private/")'
   );
+  const originalBackground = await run('return solidLauncher.ui.data.swb_background.src;');
   await section('background');
-  await change('[name=swb_backgroundChoice]', 'bg6');
+  await change('[name=swb_backgroundChoice]', 'bg3');
   await wait(
     '!document.querySelector(".solid-list-preview").hidden',
     true
@@ -318,24 +320,18 @@ try {
     initial
   );
   assert.equal(
-    await run('return !!solidLauncher.ui.data.swb_background.src;'),
-    false,
+    await run('return solidLauncher.ui.data.swb_background.src;'),
+    originalBackground,
     'Inactive background does not change the current home'
   );
   await closePreferences();
   await click('.swb-account-button');
-  assert.equal(
-    await run(
-      `return document.querySelector('[aria-label="Switch to workspace: Preferences"] use').getAttribute('href');`
-    ),
-    '../assets/feather-icons.svg#layers'
-  );
-  assert.equal(
-    await run(
-      `return getComputedStyle(document.querySelector('[aria-label="Switch to workspace: Preferences"] svg')).verticalAlign;`
-    ),
-    'middle'
-  );
+  assert.equal(await run(`
+    const button = document.querySelector('[aria-label="Switch to workspace: Preferences"]');
+    return button.closest('ul').getAttribute('aria-labelledby') === 'solid-launcher-workspaces' &&
+      getComputedStyle(button).justifyContent === 'start' &&
+      button.textContent.trim() === 'Preferences';
+  `), true);
   await click('[aria-label="Switch to workspace: Preferences"]');
   await wait(
     'window.solidLauncher?.ui.runtime.persistence.snapshot.directory.active===' +
@@ -388,12 +384,10 @@ try {
   await section('appearance');
   await change('[name=theme]', 'light');
   await wait('document.body.classList.contains("ds-lightmode")');
-  assert.deepEqual(
-    await run(
-      'const s=getComputedStyle(document.querySelector("h1"));return {color:s.color,shadow:s.textShadow};'
-    ),
-    { color: 'rgb(34, 43, 53)', shadow: 'none' }
-  );
+  assert.equal(await run(`
+    const title = getComputedStyle(document.querySelector('h1'));
+    return title.color === 'rgb(255, 255, 255)' && title.textShadow !== 'none';
+  `), true, 'An image background keeps its high-contrast title in light mode');
   await change('[name=theme]', 'dark');
   await wait('document.body.classList.contains("ds-darkmode")');
   assert.notEqual(
@@ -435,7 +429,7 @@ try {
     )
   );
   console.log(
-    'PASS: contributed Workbench sections, inactive workspace/title/storage/background edits, protected deletion, icon menu disambiguation, switching, image upload/sync/reload, theme contrast, phone and diagnostics handoff.'
+    'PASS: contributed Workbench sections, inactive workspace/title/storage/background edits, protected deletion, labelled workspace menu, switching, image upload/sync/reload, theme contrast, phone and diagnostics handoff.'
   );
 } finally {
   await browser.close();

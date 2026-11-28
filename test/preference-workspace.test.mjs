@@ -89,18 +89,18 @@ test('inactive workspace mutations preserve active context and unrelated setting
     values: { filesRoot: 'https://pod.example/private/' }
   });
   await f.call('background', {
-    background: 'urn:muze:solid-workbench:background:bg6'
+    background: 'urn:muze:solid-workbench:background:bg3'
   });
   assert.equal(f.runtime.persistence.snapshot.directory.active, active);
   const privateEntry = f.runtime.persistence.snapshot.directory.entries[1];
   assert.equal(privateEntry.settings.filesRoot, 'https://pod.example/private/');
   assert.equal(
     privateEntry.background,
-    'urn:muze:solid-workbench:background:bg6'
+    'urn:muze:solid-workbench:background:bg3'
   );
   assert.equal(
     f.runtime.persistence.snapshot.directory.entries[0].background,
-    undefined
+    'urn:muze:solid-workbench:background:bg6'
   );
 });
 test('owner, provider, stale revision, missing target and protected deletion fail without mutation', async (t) => {
