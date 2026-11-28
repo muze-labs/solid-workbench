@@ -1,5 +1,12 @@
 # Solid Workbench project context
 
+## Launcher design cycle, 28 November 2026
+
+The maintainer selected [CYC330](cycles/CYC-20261128-QG24H-330.md) next.
+Use the exploration's home layout with Workbench's full-colour app artwork.
+The [rollout](../design/solid-design-rollout.md#launcher-home) records the
+Launcher-only controls and later widget review.
+
 ## People design pilot accepted, 28 November 2026
 
 [CYC325](cycles/CYC-20261128-QG24H-325.md) starts the
