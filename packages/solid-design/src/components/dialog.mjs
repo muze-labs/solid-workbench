@@ -40,6 +40,7 @@ export const solidDialog = {
       if (dialog.open) {
         return;
       }
+      dialog.removeAttribute('data-solid-closing');
       dialog.showModal();
       return this.actions.solidAnimateDialog(dialog, true);
     },
@@ -61,6 +62,24 @@ export const solidDialog = {
       return completed;
     },
     async solidAnimateDialog(dialog, opening) {
+      if (dialog.matches('.solid-form-dialog')) {
+        // The design sheet owns motion, including the reduced-motion setting.
+        dialog.toggleAttribute('data-solid-closing', !opening);
+        const animations = dialog.getAnimations();
+        if (animations.length) {
+          let deadline;
+          try {
+            await Promise.race([
+              Promise.allSettled(animations.map(animation => animation.finished)),
+              new Promise(resolve => { deadline = setTimeout(resolve, 350); })
+            ]);
+          }
+          finally {
+            clearTimeout(deadline);
+          }
+        }
+        return;
+      }
       const surfaceStyle = getComputedStyle(dialog);
       const currentSurface = {
         opacity: surfaceStyle.opacity,

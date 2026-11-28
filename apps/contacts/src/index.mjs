@@ -35,9 +35,13 @@ import {
   recoverCollection,
   isPerson
 } from '@muze-labs/solid-app-data/collection.mjs';
-import { prefixes } from '@muze-labs/solid-app-data';
+import { prefixes, httpUrl } from '@muze-labs/solid-app-data';
 import { AppState } from '@muze-labs/solid-app-data/app-state.mjs';
-import { apps } from '@muze-labs/solid-app-data/state-rdf.mjs';
+import { ontologyProperties, readPublishedVocabulary, vocabularyReferences,
+  addVocabularyReference, removeVocabularyReference, peoplePropertyDefinitions }
+  from './people-vocabulary.mjs';
+import { groupPeople, mergedPerson, contactActions } from './people-records.mjs';
+import { apps, named, stateRoot } from '@muze-labs/solid-app-data/state-rdf.mjs';
 import {
   exposeDefinition,
   prepareDefinition
@@ -59,6 +63,10 @@ import {
 import { writeDraft, readDraft } from '@muze-labs/solid-profile/state.mjs';
 import {
   contactList,
+  solidPeopleEditor,
+  solidPeopleProperties,
+  solidPeopleNavigation,
+  solidPeopleBooks,
   swbBookGroups,
   swbPhoneImport,
   contactEditing,
@@ -69,6 +77,7 @@ import sources from './features.mjs?entries';
 import collectionSource from '@muze-labs/solid-app-data/collection.mjs?source';
 
 const host = shell({
+  errorToasts: true,
   templates: { account: accountTemplate }
 });
 const definition = {
@@ -81,6 +90,10 @@ const definition = {
     swbBookGroups,
     swbPhoneImport,
     contactList,
+    solidPeopleEditor,
+    solidPeopleProperties,
+    solidPeopleNavigation,
+    solidPeopleBooks,
     contactEditing,
     contactSession,
     swbRecipientPicker
@@ -121,11 +134,16 @@ const definition = {
     swb_linkedBookActions: { hidden: '' },
     swb_recipientStatus: 'Waiting for a recipient request…',
     profile: profileDefaults(),
+    solidPeopleContactGroups: [],
+    solidPeoplePhotoLabel: 'add photo',
     peopleModel: null,
     empty: '',
     visibility: { hidden: '' }
   },
   api: {
+    ontologyProperties, readPublishedVocabulary, vocabularyReferences, httpUrl,
+    addVocabularyReference, removeVocabularyReference, peoplePropertyDefinitions,
+    groupPeople, mergedPerson, contactActions, named, stateRoot,
     newBookCard,
     parsePhoneContacts,
     importLinkedCard,
@@ -156,7 +174,7 @@ const definition = {
     writeDraft,
     readDraft
   },
-  runtime: { host, selected: null }
+  runtime: { host, selected: null, solidPeopleExtraBooks: new Map() }
 };
 const ui = simply.app(prepareDefinition(definition));
 exposeDefinition(ui, { ...profileSources, ...sources });

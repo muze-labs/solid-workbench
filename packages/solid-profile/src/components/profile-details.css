@@ -8,6 +8,14 @@
 }
 
 @layer component {
+  .solid-people-card-head {
+    display: contents;
+  }
+  .swb-profile-fields:not(:has(.swb-profile-field)),
+  .solid-people-card-actions,
+  .solid-people-card-picture:empty {
+    display: none;
+  }
   .swb-profile-card {
     padding: 0;
     height: 100%;
@@ -78,4 +86,13 @@
     overflow-wrap: anywhere;
     font-size: 0.75em;
   }
+}
+
+@layer component {
+  .solid-people-editor-head,
+  .contact-names > p:empty { display: none; }
+}
+
+@layer component {
+  .solid-people-property-section > .contact-heading { display: none; }
 }

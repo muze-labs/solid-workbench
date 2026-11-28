@@ -212,24 +212,31 @@ export async function checkFeatureSources(page, appName) {
       ];
       const mount = document.createElement('section');
       mount.innerHTML =
-        '<div data-simply-field="layout"><template id="contacts-list"></template></div>';
+        '<div data-simply-field="layout"><template id="contacts-list"></template></div>' +
+        '<div data-simply-field="layout"><template id="solid-people-toolbar"></template></div>';
       document.body.append(mount);
       const app = simply.app({
         container: mount,
-        components: { contactList: component },
+        components: {
+          solidPeopleBooks: owner.components.solidPeopleBooks,
+          solidPeopleNavigation: owner.components.solidPeopleNavigation,
+          contactList: component
+        },
         templates: {
-          'contacts-list': original.templates['contacts-list'].replaceAll(
+          'solid-people-toolbar': original.templates['solid-people-toolbar'].replaceAll(
             'Search contacts',
             'Find sample people'
           )
         },
         data: { peopleModel: null, empty: '' },
         api: {
+          groupPeople: owner.api.groupPeople,
           isPerson: () => true,
           readProfile: (node) => ({ name: node.label }),
           profileLabel: (node) => node.label
         },
-        runtime: { host: {}, store: { collection: { list: () => sample } } }
+        runtime: { host: {}, solidPeopleExtraBooks: new Map(),
+          store: { collection: { list: () => sample } } }
       });
       try {
         app.actions.initializeList();
@@ -246,7 +253,7 @@ export async function checkFeatureSources(page, appName) {
           mount
             .querySelector('.swb-person-list')
             .textContent.includes('Beta') &&
-          original.templates['contacts-list'].includes('Search contacts') &&
+          original.templates['solid-people-toolbar'].includes('Search contacts') &&
           !sample[0].search
         );
       }

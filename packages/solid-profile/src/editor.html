@@ -1,122 +1,40 @@
 <div style="display: contents">
   <p
-    class="swb-empty"
+    class="swb-empty solid-empty-text"
     data-simply-field="profile.empty"
     data-simply-transform="escape_html"
   >
     No profile selected.
   </p>
   <article
-    class="swb-profile-card"
+    class="swb-profile-card contact-card"
     hidden
     data-simply-field="profile.visibility"
     data-simply-transform="attributes"
     data-simply-attributes="hidden"
   >
-    <section
-      class="swb-profile-details"
-      data-simply-field="profile.detailsVisibility"
-      data-simply-transform="attributes"
-      data-simply-attributes="hidden"
-    >
-      <h2
-        class="swb-profile-title"
-        data-simply-field="profile.title"
-        data-simply-transform="escape_html"
-      ></h2>
-      <details class="muze-solid-profile-source">
-        <summary>Profile source</summary>
-        <p
-          class="swb-resource-url"
-          data-simply-field="profile.id"
-          data-simply-transform="escape_html"
-        ></p>
-        <p
-          class="swb-muted"
-          data-simply-field="profile.sourceLabel"
-          data-simply-transform="escape_html"
-        ></p>
-      </details>
-      <button
-        type="button"
-        class="solid-tool"
-        data-simply-command="swb_viewPhotos"
-        data-simply-field="profile.photoAction"
-        data-simply-transform="attributes"
-        data-simply-attributes="hidden"
-        hidden
-      >
-        View profile photos
-      </button>
-      <div class="swb-profile-photos" data-simply-list="profile.photoViews">
-        <template
-          ><img
-            data-simply-field="image"
-            data-simply-transform="attributes"
-            data-simply-attributes="src alt"
-            alt=""
-        /></template>
-      </div>
-      <p
-        role="status"
-        data-simply-field="profile.photoStatus"
-        data-simply-transform="escape_html"
-      ></p>
-      <dl class="swb-profile-fields" data-simply-list="profile.details">
-        <template
-          ><div class="swb-profile-field">
-            <dt
-              class="swb-profile-label"
-              data-simply-field="label"
-              data-simply-transform="escape_html"
-            ></dt>
-            <dd
-              class="swb-profile-value"
-              data-simply-field="value"
-              data-simply-transform="escape_html"
-            ></dd></div
-        ></template>
-      </dl>
-      <p
-        class="swb-empty"
-        data-simply-field="profile.noDetails"
-        data-simply-transform="escape_html"
-      ></p>
-      <button
-        class="solid-tool muze-solid-profile-edit"
-        data-simply-command="editProfile"
-        hidden
-        data-simply-field="profile.editVisibility"
-        data-simply-transform="attributes"
-        data-simply-attributes="hidden"
-      >
-        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-          <use href="../assets/feather-icons.svg#edit"></use>
-        </svg>
-        Edit profile
-      </button>
-    </section>
+    {{include:./person-details.html}}
     <form
-      class="swb-profile-form"
+      class="swb-profile-form contact-edit"
       hidden
       data-simply-field="profile.formVisibility"
       data-simply-transform="attributes"
       data-simply-attributes="hidden"
       data-simply-command="saveProfile"
     >
-      <h2 class="swb-profile-title swb-profile-form-title">Edit profile</h2>
+      <div class="solid-people-editor-head">{{include:./person-heading.html}}</div>
+      <h2 class="swb-profile-title solid-section-title swb-profile-form-title">Edit profile</h2>
       <div class="muze-solid-profile-body">
         <p
           data-simply-field="profile.sourceLabel"
           data-simply-transform="escape_html"
         ></p>
         <p>Enter one email address, phone number or link per line.</p>
-        <fieldset class="swb-profile-group">
-          <legend>Identity</legend>
-          <label class="solid-label"
-            >Name
+        <fieldset class="swb-profile-group solid-form-group contact-edit-group">
+          <legend class="contact-heading">Identity</legend>
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Name</span>
             <textarea
-              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
               name="name"
               data-simply-field="profile.name"
               data-simply-command="profileChanged"
@@ -124,10 +42,9 @@
               rows="1"
             ></textarea>
           </label>
-          <label class="solid-label"
-            >Nickname
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Nickname</span>
             <textarea
-              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
               name="nickname"
               data-simply-field="profile.nickname"
               data-simply-command="profileChanged"
@@ -135,50 +52,45 @@
               rows="1"
             ></textarea>
           </label>
-          <label class="solid-label"
-            >Birthday
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Birthday</span>
             <input
-              class="solid-control"
+              class="solid-control contact-edit-value"
               name="birthday"
               data-simply-field="profile.birthday"
               data-simply-command="profileChanged"
               data-simply-immediate="true"
             />
           </label>
-          <label class="solid-label"
-            >Subject pronoun
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Subject pronoun</span>
             <input
-              class="solid-control"
+              class="solid-control contact-edit-value"
               name="subjectPronoun"
               data-simply-field="profile.subjectPronoun"
               data-simply-command="profileChanged"
               data-simply-immediate="true"
             />
           </label>
-          <label class="solid-label"
-            >Object pronoun
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Object pronoun</span>
             <input
-              class="solid-control"
+              class="solid-control contact-edit-value"
               name="objectPronoun"
               data-simply-field="profile.objectPronoun"
               data-simply-command="profileChanged"
               data-simply-immediate="true"
             />
           </label>
-          <label class="solid-label"
-            >Relative pronoun
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Relative pronoun</span>
             <input
-              class="solid-control"
+              class="solid-control contact-edit-value"
               name="relativePronoun"
               data-simply-field="profile.relativePronoun"
               data-simply-command="profileChanged"
               data-simply-immediate="true"
             />
           </label>
-          <label class="solid-label"
-            >Organization
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Organization</span>
             <textarea
-              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
               name="organization"
               data-simply-field="profile.organization"
               data-simply-command="profileChanged"
@@ -186,10 +98,9 @@
               rows="1"
             ></textarea>
           </label>
-          <label class="solid-label"
-            >Role
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Role</span>
             <textarea
-              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
               name="role"
               data-simply-field="profile.role"
               data-simply-command="profileChanged"
@@ -197,8 +108,7 @@
               rows="1"
             ></textarea>
           </label>
-          <label class="solid-label"
-            >About
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">About</span>
             <textarea
               class="solid-control swb-control swb-labeled-control swb-profile-notes"
               name="notes"
@@ -209,12 +119,11 @@
             ></textarea>
           </label>
         </fieldset>
-        <fieldset class="swb-profile-group">
-          <legend>Contact information</legend>
-          <label class="solid-label"
-            >Email addresses
+        <fieldset class="swb-profile-group solid-form-group contact-edit-group">
+          <legend class="contact-heading">Contact information</legend>
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Email addresses</span>
             <textarea
-              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
               name="email"
               data-simply-field="profile.email"
               data-simply-command="profileChanged"
@@ -222,10 +131,9 @@
               rows="1"
             ></textarea>
           </label>
-          <label class="solid-label"
-            >Phone numbers
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Phone numbers</span>
             <textarea
-              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
               name="phone"
               data-simply-field="profile.phone"
               data-simply-command="profileChanged"
@@ -233,10 +141,9 @@
               rows="1"
             ></textarea>
           </label>
-          <label class="solid-label"
-            >Websites
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Websites</span>
             <textarea
-              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
               name="website"
               data-simply-field="profile.website"
               data-simply-command="profileChanged"
@@ -245,19 +152,18 @@
             ></textarea>
           </label>
         </fieldset>
-        <fieldset class="swb-profile-group">
-          <legend>Postal addresses</legend>
+        <fieldset class="swb-profile-group solid-form-group contact-edit-group">
+          <legend class="contact-heading">Postal addresses</legend>
           <div data-simply-list="profile.addresses">
             <template
-              ><fieldset class="swb-profile-group">
+              ><fieldset class="swb-profile-group solid-form-group contact-edit-group">
                 <legend
                   data-simply-field="label"
                   data-simply-transform="escape_html"
                 ></legend>
-                <label class="solid-label"
-                  >Street address
-                  <input
-                    class="solid-control"
+                <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Street address</span>
+            <input
+                    class="solid-control contact-edit-value"
                     name="street"
                     data-simply-field="street"
                     data-simply-command="swb_addressChanged"
@@ -265,10 +171,9 @@
                     data-simply-immediate="true"
                   />
                 </label>
-                <label class="solid-label"
-                  >City or town
-                  <input
-                    class="solid-control"
+                <label class="solid-label contact-edit-line"><span class="contact-edit-prop">City or town</span>
+            <input
+                    class="solid-control contact-edit-value"
                     name="city"
                     data-simply-field="city"
                     data-simply-command="swb_addressChanged"
@@ -276,10 +181,9 @@
                     data-simply-immediate="true"
                   />
                 </label>
-                <label class="solid-label"
-                  >Region
-                  <input
-                    class="solid-control"
+                <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Region</span>
+            <input
+                    class="solid-control contact-edit-value"
                     name="region"
                     data-simply-field="region"
                     data-simply-command="swb_addressChanged"
@@ -287,10 +191,9 @@
                     data-simply-immediate="true"
                   />
                 </label>
-                <label class="solid-label"
-                  >Postal code
-                  <input
-                    class="solid-control"
+                <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Postal code</span>
+            <input
+                    class="solid-control contact-edit-value"
                     name="postalCode"
                     data-simply-field="postalCode"
                     data-simply-command="swb_addressChanged"
@@ -298,10 +201,9 @@
                     data-simply-immediate="true"
                   />
                 </label>
-                <label class="solid-label"
-                  >Country
-                  <input
-                    class="solid-control"
+                <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Country</span>
+            <input
+                    class="solid-control contact-edit-value"
                     name="country"
                     data-simply-field="country"
                     data-simply-command="swb_addressChanged"
@@ -311,7 +213,7 @@
                 </label>
                 <button
                   type="button"
-                  class="solid-tool"
+                  class="solid-tool solid-button"
                   data-simply-command="swb_removeAddress"
                   data-simply-value=":value.key"
                 >
@@ -322,18 +224,17 @@
           </div>
           <button
             type="button"
-            class="solid-tool"
+            class="solid-tool solid-button"
             data-simply-command="swb_addAddress"
           >
             Add address
           </button>
         </fieldset>
-        <fieldset class="swb-profile-group">
-          <legend>Profile links</legend>
-          <label class="solid-label"
-            >WebID / public profile URL
+        <fieldset class="swb-profile-group solid-form-group contact-edit-group">
+          <legend class="contact-heading">Profile links</legend>
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">WebID / public profile URL</span>
             <textarea
-              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
               name="webId"
               data-simply-field="profile.webId"
               data-simply-command="profileChanged"
@@ -341,10 +242,9 @@
               rows="1"
             ></textarea>
           </label>
-          <label class="solid-label"
-            >Photo URLs
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Photo URLs</span>
             <textarea
-              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
               name="photos"
               data-simply-field="profile.photos"
               data-simply-command="profileChanged"
@@ -354,7 +254,7 @@
           </label>
           <button
             type="button"
-            class="solid-tool"
+            class="solid-tool solid-button"
             data-simply-command="swb_chooseProfileLink"
             data-simply-value="photos"
             data-simply-field="profile.linkActions"
@@ -364,10 +264,9 @@
           >
             Choose photo from Files…
           </button>
-          <label class="solid-label"
-            >Public contact WebIDs
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Public contact WebIDs</span>
             <textarea
-              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
               name="publicContacts"
               data-simply-field="profile.publicContacts"
               data-simply-command="profileChanged"
@@ -377,7 +276,7 @@
           </label>
           <button
             type="button"
-            class="solid-tool"
+            class="solid-tool solid-button"
             data-simply-command="swb_chooseProfileLink"
             data-simply-value="publicContacts"
             data-simply-field="profile.linkActions"
@@ -388,12 +287,30 @@
             Choose from Contacts…
           </button>
         </fieldset>
-        <fieldset class="swb-profile-group">
-          <legend>Public profile colors</legend>
-          <label class="solid-label"
-            >Background color
+        <fieldset hidden class="swb-profile-group solid-form-group contact-edit-group" data-simply-field="profile.additionalProperties"
+          data-simply-transform="attributes" data-simply-attributes="hidden">
+          <legend class="contact-heading">More properties</legend>
+          <div class="solid-people-property-inputs" data-simply-list="solidPeoplePropertyInputs">
+            <template><label class="solid-label contact-edit-line">
+              <span class="contact-edit-prop" data-simply-field="label" data-simply-transform="escape_html"></span>
+              <textarea rows="1" class="solid-control contact-edit-value" data-simply-field="value"
+                data-simply-command="solidPeoplePropertyChanged" data-simply-immediate="true"
+                data-simply-value=":value.key"></textarea>
+            </label></template>
+          </div>
+          <details><summary>Add property</summary>
+            <ul data-simply-list="solidPeoplePropertyChoices"><template><li>
+              <button type="button" class="solid-tool solid-button" data-simply-command="solidPeopleAddProperty"
+                data-simply-value=":value.key"><span data-simply-field="label"
+                data-simply-transform="escape_html"></span></button>
+            </li></template></ul>
+          </details>
+        </fieldset>
+        <fieldset class="swb-profile-group solid-form-group contact-edit-group">
+          <legend class="contact-heading">Public profile colors</legend>
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Background color</span>
             <input
-              class="solid-control"
+              class="solid-control contact-edit-value"
               name="backgroundColor"
               placeholder="#ffffff"
               data-simply-field="profile.backgroundColor"
@@ -401,10 +318,9 @@
               data-simply-immediate="true"
             />
           </label>
-          <label class="solid-label"
-            >Highlight color
+          <label class="solid-label contact-edit-line"><span class="contact-edit-prop">Highlight color</span>
             <input
-              class="solid-control"
+              class="solid-control contact-edit-value"
               name="highlightColor"
               placeholder="#000000"
               data-simply-field="profile.highlightColor"
@@ -432,7 +348,7 @@
           Save profile</button
         ><button
           type="button"
-          class="solid-tool"
+          class="solid-tool solid-button"
           data-simply-command="cancelProfile"
           data-simply-field="profile.buttons"
           data-simply-transform="attributes"

@@ -345,7 +345,7 @@ export class CapabilityParticipant {
       await peer
         .call('restore-error', { message: error.message })
         .catch(() => {});
-      this.onState?.(error.message);
+      this.onState?.(error.message, error);
     }
   }
   async handle(method, input, { signal }) {

@@ -25,7 +25,7 @@ export const swbPhoneImport = {
       };
       this.data.swb_importLinkedLabel =
         this.runtime.importBook?.url ||
-        'Open a SolidOS book in Contacts to import there';
+        'Open a SolidOS book in People to import there';
       return this.actions.solidOpenDialog(dialog);
     },
     async swb_previewImport(input) {

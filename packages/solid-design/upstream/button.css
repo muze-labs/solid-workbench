@@ -1,0 +1,61 @@
+@layer component {
+  /* Buttons are outlined in the text colour and fill with the accent while pressed. */
+  .solid-button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: var(--solid-target);
+    min-inline-size: var(--solid-target);
+    padding: 0.4375rem 1.25rem;
+    margin: 0;
+    border: var(--solid-stroke) solid var(--solid-text);
+    border-radius: var(--solid-radius);
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: var(--solid-semibold);
+    line-height: 1.4;
+    text-transform: none;
+    text-decoration: none;
+    cursor: pointer;
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+  .solid-button-primary {
+    border-color: var(--solid-accent);
+    background: var(--solid-accent);
+    color: var(--solid-on-accent);
+  }
+  .solid-button-quiet {
+    border-color: transparent;
+  }
+  .solid-button:hover {
+    background: var(--solid-selected);
+  }
+  /* Hover moves the fill away from its text colour, so the text stays readable. */
+  .solid-button-primary:hover {
+    background: color-mix(in srgb, var(--solid-accent) 85%, oklch(from var(--solid-on-accent) calc(1 - l) 0 0));
+  }
+  .solid-button[aria-expanded='true'] {
+    background: var(--solid-selected);
+  }
+  .solid-button[aria-pressed='true'],
+  .solid-button:active {
+    border-color: var(--solid-accent);
+    background: var(--solid-accent);
+    color: var(--solid-on-accent);
+  }
+  .solid-button:active {
+    scale: var(--solid-press);
+  }
+  .solid-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
+  }
+  @media (forced-colors: active) {
+    .solid-button { border-color: ButtonText; }
+  }
+}

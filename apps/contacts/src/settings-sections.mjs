@@ -3,7 +3,7 @@ import template from './settings.html?template' with { type: 'text' };
 export const settingsSections = [
   {
     id: 'contacts-storage',
-    label: 'Contacts \u00b7 Address book'
+    label: 'People \u00b7 Address book'
   }
 ];
 

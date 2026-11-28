@@ -1,0 +1,193 @@
+@layer component {
+  /* Group headings in the accent colour; rows lead with large light type. */
+  .solid-group-title {
+    margin: 1.25rem 0 0.25rem;
+    font: var(--solid-light) 1.75rem/1.2 var(--solid-font);
+    color: var(--solid-accent-text);
+    text-transform: lowercase;
+  }
+  /* A group that opens and closes: a <details> with its heading in the
+   * summary, and how many it holds after it. Open by default; it closes
+   * without a script, and the keyboard and screen readers know it.
+   *
+   *   <details class="solid-group" open>
+   *     <summary><h2 class="solid-group-title">events</h2><span class="solid-group-count">6</span></summary>
+   *     <ul class="solid-list">…</ul>
+   *   </details>
+   *
+   * With the filter script, a search opens the groups it finds something in,
+   * and closes them again when it is cleared. */
+  .solid-group > summary {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    min-block-size: var(--solid-target);
+    margin-block: 1.25rem 0.25rem;
+    list-style: none;
+    cursor: pointer;
+  }
+  .solid-group > summary::-webkit-details-marker {
+    display: none;
+  }
+  .solid-group > summary > .solid-group-title {
+    margin: 0;
+  }
+  .solid-group-count {
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+  }
+  /* A chevron after the count: down while open, right while closed. */
+  .solid-group > summary::after {
+    content: "";
+    align-self: center;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-inline-end: 2px solid var(--solid-muted);
+    border-block-end: 2px solid var(--solid-muted);
+    rotate: 45deg;
+    translate: 0 -0.125rem;
+    transition: rotate var(--solid-duration) var(--solid-ease);
+  }
+  .solid-group:not([open]) > summary::after {
+    rotate: -45deg;
+    translate: 0;
+  }
+  .solid-group:dir(rtl):not([open]) > summary::after {
+    rotate: 135deg;
+  }
+  .solid-group > summary:hover::after {
+    border-color: var(--solid-text);
+  }
+  .solid-group > summary:focus-visible {
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .solid-group > summary::after { transition: none; }
+  }
+  .solid-list { list-style: none; margin: 0; padding: 0; }
+  .solid-list > li { margin: 0; }
+  /* A row is a link to its detail, or a button in a picker. */
+  .solid-row {
+    box-sizing: border-box;
+    display: grid;
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    align-content: center;
+    gap: 0.125rem;
+    min-block-size: var(--solid-target);
+    padding: 0.5rem 0.75rem;
+    color: inherit;
+    text-decoration: none;
+    font-size: 1.375rem;
+    font-weight: var(--solid-light);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    /* Land below a sticky header and group initial when targeted. */
+    scroll-margin-block-start: calc(var(--solid-sticky-top) + 3rem);
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+  .solid-row:hover {
+    background: var(--solid-selected);
+  }
+  .solid-row:active {
+    scale: var(--solid-press);
+  }
+  .solid-row[aria-current="true"] {
+    color: var(--solid-accent-text);
+    box-shadow: inset 4px 0 var(--solid-accent-text);
+  }
+  /* A row can lead with an icon for its kind, such as a folder or a file
+   * type, where people scan by kind: the icon spans the name and the note.
+   *
+   *   <a class="solid-row" href="…"><svg class="ds-icon ds-icon-feather solid-row-icon"
+   *     aria-hidden="true">…</svg>Opening plan.md<span class="solid-row-note">Markdown · 2 KB</span></a> */
+  .solid-row:has(> .solid-row-icon) {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.875rem;
+  }
+  .solid-row > .solid-row-icon {
+    grid-row: span 2;
+    align-self: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    stroke-width: 1.5;
+  }
+  /* A row can lead with a picture instead, such as a person's photo: square,
+   * as tiles are. Where there is none, give initials (data-initials, kept out
+   * of the row's text so search does not find them) on grey: these are not
+   * buttons. solid-row-picture-plain is a second grey, for things that are
+   * not people, such as organisations.
+   *
+   * The picture lines up with the list's edge, so in a letter list the
+   * pictures stand in one column with the initial tiles, the same size, with
+   * the same gap between all of them: 0.625rem, a little more than between
+   * the tiles of the index, as rows carry two lines of text.
+   *
+   *   <a class="solid-row" href="…"><img class="solid-row-picture" src="…" alt="">Ada de Vries
+   *     <span class="solid-row-note">Studio Noord</span></a>
+   *   <a class="solid-row" href="…"><span class="solid-row-picture" data-initials="BV"
+   *     aria-hidden="true"></span>Bea van Dijk<span class="solid-row-note">…</span></a> */
+  .solid-row:has(> .solid-row-picture) {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.875rem;
+    row-gap: 0;
+    padding-block: 0.3125rem;
+    padding-inline-start: 0;
+    line-height: 1.2;
+  }
+  .solid-row:has(> .solid-row-picture) > .solid-row-note {
+    line-height: 1.35;
+  }
+  .solid-row > .solid-row-picture {
+    box-sizing: border-box;
+    grid-row: span 2;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    object-fit: cover;
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    font-size: 1.125rem;
+    font-weight: var(--solid-light);
+    line-height: 1;
+  }
+  .solid-row > .solid-row-picture::before {
+    content: attr(data-initials);
+  }
+  .solid-row > .solid-row-picture-plain {
+    background: var(--solid-close-surface);
+  }
+  /* The current row is marked at the picture's edge, where the row starts. */
+  .solid-row[aria-current='true'] > .solid-row-picture {
+    border-inline-start: 4px solid var(--solid-accent-text);
+  }
+  /* A row that cannot be chosen here, such as a file of another type in a
+   * picker: dimmed, with its note saying why. */
+  .solid-row:disabled,
+  .solid-row[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .solid-row:disabled:hover,
+  .solid-row[aria-disabled='true']:hover {
+    background: transparent;
+  }
+  .solid-row:disabled:active {
+    scale: none;
+  }
+  .solid-row-note {
+    font-size: 0.9375rem;
+    font-weight: 400;
+    color: var(--solid-muted);
+  }
+  @media (forced-colors: active) {
+    .solid-row[aria-current="true"] { outline: 2px solid Highlight; }
+  }
+}

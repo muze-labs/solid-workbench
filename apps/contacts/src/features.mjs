@@ -1,3 +1,7 @@
+export { solidPeopleEditor } from './components/people-editor.mjs';
+export { solidPeopleProperties } from './components/people-properties.mjs';
+export { solidPeopleBooks } from './components/people-books.mjs';
+export { solidPeopleNavigation } from './components/people-navigation.mjs';
 export { swbBookGroups } from './components/book-groups.mjs';
 export { swbPhoneImport } from './components/phone-import.mjs';
 export { swbRecipientPicker } from './components/recipient-picker.mjs';

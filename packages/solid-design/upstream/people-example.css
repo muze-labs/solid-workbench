@@ -1,0 +1,255 @@
+@layer page {
+  /* Example only: the People example's contact cards (contacts-cards.js). */
+
+  /* The address books a contact is in, at the end of the card. */
+  [data-origins]:not(:empty) { margin-block: 1.5rem; }
+  [data-origins] .solid-caption { margin-block-start: 0.25rem; }
+
+  /* The card's head: the picture, square as on a tile, beside the name. */
+  .contact-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 1rem;
+    margin-block: 0.5rem 1rem;
+  }
+  .contact-picture {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    inline-size: 6.5rem;
+    block-size: 6.5rem;
+    object-fit: cover;
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    font-size: 2.5rem;
+    font-weight: var(--solid-light);
+    line-height: 1;
+  }
+  .contact-picture::before {
+    content: attr(data-initials);
+  }
+  .contact-picture-plain {
+    background: var(--solid-close-surface);
+  }
+  .contact-names {
+    min-inline-size: 0;
+  }
+  .contact-names > .solid-section-title {
+    margin-block: 0;
+  }
+  .contact-role,
+  .contact-pronouns {
+    margin: 0.25rem 0 0;
+  }
+  .contact-pronouns {
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+  }
+
+  /* Rows that act: the verb, and what it uses below it, as on a phone. */
+  .contact-actions {
+    margin-block-end: 1rem;
+  }
+  .contact-actions .solid-row {
+    font-size: 1.25rem;
+  }
+
+  /* Sections: a quiet heading, then lines of property and value. */
+  .contact-section {
+    margin-block: 1.25rem;
+  }
+  .contact-heading {
+    margin: 0 0 0.5rem;
+    color: var(--solid-muted);
+    font-size: 1rem;
+    font-weight: 400;
+    text-transform: lowercase;
+  }
+  .contact-section .solid-property > dt {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .contact-where {
+    margin-inline-start: 0.5rem;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+  /* The address book a line comes from, on a combined card: its colour. */
+  .contact-card .solid-collection-text {
+    color: var(--solid-accent-text);
+  }
+}
+
+@layer page {
+  /* Editing a contact in place (contacts-edit.js), on Zett's model: lines of
+   * a property and its value, which read as text until you are on them. */
+  .contact-edit-status {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .contact-edit-picture {
+    display: contents;
+  }
+  .contact-edit-picture-actions {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+    margin: 0;
+  }
+  .contact-edit-group {
+    margin-block: 1.25rem;
+  }
+  .contact-edit-line {
+    display: grid;
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    column-gap: 0.75rem;
+  }
+  .contact-edit-line > .contact-edit-from {
+    grid-column: 2 / -1;
+    margin: 0 0 0.25rem 0.375rem;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+  .contact-edit :is(.contact-edit-prop, .contact-edit-value) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 2.25rem;
+    margin: 0;
+    padding: 0.25rem 0.375rem;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .contact-edit .contact-edit-prop {
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+  }
+  /* A fixed property is a label, in line with typed ones. */
+  .contact-edit :is(span, label).contact-edit-prop {
+    display: flex;
+    align-items: center;
+  }
+  .contact-edit .contact-edit-value {
+    inline-size: 100%;
+    font-size: 1.125rem;
+  }
+  .contact-edit input:is(.contact-edit-prop, .contact-edit-value):hover {
+    box-shadow: inset 0 -1px var(--solid-divider);
+  }
+  .contact-edit input:is(.contact-edit-prop, .contact-edit-value):focus {
+    background: var(--solid-selected);
+    box-shadow: inset 0 -2px var(--solid-accent-text);
+  }
+  .contact-edit .contact-edit-value::placeholder,
+  .contact-edit .contact-edit-prop::placeholder {
+    color: var(--solid-muted);
+    opacity: 0.7;
+  }
+  .contact-edit-remove {
+    grid-column: 4;
+    align-self: center;
+    min-inline-size: 2.25rem;
+    min-block-size: 2.25rem;
+    color: var(--solid-muted);
+  }
+  .contact-edit-follow {
+    grid-column: 3;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    min-inline-size: 2.25rem;
+    min-block-size: 2.25rem;
+    color: var(--solid-accent-text);
+  }
+  /* A line from an address book shared with you to read: shown, locked. */
+  .contact-edit-fixed > .contact-edit-text {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.375rem;
+    font-size: 1.125rem;
+  }
+  .contact-edit-fixed > .contact-edit-text > svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    color: var(--solid-muted);
+  }
+  .contact-edit-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: var(--solid-target);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--solid-accent-text);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+  .contact-edit-add:hover {
+    text-decoration: underline;
+  }
+  .contact-edit-add:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  /* Narrow, as on a phone: the property column makes way. */
+  @container solid-list-detail (max-width: 40rem) {
+    .contact-edit-line {
+      grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto auto;
+      column-gap: 0.25rem;
+    }
+  }
+}
+@layer page {
+  /* Another app's embed under a value People cannot show itself: as high as
+   * one or two home screen rows, across the card. */
+  .contact-embed {
+    display: grid;
+    block-size: 5.5rem;
+    max-inline-size: 36rem;
+    margin-block: 0.5rem 0.25rem;
+  }
+  .contact-embed[data-size='medium'] {
+    block-size: 11.75rem;
+  }
+}
+@layer page {
+  /* Which app shows a value, where more than one can: a quiet choice. */
+  .contact-embed-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block-start: 0.375rem;
+  }
+  .contact-embed-choice {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--solid-muted);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+  .contact-embed-choice[aria-pressed='true'] {
+    color: var(--solid-text);
+    box-shadow: inset 0 -2px var(--solid-accent-text);
+  }
+  .contact-embed-choice:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  /* In the editor: under the line's value. */
+  .contact-edit-line > .contact-embed-block {
+    grid-column: 2 / -1;
+    margin-inline-start: 0.375rem;
+  }
+}

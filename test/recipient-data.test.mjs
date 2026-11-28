@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { oldm, prefixes } from '../packages/solid-app-data/src/index.mjs';
 import { describeRecipient, readRecipient } from '../packages/solid-app-data/src/recipient.mjs';
 import { readProfile } from '../packages/solid-profile/src/index.mjs';
+import { StateGraph } from '../packages/solid-app-data/src/state-rdf.mjs';
 
 const id = 'urn:uuid:12345678-1234-1234-1234-123456789abc';
 const url = 'https://pod.example/contacts.ttl';
@@ -95,4 +96,78 @@ test('a card keeps typed WebIDs distinct from homepages after transfer', async (
     'https://ada.example/#me', 'https://work.example/#ada'
   ]);
   assert.equal(profile.website, 'https://site.example/');
+});
+
+test('People merges explicit identities, isolates source blanks and retains both native cards', async () => {
+  const { groupPeople, mergedPerson } = await import('../apps/contacts/src/people-records.mjs');
+  const sources = [
+    [url, id, '<urn:shared> "private"@en; v:hasEmail <mailto:a@example.org>'],
+    ['https://two.test/book', 'https://two.test/book#b',
+      '<urn:extra> "work"@nl; v:hasTelephone <tel:1234>']
+  ];
+  const entries = sources.map(([base, subject, facts]) => {
+    const graph = oldm.context({ prefixes }).parse(
+      '@prefix v: <http://www.w3.org/2006/vcard/ns#>. <' + subject +
+      '> v:fn "Robin"; <https://schema.org/sameAs> <https://example.test/#me>; ' +
+      '<urn:typed> [ <urn:origin> "' + base + '" ]; ' + facts + '.',
+      base, 'text/turtle');
+    return { node: graph.get(subject), document: base, label: base };
+  });
+  const other = oldm.context().parse('<urn:other> <http://www.w3.org/2006/vcard/ns#fn> "Robin".',
+    url, 'text/turtle').get('urn:other');
+  const groups = groupPeople([...entries, { node: other }]);
+  assert.deepEqual(groups.map(group => group.length), [2, 1]);
+  const before = await Promise.all(entries.map(entry => entry.node.graph.write()));
+  const { result } = await mergedPerson(id, groups[0]);
+  const received = await readRecipient(result);
+  assert.equal(result.document, undefined);
+  assert.equal(readProfile(received.node).phone, '1234');
+  assert.equal(readProfile(received.node).email, 'a@example.org');
+  assert.match(result.description.turtle, /"work"@nl/);
+  const data = new StateGraph(result.description.turtle, id);
+  const blanks = data.quads.filter(q => q.predicate.id === 'urn:typed');
+  assert.equal(new Set(blanks.map(q => q.object.id)).size, 2);
+  assert.deepEqual(await Promise.all(entries.map(entry => entry.node.graph.write())), before);
+});
+
+test('People uses declared vocabulary terms and preserves unfamiliar statements', async () => {
+  const { ontologyProperties, readPublishedVocabulary, vocabularyReferences,
+    addVocabularyReference, removeVocabularyReference } = await import('../apps/contacts/src/people-vocabulary.mjs');
+  const { applyProfileEdits } = await import('../packages/solid-profile/src/index.mjs');
+  const vocab = `@prefix ex: <https://vocab.example/> .
+    @prefix r: <http://www.w3.org/2000/01/rdf-schema#> .
+    @prefix owl: <http://www.w3.org/2002/07/owl#> .
+    ex:assistant a owl:ObjectProperty; r:label "Assistant" .
+    ex:team a owl:DatatypeProperty; r:label "Team"; r:range <http://www.w3.org/2001/XMLSchema#string> .
+    ex:untyped r:label "Label without a property declaration".
+    <https://schema.org/sameAs> a owl:ObjectProperty; r:label "Identity".`;
+  const published = 'https://pod.example/ontologies/team#';
+  const client = { async get(url, options) {
+    assert.equal(url, 'https://pod.example/ontologies/team');
+    assert.equal(options.headers.Accept, 'text/turtle');
+    if (options.redirect === 'error') {
+      throw new TypeError('The request redirected');
+    }
+    return { status: 200, url: 'https://host.example/team.ttl',
+      text: async () => vocab.replace('ex:team a', '<#team> a') };
+  } };
+  const imported = await readPublishedVocabulary(published, { client });
+  const definitions = ontologyProperties(imported);
+  assert.equal(definitions.length, 2);
+  assert(definitions.some(field => field.name === 'https://host.example/team.ttl#team'));
+  const references = addVocabularyReference('<urn:keep> <urn:text> "preserve".', published);
+  assert.deepEqual(vocabularyReferences(addVocabularyReference(references, published)), [published]);
+  assert.deepEqual(vocabularyReferences(removeVocabularyReference(references, published)), []);
+  assert.match(removeVocabularyReference(references, published), /preserve/);
+  const graph = oldm.context({ prefixes }).parse(source, url, 'text/turtle');
+  const node = graph.get(id);
+  const edits = { 'https://vocab.example/assistant': 'https://example.org/#pat',
+    'https://host.example/team.ttl#team': 'Blue', 'emergency contact': 'Unmapped' };
+  applyProfileEdits(node, edits, definitions);
+  const native = new StateGraph(await graph.write(), url);
+  const root = { termType: 'NamedNode', id };
+  assert.equal(native.values(root, 'https://vocab.example/assistant')[0].termType, 'NamedNode');
+  assert.equal(native.values(root, 'https://host.example/team.ttl#team')[0].value, 'Blue');
+  assert.match(native.write(), /"native"@nl/);
+  assert.doesNotMatch(native.write(), /Unmapped/);
 });

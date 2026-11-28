@@ -1,0 +1,120 @@
+@layer component {
+  /* Accent tiles with the letter in the lower corner. */
+  .solid-jump-index { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+  .solid-jump {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    min-inline-size: 3rem;
+    min-block-size: 3rem;
+    padding: 0.125rem 0.375rem;
+    background: var(--solid-accent);
+    color: var(--solid-on-accent);
+    font-size: 1.625rem;
+    font-weight: var(--solid-light);
+    line-height: 1;
+    text-decoration: none;
+    text-transform: lowercase;
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+  .solid-jump:hover {
+    background: color-mix(in srgb, var(--solid-accent) 85%, oklch(from var(--solid-on-accent) calc(1 - l) 0 0));
+  }
+  /* An initial without entries: shown, so the alphabet stays complete, but
+   * dimmed and not a link (role="link" aria-disabled="true", no href). */
+  .solid-jump[aria-disabled='true'],
+  .solid-jump[aria-disabled='true']:hover {
+    background: var(--solid-chrome);
+    color: var(--solid-muted);
+    cursor: default;
+  }
+  .solid-jump[aria-disabled='true']:active {
+    scale: none;
+  }
+  .solid-jump:active {
+    scale: var(--solid-press);
+  }
+
+  /* A list grouped by initial. Each group heading holds its initial as a tile
+   * that stays at the top while the group scrolls past. The tile links to the
+   * alphabet index. While the index is the URL target it replaces the list;
+   * choosing an initial targets that group and brings the list back. */
+  .solid-group-letter {
+    position: sticky;
+    inset-block-start: var(--solid-sticky-top);
+    z-index: 1;
+    display: flex;
+    inline-size: fit-content;
+    /* No bottom margin: a sticky box keeps its margin inside its group, which
+     * would let the group's last row show below the tile as it leaves. */
+    margin: 0.75rem 0 0;
+    font: inherit;
+    scroll-margin-block-start: var(--solid-sticky-top);
+  }
+  /* A group heading only takes focus as a link target; its tile link shows focus. */
+  .solid-group-letter:focus {
+    outline: none;
+  }
+  /* Rows with pictures (solid-row-picture): tiles and pictures form one
+   * column, with the same gap between all of them (half above, half below
+   * each row's picture). */
+  [data-solid-group]:has(> .solid-list .solid-row-picture) > .solid-group-letter {
+    margin-block-start: 0.3125rem;
+  }
+  .solid-group-letter + .solid-list:has(.solid-row-picture) {
+    padding-block-start: 0.3125rem;
+  }
+  /* The index of a letter list shows the whole alphabet, "#" first for
+   * everything else, as square tiles filling the width. */
+  .solid-letter-list > .solid-jump-index {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+    gap: 0.375rem;
+    padding-block: 0.75rem;
+    scroll-margin-block-start: var(--solid-sticky-top);
+  }
+  .solid-letter-list > .solid-jump-index > .solid-jump {
+    aspect-ratio: 1;
+    font-size: 1.75rem;
+  }
+  .solid-letter-list > .solid-jump-index:not(:target) {
+    display: none;
+  }
+  .solid-letter-list:has(> .solid-jump-index:target) > :not(.solid-jump-index) {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    .solid-jump { border: 1px solid LinkText; }
+  }
+}
+
+/* Switching between a letter list and its index with a view transition (set
+ * up by the script): the list steps back as the index comes forward, and the
+ * other way round when an initial is chosen. Entering reverses the leaving
+ * motion, so it decelerates. The transition belongs to <html>, outside the
+ * theme element, so the motion values carry their defaults as fallbacks. */
+@layer component {
+  @keyframes solid-letters-back {
+    to { opacity: 0; scale: 0.9; }
+  }
+  @keyframes solid-letters-front {
+    to { opacity: 0; scale: 1.1; }
+  }
+  :root[data-solid-letters]::view-transition-old(solid-letter-list),
+  :root[data-solid-letters]::view-transition-new(solid-letter-list) {
+    animation-duration: var(--solid-duration-exit, 0.175s);
+    animation-timing-function: var(--solid-ease-exit, cubic-bezier(0.4, 0, 1, 1));
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+  }
+  :root[data-solid-letters]::view-transition-new(solid-letter-list) {
+    animation-duration: var(--solid-duration, 0.25s);
+    animation-direction: reverse;
+  }
+  :root[data-solid-letters='index']::view-transition-old(solid-letter-list) { animation-name: solid-letters-back; }
+  :root[data-solid-letters='index']::view-transition-new(solid-letter-list) { animation-name: solid-letters-front; }
+  :root[data-solid-letters='list']::view-transition-old(solid-letter-list) { animation-name: solid-letters-front; }
+  :root[data-solid-letters='list']::view-transition-new(solid-letter-list) { animation-name: solid-letters-back; }
+}

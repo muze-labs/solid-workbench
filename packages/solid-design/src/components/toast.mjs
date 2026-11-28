@@ -25,7 +25,12 @@ export const solidToast = {
     }
   },
   actions: {
-    solidNotify(text) {
+    solidNotify(text, { persistent = false } = {}) {
+      // Keep a failure available while background work reports success.
+      if (this.runtime.solidToastPersistent && !persistent && text) {
+        return;
+      }
+      this.runtime.solidToastPersistent = persistent;
       clearTimeout(this.runtime.solidToastTimer);
       if (!text) {
         this.actions.solidHideToast();
@@ -35,12 +40,15 @@ export const solidToast = {
       this.data.solidNotice.visibility = {
         hidden: null,
         inert: null,
+        'data-solid-closing': null,
         'data-solid-toast-closing': null
       };
-      this.runtime.solidToastTimer = setTimeout(
-        () => this.actions.solidExpireToast(),
-        8000
-      );
+      if (!persistent) {
+        this.runtime.solidToastTimer = setTimeout(
+          () => this.actions.solidExpireToast(),
+          8000
+        );
+      }
     },
     solidExpireToast() {
       const element = this.runtime.solidToastElement;
@@ -54,6 +62,7 @@ export const solidToast = {
       this.actions.solidHideToast();
     },
     solidHideToast() {
+      this.runtime.solidToastPersistent = false;
       clearTimeout(this.runtime.solidToastTimer);
       const element = this.runtime.solidToastElement;
       if (element?.contains(document.activeElement)) {
@@ -70,6 +79,7 @@ export const solidToast = {
       this.data.solidNotice.visibility = {
         hidden: null,
         inert: '',
+        'data-solid-closing': '',
         'data-solid-toast-closing': ''
       };
       this.runtime.solidToastTimer = setTimeout(
@@ -81,6 +91,7 @@ export const solidToast = {
       this.data.solidNotice.visibility = {
         hidden: '',
         inert: null,
+        'data-solid-closing': null,
         'data-solid-toast-closing': null
       };
       this.data.solidNotice.text = '';

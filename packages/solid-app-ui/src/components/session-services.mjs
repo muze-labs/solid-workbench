@@ -14,6 +14,13 @@ export const sessionServices = {
       this.data.message = this.runtime.messageError
         ? text.message
         : text;
+      if (this.runtime.errorToasts && this.runtime.messageError) {
+        this.data.headerMessage = '';
+        this.actions.solidNotify(text.message, { persistent: true });
+      }
+      else {
+        this.data.headerMessage = this.data.message;
+      }
       this.actions.muzeSolidUiPublishAccount?.();
     },
     async run(operation, { network = false } = {}) {
@@ -110,7 +117,7 @@ export const sessionServices = {
             return options.restoreState(state);
           }
         },
-        onState: (...args) => this.actions.message(...args)
+        onState: (message, error) => this.actions.message(error ?? message)
       });
       return host.managed;
     }

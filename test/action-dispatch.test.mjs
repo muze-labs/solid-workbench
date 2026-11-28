@@ -242,6 +242,12 @@ test('a scheduled toast invokes the current expiry action and restores normal ex
   const owner = ownerFor(solidToast.actions, {
     data: { solidNotice: { text: '', visibility: { hidden: '' } } }
   });
+  owner.actions.solidNotify('Request failed (503).', { persistent: true });
+  owner.actions.solidNotify('Background refresh complete.');
+  assert.equal(owner.data.solidNotice.text, 'Request failed (503).');
+  assert.deepEqual(scheduled, []);
+  owner.actions.solidHideToast();
+  assert.equal(owner.data.solidNotice.visibility.hidden, '');
   owner.actions.solidNotify('First');
   let expired = 0;
   owner.actions.solidExpireToast = function () {

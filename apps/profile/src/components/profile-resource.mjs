@@ -139,7 +139,7 @@ export const profileResource = {
       const node = this.runtime.store.collection.get(this.runtime.contactId);
       if (!node) {
         throw new Error(
-          'profile: Contact not found on this device. Open Contacts and synchronize your address book.'
+          'profile: Contact not found on this device. Open People and synchronize your address book.'
         );
       }
       this.runtime.widget.show(node, {

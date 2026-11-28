@@ -369,9 +369,8 @@ try {
     );
     assert.equal(
       await evaluate('return document.querySelector("h1").textContent;'),
-      name === 'launcher'
-        ? 'Solid Workbench'
-        : name[0].toUpperCase() + name.slice(1)
+      ({ launcher: 'Solid Workbench', contacts: 'People' })[name] ??
+        (name[0].toUpperCase() + name.slice(1))
     );
     if (name === 'launcher') {
       assert.equal(await evaluate('return document.title;'), 'Solid Workbench');
@@ -753,12 +752,12 @@ try {
       await new Promise(resolve => setTimeout(resolve, 100));
       const dialog = document.querySelector('.new-contact-dialog');
       const opacity = Number(getComputedStyle(dialog).opacity);
-      const scale = new DOMMatrix(getComputedStyle(dialog).transform).a;
+      const offset = getComputedStyle(dialog).translate;
       return dialog.open && dialog.matches(':modal') &&
-        opacity > 0 && opacity < 1 && scale > 0.7 && scale < 1;
+        opacity > 0 && opacity < 1 && parseFloat(offset.split(' ')[1]) > 0;
     `),
     true,
-    'Dialog opens with the reference fade and scale while remaining modal'
+    'Dialog slides in and fades while remaining modal'
   );
   await evaluate(`
     const dialog = document.querySelector('.new-contact-dialog');
@@ -826,10 +825,11 @@ try {
       const dialog = document.querySelector('.new-contact-dialog');
       const bounds = dialog.getBoundingClientRect();
       return dialog.getAnimations().length === 0 && bounds.x === 0 && bounds.y === 0 &&
-        bounds.width === innerWidth && bounds.height === innerHeight;
+        bounds.width === innerWidth && bounds.height <= innerHeight &&
+        bounds.height >= dialog.querySelector('[type="submit"]').offsetHeight;
     `),
     true,
-    'Phone dialogs fill the viewport and reduced motion skips animation'
+    'The short phone dialog spans the viewport and respects reduced motion'
   );
   await click('[data-simply-command=cancelNew]');
   await wait('!document.querySelector(".new-contact-dialog").open');
@@ -2071,8 +2071,8 @@ try {
   await capture('files-desktop');
   await visit('contacts/');
   await wait('window.solidContacts?.store');
-  await wait('document.querySelector(".swb-person-list button")');
-  await evaluate('document.querySelector(".swb-person-list button").click();');
+  await wait('document.querySelector(".swb-contact-select")');
+  await evaluate('document.querySelector(".swb-contact-select").click();');
   await wait(`document.querySelector('[aria-label="Contact actions"]').checkVisibility()`);
   await evaluate(`document.querySelector('[aria-label="Contact actions"] [data-simply-command="remove"]').click();`);
   await wait(
@@ -2089,7 +2089,7 @@ try {
   );
   assert.equal(
     await evaluate(
-      'return Boolean(window.injected || document.querySelector(".swb-profile-card img, .swb-person-list img"));'
+      'return Boolean(window.injected || document.querySelector(".swb-profile-card img[src], .swb-person-list img[src], #app [onerror]"));'
     ),
     false
   );
@@ -2123,8 +2123,9 @@ try {
     `window.solidContacts.host.view.actions.solidHideToast();`
   );
   await wait('document.querySelector(".solid-toast").hidden');
+  await click('[aria-controls=solid-people-search]');
+  await wait('document.activeElement.matches("#solid-people-search input")');
   await evaluate(`
-    document.querySelector('.solid-list-search-input').focus();
     window.solidContacts.host.message('Persistent recovery guidance');
     window.solidContacts.host.notify('Contact changes saved.');
   `);
@@ -2136,11 +2137,11 @@ try {
     const toast = document.querySelector('.solid-toast');
     const style = getComputedStyle(toast);
     return parseFloat(style.opacity) < 1 &&
-      new DOMMatrixReadOnly(style.transform).m42 > 0 &&
+      style.translate.split(' ').some(value => parseFloat(value) < 0) &&
       toast.getAnimations().some(animation => animation.playState === 'running');
   `),
     true,
-    'Toast enters from below with a fade'
+    'People toast fades in below the account corner'
   );
   assert.equal(
     await evaluate(`
@@ -2324,10 +2325,10 @@ try {
       const menu = document.querySelector('#muze-solid-ui-account-menu');
       return [...menu.querySelectorAll('button')].every(item =>
         (getComputedStyle(item).backgroundColor !== 'rgba(0, 0, 0, 0)') ===
-        (item.dataset.simplyCommand === 'preferences'));
+        (item.matches(':focus-visible') || item.dataset.simplyCommand === 'preferences'));
     `),
     true,
-    'Hover highlights only Preferences even while the first row retains focus'
+    'The hovered row and the keyboard-focused row each retain their highlight'
   );
   assert.equal(
     await evaluate(`
@@ -2337,11 +2338,11 @@ try {
       return rows.every((row, index) => Math.abs(row.left - bounds.left) < 1 &&
         Math.abs(row.right - bounds.right) < 1 &&
         (index === 0 || Math.abs(row.top - rows[index - 1].bottom) < 1)) &&
-        Math.abs(rows[0].top - bounds.top) < 1 &&
-        Math.abs(rows.at(-1).bottom - bounds.bottom) < 1;
+        Math.abs(rows[0].top - bounds.top - parseFloat(getComputedStyle(menu).paddingTop)) < 1 &&
+        Math.abs(bounds.bottom - rows.at(-1).bottom - parseFloat(getComputedStyle(menu).paddingBottom)) < 1;
     `),
     true,
-    'Menu rows meet each other and all popover edges without gaps'
+    'Menu rows meet each other and fill the padded popover'
   );
   await capture('contacts-menu-hover');
   await click('[data-simply-command=preferences]');
@@ -2391,14 +2392,14 @@ try {
   );
   assert.equal(
     await evaluate(
-      'const pane=document.querySelector(".swb-contacts-list");const layout=document.querySelector(".swb-split-view");return pane.clientWidth<=layout.clientWidth && [...pane.querySelectorAll(".swb-contacts-toolbar button")].every(button=>button.getBoundingClientRect().right<=innerWidth);'
+      'const pane=document.querySelector(".swb-contacts-list");const layout=document.querySelector(".swb-split-view");return pane.clientWidth<=layout.clientWidth && [...document.querySelectorAll(".swb-contacts-toolbar > button")].every(button=>button.getBoundingClientRect().right<=innerWidth);'
     ),
     true,
     'All mobile Contacts toolbar actions must fit in the visible pane'
   );
   assert.equal(
     await evaluate(
-      'const range=document.createRange();range.selectNodeContents(document.querySelector("h1"));return range.getBoundingClientRect().right<=document.querySelector(".swb-account-name").getBoundingClientRect().left;'
+      'const range=document.createRange();range.selectNodeContents(document.querySelector("h1"));const title=range.getBoundingClientRect();const name=document.querySelector(".swb-account-name").getBoundingClientRect();return title.right<=name.left || title.top>=name.bottom;'
     ),
     true,
     'The account name must not overlap the mobile app title'
@@ -2556,10 +2557,16 @@ try {
     ''
   );
   await click('[data-simply-command=closeConnect]');
+  await click('[popovertarget=swb-address-book-menu]');
   await click('[data-simply-command=sync]');
   await wait(
-    'document.querySelector(".swb-suite-status").textContent.includes("Connect to Solid first")'
+    'document.querySelector(".solid-toast:not([hidden])").textContent.includes("Connect to Solid first")'
   );
+  assert.equal(await evaluate(
+    'return document.querySelector(".swb-suite-status").textContent.trim();'
+  ), '');
+  await click('.solid-toast [aria-label="Dismiss notification"]');
+  await wait('document.querySelector(".solid-toast").hidden');
   assert.equal(calls.length, beforeLogout);
   await visit('workbench/');
   await wait('window.solidLauncher?.store');

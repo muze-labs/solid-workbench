@@ -10,10 +10,30 @@ import {
   valueAt,
   prefixes
 } from '@muze-labs/solid-app-data';
-import { sameGraph, StateGraph } from '@muze-labs/solid-app-data/state-rdf.mjs';
-import { applyProfileEdits, readProfile } from '@muze-labs/solid-profile';
+import { changeIdentities } from './address-book-changes.mjs';
+import { apps, literal, named, sameGraph, StateGraph, xsd } from '@muze-labs/solid-app-data/state-rdf.mjs';
+import { applyProfileEdits, fields, readProfile } from '@muze-labs/solid-profile';
 
 const vcard = prefixes.vcard;
+
+// WAC §6.1. A missing user group or malformed header gives no answer.
+export function reportedWriteAccess(header) {
+  if (!header) {
+    return null;
+  }
+  let user = null;
+  for (const part of header.split(',').map(value => value.trim()).filter(Boolean)) {
+    const match = /^([a-z]+)\s*=\s*"([a-z\t -]*)"$/i.exec(part);
+    if (!match) {
+      return null;
+    }
+    if (match[1].toLowerCase() === 'user') {
+      const modes = match[2].trim().toLowerCase().split(/\s+/);
+      user = Boolean(user || modes.includes('write'));
+    }
+  }
+  return user;
+}
 
 // A Settings URL can point at a SolidOS book or its people index. Detect it
 // before the single-document collection synchronizer takes ownership.
@@ -51,6 +71,8 @@ export class LinkedAddressBook {
     this.members = new Map();
     this.cards = new Map();
     this.openedSources = new Map();
+    this.pendingCards = new Map();
+    this.access = new Map();
   }
 
   async read(url, session) {
@@ -75,15 +97,42 @@ export class LinkedAddressBook {
       }
       new StateGraph(document.source, url).assertWritable();
       await source.save(document.source);
+      await this.rememberAccess(url, document.wacAllow);
       return document.graph;
     }
     const text = await source.load();
     if (!text) {
-      throw new Error(
-        'contacts: This address-book document is unavailable offline.'
-      );
+      const error = new Error('contacts: This address-book document is unavailable offline.');
+      error.code = 'uncached';
+      throw error;
     }
     return oldm.context({ prefixes }).parse(text, url, 'text/turtle');
+  }
+
+  async rememberAccess(url, header) {
+    const writable = reportedWriteAccess(header);
+    const graph = new StateGraph('', url);
+    if (writable !== null) {
+      graph.add(named(url), apps + 'canReplaceCard', literal(writable, xsd + 'boolean'));
+    }
+    await this.cache('access:' + url).save(writable === null ? '' : graph.write());
+    this.access.set(url, writable);
+  }
+
+  canEdit(id) {
+    return this.access.get(documentUrl(id)) !== false;
+  }
+
+  async checkAccess(id, session) {
+    if (session?.webId !== this.owner || !this.members.has(id)) {
+      throw new Error('contacts: Reconnect to this book to check access.');
+    }
+    const url = documentUrl(id);
+    const response = await session.perform(() => session.client.head(url));
+    if (!response.ok) {
+      throw new Error('contacts: Could not check access to this card.');
+    }
+    await this.rememberAccess(url, response.headers.get('WAC-Allow'));
   }
 
   async open(session) {
@@ -122,6 +171,26 @@ export class LinkedAddressBook {
     return this;
   }
 
+  async loadCachedCards() {
+    // The index can lack the WebID which connects two books. Consult only
+    // device copies while building the list, including pending native edits.
+    const ids = [...this.members.keys()];
+    const readCached = async (id) => {
+      try {
+        await this.card(id, null);
+      }
+      catch (error) {
+        if (error.code !== 'uncached') {
+          throw error;
+        }
+      }
+    };
+    // Bound concurrent IndexedDB work on a phone when opening a large book.
+    for (let start = 0; start < ids.length; start += 8) {
+      await Promise.all(ids.slice(start, start + 8).map(readCached));
+    }
+  }
+
   async card(id, session) {
     if (session && session.webId !== this.owner) {
       throw new Error('contacts: The address-book account changed.');
@@ -135,11 +204,18 @@ export class LinkedAddressBook {
       const graph = draft
         ? oldm.context({ prefixes }).parse(draft, url, 'text/turtle')
         : await this.read(url, session);
+      if (!this.access.has(url)) {
+        const access = new StateGraph(await this.cache('access:' + url).load() || '', url);
+        const allowed = access.one(named(url), apps + 'canReplaceCard', 'boolean');
+        this.access.set(url, allowed ? allowed.value === 'true' : null);
+      }
       const person = graph.get(id);
       if (!person || !Object.keys(person).length) {
         throw new Error('contacts: The selected card is unavailable.');
       }
-      this.openedSources.set(id, draft || (await this.cache(url).load()));
+      const baseline = await this.cache(url).load();
+      this.rememberPending(id, url, baseline, draft);
+      this.openedSources.set(id, draft || baseline);
       this.cards.set(id, person);
       return person;
     });
@@ -149,68 +225,120 @@ export class LinkedAddressBook {
     return ['solid-contacts', this.owner, this.url, url].join('\n');
   }
 
-  async saveCard(id, edits, session) {
-    if (session && session.webId !== this.owner) {
-      throw new Error('contacts: The address-book account changed.');
+  rememberPending(id, url, baseline, draft) {
+    if (!draft) {
+      this.pendingCards.delete(id);
+      return;
+    }
+    const profile = (source) => readProfile(
+      oldm.context({ prefixes }).parse(source, url, 'text/turtle').get(id)
+    );
+    const before = profile(baseline);
+    const after = profile(draft);
+    const indexed = before.name !== after.name || before.webId !== after.webId;
+    this.pendingCards.set(id, {
+      draft, indexed,
+      webIds: after.webId.split('\n').filter(value =>
+        value && !before.webId.split('\n').includes(value))
+    });
+  }
+
+  async stageCard(id, edits, extra = []) {
+    if (!this.canEdit(id)) {
+      throw new Error('contacts: This source reported read-only access. Check access to edit it.');
+    }
+    if (!this.members.has(id)) {
+      throw new Error('contacts: Choose a member of the open address book.');
     }
     const url = documentUrl(id);
-    return navigator.locks.request(this.lockName(url), async () => {
-      const original = await this.cache(url).load();
+    await navigator.locks.request(this.lockName(url), async () => {
+      const baseline = await this.cache(url).load();
       const drafts = this.cache('draft:' + url);
-      const working = (await drafts.load()) || original;
-      if (!original || this.openedSources.get(id) !== working) {
-        throw new Error(
-          'contacts: Reopen the card to review a newer local edit.'
-        );
+      const previous = await drafts.load();
+      const working = previous || baseline;
+      if (!baseline || this.openedSources.get(id) !== working) {
+        throw new Error('contacts: Reopen the card to review a newer local edit.');
       }
-      const graph = oldm
-        .context({ prefixes })
-        .parse(working, url, 'text/turtle');
+      const context = oldm.context({ prefixes });
+      const graph = context.parse(working, url, 'text/turtle');
       const person = graph.get(id);
-      const current = readProfile(person);
-      if (
-        (edits.name !== undefined && edits.name !== current.name) ||
-        (edits.webId !== undefined && edits.webId !== current.webId)
-      ) {
-        throw new Error(
-          'contacts: Name and WebID changes require updating the book indexes or groups.'
-        );
-      }
+      const definitions = [...fields, ...extra];
+      const profile = readProfile(person, definitions);
       if (!sameGraph(working, await graph.write(), url)) {
-        throw new Error(
-          'contacts: This card contains RDF the editor cannot preserve.'
-        );
+        throw new Error('contacts: This card contains RDF the editor cannot preserve.');
       }
-      if (
-        Object.entries(edits).some(([key, value]) => current[key] !== value)
-      ) {
-        applyProfileEdits(person, edits);
-        const updated = await graph.write();
-        await drafts.save(updated);
-        this.openedSources.set(id, updated);
-        this.cards.set(id, person);
+      const { webId, ...regular } = edits;
+      if (!Object.entries(edits).some(([key, value]) => profile[key] !== value)) {
+        return;
       }
-      const saved = await drafts.load();
-      if (!saved || !session) {
-        return !saved;
+      applyProfileEdits(person, regular, definitions);
+      let updated = await graph.write();
+      if (webId !== undefined && webId !== profile.webId) {
+        const ids = [...new Set(webId.split('\n').map(value => value.trim()).filter(Boolean))];
+        ids.forEach(value => httpUrl(value));
+        const changed = new StateGraph(updated, url);
+        changeIdentities(changed, named(id), ids);
+        updated = changed.write();
+      }
+      const draft = sameGraph(updated, baseline, url) ? '' : updated;
+      await drafts.save(draft);
+      this.rememberPending(id, url, baseline, draft);
+      this.openedSources.set(id, draft || baseline);
+      this.cards.set(id, context.parse(draft || baseline, url, 'text/turtle').get(id));
+    });
+  }
+
+  async syncCard(id, session) {
+    if (!session || session.webId !== this.owner) {
+      throw new Error('contacts: Reconnect the address-book account before saving.');
+    }
+    const url = documentUrl(id);
+    const lock = this.lockName(url);
+    // Network I/O uses a separate lock so typing and newer local saves can proceed.
+    return navigator.locks.request(lock + '\nsync', async () => {
+      const drafts = this.cache('draft:' + url);
+      const baselineCache = this.cache(url);
+      const [saved, baseline] = await navigator.locks.request(lock, () =>
+        Promise.all([drafts.load(), baselineCache.load()]));
+      if (!saved) {
+        return true;
+      }
+      this.rememberPending(id, url, baseline, saved);
+      if (this.pendingCards.get(id).indexed) {
+        return false;
       }
       await session.perform(async () => {
         const remote = await loadDocument(session.client, url);
         if (!sameGraph(remote.source, saved, url)) {
-          if (!sameGraph(remote.source, original, url)) {
-            throw new Error(
-              'contacts: This card changed on the Pod. Your device edit is retained.'
-            );
+          if (!sameGraph(remote.source, baseline, url)) {
+            throw new Error('contacts: This card changed on the Pod. Your device edit is retained.');
           }
-          await saveDocument(session.client, {
-            ...remote,
-            graph: new StateGraph(saved, url)
-          });
+          await saveDocument(session.client, { ...remote, graph: new StateGraph(saved, url) });
         }
       });
-      await this.cache(url).save(saved);
-      await drafts.save('');
-      return true;
+      return navigator.locks.request(lock, async () => {
+        let latest = await drafts.load();
+        // A user may have reverted to the old baseline during the request.
+        if (!latest) {
+          latest = baseline;
+        }
+        await baselineCache.save(saved);
+        const pending = latest === saved ? '' : latest;
+        await drafts.save(pending);
+        this.rememberPending(id, url, saved, pending);
+        return !pending;
+      });
     });
+  }
+
+  async saveCard(id, edits, session) {
+    if (session && session.webId !== this.owner) {
+      throw new Error('contacts: The address-book account changed.');
+    }
+    await this.stageCard(id, edits);
+    if (session) {
+      return this.syncCard(id, session);
+    }
+    return !this.pendingCards.has(id);
   }
 }

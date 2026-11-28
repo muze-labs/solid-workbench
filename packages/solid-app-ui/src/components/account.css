@@ -13,6 +13,7 @@
 }
 
 @layer component {
+  .solid-app-context:empty { display: none; }
   .swb-suite-header {
     position: sticky;
     top: 0;

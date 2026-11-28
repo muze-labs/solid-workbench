@@ -1,0 +1,24 @@
+@layer component {
+  /* An empty state: what a list or view would show, and how to fill it. A short
+   * lowercase line, an explanation if it helps, and the action that fills it. */
+  .solid-empty {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    padding-block: 1.5rem;
+    color: var(--solid-muted);
+  }
+  .solid-empty-title {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: var(--solid-light);
+    line-height: 1.25;
+  }
+  .solid-empty-text {
+    max-inline-size: 40ch;
+    margin: 0;
+  }
+  .solid-empty > .solid-button {
+    margin-block-start: 0.5rem;
+  }
+}

@@ -1,0 +1,99 @@
+@layer component {
+  /* A group of related fields in a longer form, under a short heading. */
+  .solid-form-group {
+    display: grid;
+    gap: var(--solid-gap);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .solid-form-group + .solid-form-group {
+    margin-block-start: calc(var(--solid-gap) * 1.5);
+  }
+  .solid-form-title {
+    margin: 0 0 0.25rem;
+    padding: 0;
+    font-size: 1.375rem;
+    font-weight: var(--solid-light);
+    line-height: 1.25;
+  }
+
+  /* Repeated values, such as several email addresses. The script adds and
+   * removes rows from a <template>; without it the rows are plain fields. */
+  .solid-value-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-value-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+  }
+  .solid-value-row > .solid-control {
+    flex: 1;
+  }
+  .solid-value-add {
+    justify-self: start;
+  }
+
+  /* Choose files: the native file field, with its button drawn like ours. */
+  .solid-file {
+    display: block;
+    inline-size: auto;
+    max-inline-size: 100%;
+    block-size: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    font: inherit;
+    color: var(--solid-muted);
+  }
+  .solid-file:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  .solid-file::file-selector-button {
+    min-block-size: var(--solid-target);
+    margin-inline-end: 0.75rem;
+    padding: 0.4375rem 1.25rem;
+    border: var(--solid-stroke) solid var(--solid-text);
+    border-radius: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    font-weight: var(--solid-semibold);
+    cursor: pointer;
+  }
+  .solid-file:hover::file-selector-button {
+    background: var(--solid-selected);
+  }
+
+  /* Labelled values: a record shown rather than edited. Each label sits above
+   * its value, in the quieter label style of the form. */
+  .solid-properties {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+  }
+  .solid-property {
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+  }
+  .solid-property > dt {
+    font-size: 0.9375rem;
+    color: var(--solid-muted);
+  }
+  .solid-property > dd {
+    margin: 0;
+    font-size: 1.125rem;
+    overflow-wrap: anywhere;
+  }
+}

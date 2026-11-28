@@ -1,27 +1,28 @@
 <div style="display: contents">
   <section
-    class="swb-contacts-list ds-panels-pane ds-panels-list swb-list-pane"
-    aria-label="Contacts"
+    class="swb-contacts-list solid-master solid-letter-list ds-panels-pane ds-panels-list swb-list-pane"
+    aria-label="People"
   >
-    <div class="swb-contacts-scroll">
+    <div class="swb-contacts-scroll" data-simply-behavior="solidPeopleLinks">
       <div
         class="swb-contacts-alphabet swb-contacts-people"
         data-simply-field="swb_letterNavigation"
         data-simply-transform="attributes"
         data-simply-attributes="data-index"
       >
+        {{include:./letter-index.html}}
         <div data-simply-list="swb_letterGroups">
           <template
-            ><section class="swb-letter-section">
-              <h3>
+            ><section class="swb-letter-section" data-solid-group>
+              <h3 class="solid-group-letter">
                 <button
                   type="button"
-                  class="solid-tool swb-letter"
+                  class="swb-letter solid-jump"
                   data-simply-command="swb_chooseLetter"
                   data-simply-value=":value.letter"
                   data-simply-field="toggle"
                   data-simply-transform="attributes"
-                  data-simply-attributes="aria-label aria-expanded"
+                  data-simply-attributes="aria-label"
                 >
                   <span
                     data-simply-field="letter"
@@ -29,206 +30,71 @@
                   ></span>
                 </button>
               </h3>
-              <ul class="swb-person-list" data-simply-list="people">
+              <ul class="swb-person-list solid-list" data-simply-list="people">
                 <template
                   ><li class="swb-list-item">
-                    <button
-                      class="swb-contact-select swb-list-action solid-list-row solid-list-state"
+                    <a
+                      class="swb-contact-select solid-row swb-list-action solid-list-row solid-list-state"
                       data-simply-field="selection"
                       data-simply-transform="attributes"
-                      data-simply-attributes="aria-current"
-                      data-simply-command="select"
-                      data-simply-value=":value.id"
+                      data-simply-attributes="href aria-current data-person-id"
                     >
-                      <span class="swb-person-avatar" aria-hidden="true"
-                        ><svg class="ds-icon ds-icon-feather">
-                          <use
-                            href="../assets/feather-icons.svg#user"
-                          ></use></svg></span
-                      ><span
+                      <span class="solid-people-initials solid-row-picture" aria-hidden="true"
+                        data-simply-field="pictureClass" data-simply-transform="attributes"
+                        data-simply-attributes="class">
+                        <span data-simply-field="initials" data-simply-transform="escape_html"></span>
+                        <img alt="" hidden data-simply-field="portrait"
+                          data-simply-transform="attributes" data-simply-attributes="src hidden">
+                      </span>
+                      <span
                         data-simply-field="label"
                         data-simply-transform="escape_html"
                       ></span>
-                    </button></li
+                      <small class="solid-people-row-note solid-row-note"><span data-simply-field="bookColour"
+                        data-simply-transform="attributes" data-simply-attributes="class"><span
+                        data-simply-field="note" data-simply-transform="escape_html"></span></span></small>
+                    </a></li
                 ></template>
               </ul></section
           ></template>
         </div>
       </div>
       <p
-        class="swb-empty"
+        class="swb-empty solid-empty-title"
         data-simply-field="empty"
         data-simply-transform="escape_html"
       ></p>
     </div>
-    <div
-      class="swb-contacts-toolbar solid-toolbar"
-      role="group"
-      aria-label="Contact actions"
-    >
-      <label class="solid-list-search"
-        ><span class="solid-list-search-label">Search contacts</span
-        >{{include:../../../packages/solid-design/src/search-icon.html}}<input
-          class="solid-control swb-control solid-toolbar-input solid-list-search-input"
-          type="search"
-          placeholder="Search"
-          data-simply-field="peopleModel.state.options.search"
-          data-simply-command="search"
-          data-simply-immediate="true"
-      /></label>
-      <button
-        class="solid-tool"
-        type="button"
-        data-simply-command="newContact"
-        aria-label="Add contact"
-        title="Add contact"
-      >
-        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-          <use href="../assets/feather-icons.svg#plus"></use>
-        </svg>
-      </button>
-      <button
-        class="solid-tool"
-        type="button"
-        data-simply-command="sync"
-        data-simply-field="swb_localBookActions"
-        data-simply-transform="attributes"
-        data-simply-attributes="hidden"
-        aria-label="Sync with Solid"
-        title="Sync with Solid"
-      >
-        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-          <use href="../assets/feather-icons.svg#refresh-cw"></use>
-        </svg>
-      </button>
-      <div class="solid-dropdown">
-        <button
-          class="solid-tool"
-          type="button"
-          popovertarget="swb-address-book-menu"
-          aria-label="Address book actions"
-          title="Address book actions"
-        >
-          <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-            <use href="../assets/feather-icons.svg#more-horizontal"></use>
-          </svg>
+    <dialog class="solid-form-dialog solid-frame-dialog new-contact-dialog"
+      aria-labelledby="solid-people-new-title" data-simply-behavior="solidDialog">
+      <form class="solid-app solid-app-fit" data-simply-command="add">
+      <div class="solid-app-corner">
+        <button class="solid-corner-button" type="button" data-simply-command="cancelNew" aria-label="Close new contact dialog">
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true"><use href="../assets/feather-icons.svg#x"></use></svg>
         </button>
-        <div
-          class="solid-popup solid-popup-anchored swb-contacts-book-menu"
-          popover
-          id="swb-address-book-menu"
-        >
-          <p
-            class="swb-muted"
-            data-simply-field="swb_bookName"
-            data-simply-transform="escape_html"
-          ></p>
-          <button
-            class="ds-dropdown-link swb-dropdown-link solid-tool"
-            popovertarget="swb-address-book-menu"
-            popovertargetaction="hide"
-            data-simply-command="swb_newGroup"
-            hidden
-            data-simply-field="swb_linkedBookActions"
-            data-simply-transform="attributes"
-            data-simply-attributes="hidden"
-          >
-            New group
-          </button>
-          <button
-            class="ds-dropdown-link swb-dropdown-link solid-tool"
-            popovertarget="swb-address-book-menu"
-            popovertargetaction="hide"
-            data-simply-command="swb_openImport"
-          >
-            Import contacts
-          </button>
-          <button
-            class="ds-dropdown-link swb-dropdown-link solid-tool"
-            popovertarget="swb-address-book-menu"
-            popovertargetaction="hide"
-            data-simply-command="swb_openBookDialog"
-          >
-            Collections
-          </button>
-          <button
-            class="ds-dropdown-link swb-dropdown-link solid-tool"
-            popovertarget="swb-address-book-menu"
-            popovertargetaction="hide"
-            data-simply-command="swb_localBook"
-            data-simply-field="swb_linkedBookActions"
-            data-simply-transform="attributes"
-            data-simply-attributes="hidden"
-            hidden
-          >
-            Return to default book
-          </button>
-          <details
-            class="swb-device-recovery"
-            data-simply-field="swb_localBookActions"
-            data-simply-transform="attributes"
-            data-simply-attributes="hidden"
-          >
-            <summary>Device data recovery</summary>
-            <p>
-              Import contacts saved by an earlier version on this device into
-              this address book. The previous copy is retained.
-            </p>
-            <button
-              class="solid-button ds-button"
-              data-simply-command="swb_recoverContacts"
-            >
-              Import previous device contacts
-            </button>
-          </details>
-        </div>
       </div>
-    </div>
-    <dialog
-      data-simply-behavior="solidDialog"
-      class="ds-dialog new-contact-dialog solid-dialog"
-    >
-      <form class="swb-dialog-form" data-simply-command="add">
-        <header class="solid-dialog-header">
-          <h2 class="swb-dialog-title">New contact</h2>
-          <button
-            type="button"
-            class="ds-button solid-marker-button solid-dialog-close"
-            data-simply-command="cancelNew"
-            aria-label="Close new contact dialog"
-          >
-            <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-              <use href="../assets/feather-icons.svg#x"></use>
-            </svg>
-          </button>
-        </header>
-        <div class="solid-dialog-content">
-          <label class="solid-label"
-            >Contact type
-            <select class="solid-control" name="kind">
-              <option value="Individual">Person</option>
-              <option value="Organization">Organization</option>
-            </select>
-          </label>
-          <label class="solid-label"
-            >Name<input
-              class="solid-control swb-control swb-labeled-control"
-              name="name"
-              placeholder="Name (optional)"
-          /></label>
+        <div class="solid-app-scroll">
+          <header class="solid-app-header">
+            <p class="solid-context">People</p>
+            <h2 class="solid-title" id="solid-people-new-title">new contact</h2>
+          </header>
+          <div class="solid-app-content solid-fields">
+            <fieldset class="solid-choices">
+              <legend class="solid-legend">A new</legend>
+              <label class="solid-choice"><input class="solid-choice-input" type="radio"
+                name="kind" value="Individual" checked> Person</label>
+              <label class="solid-choice"><input class="solid-choice-input" type="radio"
+                name="kind" value="Organization"> Organisation</label>
+            </fieldset>
+            <label class="solid-label">Name <span class="solid-label-note">optional</span>
+              <input class="solid-control" name="name" autocomplete="off">
+            </label>
+          </div>
         </div>
-        <footer class="solid-dialog-footer">
-          <button
-            class="solid-button ds-button ds-button-primary solid-button-primary"
-          >
-            Add contact</button
-          ><button
-            class="solid-button ds-button"
-            type="button"
-            data-simply-command="cancelNew"
-          >
-            Cancel
-          </button>
+        <footer class="solid-command-bar solid-app-bar" aria-label="New contact">
+          <button class="solid-command" type="submit"><svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true"><use href="../assets/feather-icons.svg#check"></use></svg>save</button>
+          <button class="solid-command" type="button"
+            data-simply-command="cancelNew"><svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true"><use href="../assets/feather-icons.svg#x"></use></svg>cancel</button>
         </footer>
       </form>
     </dialog>

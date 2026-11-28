@@ -44,6 +44,20 @@ await writeFile(
     }
   })
 );
+// The upstream package is private. Ship the selected, versioned CSS sources
+// as one People asset, above shared legacy components and below app styles.
+const peopleDesign = path.join(root, 'packages/solid-design/upstream');
+const componentSheets = [
+  'theme', 'accents', 'heading', 'button', 'command-bar', 'menu', 'field',
+  'choices', 'form', 'grouped-list', 'row-actions', 'collections', 'jump-index',
+  'list-detail', 'app', 'toast', 'alert', 'empty', 'panel', 'people-example'
+];
+const peopleSheets = await Promise.all(componentSheets.map(name =>
+  readFile(path.join(peopleDesign, name + '.css'), 'utf8')));
+const designLicense = await readFile(path.join(peopleDesign, 'LICENSE'), 'utf8');
+await writeFile(path.join(root, 'www/assets/people-design.css'),
+  '/*! ' + designLicense + ' */\n@layer solid-design {\n' +
+  peopleSheets.join('\n') + '\n}\n');
 const designExamples = path.join(root, 'www/design-examples');
 await mkdir(designExamples, { recursive: true });
 for (const filename of ['index.html', 'simplyflow.html']) {
@@ -125,9 +139,13 @@ for (const name of [
       path.join(root, `www/${route}/${asset}`)
     );
   }
+  const designLayer = name === 'contacts' ? 'solid-design, ' : '';
+  const designSheet = name === 'contacts'
+    ? '<link rel="stylesheet" href="../assets/people-design.css">'
+    : '';
   await writeFile(
     path.join(root, `www/${route}/index.html`),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${pageTitle}</title>${faviconLinks}<link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"></head><body class="ds-darkmode-auto swb-${name}"><div id="app" class="swb-root solid-theme">${body}</div><script type="module" src="../assets/${name}/src/index${scriptSuffix}.js"></script></body></html>`
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${pageTitle}</title>${faviconLinks}<link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, ${designLayer}page, utility;</style><link rel="stylesheet" href="../assets/theds.css">${designSheet}</head><body class="ds-darkmode-auto swb-${name}"><div id="app" class="swb-root solid-theme">${body}</div><script type="module" src="../assets/${name}/src/index${scriptSuffix}.js"></script></body></html>`
   );
 }
 const settingsContent = await composeTemplate(

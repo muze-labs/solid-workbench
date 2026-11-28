@@ -129,7 +129,14 @@ async function until(page, condition) {
     await new Promise((resolve) => setTimeout(resolve, 40));
   }
   throw new Error('recipient-browser: Timed out: ' + condition + '\n' +
-    await run(page, 'return document.body.innerText;'));
+    await run(page, `const frame = [...document.querySelectorAll('iframe')].find(item => item.checkVisibility());
+      const doc = frame?.contentDocument?.body?.innerText ? frame.contentDocument : document;
+      const picker = doc.querySelector('.swb-recipient-picker');
+      return JSON.stringify({text:doc.body.innerText.slice(-1800),
+        focus:doc.activeElement?.outerHTML.slice(0,200),
+        index:picker?.querySelector('.swb-contacts-alphabet')?.dataset.index,
+        tiles:[...doc.querySelectorAll('.swb-recipient-picker .swb-letter:not(:disabled)')]
+          .map(b => b.textContent.trim())});`));
 }
 async function key(page, value, code) {
   const physical = value === ' ' ? 'Space' : value;
@@ -159,8 +166,7 @@ try {
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 390, height: 844, deviceScaleFactor: 1, mobile: true
   });
-  await run(page, `document.querySelector('[popovertarget=swb-address-book-menu]').click();
-    document.querySelector('[data-simply-command=swb_openBookDialog]').click();`);
+  await run(page, `document.querySelector('[data-simply-command=swb_openBookDialog]').click();`);
   const choice = '.swb-open-book [data-simply-command=swb_chooseBook]';
   await until(page, `document.querySelector('${choice}')?.innerText.includes('Team contacts')`);
   assert.equal(await run(page, "return document.querySelector('.swb-open-book details').open;"), false);
@@ -171,8 +177,7 @@ try {
   await until(page, `muzeSolidContactsApp.data.profile.title === 'Linked colleague' &&
     !muzeSolidContactsApp.runtime.profile.options.editable`);
   assert.equal(bookWrites.length, 0);
-  await run(page, `document.querySelector('[popovertarget=swb-address-book-menu]').click();
-    document.querySelector('[data-simply-command=swb_openBookDialog]').click();`);
+  await run(page, `document.querySelector('[data-simply-command=swb_openBookDialog]').click();`);
   await until(page, `document.querySelector('${choice}')?.innerText.includes('Team contacts')`);
   await run(page, `document.querySelector('${choice}').focus();`);
   await key(page, 'Enter', 13);
@@ -190,10 +195,10 @@ try {
   await run(page, "document.querySelector('.swb-group-review [value=cancel]').click();");
   await until(page, "!document.querySelector('.swb-group-review').open && !muzeSolidContactsApp.runtime.profile.saving");
   assert.equal(bookWrites.length, 0);
-  await run(page, "document.querySelector('.swb-profile-form').requestSubmit();");
+  await run(page, "document.querySelector('[data-simply-command=solidPeopleReviewPending]').click();");
   await until(page, "document.querySelector('.swb-group-review[open]')?.innerText.includes('https://new.example/#ada')");
   await run(page, "document.querySelector('.swb-group-review [value=apply]').click();");
-  await until(page, "muzeSolidContactsApp.data.profile.webId === 'https://new.example/#ada' && !muzeSolidContactsApp.runtime.profile.saving");
+  await until(page, "muzeSolidContactsApp.data.profile.webId === 'https://new.example/#ada' && !muzeSolidContactsApp.runtime.linkedBook.pendingCards.size && !muzeSolidContactsApp.runtime.solidPeopleReviewing && !muzeSolidContactsApp.runtime.profile.saving");
   assert.deepEqual(bookWrites, ['/book/team', '/book/ada']);
   // Edit a structured address through the shared form at phone width.
   await run(page, "document.querySelector('.swb-contact-details [data-simply-command=editProfile]').click();");
@@ -201,16 +206,19 @@ try {
   await until(page, "document.querySelector('.swb-profile-form [name=city]')");
   await run(page, `const city = document.querySelector('.swb-profile-form [name=city]');
     city.value = 'Delft'; city.dispatchEvent(new Event('input',{bubbles:true}));`);
-  await until(page, "muzeSolidContactsApp.runtime.profile.draftAddresses[0].city === 'Delft'");
+  await until(page, "muzeSolidContactsApp.runtime.profile.draftAddresses[0]?.city === 'Delft'");
   await run(page, "document.querySelector('.swb-profile-form').requestSubmit();");
   await until(page, "document.querySelector('.swb-profile-details').innerText.includes('Delft')");
+  await until(page, "!muzeSolidContactsApp.runtime.linkedBook.pendingCards.size && !muzeSolidContactsApp.runtime.profile.saving");
   const cardBeforeDelete = bookDocs.get('/book/ada');
   const writesBeforeDelete = bookWrites.length;
   await run(page, "document.querySelector('.swb-contact-details [data-simply-command=remove]').click();");
   await until(page, "document.querySelector('.swb-delete-review[open]')?.innerText.includes('Colleagues')");
   assert.equal(bookWrites.length, writesBeforeDelete);
-  await run(page, "document.querySelector('.swb-delete-review [value=cancel]').click();");
-  await until(page, "!document.querySelector('.swb-delete-review').open");
+  await run(page, `const dialog = document.querySelector('.swb-delete-review');
+    const closed = new Promise(resolve => dialog.addEventListener('close', resolve, {once: true}));
+    dialog.querySelector('[value=cancel]').click();
+    await closed;`);
   assert.equal(bookWrites.length, writesBeforeDelete);
   await run(page, "document.querySelector('.swb-contact-details [data-simply-command=remove]').click();");
   await until(page, "document.querySelector('.swb-delete-review[open]')?.innerText.includes('/book/description')");
@@ -250,13 +258,53 @@ try {
       notes:'Private note for the card'
     });
     return app.runtime.selected;`);
+  // Edit only the explicitly chosen source of a combined person.
+  bookDocs.set('/editable/book', v + '<#this> a v:AddressBook; ' +
+    '<http://purl.org/dc/elements/1.1/title> "Project team"; v:nameEmailIndex <people>.');
+  bookDocs.set('/editable/people', v + '<beta#card> v:fn "Beta"; v:inAddressBook <book#this>; ' +
+    '<http://www.w3.org/2002/07/owl#sameAs> <https://beta.example/#me>.');
+  bookDocs.set('/editable/beta', v + '<#card> a v:Individual; v:fn "Beta"; ' +
+    '<http://www.w3.org/2002/07/owl#sameAs> <https://beta.example/#me>; v:note "Project note".');
+  await run(page, `document.querySelector('[data-simply-command=swb_openBookDialog]').click();`);
+  await until(page, "document.querySelector('.swb-open-book').open");
+  await run(page, `const form=document.querySelector('.swb-open-book form');
+    form.elements.book.value=location.origin+'/editable/book#this';
+    form.elements.alongside.checked=true;
+    form.requestSubmit();`);
+  await until(page, "!document.querySelector('.swb-open-book').open");
+  await run(page, `[...document.querySelectorAll('.swb-contact-select')].find(row =>
+    row.textContent.includes('Beta')).click();`);
+  await until(page, "document.querySelectorAll('.solid-people-sources details').length===2");
+  await run(page, `const source=[...document.querySelectorAll('.solid-people-sources details')]
+    .find(row => row.querySelector('summary').textContent.includes('Project team'));
+    source.open=true; source.querySelector('[data-simply-command=solidPeopleEditSource]').click();`);
+  await until(page, "document.querySelector('.swb-profile-form').checkVisibility()");
+  await run(page, `const notes=document.querySelector('.swb-profile-form').elements.notes;
+    notes.value='Changed only in Project team';
+    notes.dispatchEvent(new Event('input',{bubbles:true}));
+    notes.form.requestSubmit();`);
+  await until(page, "!document.querySelector('.swb-profile-form').checkVisibility() && !muzeSolidContactsApp.runtime.solidPeopleExtraBooks.values().next().value.pendingCards.size");
+  assert.match(bookDocs.get('/editable/beta'), /Changed only in Project team/);
+  assert.equal(await run(page, `return muzeSolidContactsApp.api.readProfile(solidContacts.store.collection.get(${JSON.stringify(identity)})).notes;`), 'Private note for the card');
+  await run(page, `document.querySelector('[data-simply-command=swb_openBookDialog]').click();`);
+  await until(page, "document.querySelector('.swb-open-book').open");
+  assert.equal(await run(page, `const box = document.querySelector(
+    '[data-simply-command=solidPeopleHideBook]');
+    box.focus();
+    return box.checked && box.labels[0].textContent.includes('Project team');`), true);
+  await key(page, ' ', 32);
+  await until(page, '!muzeSolidContactsApp.runtime.solidPeopleExtraBooks.size');
+  await run(page, `document.querySelector('.swb-open-book [data-simply-command=solidCloseDialog]').click();`);
+  await until(page, "!document.querySelector('.swb-open-book').open && !muzeSolidContactsApp.runtime.solidPeopleExtraBooks.size");
+  console.log('PASS: editing a merged person updated only the selected source book.');
   // Reload proves the selected book is durable before invoking a transient picker.
   await page.send('Page.reload');
   await until(page, 'window.solidContacts?.store?.collection.list().length===2');
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 390, height: 844, deviceScaleFactor: 1, mobile: true
   });
-  await run(page, 'document.querySelector(".solid-list-search-input").focus();');
+  await run(page, 'document.querySelector("[aria-controls=solid-people-search]").click();');
+  await until(page, 'document.activeElement.matches("#solid-people-search input")');
   await page.send('Input.insertText', { text: 'beta' });
   await until(page, `document.querySelectorAll('.swb-contacts-people li').length === 1 &&
     document.querySelector('.swb-contacts-people').textContent.includes('Beta')`);
@@ -281,7 +329,7 @@ try {
     doc.querySelector('.swb-recipient-picker [data-simply-command=swb_openBookDialog]').click();`);
   await until(page, `document.querySelector('iframe').contentDocument.querySelector('${choice}')?.innerText.includes('Team contacts')`);
   await run(page, `const doc=document.querySelector('iframe').contentDocument;
-    doc.querySelector('.swb-open-book summary').click();
+    doc.querySelector('.swb-open-book form').closest('details').querySelector('summary').click();
     const form=doc.querySelector('.swb-open-book form');
     form.elements.book.value=location.origin+'/shared/book#this';
     form.requestSubmit();`);
@@ -325,10 +373,17 @@ try {
     doc.querySelector('.swb-recipient-picker .swb-letter').click();`);
   await until(files, `document.querySelector('iframe').contentDocument
     .querySelector('.swb-recipient-picker .swb-contacts-alphabet').dataset.index === 'open'`);
+  await until(files, `document.querySelector('iframe').contentDocument
+    .querySelectorAll('.swb-recipient-picker .solid-people-jump:disabled').length === 25`);
   await run(files, `const doc = document.querySelector('iframe').contentDocument;
-    Array.from(doc.querySelectorAll('.swb-recipient-picker .swb-letter'))
-      .find(button => button.textContent.trim() === 'B').click();
-    Array.from(doc.querySelectorAll('[data-simply-command=swb_chooseRecipient]'))
+    Array.from(doc.querySelectorAll('.swb-recipient-picker .solid-people-jump'))
+      .find(button => button.textContent.trim() === 'B').click();`);
+  await until(files, `document.querySelector('iframe').contentDocument.activeElement
+    ?.matches('.swb-recipient-picker .swb-letter:not(:disabled)') &&
+    document.querySelector('iframe').contentDocument
+      .querySelector('.swb-recipient-picker .swb-contacts-alphabet').dataset.index !== 'open'`);
+  await run(files, `const doc = document.querySelector('iframe').contentDocument;
+    Array.from(doc.querySelectorAll('.swb-recipient-picker [data-simply-command=swb_chooseRecipient]'))
       .find(button => button.textContent.includes('Beta')).click();`);
   await until(files, `document.querySelector('iframe').contentDocument
     .querySelectorAll('[data-simply-command=swb_useWebId]').length === 2`);
@@ -346,12 +401,21 @@ try {
   await key(files,'Enter',13);
   await until(files,'document.querySelector("iframe")?.contentWindow.muzeSolidContactsApp?.runtime.recipientRequest');
   await until(files,'document.querySelector("iframe").getAttribute("aria-busy")==="false"');
-  await run(files, `const doc=document.querySelector('iframe').contentDocument;
-    const search=doc.querySelector('.swb-recipient-picker input[type="search"]');
-    search.value='beta';
-    search.dispatchEvent(new Event('input',{bubbles:true}));`);
-  await until(files, `document.querySelector('iframe').contentDocument
-    .querySelectorAll('[data-simply-command=swb_chooseRecipient]').length===1`);
+  const pickerDoc = 'document.querySelector("iframe").contentDocument';
+  for (const filter of ['missing person', 'beta']) {
+    await run(files, pickerDoc + '.querySelector("[aria-controls=solid-people-picker-search]").focus();');
+    await key(files, 'Enter', 13);
+    await until(files, pickerDoc + '.activeElement.matches("#solid-people-picker-search input")');
+    await files.send('Input.insertText', { text: filter });
+    const count = filter === 'beta' ? 1 : 0;
+    await until(files, pickerDoc +
+      '.querySelectorAll("[data-simply-command=swb_chooseRecipient]").length===' + count);
+    if (count === 0) {
+      await key(files, 'Escape', 27);
+      await until(files, pickerDoc + '.activeElement.matches("[aria-controls=solid-people-picker-search]")');
+      await until(files, pickerDoc + '.querySelectorAll("[data-simply-command=swb_chooseRecipient]").length===2');
+    }
+  }
   await run(files, `const doc=document.querySelector('iframe').contentDocument;
     doc.querySelector('[data-simply-command=swb_chooseRecipient]').click();`);
   await until(files,'!document.querySelector("iframe").contentDocument.querySelector("[data-simply-command=swb_useRecipient]").disabled');
@@ -466,7 +530,7 @@ try {
   }
   let requestReady = false;
   for (let attempt = 0; attempt < 1000; attempt += 1) {
-    requestReady = await inside('Boolean(document.querySelector("[data-simply-field=swb_recipientSource]")?.textContent.trim())');
+    requestReady = await inside('Boolean(document.querySelector("[data-simply-field=swb_recipientRequester]")?.textContent.trim())');
     if (requestReady) { break; }
     await new Promise((resolve) => setTimeout(resolve, 40));
   }
@@ -485,6 +549,27 @@ try {
   assert.equal(await inside('document.querySelector("[data-simply-command=newContact]").checkVisibility()'), false);
   await writeFile('/tmp/contacts139-phone-normal.png', Buffer.from(
     (await caller.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  // The second book identifies Beta in its index. Its card has never been opened.
+  bookDocs.set('/overlap/book', v + '<#this> a v:AddressBook; ' +
+    '<http://purl.org/dc/elements/1.1/title> "Work directory"; v:nameEmailIndex <people>.');
+  bookDocs.set('/overlap/people', v + '<beta#card> v:fn "Beta"; v:inAddressBook <book#this>; ' +
+    '<http://www.w3.org/2002/07/owl#sameAs> <https://beta.example/#me>.');
+  bookDocs.set('/overlap/beta', v + '<#card> a v:Individual; v:fn "Beta"; ' +
+    'v:hasEmail <mailto:office@example.org>; ' +
+    '<http://www.w3.org/2002/07/owl#sameAs> <https://beta.example/#me>.');
+  await inside('document.querySelector(".swb-recipient-picker [data-simply-command=swb_openBookDialog]").click()');
+  await inside(`(() => {
+    const form = document.querySelector('.swb-open-book form');
+    form.elements.book.value = location.origin + '/overlap/book#this';
+    form.elements.alongside.checked = true;
+    form.requestSubmit();
+  })()`);
+  for (let attempt = 0; attempt < 250; attempt += 1) {
+    if (await inside('!document.querySelector(".swb-open-book").open')) { break; }
+    await new Promise(resolve => setTimeout(resolve, 40));
+  }
+  assert.equal(await inside('document.querySelector(".swb-open-book").open'), false,
+    await inside('document.querySelector(".swb-open-book").innerText'));
   // Loaded cached rows remain selectable with no network connection.
   await caller.send('Network.enable');
   await caller.send('Network.emulateNetworkConditions', {
@@ -493,7 +578,13 @@ try {
   // Activate this tab and wait for bound button readiness before native keys.
   await caller.send('Page.bringToFront');
   await until(caller, 'document.hasFocus()');
-  await inside('document.querySelector(".swb-recipient-picker input").focus();');
+  await inside('document.querySelector("[aria-controls=solid-people-picker-search]").focus();');
+  await key(caller, 'Enter', 13);
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    if (await inside('document.activeElement.matches("#solid-people-picker-search input")')) { break; }
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  assert.equal(await inside('document.activeElement.matches("#solid-people-picker-search input")'), true);
   await caller.send('Input.insertText', { text: 'Beta' });
   for (let attempt = 0; attempt < 100; attempt += 1) {
     if (await inside('document.querySelectorAll("[data-simply-command=swb_chooseRecipient]").length===1')) { break; }
@@ -509,10 +600,22 @@ try {
   assert.equal(await inside('document.querySelector("[data-simply-command=swb_useRecipient]").disabled'), false,
     await inside('JSON.stringify({focus:document.activeElement.outerHTML,status:document.body.innerText,values:[...document.querySelectorAll("[data-simply-command=swb_chooseRecipient]")].map(b=>b.dataset.simplyValue)})'));
 
+  const reviewedPartial = await inside('document.querySelector("[data-simply-field=swb_recipientDescription]").textContent');
+  assert.match(reviewedPartial, /beta@example.org/);
+  assert.doesNotMatch(reviewedPartial, /office@example.org/);
+  assert.match(await inside('document.querySelector("[data-simply-field=swb_recipientStatus]").textContent'),
+    /Partial card.*Unavailable offline: Work directory/);
   await inside('document.documentElement.style.fontSize="200%";');
   assert.equal(await inside('document.documentElement.scrollWidth<=innerWidth'), true);
   await writeFile('/tmp/contacts139-phone.png', Buffer.from(
     (await caller.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  assert.equal(await inside(`(() => {
+    const field = document.querySelector('#solid-people-picker-search input');
+    const icon = document.querySelector('#solid-people-picker-search svg');
+    const textStart = field.getBoundingClientRect().left +
+      parseFloat(getComputedStyle(field).paddingInlineStart);
+    return icon.getBoundingClientRect().right < textStart;
+  })()`), true, 'Search text clears its icon at 200% phone text');
   const ax = await caller.send('Accessibility.getFullAXTree', { frameId: frame.frame.id });
   assert(ax.nodes.some((node) => node.role?.value === 'button' &&
     node.name?.value === 'Use this contact'));
@@ -531,6 +634,49 @@ try {
   await caller.send('Network.emulateNetworkConditions', {
     offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1
   });
+  assert.equal(await run(caller, 'return outcome.description.turtle;'), reviewedPartial);
+  await until(caller, '!document.querySelector("iframe")');
+  await run(caller, 'document.querySelector("#choose").click();');
+  await until(caller, 'document.querySelector("iframe")');
+  let secondWorld;
+  for (let attempt = 0; attempt < 250; attempt += 1) {
+    const tree = await caller.send('Page.getFrameTree');
+    const second = tree.frameTree.childFrames?.find(item => item.frame.url.includes('/contacts/'));
+    if (second) {
+      secondWorld = await caller.send('Page.createIsolatedWorld', {
+        frameId: second.frame.id, worldName: 'recipient-test-online'
+      });
+      break;
+    }
+    await new Promise(resolve => setTimeout(resolve, 40));
+  }
+  assert(secondWorld);
+  async function online(code) {
+    const reply = await caller.send('Runtime.evaluate', {
+      contextId: secondWorld.executionContextId, expression: code, returnByValue: true
+    });
+    if (reply.exceptionDetails) { throw new Error(JSON.stringify(reply.exceptionDetails)); }
+    return reply.result.value;
+  }
+  const betaButton = `[...document.querySelectorAll('[data-simply-command=swb_chooseRecipient]')]
+    .find(button => button.checkVisibility() && button.textContent.includes('Beta'))`;
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    if (await online('Boolean(document.querySelector("[data-simply-field=swb_recipientRequester]")?.textContent.trim()) && ' + betaButton + ' !== undefined')) { break; }
+    await new Promise(resolve => setTimeout(resolve, 40));
+  }
+  assert(await online('Boolean(' + betaButton + ')'), await online('document.body.innerText'));
+  await online(betaButton + '.click()');
+  for (let attempt = 0; attempt < 250; attempt += 1) {
+    if (await online('!document.querySelector("[data-simply-command=swb_useRecipient]").disabled')) { break; }
+    await new Promise(resolve => setTimeout(resolve, 40));
+  }
+  const reviewedFull = await online('document.querySelector("[data-simply-field=swb_recipientDescription]").textContent');
+  assert.match(reviewedFull, /office@example.org/, await online('document.body.innerText'));
+  assert.match(reviewedFull, /beta@example.org/);
+  await online('document.querySelector("[data-simply-command=swb_useRecipient]").click()');
+  await until(caller, 'window.outcome');
+  assert.equal(await run(caller, 'return outcome.description.turtle;'), reviewedFull);
+  console.log('PASS: independent caller received exactly the reviewed offline partial and online merged RDF.');
   // Actual preferences presentation changes the next provider, without caller edits.
   await run(page, 'solidLauncher.host.view.commands.call("preferences");');
   await until(page, 'document.querySelector("iframe")?.contentWindow.swbPreferencesApp?.runtime.request && document.querySelector("iframe").contentWindow.swbPreferencesApp.runtime.settings && document.querySelector("iframe").getAttribute("aria-busy")=="false"');
@@ -554,7 +700,7 @@ try {
   assert.equal(await run(caller, 'return outcome["@id"];'), 'https://independent.example/person#me');
   // Cancellation leaves the previous chosen contact intact in the caller view.
   await run(caller, 'document.querySelector("#choose").click();');
-  await until(caller, 'document.querySelector("iframe")?.contentDocument.body.innerText.includes("Selection requested")');
+  await until(caller, 'document.querySelector("iframe")?.contentDocument?.body?.innerText.includes("Selection requested")');
   await run(caller, 'document.querySelector("iframe").contentDocument.querySelector("#cancel").click();');
   await until(caller, 'window.failure');
   assert.equal(await run(caller, 'return failure.code;'), 'cancelled');
@@ -575,7 +721,7 @@ try {
   await run(page, 'await solidLauncher.host.view.commands.call("muzeSolidUiCloseCapability");');
   await until(page, '!solidLauncher.host.view.runtime.muzeSolidUiCall');
   await run(caller, 'window.invoke("https://vocab.muze.nl/capabilities/browse");');
-  await until(caller, 'document.querySelector("iframe")?.contentDocument.body.innerText.includes("Selection requested")');
+  await until(caller, 'document.querySelector("iframe")?.contentDocument?.body?.innerText.includes("Selection requested")');
   await run(caller, 'document.querySelector("iframe").contentDocument.querySelector("#choose").click();');
   await until(caller, 'window.outcome');
   assert.equal(await run(caller, 'return outcome["@id"];'), 'https://independent.example/person#me');

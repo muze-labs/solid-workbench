@@ -7,7 +7,7 @@
 <#contacts> a schema:SoftwareApplication ;
     schema:applicationCategory "People" ;
     schema:text "Keep a private address book and view profiles inline. Contact edits stay on your device until you synchronize with your Solid Pod." ;
-    schema:name "Contacts" ;
+    schema:name "People" ;
     schema:image <../contacts/icon.svg> ;
     schema:description "People, contact details and private address books." ;
     schema:subjectOf <contacts.ttl> .

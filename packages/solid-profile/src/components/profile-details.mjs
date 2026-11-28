@@ -1,7 +1,7 @@
 import '@muze-labs/solid-app-data/simply-runtime.mjs';
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import styles from './profile-details.css' with { type: 'text' };
-import editorTemplate from '../editor.html' with { type: 'text' };
+import editorTemplate from '../editor.html?template' with { type: 'text' };
 
 export const profileDetails = {
   styles: { 'swb-profile-details': styles },
@@ -10,11 +10,19 @@ export const profileDetails = {
     async swb_viewPhotos() {
       const profile = this.runtime.profile;
       const subject = profile.subject;
+      const photos = this.runtime.solidPeoplePhotos;
+      const current = () => profile.subject === subject &&
+        this.runtime.solidPeoplePhotos === photos;
       this.data.profile.photoAction = { hidden: '' };
+      const firstPhoto = profile.values.photos.split('\n')[0];
       for (const url of profile.values.photos.split('\n').filter(Boolean)) {
         try {
-          const src = await this.api.profile.photoUrl(url);
-          if (profile.subject !== subject) {
+          const src = await this.api.profile.photoUrl(url, blob => {
+            if (current() && url === firstPhoto) {
+              this.actions.solidPeopleRememberPhoto?.(url, blob);
+            }
+          });
+          if (!current()) {
             URL.revokeObjectURL(src);
             return;
           }
@@ -24,7 +32,7 @@ export const profileDetails = {
           }));
         }
         catch (error) {
-          if (profile.subject === subject) {
+          if (current()) {
             this.data.profile.photoStatus =
               error.message || 'Could not load the photo.';
           }
@@ -69,11 +77,25 @@ export const profileDetails = {
         : Object.fromEntries(
             this.api.profile.fields.map((field) => [field.name, ''])
           );
+      this.actions.solidPeopleShowProperties?.(subject);
       this.runtime.profile.values = values;
       this.runtime.profile.draftValues = { ...values };
       const addresses = subject
         ? this.api.profile.readAddresses?.(subject) || []
         : [];
+      if (this.api.contactActions) {
+        this.data.profile.contactActions = subject ? this.api.contactActions(values, addresses, subject) : [];
+        const row = subject ? this.actions.contactRow(subject) : null;
+        this.data.profile.initials = row?.initials || '';
+        this.data.profile.contactKind = row?.kind || '';
+        this.data.profile.pictureClass = { class: 'solid-people-card-picture contact-picture' +
+          (row?.kind === 'organisation' ? ' contact-picture-plain' : '') };
+        this.data.profile.pronouns = [values.subjectPronoun, values.objectPronoun]
+          .filter(Boolean).join('/');
+        this.data.profile.contactByline = [values.role, values.organization]
+          .filter(Boolean).join(' · ');
+        this.data.profile.portrait = row?.portrait || { src: null, hidden: '' };
+      }
       this.runtime.profile.originalAddresses = addresses;
       this.runtime.profile.draftAddresses = addresses.map((row) => ({
         ...row

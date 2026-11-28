@@ -38,7 +38,7 @@ function has(graph, subject, predicate, object) {
     .values(subject, predicate)
     .some((term) => sameTerm(term, object));
 }
-function changeIdentities(graph, person, desired) {
+export function changeIdentities(graph, person, desired) {
   const found = new Set();
   for (const entry of graph.values(person, v + 'url')) {
     if (!has(graph, entry, rdf + 'type', named(v + 'WebID'))) {
@@ -332,13 +332,17 @@ export async function prepareBookChange(
     return documents.get(url);
   }
   const card = await read(id);
-  if (!sameGraph(book.openedSources.get(id), card.source, card.url)) {
+  const draft = options.draft;
+  const baseline = draft ? await book.cache(card.url).load() : book.openedSources.get(id);
+  if (!baseline || !sameGraph(baseline, card.source, card.url)) {
     throw new Error(
       'contacts: Reopen or synchronize the card before changing its indexed fields.'
     );
   }
   const person = named(id);
-  const current = book.cards.get(id);
+  const current = draft
+    ? oldm.context({ prefixes }).parse(baseline, card.url, 'text/turtle').get(id)
+    : book.cards.get(id);
   const profile = readProfile(current);
   const owner = named(book.id);
   const root = (await read(owner.id)).graph;
@@ -350,7 +354,10 @@ export async function prepareBookChange(
   const { webId, ...fields } = edits;
   const nameChanged = edits.name !== undefined && edits.name !== profile.name;
   const identityChanged = webId !== undefined && webId !== profile.webId;
-  if (Object.entries(fields).some(([key, value]) => profile[key] !== value)) {
+  if (draft) {
+    card.graph = new StateGraph(draft, card.url);
+  }
+  else if (Object.entries(fields).some(([key, value]) => profile[key] !== value)) {
     const data = oldm
       .context({ prefixes })
       .parse(card.source, card.url, 'text/turtle');
@@ -500,7 +507,7 @@ export async function prepareBookChange(
       }
     }
   }
-  return { card, groups, documents, id, tombstone, indexUrls, choices };
+  return { card, groups, documents, id, tombstone, indexUrls, choices, draft };
 }
 
 export async function confirmBookChange(book, plan, session) {
@@ -511,7 +518,8 @@ export async function confirmBookChange(book, plan, session) {
   }
   await navigator.locks.request(book.lockName(plan.card.url), async () => {
     const latest = new Map();
-    if (await book.cache('draft:' + plan.card.url).load()) {
+    const drafts = book.cache('draft:' + plan.card.url);
+    if ((await drafts.load() || '') !== (plan.draft || '')) {
       throw new Error(
         'contacts: Synchronize the local card edit before updating its groups.'
       );
@@ -574,6 +582,10 @@ export async function confirmBookChange(book, plan, session) {
           saved++;
           await book.cache(doc.url).save(body);
         }
+      }
+      if (plan.draft) {
+        await drafts.save('');
+        book.pendingCards.delete(plan.id);
       }
     }
     catch (error) {

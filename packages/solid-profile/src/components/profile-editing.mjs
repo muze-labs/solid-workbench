@@ -94,7 +94,7 @@ export const profileEditing = {
         requestAnimationFrame(() =>
           this.container
             .querySelector('.swb-profile-card form')
-            .elements.name.focus()
+            .elements.name.focus({ preventScroll: true })
         );
       }
     },
@@ -108,6 +108,7 @@ export const profileEditing = {
           form.elements.namedItem(field.name).value
         ])
       );
+      Object.assign(edits, this.actions.solidPeoplePropertyValues?.());
       if (this.runtime.profile.addressesChanged) {
         edits.addresses = this.runtime.profile.draftAddresses;
       }
@@ -130,6 +131,8 @@ export const profileEditing = {
       ) {
         return false;
       }
+      this.actions.solidPeopleShowProperties?.(this.runtime.profile.subject);
+      this.actions.solidPeopleEditRows?.(this.runtime.profile.draftValues);
       this.data.profile.formVisibility = { hidden: null };
       this.data.profile.detailsVisibility = { hidden: '' };
       this.api.profile.onChange();
@@ -139,6 +142,7 @@ export const profileEditing = {
       if (this.runtime.profile.saving) {
         return;
       }
+      this.actions.solidPeopleSetEditMode?.(false);
       this.runtime.profile.draftValues = { ...this.runtime.profile.values };
       this.runtime.profile.draftAddresses =
         this.runtime.profile.originalAddresses.map((row) => ({ ...row }));
@@ -220,6 +224,7 @@ export const profileEditing = {
         this.runtime.profile.addressesChanged = true;
       }
       this.runtime.profile.draftValues = { ...restored };
+      this.actions.solidPeopleEditRows?.(restored);
       Object.assign(this.data.profile, restored, {
         formVisibility: { hidden: null },
         detailsVisibility: { hidden: '' }

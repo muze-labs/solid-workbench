@@ -97,7 +97,7 @@ export const swbProviderPreferences = {
         : key === 'browseProvider'
           ? 'Built-in Files'
           : key === 'recipientProvider'
-            ? 'Built-in Contacts'
+            ? 'Built-in People'
             : 'Built-in Resource Viewer';
     },
     swb_renderProvider() {
