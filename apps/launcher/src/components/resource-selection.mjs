@@ -55,8 +55,8 @@ export const resourceSelection = {
             'Resource selected. Review the URL before opening.';
         }
         catch (error) {
-          this.data.pickerMessage =
-            error.code === 'cancelled' ? '' : error.message;
+          this.data.pickerMessage = '';
+          throw error;
         }
         finally {
           this.runtime.selection = null;

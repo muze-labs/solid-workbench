@@ -119,6 +119,20 @@ covers browsing and editing, the shared command bar, keyboard focus and
 reviewed recipient selection. The [remaining People design work](#remaining-people-design-work)
 is deferred to future cycles.
 
+## Launcher home
+
+The maintainer [accepted Launcher](../.spiral/acceptance/ACC-20261128-QG24H-334.md)
+after People. The workspace title, account corner, menus, shortcut
+grid and screen navigation use the design reference. Keep the supplied
+full-colour app artwork in the tiles, plus user and external icons.
+The floating Add apps button and catalog, shortcut settings, accessible move
+targets, diagnostics and recovery are production controls without an exact
+home-screen counterpart. Account and Preferences retain their own app cycles.
+
+Live widgets, their sizes and provider-specific content remain on the broker
+roadmap for feature review. The example's fixture cards do not supply a data
+source for a real workspace.
+
 ## People property vocabularies
 
 Offer known properties under friendly labels. Refer to each published

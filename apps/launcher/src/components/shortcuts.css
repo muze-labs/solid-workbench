@@ -5,8 +5,6 @@
     --swb-shortcuts-space: var(--ds-space);
     --swb-shortcuts-accent: var(--ds-primary);
     --swb-shortcuts-surface: var(--ds-color-background);
-    --swb-shortcuts-space-large: var(--ds-space-x2);
-    --swb-shortcuts-accent-text: var(--ds-primary-contrast);
   }
 }
 
@@ -27,166 +25,72 @@
   .swb-app-card-action {
     margin-bottom: 0;
   }
-  .swb-saved-apps {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-block-size: 0;
-    padding-block-start: var(--swb-shortcuts-space-large);
-  }
-  .muze-solid-launcher-suite-apps {
-    margin-block: var(--swb-shortcuts-space);
-  }
 
-  .swb-launcher-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-    gap: 12px;
-    padding: 0;
-    list-style: none;
-  }
-  .swb-shortcut {
-    display: block;
-    min-width: 0;
-    padding: 0;
-    background: transparent;
-  }
-  .swb-shortcut-link {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.25rem;
-    box-sizing: border-box;
-    width: 100%;
-    padding: 0;
-    text-align: center;
-    text-decoration: none;
-    font-size: 1rem;
-    overflow-wrap: normal;
-  }
-  .swb-shortcut-image {
-    flex: 0 0 auto;
-    width: min(4rem, 100%);
-    height: 4rem;
-    object-fit: contain;
-  }
-  .swb-shortcut-list {
+  .muze-solid-launcher-navigation, .muze-solid-launcher-screen-list {
     display: contents;
   }
-
-  .swb-app-icon {
-    width: min(4rem, 100%);
-    height: 4rem;
+  .swb-saved-apps .launcher {
+    flex: 1 0 auto;
+    padding-block-end: 5rem;
   }
-  .swb-app-icon,
-  .swb-shortcut-image {
-    box-sizing: content-box;
-    padding: 0;
-    background: transparent;
-    color: var(--swb-shortcuts-accent-text);
+  .muze-solid-launcher-chevron {
+    position: fixed;
   }
-  .swb-shortcut-image {
-    background: transparent;
+  .swb-shortcut > .swb-muted:empty {
+    display: none;
   }
-  .swb-shortcut-link,
-  .swb-home-empty {
-    color: var(--swb-home-text);
-    text-shadow: var(--swb-home-text-shadow);
+  .swb-shortcut > .swb-muted:not(:empty) {
+    margin: 0;
+    font-size: 0.75rem;
+    overflow: auto;
   }
-  .swb-home-empty {
-    opacity: 1;
-  }
-  .swb-app-icon,
-  .swb-shortcut-image {
-    filter: drop-shadow(0 1px 1px black) drop-shadow(0 0 1px black);
-  }
-  .swb-shortcut-link:focus-visible,
-  .swb-add-shortcut:focus-visible {
-    outline: 2px solid white;
-    outline-offset: 2px;
-    box-shadow: 0 0 0 4px black;
-  }
-}
-
-@layer page {
-  .swb-shortcut-link {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    gap: 0.25rem;
-  }
-  .swb-shortcut-link {
-    -webkit-touch-callout: none;
-    user-select: none;
+  /* Built-in artwork keeps its own colours, even on a similar tile fill. */
+  .launcher-shortcut-tile img {
+    filter: drop-shadow(0 0 1px black) drop-shadow(0 1px 1px black);
   }
   .swb-shortcut-menu {
+    /* Shortcut menus open at the chosen link rather than the account corner. */
     position: fixed;
+    position-area: none;
     inset: auto;
     margin: 0;
-    padding: 0.25rem;
-    min-inline-size: 12rem;
     max-inline-size: calc(100vw - 16px);
     max-block-size: calc(100dvh - 16px);
-    overflow: auto;
-    background: var(--solid-surface);
-    color: var(--solid-text);
     text-shadow: none;
-  }
-}
-
-@layer page {
-  .muze-solid-launcher-screens {
-    display: flex;
-    align-items: stretch;
-    overflow: auto;
-    flex: 1;
-    min-block-size: 0;
-    gap: 12px;
-    padding: 0;
-    scroll-snap-type: x proximity;
-  }
-  .muze-solid-launcher-screen {
-    flex: 0 0 min(390px, 100vw);
-    min-inline-size: 0;
-    box-sizing: border-box;
-    padding: 0 0 80px;
-    min-block-size: min-content;
-    border: 2px dashed var(--muze-solid-launcher-drop-border, transparent);
-    scroll-snap-align: start;
-  }
-  .muze-solid-launcher-screen-list {
-    display: contents;
   }
   .muze-solid-launcher-screens-dragging,
   .muze-solid-launcher-screens-moving {
-    --muze-solid-launcher-drop-border: currentColor;
     scroll-snap-type: none;
     --muze-solid-launcher-end-display: inline-flex;
   }
-
-  .swb-launcher-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: 8px;
-    align-content: start;
+  :is(.muze-solid-launcher-screens-dragging,
+      .muze-solid-launcher-screens-moving) .launcher-screen {
+    outline: 2px dashed currentColor;
+    outline-offset: -2px;
+    min-block-size: 8rem;
   }
-}
-
-@layer page {
-  .muze-solid-launcher-label {
-    inline-size: 100%;
-    font-size: 1rem;
-    line-height: 1.35;
-    overflow-wrap: break-word;
-    word-break: normal;
+  .muze-solid-launcher-screen-end {
+    display: var(--muze-solid-launcher-end-display, none);
+    min-inline-size: var(--solid-target);
+    min-block-size: var(--solid-target);
   }
-}
-
-@layer page {
+  .muze-solid-launcher-screens-moving {
+    --muze-solid-launcher-move-label-display: inline;
+  }
+  .muze-solid-launcher-move-label {
+    display: var(--muze-solid-launcher-move-label-display, none);
+  }
+  .swb-home-empty {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    margin: 0 var(--solid-inset);
+    pointer-events: none;
+  }
   .swb-add-shortcut {
     position: fixed;
     inset-inline-start: max(16px, env(safe-area-inset-left));
     inset-block-end: max(16px, env(safe-area-inset-bottom));
-    z-index: 40;
+    z-index: 4;
     inline-size: 56px;
     block-size: 56px;
     min-inline-size: 56px;
@@ -194,49 +98,5 @@
     border: 0;
     border-radius: 50%;
     justify-content: center;
-  }
-  .muze-solid-launcher-screen-end {
-    display: var(--muze-solid-launcher-end-display, none);
-  }
-}
-
-@layer page {
-  .muze-solid-launcher-navigation {
-    display: contents;
-  }
-  .muze-solid-launcher-chevron {
-    position: fixed;
-    inset-block-start: 50%;
-    transform: translateY(-50%);
-    z-index: 35;
-    inline-size: 64px;
-    block-size: 64px;
-    font-size: 48px;
-    line-height: 1;
-    color: var(--swb-home-text);
-    text-shadow: var(--swb-home-text-shadow);
-  }
-  .muze-solid-launcher-chevron-previous {
-    inset-inline-start: 0;
-  }
-  .muze-solid-launcher-chevron-next {
-    inset-inline-end: 0;
-  }
-}
-
-@layer page {
-  .swb-launcher-layout {
-    display: flex;
-    flex-direction: column;
-  }
-}
-
-
-@layer page {
-  .muze-solid-launcher-screens-moving {
-    --muze-solid-launcher-move-label-display: inline;
-  }
-  .muze-solid-launcher-move-label {
-    display: var(--muze-solid-launcher-move-label-display, none);
   }
 }

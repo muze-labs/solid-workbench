@@ -15,7 +15,7 @@ export const launcherBackground = {
   },
   actions: {
     swb_backgroundFailed() {
-      this.data.swb_background = { hidden: '', src: null };
+      this.data.swb_background = { hidden: '', src: null, class: 'launcher-frame' };
     },
     swb_renderBackground() {
       const entry = this.api.activeWorkspace(this.runtime.persistence.snapshot);
@@ -29,15 +29,15 @@ export const launcherBackground = {
       this.actions.swb_showBackground(id, owner).catch((error) => {
         if (this.runtime.backgroundSelection === selection) {
           this.actions.swb_backgroundFailed();
-          this.runtime.host.message(
-            error.message + ' Your background choice is retained.'
-          );
+          this.runtime.host.message(new Error(
+            error.message + ' Your background choice is retained.', { cause: error }
+          ));
         }
       });
     },
     async swb_showBackground(id, owner) {
       const selection = owner + '\n' + id;
-      this.data.swb_background = { hidden: '', src: null };
+      this.data.swb_background = { hidden: '', src: null, class: 'launcher-frame' };
       if (this.runtime.backgroundObjectUrl) {
         URL.revokeObjectURL(this.runtime.backgroundObjectUrl);
         this.runtime.backgroundObjectUrl = null;
@@ -55,7 +55,7 @@ export const launcherBackground = {
       }
       const url = URL.createObjectURL(blob);
       this.runtime.backgroundObjectUrl = url;
-      this.data.swb_background = { hidden: null, src: url };
+      this.data.swb_background = { hidden: null, src: url, class: 'launcher-frame launcher-image' };
     },
     async swb_stageBackground(id) {
       this.actions.swb_requireOwner();

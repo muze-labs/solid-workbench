@@ -1614,12 +1614,18 @@ try {
     ),
     5
   );
+  // The earlier disconnected provider leaves a persistent error for review.
+  const launcherDismiss = '.swb-suite-account-owner .solid-toast:not([hidden]) .swb-toast-dismiss';
+  if (await evaluate('return Boolean(document.querySelector(' + JSON.stringify(launcherDismiss) + '));')) {
+    await click(launcherDismiss);
+    await wait('document.querySelector(".swb-suite-account-owner .solid-toast").hidden');
+  }
   await submit('.muze-solid-catalog-manual-form', {
     name: 'Example app',
     url: 'https://example.org/app'
   });
   await wait(
-    'document.querySelector(".swb-saved-apps .swb-person-list").textContent.includes("Example app")'
+    'document.querySelector(".swb-saved-apps .swb-shortcut-list").textContent.includes("Example app")'
   );
   await evaluate(
     'document.querySelector("[data-simply-command=sync]").click();'

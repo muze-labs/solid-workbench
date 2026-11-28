@@ -69,6 +69,7 @@ import {
 } from '@muze-labs/solid-app-data/definition.mjs';
 import sources from './features.mjs?entries';
 const host = shell({
+  errorToasts: true,
   accountOptions: {
     components: { workspaceMenu },
     sources: { workspaceMenu: sources.workspaceMenu }
@@ -92,8 +93,9 @@ const definition = {
     lifecycle
   },
   data: {
+    solidNotice: host.view.data.solidNotice,
     muzeSolidLauncherDropScreen: {hidden: ''},
-    muzeSolidLauncherDragScreens: {class: 'muze-solid-launcher-screens'},
+    muzeSolidLauncherDragScreens: {class: 'launcher muze-solid-launcher-screens'},
     muzeSolidLauncherPrevious: {hidden: ''},
     muzeSolidLauncherNext: {hidden: ''},
     muzeSolidLauncherNavigation: {hidden: ''},
@@ -114,7 +116,7 @@ const definition = {
     },
     muzeSolidCatalogEmpty: '',
     muzeSolidCatalogBusy: { disabled: null },
-    swb_background: { src: null, hidden: '' },
+    swb_background: { src: null, hidden: '', class: 'launcher-frame' },
     swb_workspaceTitle: 'Solid Workbench',
     swb_workspaceMenu: [],
     swb_restoreApps: { hidden: '' },

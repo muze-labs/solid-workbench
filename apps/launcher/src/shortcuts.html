@@ -4,6 +4,8 @@
     <p class="swb-visually-hidden" id="swb-shortcut-menu-help">
       Right-click, hold, or press Shift+F10 for settings and movement.
     </p>
+    <div data-simply-field="swb_background" data-simply-transform="attributes"
+      data-simply-attributes="class" class="launcher-frame">
     <div
       class="muze-solid-launcher-navigation"
       data-simply-field="muzeSolidLauncherNavigation"
@@ -12,30 +14,37 @@
       hidden
     >
       <button
-        class="solid-tool muze-solid-launcher-chevron muze-solid-launcher-chevron-previous"
+        class="launcher-step muze-solid-launcher-chevron"
         data-simply-command="muzeSolidLauncherPreviousScreen"
-        aria-label="Previous screens"
+        aria-label="Previous screen" aria-controls="solid-launcher-screens"
+        data-launcher-step="-1"
         data-simply-field="muzeSolidLauncherPrevious"
         data-simply-transform="attributes"
         data-simply-attributes="hidden"
         hidden
       >
-        ‹
+        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#chevron-left"></use>
+        </svg>
       </button>
       <button
-        class="solid-tool muze-solid-launcher-chevron muze-solid-launcher-chevron-next"
+        class="launcher-step muze-solid-launcher-chevron"
         data-simply-command="muzeSolidLauncherNextScreen"
-        aria-label="Next screens"
+        aria-label="Next screen" aria-controls="solid-launcher-screens"
+        data-launcher-step="1"
         data-simply-field="muzeSolidLauncherNext"
         data-simply-transform="attributes"
         data-simply-attributes="hidden"
         hidden
       >
-        ›
+        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#chevron-right"></use>
+        </svg>
       </button>
     </div>
     <div
-      class="muze-solid-launcher-screens"
+      id="solid-launcher-screens" aria-label="Home screens" role="region"
+      class="launcher muze-solid-launcher-screens"
       data-simply-field="muzeSolidLauncherDragScreens"
       data-simply-transform="attributes"
       data-simply-attributes="class"
@@ -50,9 +59,9 @@
             data-simply-transform="attributes"
             data-simply-attributes="class data-muze-solid-launcher-screen aria-label"
           >
-            <div class="swb-launcher-grid">
+            <div>
               <ul
-                class="swb-person-list swb-shortcut-list"
+                class="launcher-grid swb-launcher-grid swb-shortcut-list"
                 data-simply-list="shortcuts"
               >
                 <template
@@ -63,40 +72,44 @@
                     data-simply-attributes="data-swb-shortcut class"
                   >
                     <a
-                      class="swb-shortcut-link"
+                      class="launcher-shortcut swb-shortcut-link"
                       draggable="true"
                       aria-haspopup="menu"
                       aria-describedby="swb-shortcut-menu-help"
                       data-simply-command="launchApp"
                       data-simply-field="link"
                       data-simply-transform="attributes"
-                      data-simply-attributes="href target rel title"
-                      ><svg
-                        class="ds-icon ds-icon-feather swb-app-icon"
-                        aria-hidden="true"
-                        data-simply-field="spriteVisibility"
-                        data-simply-transform="attributes"
-                        data-simply-attributes="hidden"
-                      >
-                        <use
-                          data-simply-field="spriteIcon"
+                      data-simply-attributes="class href target rel title"
+                    >
+                      <span class="launcher-shortcut-icon">
+                        <svg
+                          class="ds-icon ds-icon-feather swb-app-icon"
+                          aria-hidden="true"
+                          data-simply-field="spriteVisibility"
                           data-simply-transform="attributes"
-                          data-simply-attributes="href"
-                        ></use></svg
-                      ><img
-                        class="swb-shortcut-image"
-                        alt=""
-                        width="64"
-                        height="64"
-                        data-simply-field="icon"
-                        data-simply-transform="attributes"
-                        data-simply-attributes="crossorigin src hidden" /><span
-                        data-simply-field="labelAttributes" data-simply-transform="attributes"
-                        data-simply-attributes="class"
-                      ><span data-simply-field="label" data-simply-transform="escape_html"></span></span
-                    ></a>
+                          data-simply-attributes="hidden"
+                        >
+                          <use
+                            data-simply-field="spriteIcon"
+                            data-simply-transform="attributes"
+                            data-simply-attributes="href"
+                          ></use>
+                        </svg>
+                        <img
+                          class="swb-shortcut-image"
+                          alt=""
+                          width="64"
+                          height="64"
+                          data-simply-field="icon"
+                          data-simply-transform="attributes"
+                          data-simply-attributes="crossorigin src hidden" />
+                      </span>
+                      <span class="launcher-shortcut-label muze-solid-launcher-label"
+                        data-simply-field="label"
+                        data-simply-transform="escape_html"></span>
+                    </a>
                     <div
-                      class="solid-popup swb-shortcut-menu"
+                      class="solid-menu swb-shortcut-menu"
                       popover
                       role="menu"
                       data-simply-field="menuPlacement"
@@ -108,8 +121,9 @@
                         type="button"
                         role="menuitem"
                         tabindex="-1"
-                        class="solid-list-row solid-list-state"
+                        class="solid-menu-item"
                         data-simply-command="swb_shortcutSettings"
+                        data-simply-value=":value.id"
                       >
                         Settings
                       </button>
@@ -117,7 +131,7 @@
                         type="button"
                         role="menuitem"
                         tabindex="-1"
-                        class="solid-list-row solid-list-state"
+                        class="solid-menu-item"
                         data-simply-command="swbShortcutMoveEarlier"
                         data-simply-value=":value.id"
                       >
@@ -127,7 +141,7 @@
                         type="button"
                         role="menuitem"
                         tabindex="-1"
-                        class="solid-list-row solid-list-state"
+                        class="solid-menu-item"
                         data-simply-command="swbShortcutMoveLater"
                         data-simply-value=":value.id"
                       >
@@ -137,7 +151,7 @@
                         type="button"
                         role="menuitem"
                         tabindex="-1"
-                        class="solid-list-row solid-list-state"
+                        class="solid-menu-item"
                         data-simply-command="swbShortcutMoveTo"
                         data-simply-value=":value.id"
                       >
@@ -147,7 +161,7 @@
                         type="button"
                         role="menuitem"
                         tabindex="-1"
-                        class="solid-list-row solid-list-state"
+                        class="solid-menu-item"
                         data-simply-command="swbShortcutDelete"
                         data-simply-value=":value.id"
                       >
@@ -155,15 +169,15 @@
                       </button>
                     </div>
                     <dialog
-                      class="ds-dialog solid-dialog muze-solid-launcher-shortcut-settings"
+                      class="ds-dialog solid-dialog solid-form-dialog muze-solid-launcher-shortcut-settings"
                       data-simply-behavior="solidDialog"
                       aria-label="Shortcut settings"
                     >
-                      <header class="solid-dialog-header">
-                        <h2 class="swb-dialog-title">Shortcut settings</h2>
+                      <header class="solid-dialog-header solid-panel-header">
+                        <h2 class="swb-dialog-title solid-panel-title">Shortcut settings</h2>
                         <button
                           type="button"
-                          class="ds-button solid-marker-button solid-dialog-close"
+                          class="ds-button solid-close solid-dialog-close"
                           aria-label="Close shortcut settings"
                           data-simply-command="solidCloseDialog"
                         >
@@ -175,7 +189,7 @@
                           </svg>
                         </button>
                       </header>
-                      <div class="solid-dialog-content">
+                      <div class="solid-dialog-content solid-panel-content">
                         <label class="solid-label"
                           >Name<input
                             class="solid-control swb-control swb-labeled-control"
@@ -238,6 +252,9 @@
                           data-simply-transform="escape_html"
                         ></p>
                       </div>
+                      <div style="display: contents" data-simply-list="dialogNotices">
+                        <template>{{include:../../../packages/solid-design/src/toast.html}}</template>
+                      </div>
                     </dialog>
                     <p
                       class="swb-muted"
@@ -261,7 +278,7 @@
         >
       </div>
       <section
-        class="muze-solid-launcher-screen"
+        class="launcher-screen muze-solid-launcher-screen"
         data-muze-solid-launcher-screen="new"
         data-simply-field="muzeSolidLauncherDropScreen"
         data-simply-transform="attributes"
@@ -277,6 +294,7 @@
           <span class="muze-solid-launcher-move-label">Move here</span>
         </button>
       </section>
+    </div>
     </div>
     <p
       class="swb-empty swb-home-empty"

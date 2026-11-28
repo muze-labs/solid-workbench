@@ -1,43 +1,96 @@
-/* DS adapter for the Workbench page and its shared header. The header's
-   optional properties inherit; its own adapter initializes only defaults. */
-@layer theme {
-  .swb-launcher {
-    --swb-main-padding: 0;
-    --solid-toast-available-width: calc(100vw - 104px);
-    --swb-main-display: flex;
-    --swb-main-overflow: hidden;
-    --swb-content-flex: 1;
-    --swb-content-min-height: 0;
-    --swb-content-overflow: hidden;
-    --swb-home-text: var(--ds-color);
-    --swb-header-title-size: 1.5rem;
-    --swb-home-text-shadow: none;
-    --swb-header-text-shadow: var(--swb-home-text-shadow);
-    --swb-home-dark-shadow:
-      -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black,
-      0 2px 4px black;
-  }
-  .swb-launcher.ds-darkmode {
-    --swb-home-text-shadow: var(--swb-home-dark-shadow);
-  }
-  @media (prefers-color-scheme: dark) {
-    .swb-launcher.ds-darkmode-auto {
-      --swb-home-text-shadow: var(--swb-home-dark-shadow);
-    }
-  }
-}
 @layer page {
+  .swb-launcher .swb-root {
+    --swb-main-padding: 0;
+    --solid-app-header-start: 1.25rem;
+    --solid-app-header-end: calc(var(--solid-title-size) * 0.11 + 2px);
+    --solid-toast-available-width: calc(100vw - 104px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .swb-launcher .swb-suite-main,
+  .swb-launcher-layout,
+  .swb-saved-apps,
+  .swb-saved-apps > .launcher-frame {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+  .swb-launcher .swb-suite-main {
+    overflow: visible;
+  }
+  .swb-launcher .swb-suite-header:not([data-muze-solid-ui-content-view]) {
+    position: relative;
+    inset: auto;
+    display: block;
+    background: var(--swb-header-background, transparent);
+  }
+  .swb-launcher .swb-header-title {
+    min-block-size: 0;
+    padding: 0;
+  }
+  .swb-launcher .solid-corner-button > svg {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+  .swb-launcher .swb-account-button::before { content: none; }
+  .swb-launcher .swb-account-button { block-size: 100%; }
+  .swb-launcher .swb-account-link { justify-content: start; }
+  .swb-workspace-menu {
+    border-block-start: 1px solid var(--solid-divider);
+  }
   .swb-launcher-background {
     position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    z-index: 0;
     pointer-events: none;
   }
   .swb-saved-apps {
     position: relative;
-    z-index: 1;
+  }
+  .swb-launcher .swb-root:has(.launcher-image)
+    :is(.solid-context, .swb-header-title, .swb-home-empty,
+        .swb-account-name, .muze-solid-ui-account-status) {
+    color: white;
+    text-shadow: 0 0 1px black, 0 1px 4px black;
+  }
+  .swb-launcher .swb-root:has(.launcher-image) .muze-solid-ui-account-status svg {
+    filter: drop-shadow(0 1px 1px black) drop-shadow(0 0 1px black);
+  }
+  .swb-launcher .solid-dialog {
+    --solid-title-size: 1.25rem;
+  }
+  .swb-launcher .solid-form-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .swb-launcher .solid-form-dialog .solid-dialog-close {
+    position: relative;
+    inset: auto;
+  }
+  .swb-launcher .solid-form-dialog .solid-panel-header {
+    padding-inline-end: 0;
+  }
+  .swb-launcher .solid-toast { transform: none; }
+  .swb-launcher-layout dialog .solid-toasts {
+    position: static;
+    align-self: end;
+    flex: none;
+    max-inline-size: 100%;
+  }
+  .swb-root:has(.swb-launcher-layout dialog:modal) .swb-suite-account-owner .solid-toasts {
+    display: none;
+  }
+  @media (max-width: 30rem) {
+    .swb-launcher .swb-root:has(.swb-account-name span:not(:empty)) {
+      --solid-app-header-start: 3.75rem;
+    }
+  }
+  @media (max-height: 30rem) and (min-aspect-ratio: 1/1) {
+    .swb-launcher .swb-root {
+      --solid-title-size: 2rem;
+      --solid-app-header-start: 0.5rem;
+    }
   }
 }

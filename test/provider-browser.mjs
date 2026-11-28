@@ -167,11 +167,13 @@ body = `<${origin}/fixture/prefs#solid-apps> <${namespace}theme> "system".
 let browser;
 let page;
 async function run(code, embedded = false) {
+  // Chrome can collect a promise held only by DevTools during the shortcut
+  // write. Keep the caller's current evaluation alive until the next one.
   const result = await page.send('Runtime.evaluate', {
     expression: embedded
       ? 'document.querySelector("iframe").contentWindow.eval(' +
         JSON.stringify('(async()=>{' + code + '})()') + ')'
-      : '(async()=>{' + code + '})()',
+      : 'window.providerFixtureEvaluation=(async()=>{' + code + '})()',
     awaitPromise: true, returnByValue: true
   });
   if (result.exceptionDetails) {
@@ -606,11 +608,14 @@ try {
   await closePreferences();
   const beforeFailure = await run('return solidLauncher.ui.data.resource;');
   await run('solidLauncher.ui.actions.handlePickResource();');
-  await wait('solidLauncher.ui.data.pickerMessage.includes("does not implement")');
+  await wait('document.querySelector(".muze-solid-ui-capability-dialog")' +
+    '.innerText.includes("does not implement")');
   assert.equal(await run('return solidLauncher.ui.data.resource;'), beforeFailure);
   assert.equal(await run('return solidLauncher.host.preferences.browseProvider.url;'),
     providerOrigin + '/unsupported/');
   await closePreferences();
+  await wait('document.querySelector(".swb-suite-account-owner ' +
+    '.solid-toast:not([hidden])")?.innerText.includes("does not implement")');
   // Reset through the same native shared editor, with no provider auto-fallback.
   await openPreferences();
   await run('document.querySelector("[data-simply-command=swb_resetProvider]").click();', true);
