@@ -10,6 +10,26 @@ prioritizes public identity and contact information. Track résumé and
 education, skills, languages, projects, and social accounts for subsequent
 SolidOS parity work. [Cycle scope and evidence](../.spiral/cycles/CYC-20261125-QG24H-320.md)
 
+### CYC320 follow-up after acceptance, 28 November 2026
+
+The maintainer accepted the four core workflows with the following work
+outstanding. The [closeout evidence](../.spiral/evidence/EVD-20261125-QG24H-323.md#closeout-review-28-november-2026)
+records the fixtures, measurements and limits.
+
+| Follow-up | Completion check |
+| --- | --- |
+| Live sign-in | After the maintainer's issuer repair, retry interactive sign-in on solid-01 and check access to a private test resource. Recheck the reported iGrant login. Workbench keeps the request nonce. |
+| SolidOS and physical phone interoperability | Export contacts on a real phone, preview duplicates and unsupported values, import into a disposable book, then edit and reopen from an independently deployed SolidOS UI and Workbench. Check repeated values, identity, groups and unrelated RDF. |
+| Accessibility and usability | Review the core workflows on a phone and with a human keyboard and screen-reader user. Record focus return, announcements and recovery after cancel or failed save. |
+| Reviewed contact deletion | Investigate the intermittent timeout after confirmation. Verify cancellation writes nothing and confirmation updates only the reviewed group, tombstone metadata and people index while retaining the card bytes. |
+| Notebook cold startup | Recheck the first usable collection on the same throttled connection. The cycle measured 16.62 s and 22 requests against 16.20 s and 21 requests on accepted main. Investigate the extra request and the browser test deadline. |
+| Documents and Assistant | Fix the default single-page fit that produced 788 px of content in a 748 px viewport. Trace the standalone Assistant fixture through reopening its dock and reconnecting the panel to Settings. Retest each scenario independently and in the full browser suite. |
+| Contacts and import parity | Review group renaming and deletion, book creation and registration, maintenance tools and organization-specific editing. Track vCard 2.1, unsupported encodings, binary photos and platform-specific labels against real exports. |
+
+The [People rollout](solid-design-rollout.md) owns the collection and picker
+presentation changes. Use the current workflows' data preservation,
+disclosure and recovery contracts when evaluating that redesign.
+
 Naming update, 2026-11-07: the repository is now
 [muze-labs/solid-workbench](https://github.com/muze-labs/solid-workbench), and
 the Launcher is named **Solid Workbench**. Earlier references to Launcher
