@@ -147,7 +147,7 @@ async function capture(name) {
   );
 }
 
-async function checkMarker(selector) {
+async function checkMarker(selector, pseudo = '::before', focusChangesFill = true) {
   await page.send('Input.dispatchMouseEvent', {
     type: 'mouseMoved',
     x: 1,
@@ -155,7 +155,7 @@ async function checkMarker(selector) {
   });
   await evaluate('document.activeElement?.blur()');
   const normal = await evaluate(`getComputedStyle(
-    document.querySelector(${JSON.stringify(selector)}), '::before').backgroundColor`);
+    document.querySelector(${JSON.stringify(selector)}), ${JSON.stringify(pseudo)}).backgroundColor`);
   const point = await evaluate(`(() => {
     const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
     return {x:r.x+r.width/2,y:r.y+r.height/2};
@@ -163,7 +163,7 @@ async function checkMarker(selector) {
   await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
   const hover = await evaluate(`(() => {
     const button=document.querySelector(${JSON.stringify(selector)});
-    return {color:getComputedStyle(button,'::before').backgroundColor,
+    return {color:getComputedStyle(button,${JSON.stringify(pseudo)}).backgroundColor,
       shadow:getComputedStyle(button).boxShadow};
   })()`);
   assert.notEqual(hover.color, normal, selector + ' hover changes marker');
@@ -172,10 +172,12 @@ async function checkMarker(selector) {
   const focus = await evaluate(`(() => {
     const button=document.querySelector(${JSON.stringify(selector)});button.focus();
     const style=getComputedStyle(button);
-    return {color:getComputedStyle(button,'::before').backgroundColor,
+    return {color:getComputedStyle(button,${JSON.stringify(pseudo)}).backgroundColor,
       shadow:style.boxShadow,outline:style.outlineStyle};
   })()`);
-  assert.equal(focus.color, hover.color);
+  if (focusChangesFill) {
+    assert.equal(focus.color, hover.color);
+  }
   assert.equal(focus.shadow, 'none');
   assert.equal(focus.outline, 'solid');
 }
@@ -528,6 +530,8 @@ try {
     await visit(route);
     if (route === 'contacts') {
       await wait('window.solidContacts?.store');
+      await click('[aria-controls=solid-people-search]');
+      await wait('document.activeElement.matches("#solid-people-search input")');
       const search = await evaluate(`(() => {
         const input = document.querySelector('.solid-list-search-input');
         const icon = document.querySelector('.solid-list-search-icon');
@@ -542,32 +546,27 @@ try {
       })()`);
       assert.equal(search.inside, true, 'Search icon stays inside the field');
       assert.equal(search.textClear, true, 'Search text clears the icon');
-      assert.deepEqual(search.backgrounds, [
-        'rgba(0, 0, 0, 0)',
-        'rgba(0, 0, 0, 0)'
-      ]);
+      assert.equal(search.backgrounds[0], 'rgb(255, 255, 255)');
+      assert.notEqual(search.backgrounds[1], 'rgba(0, 0, 0, 0)');
       await click('[data-simply-command=newContact]');
       await evaluate(`Promise.all(document.querySelector('.new-contact-dialog')
         .getAnimations({subtree:true}).map(animation => animation.finished))`);
       const dialogChrome = await evaluate(`(() => {
         const dialog = document.querySelector('.new-contact-dialog');
-        const header = dialog.querySelector('.solid-dialog-header');
-        const title = header.querySelector('.swb-dialog-title');
-        const close = header.querySelector('.solid-dialog-close');
-        return {font:getComputedStyle(title).fontSize,
-          header:header.getBoundingClientRect().height,
-          title:title.getBoundingClientRect().height,
+        const title = dialog.querySelector('.solid-title');
+        const close = dialog.querySelector('.solid-corner-button');
+        const save = dialog.querySelector('[type=submit]');
+        return {font:parseFloat(getComputedStyle(title).fontSize),
           close:close.getBoundingClientRect().height,
-          slant:getComputedStyle(close,'::before').clipPath,
-          background:getComputedStyle(close,'::before').backgroundColor};
+          slant:getComputedStyle(close).clipPath,
+          actionsBelowFields:save.getBoundingClientRect().top >=
+            dialog.querySelector('[name=name]').getBoundingClientRect().bottom};
       })()`);
-      assert.equal(dialogChrome.header, 44);
-      assert.equal(dialogChrome.font, '20px');
-      assert.equal(dialogChrome.title, 44);
-      assert.equal(dialogChrome.close, 44);
+      assert.ok(dialogChrome.font >= 32);
+      assert.equal(dialogChrome.close, 56);
       assert.match(dialogChrome.slant, /polygon/);
-      assert.notEqual(dialogChrome.background, 'rgba(0, 0, 0, 0)');
-      await checkMarker('.new-contact-dialog .solid-marker-button');
+      assert.ok(dialogChrome.actionsBelowFields);
+      await checkMarker('.new-contact-dialog .solid-corner-button', null, false);
       await click('.new-contact-dialog [name=name]');
       await page.send('Input.insertText', { text: 'UI review' });
       await key('Enter', 'Enter', 13, '\r');
@@ -620,13 +619,13 @@ try {
     }
     if (route === 'contacts') {
       await click('.swb-contact-select');
-      await wait('document.title === "UI review · Contacts"');
+      await wait('document.title === "UI review · People"');
       const actions = await evaluate(`(() => {
         const edit = document.querySelector('[data-simply-command=editProfile]');
-        const remove = document.querySelector('[data-simply-command=remove]');
+        const more = document.querySelector('[popovertarget=solid-people-record-menu]');
         const profile = document.querySelector('.swb-contact-profile');
-        return {sameToolbar: edit.parentElement === remove.parentElement,
-          sameRow: edit.getBoundingClientRect().top === remove.getBoundingClientRect().top,
+        return {sameToolbar: edit.parentElement === more.parentElement,
+          sameRow: edit.getBoundingClientRect().top === more.getBoundingClientRect().top,
           aboveProfile: edit.getBoundingClientRect().bottom <= profile.getBoundingClientRect().top};
       })()`);
       assert.deepEqual(actions, {
@@ -650,19 +649,25 @@ try {
         title:title.getBoundingClientRect().height,
         button:button.getBoundingClientRect().height,
         toolbar:toolbar.checkVisibility()?toolbar.getBoundingClientRect().height:null,
-        slant:getComputedStyle(button,'::before').clipPath,
-        marker:getComputedStyle(button,'::before').backgroundColor};
+        slant:getComputedStyle(button,button.matches('.swb-contacts *') ? null : '::before').clipPath,
+        marker:getComputedStyle(button,button.matches('.swb-contacts *') ? null : '::before').backgroundColor};
     })()`);
-    assert.equal(chromeStyle.background, 'rgba(0, 0, 0, 0)');
-    assert.equal(chromeStyle.title, 44, route + ' title row');
-    assert.equal(chromeStyle.font, '20px', route + ' title hierarchy');
-    assert.equal(chromeStyle.button, 44, route + ' dropdown height');
+    assert.equal(chromeStyle.background, route === 'contacts' ? 'rgb(255, 255, 255)' : 'rgba(0, 0, 0, 0)');
+    if (route === 'contacts') {
+      assert.ok(parseFloat(chromeStyle.font) >= 44, 'People has a large display title');
+      assert.ok(chromeStyle.title >= parseFloat(chromeStyle.font));
+    }
+    else {
+      assert.equal(chromeStyle.title, 44, route + ' title row');
+      assert.equal(chromeStyle.font, '20px', route + ' title hierarchy');
+    }
+    assert.equal(chromeStyle.button, route === 'contacts' ? 56 : 44, route + ' dropdown height');
     if (chromeStyle.toolbar !== null) {
       assert.equal(chromeStyle.toolbar, 44, route + ' main actions height');
     }
     assert.match(chromeStyle.slant, /polygon/);
     assert.notEqual(chromeStyle.marker, 'rgba(0, 0, 0, 0)');
-    await checkMarker('.swb-account-button');
+    await checkMarker('.swb-account-button', route === 'contacts' ? null : '::before', route !== 'contacts');
     const divider = await evaluate(`(() => {
       const pane = document.querySelector('.swb-list-pane.ds-panels-list');
       const style = getComputedStyle(pane);
@@ -688,6 +693,14 @@ try {
   }
   console.log('Row styles', JSON.stringify(states));
   for (const state of states.slice(1)) {
+    if (state.route === 'contacts') {
+      assert.equal(state.normal.font, '22px');
+      assert.notEqual(state.normal.background, state.hover, 'People row hover is visible');
+      assert.notEqual(state.normal.background, state.selected, 'People selection is visible');
+      assert.ok(parseFloat(state.focus.width) >= 2 && state.focus.style !== 'none');
+      assert.equal(state.divider.width, '0px', 'People panes have no divider');
+      continue;
+    }
     assert.deepEqual(
       state.divider,
       states[0].divider,
@@ -715,7 +728,7 @@ try {
       state.route + ' selected state'
     );
   }
-  console.log('PASS identical list states and no main-bar form inputs');
+  console.log('PASS People list hierarchy, shared list states and header controls');
   for (const mode of ['light', 'dark']) {
     const surfaces = await evaluate(`(() => {
       document.body.classList.remove('ds-lightmode','ds-darkmode','ds-darkmode-auto');

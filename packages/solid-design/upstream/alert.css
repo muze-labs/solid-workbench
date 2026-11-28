@@ -1,0 +1,82 @@
+@layer component {
+  /* An alert: a message kept where the problem or the task is, for as long as
+   * it matters. A stripe and an icon in its colour mark the kind: an error, a
+   * warning (such as working offline), a success, or information, which may
+   * hold progress dots while work runs. The title says the same without colour.
+   *
+   *   <div class="solid-alert solid-alert-error" role="alert">
+   *     <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">…</svg>
+   *     <div class="solid-alert-body">
+   *       <p class="solid-alert-title">Contacts not saved</p>
+   *       <p class="solid-alert-text">Your pod could not be reached.</p>
+   *     </div>
+   *     <div class="solid-alert-actions">…buttons…</div>
+   *   </div>
+   *
+   * Announce an alert that appears or changes: role="alert" for an error that
+   * needs attention now, role="status" otherwise, on an element that exists
+   * before its content changes. */
+  .solid-alert {
+    --solid-alert-color: var(--solid-accent-text);
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem 0.75rem;
+    margin: 0;
+    padding: 0.75rem var(--solid-inset) 0.75rem 0.75rem;
+    border-inline-start: 4px solid var(--solid-alert-color);
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+  }
+  .solid-alert-error { --solid-alert-color: var(--solid-error); }
+  .solid-alert-warning { --solid-alert-color: var(--solid-warning); }
+  .solid-alert-success { --solid-alert-color: var(--solid-success); }
+  .solid-alert-icon {
+    flex: none;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    color: var(--solid-alert-color);
+  }
+  .solid-alert-body {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .solid-alert-title {
+    margin: 0;
+    font-weight: var(--solid-semibold);
+  }
+  .solid-alert-text {
+    margin: 0;
+  }
+  .solid-alert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-self: center;
+  }
+  /* Progress dots run along the bottom of an alert about work in progress. */
+  .solid-alert > .solid-progress {
+    flex: 1 0 100%;
+  }
+  /* An alert can take focus (an error summary does) so reading continues
+   * there, but it is not a control and Tab cannot reach it: no focus outline. */
+  .solid-alert:focus {
+    outline: none;
+  }
+
+  /* An error summary: an error alert at the top of a form, listing the fields
+   * that need attention as links to them. The optional script fills it after a
+   * failed save and moves focus to it. */
+  .solid-error-summary-list {
+    margin: 0.25rem 0 0;
+    padding-inline-start: 1.25rem;
+  }
+  .solid-error-summary-list > li {
+    margin: 0.125rem 0;
+  }
+  @media (forced-colors: active) {
+    .solid-alert { border: 1px solid CanvasText; border-inline-start-width: 4px; }
+  }
+}

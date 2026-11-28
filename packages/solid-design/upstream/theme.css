@@ -1,0 +1,131 @@
+@layer reset, setup, theme, base, component, page, utility;
+
+/* Registered colours resolve light-dark() on the theme element. Text boxes use
+ * a light color-scheme in both modes and still receive the dark-mode values,
+ * and the accent text can be derived from the chosen accent. */
+@property --solid-control-surface { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --solid-border { syntax: '<color>'; inherits: true; initial-value: #767676; }
+@property --solid-accent { syntax: '<color>'; inherits: true; initial-value: #0050ef; }
+@property --solid-on-accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --solid-accent-text { syntax: '<color>'; inherits: true; initial-value: #0050ef; }
+@property --solid-error { syntax: '<color>'; inherits: true; initial-value: #c50f00; }
+
+@layer theme {
+  /* THE DS ADAPTER. Keep all --ds-* references in this section.
+   * Reapply .solid-theme at an independently themed boundary to resolve aliases
+   * against that boundary's host tokens. Override on the same element.
+   *
+   * The remaining values give the look: black or
+   * white surfaces, one accent colour, flat chrome, Segoe type in light weights
+   * for display sizes, and short exponential motion. Values that fall short of
+   * WCAG AA contrast in the original (subtle text, white on cyan) are adjusted.
+   */
+  .solid-theme {
+    --solid-space: var(--ds-space, 1.6rem);
+
+    --solid-font: "Segoe UI", "Segoe WP", Selawik, "Open Sans", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --solid-light: 300;
+    --solid-title-size: clamp(2.75rem, 8vw, 5rem);
+    --solid-semibold: 600;
+
+    --solid-surface: light-dark(#ffffff, #000000);
+    --solid-chrome: light-dark(#e6e6e6, #1f1f1f);
+    --solid-text: light-dark(#1a1a1a, #ffffff);
+    --solid-muted: light-dark(#616161, #a6a6a6);
+    --solid-divider: light-dark(#cccccc, #333333);
+    --solid-close-surface: light-dark(#d4d4d4, #333333);
+    /* The accent as a fill (buttons, tiles) with readable text on it, and as
+     * text or thin lines on the page. The text shade follows the fill: darker on
+     * a light page, lighter on a dark one, keeping at least 4.5:1. */
+    --solid-accent: light-dark(#0050ef, #1ba1e2);
+    --solid-on-accent: light-dark(#ffffff, #000000);
+    --solid-accent-text: light-dark(
+      oklch(from var(--solid-accent) min(l, 0.46) c h),
+      oklch(from var(--solid-accent) max(l, 0.72) c h)
+    );
+    --solid-selected: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.14));
+    --solid-error: light-dark(#c50f00, #ff5c4d);
+    --solid-warning: light-dark(#8a5c02, #f0a30a);
+    --solid-success: light-dark(#037702, #60a917);
+    --solid-focus: var(--solid-text);
+
+    /* Text boxes stay light in both modes and turn white while editing. */
+    --solid-control-surface: light-dark(#ffffff, #bfbfbf);
+    --solid-control-focus-surface: #ffffff;
+    --solid-control-text: #000000;
+    --solid-control-hint: #4d4d4d;
+    --solid-border: light-dark(#767676, #bfbfbf);
+
+    --solid-radius: 0;
+    --solid-stroke: 2px;
+    --solid-target: 2.75rem;
+    --solid-gap: calc(var(--solid-space) * 0.75);
+    --solid-inset: var(--solid-space);
+    --solid-sticky-top: 0px;
+    --solid-elevation: none;
+    --solid-popup-elevation: none;
+
+    /* Motion: entering decelerates, leaving accelerates. Leaving
+     * is shorter and starts at once, so a closing surface does not linger. */
+    --solid-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
+    --solid-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --solid-duration: 0.25s;
+    --solid-duration-exit: calc(var(--solid-duration) * 0.7);
+    --solid-press: 0.97;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    .solid-theme { color-scheme: dark; }
+  }
+  .solid-theme.ds-lightmode,
+  :where(.ds-lightmode) .solid-theme {
+    color-scheme: light;
+  }
+  .solid-theme.ds-darkmode,
+  :where(.ds-darkmode) .solid-theme {
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .solid-theme {
+      --solid-duration: 0s;
+      --solid-press: 1;
+    }
+  }
+}
+
+@layer base {
+  .solid-theme {
+    font-family: var(--solid-font);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--solid-text);
+    background: var(--solid-surface);
+  }
+  /* The DS colours links per state; keep every state in the accent text colour. */
+  :where(.solid-theme) a,
+  :where(.solid-theme) a:is(:link, :visited, :hover, :active) { color: var(--solid-accent-text); }
+  :where(.solid-theme) :focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  /* New views slide up into place. */
+  @keyframes solid-enter {
+    from { opacity: 0; translate: 0 1rem; }
+  }
+}
+
+@layer utility {
+  .solid-theme [hidden] { display: none !important; }
+  /* Text for assistive technology only. */
+  .solid-sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

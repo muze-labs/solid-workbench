@@ -318,7 +318,7 @@ export const account = {
           }
           catch (error) {
             preferenceError =
-              error.code === 'sign_in_required' ? '' : error.message;
+              error.code === 'sign_in_required' ? '' : error;
           }
           await this.runtime.host.onConnect?.(session);
           if (this.runtime.pendingWorkspaceOwner === session.webId) {
@@ -327,7 +327,7 @@ export const account = {
             this.runtime.host.managed?.announce();
           }
         });
-        this.data.message = preferenceError;
+        this.actions.message(preferenceError);
         this.actions.notify('Connected to Solid.');
         return true;
       }

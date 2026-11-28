@@ -30,6 +30,11 @@ function picker() {
   for (const [name, action] of Object.entries(swbRecipientPicker.actions)) {
     view.actions[name] = action.bind(view);
   }
+  view.runtime.solidPeopleSources = new Map([[id, [node]]]);
+  view.actions.solidPeopleReadCards = async () => ({
+    entries: [{ node, document: view.runtime.contactsResource, label: 'Local book' }],
+    missing: []
+  });
   return { view, replies };
 }
 test('recipient identities preserve named contacts and reject unsafe/nonidentities', () => {
@@ -112,7 +117,8 @@ test('successful selection returns selected data and restores the filter', async
   await view.actions.swb_receiveRecipient({ id: 'one', capability, input: {} });
   view.runtime.recipientId = id;
   const expected = await view.api.describeRecipient();
-  view.runtime.preparedRecipient = expected;
+  view.api.profileLabel = () => 'Selected';
+  await view.actions.swb_prepareRecipient(id);
   await view.actions.swb_returnRecipient();
   assert.deepEqual(replies, [['one', { result: expected }]]);
   assert.equal(view.data.peopleModel.state.options.search, 'original filter');
@@ -135,4 +141,21 @@ test('WebID mode sends only the chosen current identity without reading the card
   await assert.rejects(view.actions.swb_returnRecipient(removed), /current WebID/);
   await view.actions.swb_returnRecipient(identities[0]);
   assert.deepEqual(replies, [['pick', { result: { '@id': identities[0] } }]]);
+});
+
+test('an explicitly chosen pending WebID is labelled and returns only that identity', async () => {
+  const { view, replies } = picker();
+  const webId = 'https://new.example/#me';
+  view.api.contactWebIds = () => [webId];
+  view.api.profileLabel = () => 'Ada';
+  const pendingCards = new Map([[id, { webIds: [webId] }]]);
+  view.actions.solidPeopleReadCards = async () => ({
+    entries: [{ node: { id }, label: 'Work', book: { pendingCards } }], missing: []
+  });
+  view.actions.swb_receiveRecipient({ id: 'share', capability, input: { mode: 'webid' } });
+  await view.actions.swb_prepareRecipient(id);
+  assert.match(view.data.swb_recipientWebIds[0].label, /Pending group review/);
+  assert.deepEqual(replies, []);
+  await view.actions.swb_returnRecipient(webId);
+  assert.deepEqual(replies, [['share', { result: { '@id': webId } }]]);
 });

@@ -5,6 +5,9 @@ export function applicationTitle(appName) {
   if (appName === 'launcher') {
     return 'Solid Workbench';
   }
+  if (appName === 'contacts') {
+    return 'People';
+  }
   return appName[0].toUpperCase() + appName.slice(1);
 }
 

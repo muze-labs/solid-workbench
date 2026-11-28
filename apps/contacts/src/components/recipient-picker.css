@@ -18,3 +18,18 @@
     overflow-wrap: anywhere;
   }
 }
+
+@layer page {
+  .swb-recipient-picker {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    block-size: 100%;
+    padding: 0;
+  }
+  .solid-people-picker-scroll {
+    flex: 1;
+    overflow: auto;
+    padding: var(--solid-inset);
+  }
+}

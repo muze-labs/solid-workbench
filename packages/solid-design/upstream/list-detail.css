@@ -1,0 +1,130 @@
+@layer component {
+  /* A list and its detail. On a narrow layout they form a horizontal strip of
+   * two panes: swipe between them, or follow a row's link and the strip scrolls
+   * to its detail. On a wide layout they sit side by side. Either way each pane
+   * scrolls vertically on its own.
+   *
+   * The layout is at most as tall as the viewport. Give it a height (for example
+   * as a flex item filling the app below its header) to make it fill exactly
+   * that space. Its own container query cannot restyle it, so the strip settings
+   * stay on in the wide layout, where the panes fit and nothing scrolls. */
+  .solid-list-detail {
+    container: solid-list-detail / inline-size;
+    display: flex;
+    gap: var(--solid-gap);
+    max-block-size: var(--solid-list-detail-height, 100dvh);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .solid-list-detail { scroll-behavior: smooth; }
+  }
+  .solid-master, .solid-detail, .solid-detail-empty {
+    box-sizing: border-box;
+    flex: 0 0 100%;
+    min-inline-size: 0;
+    margin: 0;
+    /* Room for focus outlines at the sides of the scrolling pane. No block
+     * padding, so sticky content meets the top edge exactly. */
+    padding-inline: 0.25rem;
+    overflow-y: auto;
+    scroll-snap-align: start;
+  }
+  .solid-detail { display: none; }
+  /* A row can also link to something inside a detail, such as one entry in
+   * a longer document; that detail shows, scrolled to it. */
+  .solid-detail:is(:target, :has(:target)) {
+    display: block;
+    animation: solid-enter var(--solid-duration) var(--solid-ease);
+  }
+  /* The detail takes focus so reading continues there, but it is not a control
+   * and Tab cannot reach it, so it shows no focus outline. */
+  .solid-detail:focus {
+    outline: none;
+  }
+  .solid-detail-empty { color: var(--solid-muted); }
+  .solid-list-detail:has(> .solid-detail:target, > .solid-detail :target) > .solid-detail-empty { display: none; }
+
+  /* Inside .solid-app-scroll the app scrolls the list and, on a narrow layout,
+   * the strip. The detail sticks below the app header and scrolls on its own
+   * when it is longer than the space left. */
+  .solid-list-detail-page {
+    overflow: visible;
+    max-block-size: none;
+    scroll-snap-type: none;
+  }
+  .solid-list-detail-page > .solid-master,
+  .solid-list-detail-page > .solid-detail,
+  .solid-list-detail-page > .solid-detail-empty {
+    padding-inline: var(--solid-inset);
+  }
+  .solid-list-detail-page > .solid-master {
+    overflow: visible;
+    scroll-margin-block-start: var(--solid-sticky-top);
+  }
+  .solid-list-detail-page > .solid-detail,
+  .solid-list-detail-page > .solid-detail-empty {
+    position: sticky;
+    inset-block-start: var(--solid-sticky-top);
+    align-self: flex-start;
+    max-block-size: calc(100cqb - var(--solid-sticky-top));
+    scroll-margin-block-start: var(--solid-sticky-top);
+  }
+
+  /* Bars per pane. On a page, the list can keep its bars (application bar,
+   * search) at its own end, in .solid-pane-end, and a detail its toolbar at
+   * its start. Each bar is only as wide as its pane and goes where the pane
+   * goes, so bars never stack: not with each other, and not with a view
+   * shown inside the detail that has bars of its own. A detail can start
+   * with a row of buttons (solid-actions) instead of a toolbar; it stays at
+   * the top in the same way.
+   *
+   *   <section class="solid-master">
+   *     …rows…
+   *     <div class="solid-pane-end">
+   *       <div class="solid-search-bar" …>…</div>
+   *       <nav class="solid-command-bar solid-app-bar">…</nav>
+   *     </div>
+   *   </section>
+   *   <article class="solid-detail" id="…">
+   *     <nav class="solid-command-bar solid-app-bar" aria-label="…">…</nav>
+   *     …
+   *   </article>
+   *
+   * The list fills the height below the header, so its bars sit at the
+   * bottom even when it is short, and stay there while it scrolls. The
+   * detail's toolbar stays at its top while the detail scrolls. */
+  .solid-list-detail-page > .solid-master:has(> .solid-pane-end) {
+    display: flex;
+    flex-direction: column;
+    /* The app's height less the full header: title, context line and padding. */
+    min-block-size: calc(100cqb - var(--solid-sticky-top) - var(--solid-app-header-start, 1.25rem) - 0.875rem * 1.5);
+  }
+  .solid-list-detail-page > .solid-master > .solid-pane-end {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 2;
+    margin-block-start: auto;
+    margin-inline: calc(-1 * var(--solid-inset));
+  }
+  .solid-list-detail-page > .solid-detail > :is(.solid-command-bar, .solid-actions):first-child {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    margin-inline: calc(-1 * var(--solid-inset));
+    margin-block-end: var(--solid-gap);
+  }
+  /* A row of buttons covers what scrolls under it, at the pane's own inset. */
+  .solid-list-detail-page > .solid-detail > .solid-actions:first-child {
+    padding: var(--solid-gap) var(--solid-inset);
+    background: var(--solid-surface);
+  }
+
+  @container solid-list-detail (min-width: 40rem) {
+    .solid-master { flex: 2 1 0; }
+    .solid-detail, .solid-detail-empty { flex: 3 1 0; }
+  }
+}

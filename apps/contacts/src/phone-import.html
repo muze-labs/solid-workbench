@@ -1,23 +1,23 @@
 <dialog
-  class="ds-dialog solid-dialog swb-phone-import"
+  class="ds-dialog solid-dialog solid-form-dialog swb-phone-import"
   aria-labelledby="swb-phone-import-title"
   data-simply-behavior="solidDialog"
 >
   <form class="swb-dialog-form" data-simply-command="swb_saveImport">
-    <header class="solid-dialog-header">
-      <h2 class="swb-dialog-title" id="swb-phone-import-title">
+    <header class="solid-dialog-header solid-panel-header">
+      <h2 class="swb-dialog-title solid-panel-title" id="swb-phone-import-title">
         Import phone contacts
       </h2>
       <button
         type="button"
-        class="ds-button solid-marker-button solid-dialog-close"
+        class="ds-button solid-marker-button solid-dialog-close solid-close"
         data-simply-command="solidCloseDialog"
         aria-label="Close import"
       >
         ×
       </button>
     </header>
-    <div class="solid-dialog-content">
+    <div class="solid-dialog-content solid-panel-content">
       <label class="solid-label"
         >Address book
         <select
@@ -56,10 +56,10 @@
         data-simply-field="swb_importStatus"
         data-simply-transform="escape_html"
       ></p>
-      <ul data-simply-list="swb_importRows">
+      <ul class="solid-checklist" data-simply-list="swb_importRows">
         <template
           ><li>
-            <label
+            <label class="solid-check-row"
               ><input
                 class="solid-choice-input"
                 name="include"
@@ -81,9 +81,9 @@
         ></template>
       </ul>
     </div>
-    <footer class="solid-dialog-footer">
+    <footer class="solid-dialog-footer solid-panel-footer">
       <button
-        class="solid-button ds-button ds-button-primary"
+        class="solid-button solid-button-primary ds-button ds-button-primary"
         data-simply-field="swb_importBusy"
         data-simply-transform="attributes"
         data-simply-attributes="disabled"

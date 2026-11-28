@@ -1,0 +1,293 @@
+@layer component {
+  /* App shell. The title sits at the top,
+   * the view's commands in an application bar at the bottom, and global
+   * controls (account, connection, theme) in a corner at the top right.
+   *
+   *   <body class="solid-theme solid-app">
+   *     <div class="solid-app-corner">…corner buttons…</div>
+   *     <div class="solid-app-scroll">
+   *       <header class="solid-app-header">…context and title…</header>
+   *       …content…
+   *     </div>
+   *     <div class="solid-search-bar">…search field…</div>
+   *     <nav class="solid-command-bar solid-app-bar">…commands…</nav>
+   *   </body>
+   *
+   * The content area scrolls as one page, the full width of the app. The
+   * header sticks to the top: its context line and top spacing scroll away, so
+   * only the title stays. Content that sticks below the header (group initials,
+   * a detail pane) uses --solid-sticky-top, which is the stuck header's height.
+   * Bars after the scrolling area stay at the bottom, however short the content.
+   *
+   * The same frame builds a dialog (see .solid-frame-dialog): the corner holds
+   * its close button, the header its title, the bars its commands. Its height
+   * comes from --solid-app-height; solid-app-fit sizes it to its content. */
+  .solid-app {
+    --solid-app-header-start: 1.25rem;
+    /* The title's descenders reach about 0.11em below its line box; 2px more
+     * keeps them clear of what scrolls under the stuck header. */
+    --solid-app-header-end: calc(var(--solid-title-size) * 0.11 + 2px);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    block-size: var(--solid-app-height, 100dvh);
+    margin: 0;
+    overflow: hidden;
+  }
+  .solid-app > :not(.solid-app-scroll) {
+    flex: none;
+  }
+  .solid-app-fit {
+    block-size: auto;
+    max-block-size: var(--solid-app-max-height, 100dvh);
+  }
+  /* Plain content in the scrolling area, aligned with the header. */
+  .solid-app-content {
+    padding-inline: var(--solid-inset);
+    padding-block: var(--solid-gap) var(--solid-inset);
+  }
+
+  /* One scroller for both axes, so sticky content works while scrolling down
+   * and while swiping a list-detail strip. Its height is available to content
+   * as 100cqb. */
+  .solid-app-scroll {
+    container-type: size;
+    /* --solid-sticky-top stays 0 unless an app header sticks in here. */
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: x mandatory;
+  }
+  /* A frame sized to its content cannot contain its own size. */
+  .solid-app-fit > .solid-app-scroll {
+    flex: 0 1 auto;
+    container-type: normal;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .solid-app-scroll { scroll-behavior: smooth; }
+  }
+
+  .solid-app-scroll:has(> .solid-app-header) {
+    /* The title's line box (see .solid-title) plus the header's end padding. */
+    --solid-sticky-top: calc(var(--solid-title-size) * 1.05 + var(--solid-app-header-end));
+  }
+  .solid-app-header {
+    position: sticky;
+    /* Scroll away the top padding and the context line (.solid-context:
+     * 0.875rem at line-height 1.5); keep the title. */
+    inset-block-start: calc(-1 * (var(--solid-app-header-start) + 0.875rem * 1.5));
+    /* Stay in place while a list-detail strip scrolls sideways. */
+    inset-inline-start: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    padding-block: var(--solid-app-header-start) var(--solid-app-header-end);
+    /* Leave room on the right for the corner. */
+    padding-inline: var(--solid-inset) 5rem;
+    background: var(--solid-surface);
+  }
+
+  /* A search field for the list above it, kept at the bottom. Point the input's
+   * aria-controls at the list it filters. */
+  .solid-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem var(--solid-inset);
+    background: var(--solid-surface);
+  }
+  .solid-search-bar > .solid-search {
+    flex: 1 1 12rem;
+    max-inline-size: 24rem;
+  }
+
+  /* The application bar: a command bar at the bottom, with stacked icons and
+   * labels. Its menu flips above the bar by itself. */
+  .solid-app-bar {
+    --solid-command-flow: column;
+    --solid-command-size: 0.75rem;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  /* Global controls in the top-right corner, on the slanted surface of the
+   * dialog close button: for example the account name (solid-corner-name),
+   * the connection status and an account menu (solid-corner-button).
+   *
+   *   <div class="solid-app-corner">
+   *     <button class="solid-corner-name">Sam Jansen</button>
+   *     <button class="solid-corner-button" aria-label="Signed in">…cloud…</button>
+   *     <div class="solid-menu-scope">
+   *       <button class="solid-corner-button solid-corner-marker solid-menu-trigger"
+   *         popovertarget="account-menu" aria-label="Account and preferences">…user…</button>
+   *       <div class="solid-menu" id="account-menu" popover><ul role="list">…</ul></div>
+   *     </div>
+   *   </div> */
+  .solid-app-corner {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    block-size: 3.5rem;
+    padding-inline: 1.25rem 0.5rem;
+    background: var(--solid-close-surface);
+    clip-path: polygon(0 0, 15px 100%, 100% 100%, 100% 0);
+  }
+  /* Inside a frame (a dialog), the corner belongs to the frame, not the viewport. */
+  .solid-app > .solid-app-corner {
+    position: absolute;
+  }
+  .solid-app-corner:dir(rtl) {
+    clip-path: polygon(0 0, 0 100%, calc(100% - 15px) 100%, 100% 0);
+  }
+  /* With a marker button (solid-corner-marker), usually the account menu, only
+   * that button sits on the slanted surface; the name and status stand beside
+   * it on the page. */
+  .solid-app-corner:has(.solid-corner-marker) {
+    padding: 0;
+    background: transparent;
+    clip-path: none;
+  }
+  /* A lone button, such as a dialog's close button, is the slanted surface
+   * itself, so pointing at it darkens the whole shape, as on the marker.
+   * In a dialog whose form has text fields, the close button has a form of
+   * its own (<form method="dialog">), so Enter in a field runs the form's own
+   * command, such as save, rather than closing; the form takes no space. */
+  .solid-app-corner > form {
+    display: contents;
+  }
+  .solid-app-corner:has(> .solid-corner-button:only-child, > form:only-child > .solid-corner-button:only-child) {
+    padding: 0;
+    background: transparent;
+    clip-path: none;
+  }
+  .solid-corner-button {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--solid-target);
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .solid-corner-button:hover {
+    background: var(--solid-selected);
+  }
+  /* The account name, as a button that opens the profile. Long names end in
+   * an ellipsis. */
+  .solid-corner-name {
+    display: block;
+    box-sizing: border-box;
+    max-inline-size: min(12rem, 30vw);
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0 0.5rem;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    font-size: 0.9375rem;
+    line-height: var(--solid-target);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .solid-corner-name:hover {
+    background: var(--solid-selected);
+  }
+  /* After the corner button rules, which it overrides. */
+  .solid-corner-marker,
+  :is(.solid-app-corner > .solid-corner-button, .solid-app-corner > form:only-child > .solid-corner-button):only-child {
+    box-sizing: border-box;
+    min-block-size: 3.5rem;
+    margin-inline-start: 0.5rem;
+    padding-inline: 1.75rem 1rem;
+    background: var(--solid-close-surface);
+    clip-path: polygon(0 0, 15px 100%, 100% 100%, 100% 0);
+  }
+  :is(.solid-app-corner > .solid-corner-button, .solid-app-corner > form:only-child > .solid-corner-button):only-child {
+    margin-inline-start: 0;
+  }
+  .solid-corner-marker:dir(rtl),
+  :is(.solid-app-corner > .solid-corner-button, .solid-app-corner > form:only-child > .solid-corner-button):only-child:dir(rtl) {
+    clip-path: polygon(0 0, 0 100%, calc(100% - 15px) 100%, 100% 0);
+  }
+  .solid-corner-marker:is(:hover, [aria-expanded='true']),
+  :is(.solid-app-corner > .solid-corner-button, .solid-app-corner > form:only-child > .solid-corner-button):only-child:hover {
+    background: color-mix(in srgb, var(--solid-close-surface) 80%, var(--solid-text));
+  }
+  .solid-corner-button:focus-visible,
+  .solid-corner-name:focus-visible {
+    outline-offset: -3px;
+  }
+  @media (forced-colors: active) {
+    .solid-app-corner { border: 1px solid CanvasText; }
+  }
+  /* Embedded: the app runs inside another app's view (solid-embedded on the
+   * app frame or on <html>). The host shows the account and the place, so
+   * the corner goes and the header stays only for assistive technology,
+   * still naming the view. The application bar stays. */
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-corner {
+    display: none;
+  }
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll > .solid-app-header {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll {
+    --solid-sticky-top: 0px;
+  }
+  /* On a phone, a corner with the account name is too wide to sit beside the
+   * header's context line, so the header starts below it. */
+  @media (max-width: 30rem) {
+    .solid-app:has(> .solid-app-corner > .solid-corner-name) {
+      --solid-app-header-start: 3.75rem;
+    }
+  }
+
+  /* Low screens: a phone on its side, or a page zoomed in. The application
+   * bar moves to the end side so the content
+   * keeps its height, and the header and search bar take less of it. */
+  @media (max-height: 30rem) and (min-aspect-ratio: 1/1) {
+    .solid-app {
+      --solid-title-size: 2rem;
+      --solid-app-header-start: 0.5rem;
+    }
+    .solid-app:has(> .solid-app-bar) {
+      padding-inline-end: 4.5rem;
+    }
+    .solid-app > .solid-app-bar {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      box-sizing: border-box;
+      inline-size: 4.5rem;
+      flex-direction: column;
+      /* Start below the corner. */
+      padding: 3.5rem 0 0.25rem;
+      overflow-y: auto;
+    }
+    .solid-app > .solid-app-bar > .solid-menu-scope {
+      margin-inline-start: 0;
+      margin-block-start: auto;
+    }
+    .solid-search-bar {
+      padding-block: 0.25rem;
+    }
+  }
+}

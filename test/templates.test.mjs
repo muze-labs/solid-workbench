@@ -18,7 +18,7 @@ test('text imports preserve source; explicit template imports compose HTML', asy
   assert.equal(raw, await readFile(filename, 'utf8'));
   assert.match(raw, /\{\{include:/);
   assert.doesNotMatch(compiled, /\{\{/);
-  assert.match(compiled, /Contacts/);
+  assert.match(compiled, /People/);
 
   const directory = await mkdtemp(path.join(tmpdir(), 'solid-text-import-'));
   const moduleFile = path.join(directory, 'fixture.mjs');

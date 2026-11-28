@@ -41,6 +41,7 @@ import sources from './features.mjs?entries';
 export function shell({
   acceptLaunch = false,
   embeddedContentOnly = false,
+  errorToasts = false,
   overrides = {},
   templates = {},
   accountOptions = {},
@@ -70,6 +71,7 @@ export function shell({
   }
   const runtime = {
     root,
+    errorToasts,
     acceptLaunch: acceptLaunch || task,
     addressLaunch,
     session: null,
@@ -156,6 +158,7 @@ export function shell({
       webId: launch.webId,
       logoutVisibility: { hidden: '' },
       message: launchError,
+      headerMessage: errorToasts ? '' : launchError,
       connectButton: { disabled: null }
     },
     api: {
@@ -211,6 +214,9 @@ export function shell({
   view.actions.muzeSolidUiInitializeCapability();
   host.muzeSolidUiInvoke = (...args) =>
     view.actions.muzeSolidUiInvokeCapability(...args);
+  if (launchError && errorToasts) {
+    view.actions.message(new Error(launchError));
+  }
   view.actions.initialize();
 
   return host;

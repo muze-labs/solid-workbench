@@ -74,6 +74,7 @@ export async function loadDocument(
     missing: false,
     etag: response.headers.get('ETag'),
     acceptPatch: response.headers.get('Accept-Patch'),
+    wacAllow: response.headers.get('WAC-Allow'),
     source,
     graph: oldm.context({ prefixes }).parse(source, url, 'text/turtle')
   };

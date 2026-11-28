@@ -133,10 +133,10 @@ function text(value, field, visited = new Set()) {
     ? result.slice(field.scheme.length)
     : result;
 }
-export function readProfile(subject) {
+export function readProfile(subject, definitions = fields) {
   const profile = Object.fromEntries(
     jaqt
-      .from(fields)
+      .from(definitions)
       .select((field) => [
         field.name,
         jaqt
@@ -275,13 +275,13 @@ function prepareContactPoints(subject, field, current, lines) {
     }
   };
 }
-export function applyProfileEdits(subject, edits) {
-  const previous = readProfile(subject);
+export function applyProfileEdits(subject, edits, definitions = fields) {
+  const previous = readProfile(subject, definitions);
   const updateAddresses =
     edits.addresses && prepareAddresses(subject, edits.addresses);
   const changes = [];
   const contactPointEdits = [];
-  for (const field of fields) {
+  for (const field of definitions) {
     if (
       edits[field.name] === undefined ||
       edits[field.name] === previous[field.name]
@@ -290,6 +290,12 @@ export function applyProfileEdits(subject, edits) {
     }
     const predicate = present(subject, field);
     const all = many(valueAt(subject, predicate));
+    if (field.name === predicate && all.some(value => {
+      const linked = value instanceof oldm.NamedNode;
+      return field.scheme === 'http' ? !linked : linked || value instanceof oldm.BlankNode;
+    })) {
+      throw new Error('solid-profile: This property has structured or differently typed values.');
+    }
     const preserved = field.name === 'website' ? all.filter(isWebIdEntry) : [];
     const current = all.filter((value) => !preserved.includes(value));
     if (

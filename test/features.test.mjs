@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { model } from '@muze-labs/simplyflow/model';
 import { effect, destroy } from '@muze-labs/simplyflow/state';
 import { from } from '@muze-nl/jaqt';
-import { contactList } from '../apps/contacts/src/features.mjs';
+import { groupPeople } from '../apps/contacts/src/people-records.mjs';
+import { solidPeopleBooks, contactList } from '../apps/contacts/src/features.mjs';
 import { fileNavigation, resourcePicker } from '../apps/files/src/features.mjs';
 import {
   profileDetails,
@@ -46,10 +47,11 @@ test('Contacts retains filtering across source refresh without changing RDF', as
     .parse(turtle, 'https://example.test/people', 'text/turtle');
   const before = await graph.write();
   let nodes = [...graph.data];
-  const view = actionContext([contactList], {
-    api: { isPerson, readProfile, profileLabel },
-    runtime: { host: {}, store: { collection: { list: () => nodes } } }
+  const view = actionContext([solidPeopleBooks, contactList], {
+    api: { groupPeople, isPerson, readProfile, profileLabel },
+    runtime: { host: {}, solidPeopleExtraBooks: new Map(), store: { collection: { list: () => nodes } } }
   });
+  view.actions.solidPeopleHref = (id) => '#' + encodeURIComponent(id);
   view.actions.initializeList();
   try {
     view.actions.refreshPeople();

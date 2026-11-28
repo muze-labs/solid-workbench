@@ -10,9 +10,16 @@ export const contactSession = {
       const request = (this.runtime.bookDiscovery || 0) + 1;
       this.runtime.bookDiscovery = request;
       this.runtime.openBookAttempt = (this.runtime.openBookAttempt || 0) + 1;
-      dialog.querySelector('details').open = false;
-      dialog.querySelector('form').reset();
+      for (const section of dialog.querySelectorAll('details')) {
+        section.open = false;
+      }
+      this.data.solidPeopleOntologyStatus = '';
+      for (const form of dialog.querySelectorAll('form')) {
+        form.reset();
+      }
+      this.actions.solidPeopleListVocabularies();
       this.data.swb_registeredBooks = [];
+      this.actions.solidPeopleShowBookFilters();
       this.data.swb_registeredContacts = [];
       this.data.swb_registeredContactVisibility = { hidden: '' };
       this.data.swb_discoveryStatus = 'Looking for registered collections…';
@@ -33,6 +40,7 @@ export const contactSession = {
         return;
       }
       this.data.swb_registeredBooks = result.books;
+      this.actions.solidPeopleShowBookFilters();
       this.data.swb_registeredContacts = result.contacts;
       this.data.swb_registeredContactVisibility = {
         hidden: result.contacts.length ? null : ''
@@ -86,7 +94,7 @@ export const contactSession = {
             editable: false,
             sourceLabel: 'Registered contact · ' + id
           });
-          document.title = this.api.profileLabel(node) + ' · Contacts';
+          document.title = this.api.profileLabel(node) + ' · People';
         }
         if (current()) {
           await this.actions.solidCloseDialog(dialog);
@@ -108,6 +116,9 @@ export const contactSession = {
       return this.actions.swb_openBook(button.closest('dialog'), url);
     },
     swb_openAddressBook(form) {
+      if (form.elements.alongside.checked) {
+        return this.actions.solidPeopleAlsoShow(form.closest('dialog'), form.elements.book.value);
+      }
       return this.actions.swb_openBook(form.closest('dialog'), form.elements.book.value);
     },
 
@@ -118,9 +129,7 @@ export const contactSession = {
         );
         return false;
       }
-      localStorage.removeItem(
-        'solid-contacts.open-book:' + this.runtime.collectionKey
-      );
+      localStorage.setItem(this.actions.solidPeopleFilterKey() + ':primary', '');
       this.actions.swb_showBook(null);
       return true;
     },
@@ -160,6 +169,7 @@ export const contactSession = {
           url
         );
         await book.open(session?.disconnected || !navigator.onLine ? null : session);
+        await book.loadCachedCards();
         if (
           this.runtime.openBookAttempt !== attempt ||
           !dialog.open ||
@@ -168,9 +178,14 @@ export const contactSession = {
         ) {
           return;
         }
-        localStorage.setItem('solid-contacts.open-book:' + key, book.url);
+        this.runtime.solidPeopleExtraBooks.delete(book.url);
+        this.actions.solidPeopleRememberBooks();
+        localStorage.setItem(this.actions.solidPeopleFilterKey() + ':primary', book.url);
         this.actions.swb_showBook(book);
-        this.actions.solidCloseDialog(dialog);
+        await this.actions.solidCloseDialog(dialog);
+        if (location.hash.startsWith('#solid-person/')) {
+          await this.actions.solidPeopleRoute();
+        }
       }
       catch (error) {
         if (dialog.open && key === this.runtime.collectionKey &&
@@ -186,6 +201,7 @@ export const contactSession = {
         (this.runtime.recipientPreparation || 0) + 1;
       this.runtime.recipientId = null;
       this.runtime.preparedRecipient = null;
+      this.data.swb_recipientStatus = '';
       this.data.swb_recipientSelected = '';
       this.data.swb_recipientDescription = '';
       this.data.swb_recipientUse = { disabled: '' };
@@ -200,7 +216,10 @@ export const contactSession = {
     },
     async swb_restoreBook() {
       const key = this.runtime.collectionKey;
-      const url = localStorage.getItem('solid-contacts.open-book:' + key);
+      const scope = this.actions.solidPeopleFilterKey();
+      const url = localStorage.getItem(scope + ':primary') ??
+        localStorage.getItem('solid-contacts.open-book:' + key);
+      localStorage.setItem(scope + ':primary', url || '');
       if (url) {
         const book = new this.api.LinkedAddressBook(
           this.runtime.collectionOwner,
@@ -208,12 +227,13 @@ export const contactSession = {
         );
         try {
           await book.open(null);
+          await book.loadCachedCards();
         }
         catch (error) {
           this.runtime.host.message(error);
           return;
         }
-        if (this.runtime.collectionKey === key) {
+        if (scope === this.actions.solidPeopleFilterKey()) {
           this.actions.swb_showBook(book);
         }
       }
@@ -236,13 +256,21 @@ export const contactSession = {
       return resource;
     },
     async initialize() {
+      this.runtime.solidPeoplePhotos = new Map();
       this.actions.initializeList();
+      this.actions.solidPeopleSetEditMode(false);
+      this.runtime.solidPeopleDraftWrites = new Map();
+      window.addEventListener('pagehide', this.actions.solidPeopleFlushDrafts);
+      document.addEventListener('visibilitychange', this.actions.solidPeopleFlushDrafts);
       this.runtime.widget = this.api.profileView(
         this.container.querySelector('.swb-contact-profile'),
         {
           app: this,
           emptyText: 'Select a contact to view their profile.',
-          onChange: (...args) => this.actions.publish(...args)
+          onChange: () => {
+            this.actions.solidPeopleRememberDraft();
+            return this.actions.publish();
+          }
         }
       );
       await this.runtime.host.ready;
@@ -258,8 +286,10 @@ export const contactSession = {
         });
         this.actions.refreshPeople();
         await this.actions.swb_restoreBook();
+        await this.actions.solidPeopleRestoreBooks();
       });
       this.actions.swb_renderRecipientPicker();
+      this.runtime.solidPeopleWorkspace = this.runtime.host.workspaceContext?.id;
       this.runtime.host.onContext = async () => {
         if (this.runtime.recipientRequest) {
           await this.actions.swb_finishRecipient({
@@ -272,7 +302,8 @@ export const contactSession = {
         const owner = this.runtime.host.selectedWebId || 'anonymous';
         const resource = this.actions.swb_contactsResource();
         const key = owner + ':' + resource;
-        if (this.runtime.collectionKey === key) {
+        const workspace = this.runtime.host.workspaceContext?.id;
+        if (this.runtime.collectionKey === key && workspace === this.runtime.solidPeopleWorkspace) {
           return;
         }
         this.runtime.importAttempt = (this.runtime.importAttempt || 0) + 1;
@@ -282,25 +313,47 @@ export const contactSession = {
           dialog.returnValue = '';
           dialog.close();
         }
+        this.actions.solidPeopleClearPhotos();
         this.runtime.collectionKey = key;
         this.runtime.collectionOwner = this.runtime.host.selectedWebId || '';
         this.runtime.contactsResource = resource;
+        this.runtime.solidPeopleWorkspace = workspace;
+        this.runtime.solidPeopleExtraBooks = new Map();
         this.runtime.linkedBook = null;
         const store = await this.api.openCollection('contacts', {
           scalarPredicates: this.api.scalarPredicates,
           localKey: key
         });
-        if (key !== this.runtime.collectionKey) {
+        if (key !== this.runtime.collectionKey || workspace !== this.runtime.solidPeopleWorkspace) {
           return;
         }
         this.runtime.store = store;
         this.actions.swb_showBook(null);
         await this.actions.swb_restoreBook();
+        await this.actions.solidPeopleRestoreBooks();
+        this.runtime.solidPeopleRetry?.();
       };
-      this.runtime.host.onConnect = () =>
+      this.runtime.solidPeopleRetry = () => {
+        const key = this.actions.solidPeopleFilterKey() + ':vocabulary';
+        for (const source of this.actions.solidPeopleVocabularySources(key)) {
+          if (!source.cached) {
+            this.actions.solidPeopleLoadVocabulary(key, source.url);
+          }
+        }
+        for (const book of [this.runtime.linkedBook, ...this.runtime.solidPeopleExtraBooks.values()]) {
+          if (book) {
+            this.actions.solidPeopleSyncBook(book);
+          }
+        }
+      };
+      window.addEventListener('online', this.runtime.solidPeopleRetry);
+      this.runtime.solidPeopleRetry();
+      this.runtime.host.onConnect = () => {
+        this.runtime.solidPeopleRetry();
         this.runtime.host.message(
           'Connected. Choose Sync with Solid to attach your address book.'
         );
+      };
       this.runtime.appState = new this.api.AppState();
       this.runtime.host.manage({
         capabilities: [this.api.selectRecipientCapability],
@@ -310,32 +363,62 @@ export const contactSession = {
         onFocus: () => {
           if (this.runtime.recipientRequest) {
             this.container
-              .querySelector('.swb-recipient-picker input')
+              .querySelector('.swb-recipient-picker [data-simply-command=solidPeopleToggleSearch]')
               ?.focus();
           }
         },
         getState: (...args) => this.actions.captureState(...args),
         restoreState: (...args) => this.actions.restoreState(...args)
       });
+      if (location.hash.startsWith('#solid-person/')) {
+        await this.actions.solidPeopleRoute();
+      }
     },
     captureState() {
       const state = this.runtime.appState;
       state.set(this.api.apps + 'selected', this.runtime.selected, 'iri');
       const search = this.data.peopleModel.state.options.search;
       state.set(this.api.apps + 'filter', search);
-      this.api.writeDraft(state, this.runtime.widget.draft());
+      const draft = this.runtime.widget.draft();
+      const entry = this.runtime.solidPeopleEditingSource;
+      state.set(this.api.apps + 'editingSource', draft && entry
+        ? entry.book?.url || 'urn:solid-people:device' : null, 'iri');
+      this.api.writeDraft(state, draft);
+      this.actions.solidPeopleWritePropertyDraft(state, draft);
       return state.snapshot();
     },
-    restoreState(snapshot) {
+    async restoreState(snapshot) {
       const state = this.runtime.appState;
       state.restore(snapshot);
-      this.actions.setSearch(state.read(this.api.apps + 'filter'));
-      this.actions.selectContact(
+      const search = state.read(this.api.apps + 'filter');
+      this.actions.solidPeopleSetSearchOpen(false, Boolean(search));
+      this.actions.setSearch(search);
+      await this.actions.selectContact(
         state.read(this.api.apps + 'selected', 'iri') || null
       );
-      this.runtime.widget.restoreDraft(this.api.readDraft(state));
+      const draft = this.api.readDraft(state);
+      const origin = state.read(this.api.apps + 'editingSource', 'iri');
+      if (draft && origin) {
+        const sources = [...this.runtime.solidPeopleEditSources];
+        const match = sources.find(([, entry]) => entry.node.id === draft.subject &&
+          (entry.book?.url || 'urn:solid-people:device') === origin);
+        if (!match) {
+          this.runtime.host.message('Open the original address book to resume this edit.');
+          return;
+        }
+        this.commands.call('solidPeopleEditSource', null, match[0]);
+      }
+      this.runtime.widget.restoreDraft(draft);
+      if (draft) {
+        this.actions.solidPeopleRestorePropertyDraft(state);
+      }
     },
     cleanup() {
+      this.actions.solidPeopleFlushDrafts();
+      window.removeEventListener('pagehide', this.actions.solidPeopleFlushDrafts);
+      document.removeEventListener('visibilitychange', this.actions.solidPeopleFlushDrafts);
+      window.removeEventListener('online', this.runtime.solidPeopleRetry);
+      this.actions.solidPeopleClearPhotos();
       this.runtime.widget.destroy();
       simply.destroy(this.runtime.emptyListEffect);
       this.data.peopleModel.destroy();

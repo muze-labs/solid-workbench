@@ -1,14 +1,14 @@
 <div style="display: contents">
   <dialog
-    class="ds-dialog solid-dialog swb-new-group"
+    class="ds-dialog solid-dialog solid-form-dialog swb-new-group"
     data-simply-behavior="solidDialog"
     aria-labelledby="swb-new-group-title"
   >
     <form class="swb-dialog-form" data-simply-command="swb_createGroup">
-      <header class="solid-dialog-header">
-        <h2 class="swb-dialog-title" id="swb-new-group-title">New group</h2>
+      <header class="solid-dialog-header solid-panel-header">
+        <h2 class="swb-dialog-title solid-panel-title" id="swb-new-group-title">New group</h2>
       </header>
-      <div class="solid-dialog-content">
+      <div class="solid-dialog-content solid-panel-content">
         <label class="solid-label"
           >Group name
           <input class="solid-control" name="name" required autofocus
@@ -19,8 +19,8 @@
           data-simply-transform="escape_html"
         ></p>
       </div>
-      <footer class="solid-dialog-footer">
-        <button class="solid-button ds-button ds-button-primary">
+      <footer class="solid-dialog-footer solid-panel-footer">
+        <button class="solid-button solid-button-primary ds-button ds-button-primary">
           Create group
         </button>
         <button
@@ -34,21 +34,21 @@
     </form>
   </dialog>
   <dialog
-    class="ds-dialog solid-dialog swb-memberships"
+    class="ds-dialog solid-dialog solid-form-dialog swb-memberships"
     data-simply-behavior="solidDialog"
     aria-labelledby="swb-memberships-title"
   >
     <form class="swb-dialog-form" data-simply-command="swb_reviewMemberships">
-      <header class="solid-dialog-header">
-        <h2 class="swb-dialog-title" id="swb-memberships-title">
+      <header class="solid-dialog-header solid-panel-header">
+        <h2 class="swb-dialog-title solid-panel-title" id="swb-memberships-title">
           Contact groups
         </h2>
       </header>
-      <div class="solid-dialog-content">
-        <ul data-simply-list="swb_memberships">
+      <div class="solid-dialog-content solid-panel-content">
+        <ul class="solid-checklist" data-simply-list="swb_memberships">
           <template
             ><li>
-              <label
+              <label class="solid-check-row"
                 ><input
                   name="member"
                   type="checkbox"
@@ -71,8 +71,8 @@
           data-simply-transform="escape_html"
         ></p>
       </div>
-      <footer class="solid-dialog-footer">
-        <button class="solid-button ds-button ds-button-primary">
+      <footer class="solid-dialog-footer solid-panel-footer">
+        <button class="solid-button solid-button-primary ds-button ds-button-primary">
           Review changes
         </button>
         <button

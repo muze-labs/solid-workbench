@@ -26,7 +26,7 @@ export const profileApi = {
   browseCapability,
   selectRecipientCapability,
   selectionUrl,
-  async photoUrl(value) {
+  async photoUrl(value, onPhoto) {
     const url = httpUrl(value);
     const client = createSolidMetroClient(url, { oidc: false, oldm: false });
     const response = requireOk(
@@ -46,6 +46,7 @@ export const profileApi = {
         'solid-profile: Choose a PNG, JPEG, GIF, WebP or AVIF photo.'
       );
     }
+    onPhoto?.(blob);
     return URL.createObjectURL(blob);
   },
   readProfile,
@@ -66,6 +67,8 @@ export function profileDefaults(emptyText = 'No profile selected.') {
     details: [],
     photoAction: { hidden: '' },
     linkActions: { hidden: '' },
+    additionalProperties: { hidden: '' },
+    portrait: { src: null, hidden: '' },
     photoViews: [],
     photoStatus: '',
     addresses: [],

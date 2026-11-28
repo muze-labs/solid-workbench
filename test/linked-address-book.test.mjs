@@ -421,3 +421,76 @@ test('contact collections preserve native book and card identities and cache dis
     owner: 'https://other.example/#me', cache
   }), { books: [], contacts: [], incomplete: true });
 });
+
+test('an offline identity edit survives reopening and waits for explicit group review', async () => {
+  const { book, session, cache, bodies, writes } = fixture();
+  const team = base + 'team';
+  bodies.set(base + 'index.ttl', bodies.get(base + 'index.ttl') +
+    '\n<#this> v:includesGroup <team#this>.');
+  bodies.set(team, prefix + '<#this> v:fn "Team"; v:hasMember <' + cardId + '>.');
+  await book.open(session);
+  await book.card(cardId, session);
+  const webId = 'https://new.example/#me';
+  await book.stageCard(cardId, { webId, notes: 'Keep this edit too' });
+  const reopened = new LinkedAddressBook(owner, bookId, cache);
+  await reopened.open(null);
+  await reopened.loadCachedCards();
+  assert.deepEqual(reopened.pendingCards.get(cardId).webIds, [webId]);
+  assert.deepEqual(contactWebIds(reopened.cards.get(cardId)), [webId]);
+  assert.equal(await reopened.syncCard(cardId, session), false);
+  assert.deepEqual(writes, []);
+  const { prepareBookChange, confirmBookChange } = await import(
+    '../apps/contacts/src/address-book-changes.mjs'
+  );
+  const options = { draft: reopened.pendingCards.get(cardId).draft };
+  const plan = await prepareBookChange(reopened, cardId, { webId }, session, options);
+  assert.equal(plan.groups.length, 1);
+  assert.deepEqual(writes, []);
+  await confirmBookChange(reopened, plan, session);
+  assert.equal(reopened.pendingCards.size, 0);
+  assert.equal(readProfile(reopened.cards.get(cardId)).notes, 'Keep this edit too');
+  assert.match(bodies.get(team), /https:\/\/new.example\/#me/);
+});
+
+test('a slow Pod write leaves the device free to save a newer edit', async () => {
+  const { book, session, bodies } = fixture();
+  await book.open(session);
+  await book.card(cardId, session);
+  await book.stageCard(cardId, { notes: 'First edit' });
+  const originalPut = session.client.put;
+  const started = Promise.withResolvers();
+  const resume = Promise.withResolvers();
+  session.client.put = async (...args) => {
+    started.resolve();
+    await resume.promise;
+    return originalPut(...args);
+  };
+  const syncing = book.syncCard(cardId, session);
+  await started.promise;
+  await book.stageCard(cardId, { notes: 'Second edit' });
+  assert.equal(readProfile(book.cards.get(cardId)).notes, 'Second edit');
+  resume.resolve();
+  assert.equal(await syncing, false);
+  assert.equal(await book.syncCard(cardId, session), true);
+  assert.match(bodies.get(base + 'people/ada.ttl'), /Second edit/);
+});
+
+test('reported read-only card access survives reload and can be checked again', async () => {
+  const { book, cache, session } = fixture();
+  const get = session.client.get;
+  session.client.get = async url => {
+    const response = await get(url);
+    response.headers.set('WAC-Allow', 'public="read", user="read append"');
+    return response;
+  };
+  await book.open(session);
+  await book.card(cardId, session);
+  assert.equal(book.canEdit(cardId), false);
+  const next = new LinkedAddressBook(owner, bookId, cache);
+  await next.open(null);
+  await next.loadCachedCards();
+  await assert.rejects(next.stageCard(cardId, { notes: 'Test' }), /read-only/);
+  session.client.head = async () => new Response(null, { headers: { 'WAC-Allow': 'future="unknown", user="read write"' } });
+  await next.checkAccess(cardId, session);
+  assert.equal(next.canEdit(cardId), true);
+});
