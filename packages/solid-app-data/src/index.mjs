@@ -298,16 +298,13 @@ export async function connectSession(
       }
     }
   };
-  // Temporary compatibility for this issuer's authorization code endpoint.
+  // Test ordinary Bearer login only for this issuer from the local preview.
   if (
-    profile.issuer === 'https://solid-01.muze.nl' ||
-    profile.issuer === 'https://solid-01.muze.nl/'
+    (profile.issuer === 'https://solid-01.muze.nl' ||
+      profile.issuer === 'https://solid-01.muze.nl/') &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
   ) {
-    options.nonce = false;
-    // Test ordinary Bearer login only from the local preview.
-    if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-      options.use_dpop = false;
-    }
+    options.use_dpop = false;
   }
   function cancellationError() {
     const error = new Error(

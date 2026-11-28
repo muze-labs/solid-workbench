@@ -46,7 +46,7 @@ function jwt(nonce) {
     aud: 'fixture-client',
     exp: Math.floor(Date.now() / 1000) + 3600,
     iat: Math.floor(Date.now() / 1000),
-    ...(nonce ? { nonce } : {})
+    nonce
   });
   const unsigned = encode({ alg: 'RS256', kid: 'fixture' }) + '.' + payload;
   return (
@@ -85,6 +85,9 @@ const server = createServer(async (request, response) => {
     const url = new URL(request.url, origin);
     const path = url.pathname;
     if (path === '/authorize') {
+      assert.ok(url.searchParams.get('nonce'));
+      assert.ok(url.searchParams.get('state'));
+      assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
       calls.push({
         path,
         scope: url.searchParams.get('scope'),
@@ -136,7 +139,7 @@ const server = createServer(async (request, response) => {
         json(response, { error: tokenFailure }, 503);
         return;
       }
-      let nonce;
+      let idToken;
       if (grant === 'refresh_token') {
         if (!refresh.delete(form.get('refresh_token'))) {
           json(response, { error: 'invalid_grant' }, 400);
@@ -150,7 +153,7 @@ const server = createServer(async (request, response) => {
           .update(form.get('code_verifier'))
           .digest('base64url');
         assert.equal(challenge, authorization.code_challenge);
-        nonce = authorization.nonce;
+        idToken = jwt(authorization.nonce);
         codes.delete(form.get('code'));
       }
       tokenNumber += 1;
@@ -163,7 +166,7 @@ const server = createServer(async (request, response) => {
         token_type: 'DPoP',
         expires_in: 3600,
         refresh_token: nextRefresh,
-        ...(nonce ? { id_token: jwt(nonce) } : {})
+        ...(idToken ? { id_token: idToken } : {})
       });
       return;
     }
@@ -989,7 +992,7 @@ try {
   assert.equal(calls.filter(call => call.path === '/authorize').length,
     beforeFreshAuthorization + 1);
   console.log(
-    'Session browser: refresh, recovery, cancel, conditional writes, preservation, first Connect and disconnected Workbench restoration passed.'
+    'Session browser: sign-in with nonce, refresh, recovery, cancel, conditional writes, preservation, first Connect and disconnected Workbench restoration passed.'
   );
 }
 

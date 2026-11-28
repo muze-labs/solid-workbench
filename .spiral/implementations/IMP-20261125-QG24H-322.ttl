@@ -8,4 +8,11 @@ project:IMP-20261125-QG24H-322 a sd:Implementation ;
     sd:status sd:Active ;
     sd:derivedFrom [ a sd:ArtifactReference ;
         sd:artifact project:SRC-20261125-QG24H-321 ;
-        sd:gitCommit "c0fbc404adaeb02bab3550a4a25ecfa6b1d5ea0d" ] .
+        sd:gitCommit "ea6215a9245c73c094c9eb2d875ff844536e6bc8" ] ;
+    sd:transforms [ a sd:ArtifactReference ;
+        sd:artifact project:IMP-20261125-QG24H-322 ;
+        sd:gitCommit "c4436c3aa8a7ba794ac5aaac1329e70e68be30a3" ] ;
+    sd:changeCausedBy [ a sd:ArtifactReference ;
+        sd:artifact project:SRC-20261125-QG24H-321 ;
+        sd:gitCommit "ea6215a9245c73c094c9eb2d875ff844536e6bc8" ] ;
+    sd:implementationChangeKind sd:SemanticChange .
