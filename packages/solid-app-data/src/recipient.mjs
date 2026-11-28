@@ -4,7 +4,8 @@ import { recipientId, serializable } from './capabilities.mjs';
 import { StateGraph, ownedQuads } from './state-rdf.mjs';
 
 const valuePredicates = [
-  prefixes.vcard + 'hasEmail', prefixes.vcard + 'hasTelephone'
+  prefixes.vcard + 'hasEmail', prefixes.vcard + 'hasTelephone',
+  prefixes.vcard + 'url'
 ];
 const personTypes = [prefixes.vcard + 'Individual', prefixes.foaf + 'Person',
   prefixes.schema + 'Person', 'http://schema.org/Person'];
@@ -13,6 +14,8 @@ function descriptionSubjects(node) {
   for (const predicate of valuePredicates) {
     for (const value of [].concat(valueAt(node, predicate) || [])) {
       if (value instanceof oldm.NamedNode &&
+          (predicate !== prefixes.vcard + 'url' ||
+           [].concat(value.a || []).includes(prefixes.vcard + 'WebID')) &&
           (valueAt(value, prefixes.vcard + 'value') !== undefined ||
             valueAt(value, prefixes.vcard + 'hasValue') !== undefined) &&
           ![].concat(value.a || []).some((type) => personTypes.includes(type))) {

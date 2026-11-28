@@ -22,6 +22,7 @@ import { shell } from '@muze-labs/solid-app-ui';
 import {
   browseCapability,
   browseRequest,
+  selectionUrl,
   selectRecipientCapability
 } from '@muze-labs/solid-app-data/capabilities.mjs';
 import { httpUrl } from '@muze-labs/solid-app-data';
@@ -47,11 +48,14 @@ const host = shell({
   acceptLaunch: true,
   templates: { account: accountTemplate }
 });
-host.preferenceSections = [{
-  id: 'files-storage', label: 'Files · Storage',
-  url: new URL('./settings.html', location.href).href,
-  workspaceKeys: ['filesRoot']
-}];
+host.preferenceSections = [
+  {
+    id: 'files-storage',
+    label: 'Files · Storage',
+    url: new URL('./settings.html', location.href).href,
+    workspaceKeys: ['filesRoot']
+  }
+];
 const definition = {
   // The browser's own mode attribute must also be inside the binding scope.
   container: host.main,
@@ -96,6 +100,7 @@ const definition = {
     muzeSolidFilesPickerFolder: { hidden: '' },
     muzeSolidFilesPickerName: { value: '' },
     muzeSolidFilesPickerStatus: '',
+    swb_pickerUpload: { hidden: '' },
     pickerEntries: [],
     swb_shareVisible: { hidden: '' },
     swb_shareResource: '',
@@ -119,6 +124,7 @@ const definition = {
     shell,
     browseCapability,
     browseRequest,
+    selectionUrl,
     selectRecipientCapability,
     readRecipient,
     readProfile,

@@ -1,3 +1,4 @@
+import { StateGraph, named } from './state-rdf.mjs';
 import {
   loadDocument,
   copyDocument,
@@ -78,4 +79,37 @@ export async function markResourceDeleted(client, url) {
   // Basic deletion is a durable tombstone, not physical removal. Do not follow
   // a redirected DELETE or remove the only remaining forwarding metadata.
   return { url, status: 'marked-deleted', contentRemoved: false };
+}
+
+const predicates = [
+  'redirectPermanent',
+  'redirectTemporary',
+  'deleted',
+  'forget'
+];
+export function metadataState(document, subject) {
+  if (!document || document.missing) {
+    return null;
+  }
+  const graph = new StateGraph(document.source, document.url);
+  const markers = predicates.flatMap((kind) =>
+    graph
+      .values(named(subject), prefixes.lm + kind)
+      .map((value) => ({ kind, value }))
+  );
+  if (markers.length > 1) {
+    throw new Error(
+      'resource-resolution: Conflicting link metadata; no action was taken.'
+    );
+  }
+  const marker = markers[0];
+  if (marker?.kind.startsWith('redirect')) {
+    if (marker.value.termType !== 'NamedNode') {
+      throw new Error(
+        'resource-resolution: A forwarding target must be a named HTTP resource.'
+      );
+    }
+    marker.target = httpUrl(marker.value.id);
+  }
+  return marker || null;
 }

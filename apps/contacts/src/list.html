@@ -4,47 +4,62 @@
     aria-label="Contacts"
   >
     <div class="swb-contacts-scroll">
-      <ul class="swb-person-list swb-contacts-people" data-simply-list="peopleModel.view.current">
-        <template
-          ><li class="swb-list-item">
-            <button
-              class="swb-contact-select swb-list-action solid-list-row solid-list-state"
-              data-simply-field="selection"
-              data-simply-transform="attributes"
-              data-simply-attributes="aria-current"
-              data-simply-command="select"
-              data-simply-value=":value.id"
-            >
-              <span class="swb-person-avatar" aria-hidden="true"
-                ><svg class="ds-icon ds-icon-feather">
-                  <use
-                    href="../assets/feather-icons.svg#user"
-                  ></use></svg></span
-              ><span
-                data-simply-field="label"
-                data-simply-transform="escape_html"
-              ></span>
-            </button></li
-        ></template>
-      </ul>
+      <div
+        class="swb-contacts-alphabet swb-contacts-people"
+        data-simply-field="swb_letterNavigation"
+        data-simply-transform="attributes"
+        data-simply-attributes="data-index"
+      >
+        <div data-simply-list="swb_letterGroups">
+          <template
+            ><section class="swb-letter-section">
+              <h3>
+                <button
+                  type="button"
+                  class="solid-tool swb-letter"
+                  data-simply-command="swb_chooseLetter"
+                  data-simply-value=":value.letter"
+                  data-simply-field="toggle"
+                  data-simply-transform="attributes"
+                  data-simply-attributes="aria-label aria-expanded"
+                >
+                  <span
+                    data-simply-field="letter"
+                    data-simply-transform="escape_html"
+                  ></span>
+                </button>
+              </h3>
+              <ul class="swb-person-list" data-simply-list="people">
+                <template
+                  ><li class="swb-list-item">
+                    <button
+                      class="swb-contact-select swb-list-action solid-list-row solid-list-state"
+                      data-simply-field="selection"
+                      data-simply-transform="attributes"
+                      data-simply-attributes="aria-current"
+                      data-simply-command="select"
+                      data-simply-value=":value.id"
+                    >
+                      <span class="swb-person-avatar" aria-hidden="true"
+                        ><svg class="ds-icon ds-icon-feather">
+                          <use
+                            href="../assets/feather-icons.svg#user"
+                          ></use></svg></span
+                      ><span
+                        data-simply-field="label"
+                        data-simply-transform="escape_html"
+                      ></span>
+                    </button></li
+                ></template>
+              </ul></section
+          ></template>
+        </div>
+      </div>
       <p
         class="swb-empty"
         data-simply-field="empty"
         data-simply-transform="escape_html"
       ></p>
-      <details class="swb-device-recovery">
-        <summary>Device data recovery</summary>
-        <p>
-          Import contacts saved by an earlier version on this device into this
-          address book. The previous copy is retained.
-        </p>
-        <button
-          class="solid-button ds-button"
-          data-simply-command="swb_recoverContacts"
-        >
-          Import previous device contacts
-        </button>
-      </details>
     </div>
     <div
       class="swb-contacts-toolbar solid-toolbar"
@@ -76,6 +91,9 @@
         class="solid-tool"
         type="button"
         data-simply-command="sync"
+        data-simply-field="swb_localBookActions"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
         aria-label="Sync with Solid"
         title="Sync with Solid"
       >
@@ -83,6 +101,88 @@
           <use href="../assets/feather-icons.svg#refresh-cw"></use>
         </svg>
       </button>
+      <div class="solid-dropdown">
+        <button
+          class="solid-tool"
+          type="button"
+          popovertarget="swb-address-book-menu"
+          aria-label="Address book actions"
+          title="Address book actions"
+        >
+          <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#more-horizontal"></use>
+          </svg>
+        </button>
+        <div
+          class="solid-popup solid-popup-anchored swb-contacts-book-menu"
+          popover
+          id="swb-address-book-menu"
+        >
+          <p
+            class="swb-muted"
+            data-simply-field="swb_bookName"
+            data-simply-transform="escape_html"
+          ></p>
+          <button
+            class="ds-dropdown-link swb-dropdown-link solid-tool"
+            popovertarget="swb-address-book-menu"
+            popovertargetaction="hide"
+            data-simply-command="swb_newGroup"
+            hidden
+            data-simply-field="swb_linkedBookActions"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+          >
+            New group
+          </button>
+          <button
+            class="ds-dropdown-link swb-dropdown-link solid-tool"
+            popovertarget="swb-address-book-menu"
+            popovertargetaction="hide"
+            data-simply-command="swb_openImport"
+          >
+            Import contacts
+          </button>
+          <button
+            class="ds-dropdown-link swb-dropdown-link solid-tool"
+            popovertarget="swb-address-book-menu"
+            popovertargetaction="hide"
+            data-simply-command="swb_openBookDialog"
+          >
+            Collections
+          </button>
+          <button
+            class="ds-dropdown-link swb-dropdown-link solid-tool"
+            popovertarget="swb-address-book-menu"
+            popovertargetaction="hide"
+            data-simply-command="swb_localBook"
+            data-simply-field="swb_linkedBookActions"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+            hidden
+          >
+            Return to default book
+          </button>
+          <details
+            class="swb-device-recovery"
+            data-simply-field="swb_localBookActions"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+          >
+            <summary>Device data recovery</summary>
+            <p>
+              Import contacts saved by an earlier version on this device into
+              this address book. The previous copy is retained.
+            </p>
+            <button
+              class="solid-button ds-button"
+              data-simply-command="swb_recoverContacts"
+            >
+              Import previous device contacts
+            </button>
+          </details>
+        </div>
+      </div>
     </div>
     <dialog
       data-simply-behavior="solidDialog"
@@ -103,6 +203,13 @@
           </button>
         </header>
         <div class="solid-dialog-content">
+          <label class="solid-label"
+            >Contact type
+            <select class="solid-control" name="kind">
+              <option value="Individual">Person</option>
+              <option value="Organization">Organization</option>
+            </select>
+          </label>
           <label class="solid-label"
             >Name<input
               class="solid-control swb-control swb-labeled-control"

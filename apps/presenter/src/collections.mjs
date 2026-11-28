@@ -1,6 +1,11 @@
 import template from './collections.html?template' with { type: 'text' };
 import styles from './collections.css' with { type: 'text' };
 import { muzeSolidCollectionBrowser } from '@muze-labs/solid-app-ui/components/collection-browser.mjs';
+import { muzeSolidCollectionDiscovery }
+  from '@muze-labs/solid-app-ui/components/collection-discovery.mjs';
+import { presenter } from './deck-data.mjs';
+import { documentCollections }
+  from '@muze-labs/solid-app-data/document-collection-rdf.mjs';
 import { muzeSolidPresenterPreviews } from './previews.mjs';
 import { solidDialog } from '@muze-labs/solid-design';
 
@@ -9,10 +14,17 @@ export const muzeSolidPresenterCollections = {
   styles: { 'muze-solid-presenter-collections': styles },
   components: {
     muzeSolidCollectionBrowser,
+    muzeSolidCollectionDiscovery,
     solidDialog,
     muzeSolidPresenterPreviews
   },
   api: {
+    muzeSolidRegisteredDocument: {
+      collectionType: documentCollections + 'Collection',
+      type: presenter + 'Deck',
+      label: 'Deck',
+      title: presenter + 'title'
+    },
     muzeSolidCollectionBrowser: {
       cards: true,
       allLabel: 'All decks',
@@ -58,6 +70,7 @@ export const muzeSolidPresenterCollections = {
     },
     muzeSolidPresenterCollectionTools() {
       this.actions.muzeSolidPresenterProjectCollection();
+      this.actions.muzeSolidDiscoverCollections();
       return this.actions.solidOpenDialog(
         this.container.querySelector('.muze-solid-presenter-collection-dialog')
       );

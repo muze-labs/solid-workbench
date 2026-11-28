@@ -81,3 +81,18 @@ test('large native descriptions work while shared-anonymous exports remain refus
   assert.equal(String(selected.node.vcard$note), 'é'.repeat(40000));
   assert.equal(String(large.get(id).vcard$note), 'é'.repeat(40000));
 });
+
+test('a card keeps typed WebIDs distinct from homepages after transfer', async () => {
+  const source = `@prefix v: <http://www.w3.org/2006/vcard/ns#> .
+    <#ada> a v:Individual; v:url <https://site.example/>,
+      [ a v:WebID; v:value <https://ada.example/#me> ], <#work> .
+    <#work> a v:WebID; v:value "https://work.example/#ada" .`;
+  const graph = oldm.context({ prefixes }).parse(source, url, 'text/turtle');
+  const card = await describeRecipient(graph.get(url + '#ada'), url);
+  const contact = await readRecipient(card, null);
+  const profile = readProfile(contact.node);
+  assert.deepEqual(profile.webId.split('\n').sort(), [
+    'https://ada.example/#me', 'https://work.example/#ada'
+  ]);
+  assert.equal(profile.website, 'https://site.example/');
+});

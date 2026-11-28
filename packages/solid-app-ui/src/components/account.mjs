@@ -1,5 +1,7 @@
 import styles from './account.css' with { type: 'text' };
 import { openInspector } from '../inspector-entry.mjs';
+const profileChangeKey = 'solid-apps.profile-change:';
+
 export const account = {
   styles: { 'swb-account': styles },
   api: { openInspector },
@@ -34,11 +36,12 @@ export const account = {
           );
         }
         const document = await session.perform(() =>
-          this.api.loadDocument(session.client, session.webId)
+          this.api.loadDocument(session.client, session.webId, { cache: 'reload' })
         );
-        session.profile = document.graph.get(session.webId);
-        this.actions.muzeSolidUiShowAccount(session);
-        this.actions.notify('Profile saved to Solid.');
+        const subject = document.graph.get(session.webId);
+        if (this.actions.muzeSolidUiRefreshAccountProfile(session, subject)) {
+          this.actions.notify('Profile saved to Solid.');
+        }
       });
     },
     preferences() {
@@ -126,6 +129,7 @@ export const account = {
       this.runtime.selectedWebId = this.runtime.host.selectedWebId;
       this.runtime.session?.logout();
       this.runtime.session = null;
+      this.runtime.pendingAccountProfile = null;
       this.data.logoutVisibility = { hidden: '' };
       this.data.accountName = '';
       this.data.webId = '';
@@ -188,6 +192,58 @@ export const account = {
       };
       this.actions.muzeSolidUiAccountStatus();
     },
+    muzeSolidUiRefreshAccountProfile(session, subject) {
+      if (this.runtime.session !== session || subject?.id !== session.webId) {
+        return false;
+      }
+      session.profile = subject;
+      this.actions.muzeSolidUiShowAccount(session);
+      return true;
+    },
+    muzeSolidUiProfileSaved(webId) {
+      try {
+        localStorage.setItem(profileChangeKey + webId, crypto.randomUUID());
+      }
+      catch {
+        // Browser storage failure does not undo the saved profile.
+      }
+    },
+    async muzeSolidUiRefreshPendingProfile() {
+      const pending = this.runtime.pendingAccountProfile;
+      if (!pending) {
+        return;
+      }
+      const { session } = pending;
+      if (this.runtime.session !== session) {
+        this.runtime.pendingAccountProfile = null;
+        return;
+      }
+      if (pending.loading || session.disconnected || !navigator.onLine) {
+        return;
+      }
+      pending.loading = true;
+      try {
+        const document = await session.perform(
+          () => this.api.loadDocument(session.client, session.webId, {
+            cache: 'reload'
+          }),
+          { interactive: false }
+        );
+        if (this.runtime.pendingAccountProfile === pending &&
+            !session.disconnected && navigator.onLine &&
+            this.actions.muzeSolidUiRefreshAccountProfile(
+              session, document.graph.get(session.webId)
+            )) {
+          this.runtime.pendingAccountProfile = null;
+        }
+      }
+      catch {
+        // Keep the header and retry on the next online or visible event.
+      }
+      finally {
+        pending.loading = false;
+      }
+    },
     async connectAccount(webId, popup) {
       const attempt = (this.runtime.accountAttempt || 0) + 1;
       this.runtime.accountAttempt = attempt;
@@ -217,6 +273,7 @@ export const account = {
           await previous.signIn(popup);
           requireCurrent();
           this.actions.muzeSolidUiAuthenticationRestored();
+          this.actions.muzeSolidUiRefreshPendingProfile();
           this.actions.muzeSolidUiConnectionConfirmed(webId);
           this.actions.message('');
           return true;
@@ -233,16 +290,19 @@ export const account = {
         requireCurrent();
         // Discovery and initial app reads may all be public. Explicit Connect
         // must finish sign-in before publishing the new session or closing its UI.
+        webId = session.webId;
         await session.signIn(popup);
         requireCurrent();
         this.actions.muzeSolidUiConnectionConfirmed(webId);
-        if (switching && this.runtime.host.accountChanged) {
+        if (this.runtime.host.selectedWebId && this.runtime.host.selectedWebId !== webId &&
+            this.runtime.host.accountChanged) {
           await this.runtime.host.accountChanged(session);
           return true;
         }
         previous?.cancelSignIn();
         this.runtime.accountSignedOut = false;
         this.runtime.session = session;
+        this.runtime.selectedWebId = session.webId;
         this.data.webId = session.webId;
         this.data.logoutVisibility = { hidden: null };
         try {
@@ -305,6 +365,10 @@ export const account = {
       }
       this.runtime.accountSignedOut = false;
       this.runtime.session = session;
+      this.runtime.selectedWebId = session.webId;
+      if (webId !== session.webId && localStorage.getItem('solid-apps.webId') === webId) {
+        localStorage.setItem('solid-apps.webId', session.webId);
+      }
       this.data.webId = session.webId;
       this.data.logoutVisibility = { hidden: null };
       this.actions.muzeSolidUiShowAccount(session);
@@ -361,6 +425,15 @@ export const account = {
       return restoring;
     },
     accountRemoved(event) {
+      if (event.key?.startsWith(profileChangeKey)) {
+        const session = this.runtime.session;
+        if (event.newValue && session &&
+            event.key === profileChangeKey + session.webId) {
+          this.runtime.pendingAccountProfile = { session, loading: false };
+          return this.actions.muzeSolidUiRefreshPendingProfile();
+        }
+        return;
+      }
       if (event.key === 'solid-apps.preferences-change') {
         if (
           event.newValue?.startsWith(
@@ -401,6 +474,9 @@ export const account = {
           this.actions.muzeSolidUiSharedAuthorization();
         }
         this.actions.muzeSolidUiAccountStatus();
+        if (event.newValue !== 'true') {
+          return this.actions.muzeSolidUiRefreshPendingProfile();
+        }
         return;
       }
       if (

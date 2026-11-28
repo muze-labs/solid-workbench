@@ -42,14 +42,7 @@ test('sparse profiles render without required names or WebIDs', () => {
   const g = graph('<#person> a <http://xmlns.com/foaf/0.1/Person>.');
   const person = g.get(url + '#person');
   assert.equal(profileLabel(person), person.id);
-  assert.deepEqual(Object.values(readProfile(person)), [
-    '',
-    '',
-    '',
-    '',
-    '',
-    ''
-  ]);
+  assert(Object.values(readProfile(person)).every((value) => value === ''));
 });
 test('profile edits preserve identity, other facts, other subjects and repeated values', async () => {
   const g = graph(
@@ -345,4 +338,52 @@ test('direct contact URI schemes remain scalar regardless of scheme casing', () 
   assert.equal(readProfile(person).email, 'Case@example.org');
   applyProfileEdits(person, { email: 'changed@example.org' });
   assert.equal(readProfile(person).email, 'changed@example.org');
+});
+
+test('SolidOS contact points and multiple postal addresses keep their native types and unrelated facts', async () => {
+  const { readAddresses } = await import('../packages/solid-profile/src/index.mjs');
+  const g = graph(`@prefix v: <http://www.w3.org/2006/vcard/ns#>.
+    <#person> v:hasAddress [a v:Home; v:locality "Den Haag"; <urn:extra> "bewaar"@nl],
+      <#work>; v:hasEmail [a v:Work; v:value <mailto:old@example.org>].
+    <#work> v:locality "Utrecht".`);
+  const person = g.get(url + '#person');
+  const rows = readAddresses(person);
+  const home = rows.find((row) => row.city === 'Den Haag');
+  home.city = 'Delft';
+  applyProfileEdits(person, { email: 'new@example.org', addresses: rows });
+  const body = await g.write();
+  const updated = graph(body).get(person.id);
+  assert.equal(readProfile(updated).email, 'new@example.org');
+  assert.deepEqual(readAddresses(updated).map((row) => row.city).sort(), ['Delft', 'Utrecht']);
+  assert.match(body, /bewaar/);
+  assert.match(body, /Work/);
+  assert.throws(() => applyProfileEdits(updated, { addresses: [] }), /additional RDF/);
+});
+
+test('editing a shared or typed RDF value preserves both contacts', async () => {
+  const { readAddresses } = await import('../packages/solid-profile/src/index.mjs');
+  const g = graph(`@prefix v: <http://www.w3.org/2006/vcard/ns#>.
+    @prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+    <#person> v:hasTelephone <#phone>; v:hasAddress _:shared, _:typed;
+      v:bday "2000-01-02"^^xsd:date;
+      v:hasEmail [v:value "ada@example.org"^^<urn:mailbox>].
+    <#other> v:hasTelephone <#phone>; v:hasAddress _:shared.
+    <#phone> v:value <tel:+31123>.
+    _:shared v:locality "Delft".
+    _:typed v:postal-code "0012"^^<urn:postal-code>.`);
+  const person = g.get(url + '#person');
+  const before = await g.write();
+  for (const [edits, reason] of [
+    [{ phone: '+31456' }, /shared/],
+    [{ birthday: '2001-01-02' }, /typed/],
+    [{ email: 'changed@example.org' }, /structured/]
+  ]) {
+    assert.throws(() => applyProfileEdits(person, { name: 'New', ...edits }), reason);
+  }
+  for (const [field, reason] of [['city', /shared/], ['postalCode', /structured/]]) {
+    const rows = readAddresses(person);
+    rows.find((row) => row[field])[field] = 'Changed';
+    assert.throws(() => applyProfileEdits(person, { addresses: rows }), reason);
+  }
+  assert.equal(await g.write(), before);
 });

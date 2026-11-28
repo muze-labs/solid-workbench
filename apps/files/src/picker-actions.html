@@ -24,12 +24,25 @@
       />
     </label>
     <button class="solid-tool">Create file</button>
-    <p
-      role="status"
-      data-simply-field="muzeSolidFilesPickerStatus"
-      data-simply-transform="escape_html"
-    ></p>
   </form>
+  <button
+    class="solid-button ds-button swb-picker-button"
+    type="button"
+    data-simply-command="swb_pickUpload"
+    data-simply-field="swb_pickerUpload"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+    hidden
+  >
+    Upload and select…
+  </button>
+  <input
+    class="swb-picker-file-input"
+    type="file"
+    hidden
+    aria-label="Upload and select file"
+    data-simply-command="swb_uploadSelection"
+  />
   <button
     class="solid-button ds-button swb-picker-button"
     data-simply-command="selectFolder"
@@ -45,4 +58,10 @@
   >
     Cancel selection
   </button>
+  <p
+    role="status"
+    class="swb-dialog-message"
+    data-simply-field="muzeSolidFilesPickerStatus"
+    data-simply-transform="escape_html"
+  ></p>
 </div>

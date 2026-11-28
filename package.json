@@ -25,5 +25,8 @@
   },
   "engines": {
     "node": ">=22.13.0"
+  },
+  "overrides": {
+    "@muze-labs/oldm-shape@0.4.1": "0.4.2"
   }
 }

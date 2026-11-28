@@ -78,6 +78,7 @@ test('readable and minified apps preserve isolated module graphs', async () => {
           'shared/backgrounds',
           'shared/cobalt',
           'shared/cobalt-html',
+          'contacts/vcard-parser',
           'documents/html',
           'documents/pdf-engine',
           'pdf',
@@ -85,10 +86,13 @@ test('readable and minified apps preserve isolated module graphs', async () => {
           'shared/document-session',
           'shared/document-collections',
           'shared/collection-browser',
+          'shared/collection-discovery',
           'notebook/controller'
         ].map(filename)
       ].sort()
     );
+    assert(chunks.get(filename('contacts/src/index')).dynamicImports.includes(filename('contacts/vcard-parser')));
+    assert(!allChunks.some((chunk) => chunk.imports.includes(filename('contacts/vcard-parser'))));
     const data = chunks.get(filename('shared/data'));
     const ui = chunks.get(filename('shared/ui'));
     assert.deepEqual(data.imports, []);
@@ -204,6 +208,9 @@ test('readable and minified apps preserve isolated module graphs', async () => {
       }
       if (['contacts', 'profile'].includes(name)) {
         required.push(filename('shared/profile'));
+      }
+      if (['contacts', 'presenter', 'notebook'].includes(name)) {
+        required.push(filename('shared/collection-discovery'));
       }
       assert.deepEqual([...imports].sort(), required.sort());
     }

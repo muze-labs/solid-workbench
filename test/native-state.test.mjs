@@ -550,3 +550,57 @@ test('native restoration state above 64 KiB preserves unknown terms', () => {
   writeWorkspace(graph, root, value);
   assert(sameGraph(readWorkspace(graph, root).apps[0].state.turtle, state.turtle));
 });
+
+test('repeated address drafts and explicit removal survive a native workspace snapshot', () => {
+  const state = new AppState();
+  const draft = { subject: owner,
+    values: Object.fromEntries(fields.map((field) => [field.name, ''])),
+    addresses: [{ key: 'new:1', label: 'New address', street: 'Kade 2', city: 'Delft',
+      postalCode: '', region: '', country: 'NL' }] };
+  for (const addresses of [draft.addresses, []]) {
+    const next = { ...draft, addresses };
+    writeDraft(state, next);
+    const restored = new AppState();
+    restored.restore(state.snapshot());
+    assert.deepEqual(readDraft(restored), next);
+  }
+});
+
+test('profile document links resolve one local primary topic and respect explicit subjects', async () => {
+  const { profileSubject } = await import('../packages/solid-app-data/src/index.mjs');
+  const topic = '<http://xmlns.com/foaf/0.1/primaryTopic>';
+  const document = (source) => ({
+    url, graph: oldm.context().parse(source, url, 'text/turtle')
+  });
+  const local = document(`<> ${topic} <#person>. <#person> ${topic} <#other>.`);
+  assert.equal(profileSubject(local, url).id, url + '#person');
+  assert.equal(profileSubject(local, url + '#person').id, url + '#person');
+  for (const object of ['<#one>, <#two>', '<https://other.example/#me>', '"#me"']) {
+    assert.equal(profileSubject(document(`<> ${topic} ${object}.`), url).id, url);
+  }
+});
+
+test('public profile drafts reopen offline against their original graph and stay owner-scoped', async () => {
+  const { profileCopies } = await import('../apps/profile/src/public-profile.mjs');
+  const entries = new Map();
+  const cache = (_name, { key }) => ({
+    load: async () => entries.get(key), save: async (value) => entries.set(key, value)
+  });
+  const original = '<#me> <urn:detail> "before".';
+  const one = profileCopies(owner, owner, cache);
+  const two = profileCopies(owner, owner, cache);
+  const online = (body) => ({ get: async () => new Response(body, { headers: { ETag: '"v1"' } }) });
+  const offline = { get: async () => { throw new TypeError('offline'); } };
+  await one.open(online(original));
+  await two.open(online('<#me> <urn:detail> "later".'));
+  const draft = { subject: owner, values: Object.fromEntries(fields.map((f) => [f.name, ''])) };
+  draft.values.name = 'My edit';
+  await one.remember(draft);
+  await assert.rejects(two.remember(null), /Another tab/);
+  const restored = await profileCopies(owner, owner, cache).open(offline);
+  assert.deepEqual(restored.draft, draft);
+  assert.equal(restored.document.source, original);
+  assert.equal(restored.document.etag, null);
+  await assert.rejects(profileCopies('another', owner, cache).open(offline), /not been opened/);
+  await assert.rejects(one.open({ get: async () => new Response(null, { status: 403 }) }), /403/);
+});

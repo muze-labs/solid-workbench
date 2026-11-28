@@ -184,7 +184,7 @@ export async function checkStyleContracts(page) {
   assert.equal(result.hidden, true, 'Visibility wins over component layout');
 }
 
-export async function checkPickerReflow(page) {
+export async function checkPickerReflow(page, mode = 'resource') {
   const result = await page.evaluate(() => {
     const frame = document.querySelector('.muze-solid-ui-capability-frame');
     const provider = frame.contentWindow;
@@ -221,7 +221,7 @@ export async function checkPickerReflow(page) {
             .querySelector('.swb-picker-request')
             .getBoundingClientRect().bottom <=
           box.top + 1,
-        count: buttons.length
+        labels: buttons.map((button) => button.textContent.trim())
       };
     }
     finally {
@@ -229,7 +229,8 @@ export async function checkPickerReflow(page) {
       root.style.fontSize = originalScale;
     }
   });
-  assert.equal(result.count, 2);
+  assert.deepEqual(result.labels, mode === 'save' ? ['Create file', 'Cancel selection'] :
+    ['Upload and select…', 'Select current folder', 'Cancel selection']);
   assert.equal(result.visible, true, 'Picker actions remain visible at 200%');
   assert.equal(result.contained, true, 'Picker action labels wrap at 320px');
   assert.equal(result.rowsClear, true, 'Final file rows clear the action bar');

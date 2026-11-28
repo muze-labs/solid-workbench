@@ -15,6 +15,7 @@ import {
   checkFeatureSources, checkLiveContactFunctions
 } from './support/features.mjs';
 import { spawn } from 'node:child_process';
+import { applyProfilePatch } from './support/profile-patch.mjs';
 import * as fs from 'node:fs/promises';
 import * as http from 'node:http';
 import * as path from 'node:path';
@@ -48,8 +49,8 @@ const calls = [];
 const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,PUT,OPTIONS,DELETE');
-  res.setHeader('Access-Control-Expose-Headers', 'ETag,Link,Location');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,OPTIONS,DELETE');
+  res.setHeader('Access-Control-Expose-Headers', 'ETag,Accept-Patch,Link,Location');
   const url = new URL(req.url, base).href;
   const requestedPath = new URL(url).pathname;
   if (requestedPath === '/presentation-capabilities.mjs') {
@@ -125,6 +126,19 @@ const server = http.createServer(async (req, res) => {
     res.end();
     return;
   }
+  if (req.method === 'PATCH' && url === base + '/profile') {
+    assert.equal(req.headers['content-type'], 'text/n3');
+    assert.equal(req.headers['if-match'], '*');
+    const chunks = [];
+    for await (const chunk of req) {
+      chunks.push(chunk);
+    }
+    const record = resources.get(url);
+    const result = applyProfilePatch(record.body, Buffer.concat(chunks).toString(), url);
+    record.body = result.source;
+    res.writeHead(result.status).end();
+    return;
+  }
   if (req.method === 'PUT') {
     if (new URL(url).pathname === '/profile' && profileSaveDelay) {
       await new Promise((resolve) => setTimeout(resolve, profileSaveDelay));
@@ -184,7 +198,8 @@ const server = http.createServer(async (req, res) => {
   }
   res.writeHead(record.status || 200, {
     'Content-Type': record.type,
-    ETag: record.etag
+    ...(record.acceptPatch ? { 'Accept-Patch': record.acceptPatch } : {}),
+    ...(record.etag ? { ETag: record.etag } : {})
   });
   res.end(req.method === 'HEAD' ? undefined : record.body);
 });
@@ -952,9 +967,11 @@ try {
   await wait(
     'document.querySelector(".swb-account-name").textContent.trim()==="Remote Person"'
   );
-  await evaluate(
-    'document.querySelector("[data-simply-command=mine]").click();'
-  );
+  const profileRecord = resources.get(base + '/profile');
+  const profileETag = profileRecord.etag;
+  profileRecord.body += '\n<> <http://xmlns.com/foaf/0.1/primaryTopic> <#me>.';
+  profileRecord.etag = null;
+  await submit('.swb-profile-toolbar', { url: base + '/profile' });
   await wait(
     'document.querySelector(".swb-profile-card h2")?.textContent==="Remote Person"'
   );
@@ -970,11 +987,36 @@ try {
     ),
     /\[object Object\]|unresolved-email/
   );
-  await submit('.swb-profile-card form', { name: 'Changed remote profile' });
+  const writesBeforeSave = calls.filter(
+    call => call.method === 'PUT' && call.url === base + '/profile'
+  ).length;
+  await evaluate(`
+    const form = document.querySelector('.swb-profile-card form');
+    form.elements.name.value = 'Changed remote profile';
+    form.elements.name.dispatchEvent(new Event('input', { bubbles: true }));
+    form.querySelector('.solid-button-primary').click();
+  `);
+  await wait('document.querySelector(".swb-profile-form [role=alert]").textContent.includes("ETag")');
+  assert(await evaluate(`
+    const form = document.querySelector('.swb-profile-form');
+    const bounds = form.querySelector('[role=alert]').getBoundingClientRect();
+    return bounds.height > 0 && bounds.top >= 0 && bounds.bottom <= innerHeight &&
+      form.elements.name.value === 'Changed remote profile';
+  `), 'A failed save keeps the draft and shows the reason beside Save');
+  assert.equal(calls.filter(
+    call => call.method === 'PUT' && call.url === base + '/profile'
+  ).length, writesBeforeSave);
+  profileRecord.acceptPatch = 'text/n3';
+  await click('.swb-profile-form .solid-button-primary');
   await wait(
     'document.querySelector(".swb-profile-card h2")?.textContent==="Changed remote profile"'
   );
+  await wait(
+    'document.querySelector(".swb-account-name").textContent.trim()==="Changed remote profile"'
+  );
   assert.match(String(resources.get(base + '/profile').body), /Keep me/);
+  assert(calls.some(call => call.method === 'PATCH' && call.url === base + '/profile'));
+  profileRecord.etag = profileETag;
   assert.match(
     String(resources.get(base + '/profile').body),
     /unresolved-email/
@@ -1343,8 +1385,24 @@ try {
     base + '/storage/');
   assert.equal(await evaluate('return document.activeElement.dataset.simplyCommand;'),
     'pickResource', 'Files Escape cancels and restores the caller focus');
+  await click('[data-simply-command=pickResource]');
+  await wait(profileFrame + '.solidFiles?.ui.runtime.pending && ' +
+    'document.querySelector(".muze-solid-ui-capability-frame").getAttribute("aria-busy")==="false"');
+  await evaluate(`const provider = ${profileFrame};
+    const button=provider.document.querySelector('[data-simply-command=swb_pickUpload]');
+    button.click();
+    if (!provider.solidFiles.ui.runtime.fileChoice) {
+      throw new Error('File chooser did not capture the requesting task');
+    }
+    const transfer=new provider.DataTransfer();
+    transfer.items.add(new provider.File(['Picker upload'], 'picked.txt', {type:'text/plain'}));
+    const input=provider.document.querySelector('.swb-picker-file-input');
+    input.files=transfer.files;
+    input.dispatchEvent(new provider.Event('change', {bubbles:true}));`);
+  await wait('!solidLauncher.host.view.runtime.muzeSolidUiCall');
+  assert.equal(await evaluate('return solidLauncher.ui.data.resource;'), base + '/storage/picked.txt');
+  assert.equal(String(resources.get(base + '/storage/picked.txt').body), 'Picker upload');
   await evaluate('solidLauncher.ui.actions.setResource("");');
-
 
   const profileProvider = await evaluate(
     'return solidLauncher.workspace.embeddedProviders.find(provider => provider.capability === solidLauncher.ui.api.editProfileCapability).url;'

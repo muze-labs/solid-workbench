@@ -119,3 +119,20 @@ test('successful selection returns selected data and restores the filter', async
   assert.equal(view.runtime.recipientId, null);
   assert.equal(view.runtime.recipientRequest, null);
 });
+
+test('WebID mode sends only the chosen current identity without reading the card', async () => {
+  const { view, replies } = picker();
+  const identities = ['https://a.example/#me', 'https://b.example/#me'];
+  view.api.contactWebIds = () => identities;
+  view.api.profileLabel = () => 'Ada';
+  view.api.describeRecipient = () => assert.fail('WebID mode read a contact card');
+  view.actions.swb_receiveRecipient({
+    id: 'pick', capability, input: { mode: 'webid' }
+  });
+  await view.actions.swb_prepareRecipient(id);
+  await assert.rejects(view.actions.swb_returnRecipient(id), /current WebID/);
+  const removed = identities.shift();
+  await assert.rejects(view.actions.swb_returnRecipient(removed), /current WebID/);
+  await view.actions.swb_returnRecipient(identities[0]);
+  assert.deepEqual(replies, [['pick', { result: { '@id': identities[0] } }]]);
+});

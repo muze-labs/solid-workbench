@@ -72,7 +72,7 @@ test('Contacts retains filtering across source refresh without changing RDF', as
     assert.equal(await graph.write(), before);
     view.actions.setSearch('missing');
     assert.equal(view.data.peopleModel.view.current.length, 0);
-    assert.equal(view.data.empty, 'No contacts yet.');
+    assert.equal(view.data.empty, 'No matching contacts.');
   }
   finally {
     stopList(view.data.peopleModel, view.runtime.emptyListEffect);
@@ -211,4 +211,37 @@ test('Files upload API retains conditional writes and reports partial failure', 
   assert.equal(writes[0].options.body, first);
   assert.equal(writes[0].options.headers['If-None-Match'], '*');
   await assert.rejects(readDownload(session, 'https://pod.test/denied'), /403/);
+});
+
+test('picker upload returns only the created URL to its original request and retains failures for retry', async () => {
+  const responses = [];
+  let failure = true, release;
+  const host = { selectedWebId: 'urn:owner', requireSession: () => ({ perform: (fn) => fn() }) };
+  const view = actionContext([resourcePicker], { data: {}, runtime: { host, current: 'https://pod.test/files/',
+    pending: { id: 'one', selection: { mode: 'open' } } }, api: {
+    uploadFiles: async () => {
+      if (failure) { throw new Error('Already exists'); }
+      if (release !== null) { await new Promise((resolve) => { release = resolve; }); }
+    }
+  } });
+  view.container = { querySelector: () => ({ click() {} }) };
+  view.actions.child = (name) => view.runtime.current + name;
+  view.actions.finishSelection = async (result) => responses.push(result);
+  const choose = () => resourcePicker.commands.swb_pickUpload.call(view);
+  const submit = () => resourcePicker.commands.swb_uploadSelection.call(view, { files: [{ name: 'one.pdf' }] });
+  choose();
+  await submit();
+  assert.match(view.data.muzeSolidFilesPickerStatus, /Already exists/);
+  assert.deepEqual(responses, []);
+  failure = false;
+  choose();
+  const pending = submit();
+  view.runtime.pending = { id: 'two', selection: { mode: 'open' } };
+  release();
+  await pending;
+  assert.deepEqual(responses, []);
+  release = null;
+  choose();
+  await submit();
+  assert.deepEqual(responses, [{ result: { '@id': 'https://pod.test/files/one.pdf' } }]);
 });

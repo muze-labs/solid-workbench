@@ -389,7 +389,7 @@ async function verifyPickerPreservation(page) {
   const count = writes.length;
   await click(page, 'SaveAs');
   await pickerReady(page);
-  await checkPickerReflow(page);
+  await checkPickerReflow(page, 'save');
   for (const [name, message] of [
     ['../escape.ttl', 'filename'],
     ['first.ttl', 'already exists']

@@ -2,6 +2,90 @@ import styles from './profile-editing.css' with { type: 'text' };
 export const profileEditing = {
   styles: { 'swb-profile-editing': styles },
   commands: {
+    async swb_chooseProfileLink(_button, field) {
+      const host = this.runtime.host;
+      const subject = this.runtime.profile.subject;
+      const owner = host.selectedWebId;
+      const photo = field === 'photos';
+      const api = this.api.profile;
+      try {
+        const provider = api.launchUrl(
+          new URL(photo ? '../files/' : '../contacts/', location.href).href,
+          { webId: owner }
+        );
+        const result = await host.muzeSolidUiInvoke(
+          photo ? api.browseCapability : api.selectRecipientCapability,
+          provider,
+          { mode: photo ? 'open' : 'webid' },
+          photo ? 'Choose a profile photo' : 'Choose a public contact'
+        );
+        if (
+          subject !== this.runtime.profile.subject ||
+          owner !== host.selectedWebId ||
+          this.data.profile.formVisibility.hidden !== null
+        ) {
+          return;
+        }
+        api.selectionUrl(result);
+        const values = this.runtime.profile.draftValues[field]
+          .split('\n')
+          .filter(Boolean);
+        if (!values.includes(result['@id'])) {
+          this.actions.profileUpdateDraft(
+            field,
+            [...values, result['@id']].join('\n')
+          );
+        }
+      }
+      catch (error) {
+        if (error.code !== 'cancelled') {
+          this.data.profile.error = error.message;
+        }
+      }
+    },
+    swb_addressChanged(element, key) {
+      const profile = this.runtime.profile;
+      const row = profile.draftAddresses.find((entry) => entry.key === key);
+      if (row) {
+        row[element.name] = element.value;
+        profile.addressesChanged = true;
+        this.api.profile.onChange();
+      }
+    },
+    swb_addAddress() {
+      const profile = this.runtime.profile;
+      profile.draftAddresses.push({
+        key: 'new:' + crypto.randomUUID(),
+        label: 'New address',
+        street: '',
+        city: '',
+        region: '',
+        postalCode: '',
+        country: ''
+      });
+      this.data.profile.addresses = [...profile.draftAddresses];
+      profile.addressesChanged = true;
+      this.api.profile.onChange();
+      requestAnimationFrame(() =>
+        this.container
+          .querySelector(
+            '.swb-profile-form [data-simply-list="profile.addresses"] fieldset:last-of-type input'
+          )
+          ?.focus()
+      );
+    },
+    swb_removeAddress(element, key) {
+      const profile = this.runtime.profile;
+      profile.draftAddresses = profile.draftAddresses.filter(
+        (row) => row.key !== key
+      );
+      this.data.profile.addresses = [...profile.draftAddresses];
+      profile.addressesChanged = true;
+      this.api.profile.onChange();
+      this.container
+        .querySelector('[data-simply-command="swb_addAddress"]')
+        ?.focus();
+    },
     profileChanged(element) {
       this.actions.profileUpdateDraft(element.name, element.value);
     },
@@ -24,6 +108,9 @@ export const profileEditing = {
           form.elements.namedItem(field.name).value
         ])
       );
+      if (this.runtime.profile.addressesChanged) {
+        edits.addresses = this.runtime.profile.draftAddresses;
+      }
       return this.actions.profileSaveEdits(edits);
     }
   },
@@ -53,7 +140,11 @@ export const profileEditing = {
         return;
       }
       this.runtime.profile.draftValues = { ...this.runtime.profile.values };
+      this.runtime.profile.draftAddresses =
+        this.runtime.profile.originalAddresses.map((row) => ({ ...row }));
+      this.runtime.profile.addressesChanged = false;
       Object.assign(this.data.profile, this.runtime.profile.values, {
+        addresses: this.runtime.profile.draftAddresses,
         error: '',
         formVisibility: { hidden: '' },
         detailsVisibility: { hidden: null }
@@ -93,6 +184,13 @@ export const profileEditing = {
       }
       return {
         subject: this.runtime.profile.subject.id,
+        ...(this.runtime.profile.addressesChanged
+          ? {
+              addresses: this.runtime.profile.draftAddresses.map((row) => ({
+                ...row
+              }))
+            }
+          : {}),
         values: { ...this.runtime.profile.draftValues }
       };
     },
@@ -103,18 +201,24 @@ export const profileEditing = {
       if (
         draft.subject !== this.runtime.profile.subject?.id ||
         !this.runtime.profile.options.editable ||
-        this.api.profile.fields.some(
-          (field) => typeof draft.values?.[field.name] !== 'string'
-        )
+        !draft.values ||
+        Object.values(draft.values).some((value) => typeof value !== 'string')
       ) {
         throw new Error('profile-view: Cannot restore this profile draft.');
       }
       const restored = Object.fromEntries(
         this.api.profile.fields.map((field) => [
           field.name,
-          draft.values[field.name]
+          draft.values[field.name] ?? this.runtime.profile.values[field.name]
         ])
       );
+      if (draft.addresses) {
+        this.runtime.profile.draftAddresses = draft.addresses.map((row) => ({
+          ...row
+        }));
+        this.data.profile.addresses = this.runtime.profile.draftAddresses;
+        this.runtime.profile.addressesChanged = true;
+      }
       this.runtime.profile.draftValues = { ...restored };
       Object.assign(this.data.profile, restored, {
         formVisibility: { hidden: null },

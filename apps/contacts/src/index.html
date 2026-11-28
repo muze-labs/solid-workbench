@@ -21,3 +21,177 @@
   </section>
 </div>
 {{view:swb-contacts-recipient-picker:./recipient-picker.html}}
+<dialog
+  class="ds-dialog solid-dialog swb-open-book"
+  data-simply-behavior="solidDialog"
+  aria-labelledby="swb-open-book-title"
+>
+  <div class="swb-dialog-form">
+    <header class="solid-dialog-header">
+      <h2 class="swb-dialog-title" id="swb-open-book-title" tabindex="-1" autofocus>
+        Collections
+      </h2>
+    </header>
+    <div class="solid-dialog-content">
+      <p role="status" data-simply-field="swb_discoveryStatus"
+        data-simply-transform="escape_html"></p>
+      <button type="button" class="solid-tool"
+        data-simply-command="swb_chooseDeviceBook">Device address book</button>
+      <ul class="swb-person-list" aria-label="Registered address books"
+        data-simply-list="swb_registeredBooks">
+        <template><li>
+          <button type="button" class="solid-tool swb-book-choice"
+            data-simply-command="swb_chooseBook" data-simply-value=":value.id">
+            <strong data-simply-field="label" data-simply-transform="escape_html"></strong>
+            <span data-simply-field="id" data-simply-transform="escape_html"></span>
+          </button>
+        </li></template>
+      </ul>
+      <section hidden data-simply-field="swb_registeredContactVisibility"
+        data-simply-transform="attributes" data-simply-attributes="hidden">
+        <h3>Linked contacts</h3>
+        <ul class="swb-person-list" data-simply-list="swb_registeredContacts">
+          <template><li>
+            <button type="button" class="solid-tool swb-book-choice"
+              data-simply-command="swb_chooseRegisteredContact" data-simply-value=":value.id">
+              <strong data-simply-field="label" data-simply-transform="escape_html"></strong>
+              <span data-simply-field="id" data-simply-transform="escape_html"></span>
+            </button>
+          </li></template>
+        </ul>
+      </section>
+      <details>
+        <summary>Open by URL</summary>
+        <form data-simply-command="swb_openAddressBook">
+          <label class="solid-label">Address-book URL
+            <input class="solid-control" type="url" name="book" required />
+          </label>
+          <button class="solid-button ds-button">Open</button>
+        </form>
+      </details>
+      <p role="status" data-simply-field="swb_bookError"
+        data-simply-transform="escape_html"></p>
+    </div>
+    <footer class="solid-dialog-footer">
+      <button type="button" class="solid-button ds-button"
+        data-simply-command="solidCloseDialog">Cancel</button>
+    </footer>
+  </div>
+</dialog>
+<dialog
+  class="ds-dialog solid-dialog swb-group-review"
+  data-simply-behavior="solidDialog"
+  aria-labelledby="swb-group-review-title"
+>
+  <form class="swb-dialog-form" method="dialog">
+    <header class="solid-dialog-header">
+      <h2 class="swb-dialog-title" id="swb-group-review-title">
+        Review group membership changes
+      </h2>
+    </header>
+    <div class="solid-dialog-content">
+      <p>
+        Review the identities being added or removed. Resources shared with a
+        group may become accessible to its new members.
+      </p>
+      <ul data-simply-list="swb_affectedGroups">
+        <template
+          ><li>
+            <strong
+              data-simply-field="name"
+              data-simply-transform="escape_html"
+            ></strong>
+            <div
+              data-simply-field="url"
+              data-simply-transform="escape_html"
+            ></div>
+            <dl>
+              <dt>Add or associate</dt>
+              <dd
+                data-simply-field="added"
+                data-simply-transform="escape_html"
+              ></dd>
+              <dt>Remove or dissociate</dt>
+              <dd
+                data-simply-field="removed"
+                data-simply-transform="escape_html"
+              ></dd>
+            </dl></li
+        ></template>
+      </ul>
+    </div>
+    <footer class="solid-dialog-footer">
+      <button class="solid-button ds-button" value="cancel" autofocus>
+        Cancel
+      </button>
+      <button class="solid-button ds-button ds-button-primary" value="apply">
+        Confirm changes
+      </button>
+    </footer>
+  </form>
+</dialog>
+
+{{view:swb-phone-import:./phone-import.html}}
+
+<dialog
+  class="ds-dialog solid-dialog swb-delete-review"
+  data-simply-behavior="solidDialog"
+  aria-labelledby="swb-delete-review-title"
+>
+  <form method="dialog" class="swb-dialog-form">
+    <header class="solid-dialog-header">
+      <h2 class="swb-dialog-title" id="swb-delete-review-title">
+        Delete this contact?
+      </h2>
+    </header>
+    <div class="solid-dialog-content">
+      <p>
+        The card will be removed from this book and marked deleted on the Pod.
+        Its file contents are retained.
+      </p>
+      <dl>
+        <dt>Card</dt>
+        <dd
+          data-simply-field="swb_deleteCard"
+          data-simply-transform="escape_html"
+        ></dd>
+        <dt>Tombstone destination</dt>
+        <dd
+          data-simply-field="swb_deleteMetadata"
+          data-simply-transform="escape_html"
+        ></dd>
+      </dl>
+      <p
+        data-simply-field="swb_deleteSummary"
+        data-simply-transform="escape_html"
+      ></p>
+      <ul data-simply-list="swb_deleteGroups">
+        <template
+          ><li>
+            <strong
+              data-simply-field="name"
+              data-simply-transform="escape_html"
+            ></strong>
+            <div
+              data-simply-field="url"
+              data-simply-transform="escape_html"
+            ></div>
+            <div
+              data-simply-field="removed"
+              data-simply-transform="escape_html"
+            ></div></li
+        ></template>
+      </ul>
+    </div>
+    <footer class="solid-dialog-footer">
+      <button class="solid-button ds-button" autofocus value="cancel">
+        Cancel
+      </button>
+      <button class="solid-button ds-button" value="delete">
+        Delete contact and update groups
+      </button>
+    </footer>
+  </form>
+</dialog>
+
+{{view:swb-book-groups:./book-groups.html}}

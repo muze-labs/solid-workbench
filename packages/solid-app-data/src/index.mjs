@@ -23,6 +23,19 @@ export const many = (value) =>
 export const valueAt = (subject, iri) =>
   subject?.[subject.graph?.propertyName(iri) ?? iri];
 export const idOf = (value) => value?.id ?? String(value ?? '');
+export function profileSubject(document, resource) {
+  const subject = document.graph.get(resource);
+  if (resource === document.url) {
+    const topics = many(valueAt(subject, prefixes.foaf + 'primaryTopic'));
+    const [topic] = topics;
+    if (topics.length === 1 && topic instanceof oldm.NamedNode &&
+        topic.id.startsWith(document.url + '#')) {
+      return topic;
+    }
+  }
+  return subject;
+}
+
 export function requireOk(response) {
   if (response.status < 200 || response.status >= 300) {
     const error = new Error(
@@ -38,11 +51,12 @@ export function requireOk(response) {
 export async function loadDocument(
   client,
   url,
-  { allowMissing = false, redirect } = {}
+  { allowMissing = false, redirect, cache } = {}
 ) {
   url = documentUrl(url);
   const response = await client.get(url, {
     ...(redirect ? { redirect } : {}),
+    ...(cache ? { cache } : {}),
     headers: { Accept: 'text/turtle' }
   });
   if (allowMissing && response.status === 404) {
@@ -59,6 +73,7 @@ export async function loadDocument(
     url,
     missing: false,
     etag: response.headers.get('ETag'),
+    acceptPatch: response.headers.get('Accept-Patch'),
     source,
     graph: oldm.context({ prefixes }).parse(source, url, 'text/turtle')
   };
@@ -178,9 +193,9 @@ export async function connectSession(
   } = {}
 ) {
   webId = httpUrl(webId);
-  const disconnectKey = 'solid-apps.disconnected:' + webId;
-  const logoutKey = 'solid-apps.logout:' + webId;
-  const logoutGeneration = localStorage.getItem(logoutKey);
+  let disconnectKey = 'solid-apps.disconnected:' + webId;
+  let logoutKey = 'solid-apps.logout:' + webId;
+  let logoutGeneration = localStorage.getItem(logoutKey);
   function requireConnected() {
     if (localStorage.getItem(disconnectKey) === 'true') {
       const error = new Error(
@@ -192,7 +207,22 @@ export async function connectSession(
   }
   requireConnected();
   const discovery = metro.solidApi(webId);
-  const profile = await discovery.discoverWebId(webId);
+  let profile = await discovery.discoverWebId(webId);
+  if (webId === documentUrl(webId) && !profile.issuer && !profile.storage.length) {
+    const subject = profileSubject({ graph: profile.profile.graph, url: webId }, webId);
+    if (subject && subject.id !== webId) {
+      webId = subject.id;
+      // Metro extracts the issuer, storage and inbox from the selected person.
+      // Reuse the graph it just loaded for this same-document WebID.
+      profile = await metro.solidApi(webId, {
+        discoverProfile: () => subject
+      }).discoverWebId(webId);
+      disconnectKey = 'solid-apps.disconnected:' + webId;
+      logoutKey = 'solid-apps.logout:' + webId;
+      logoutGeneration = localStorage.getItem(logoutKey);
+    }
+  }
+  requireConnected();
   localStorage.setItem('solid-apps.issuer:' + webId, profile.issuer || '');
   let authPopup = popup;
   let active = true;
@@ -268,6 +298,14 @@ export async function connectSession(
       }
     }
   };
+  // Test ordinary Bearer login only for this issuer from the local preview.
+  if (
+    (profile.issuer === 'https://solid-01.muze.nl' ||
+      profile.issuer === 'https://solid-01.muze.nl/') &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  ) {
+    options.use_dpop = false;
+  }
   function cancellationError() {
     const error = new Error(
       'solid-app-data: Sign-in cancelled. Your edits are retained.'

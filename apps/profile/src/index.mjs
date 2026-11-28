@@ -7,15 +7,12 @@ import {
 import accountTemplate from './account-view.html?template' with { type: 'text' };
 import { writeDraft, readDraft } from '@muze-labs/solid-profile/state.mjs';
 import { AppState } from '@muze-labs/solid-app-data/app-state.mjs';
+import { profileCopies } from './public-profile.mjs';
+import { savePublicProfile } from './save-public-profile.mjs';
 import { apps } from '@muze-labs/solid-app-data/state-rdf.mjs';
 import { shell } from '@muze-labs/solid-app-ui';
 import { openCollection } from '@muze-labs/solid-app-data/collection.mjs';
-import { createSolidMetroClient, httpUrl } from '@muze-labs/solid-app-data';
-import {
-  loadDocument,
-  copyDocument,
-  saveDocument
-} from '@muze-labs/solid-app-data';
+import { createSolidMetroClient, httpUrl, profileSubject } from '@muze-labs/solid-app-data';
 import {
   profileView,
   profileComponents,
@@ -60,9 +57,9 @@ const definition = {
     openCollection,
     createSolidMetroClient,
     httpUrl,
-    loadDocument,
-    copyDocument,
-    saveDocument,
+    profileCopies,
+    profileSubject,
+    savePublicProfile,
     profileView,
     scalarPredicates,
     applyProfileEdits

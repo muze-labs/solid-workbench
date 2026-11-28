@@ -38,7 +38,10 @@ test('logout clears only this account, closes its popup and rejects retained cli
   globalThis.fetch = async () => {
     requests++;
     return new Response(
-      `<${webId}> <http://www.w3.org/ns/solid/terms#oidcIssuer> <${issuer}>; <http://www.w3.org/ns/pim/space#storage> <https://pod.example/storage/>.`,
+      `<> <http://xmlns.com/foaf/0.1/primaryTopic> <${webId}>.
+       <${webId}> <http://www.w3.org/ns/solid/terms#oidcIssuer> <${issuer}>;
+         <http://xmlns.com/foaf/0.1/name> "Fixture Person";
+         <http://www.w3.org/ns/pim/space#storage> <https://pod.example/storage/>.`,
       { headers: { 'Content-Type': 'text/turtle' } }
     );
   };
@@ -48,7 +51,12 @@ test('logout clears only this account, closes its popup and rejects retained cli
       this.closed = true;
     }
   };
-  const session = await connectSession(webId, popup, { interactive: false });
+  const session = await connectSession('https://pod.example/profile', popup, { interactive: false });
+  assert.equal(requests, 1, 'Resolving the document and its person needs one profile GET');
+  assert.equal(session.webId, webId);
+  assert.equal(String(session.profile.foaf$name), 'Fixture Person');
+  assert.deepEqual(session.storage, ['https://pod.example/storage/']);
+  assert.equal(session.issuer, issuer);
   const account = issuer + '|' + webId;
   const oauth = tokenStore(account);
   const identity = oidcStore(account);

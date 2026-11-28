@@ -1,5 +1,25 @@
 # Solid Workbench project context
 
+## Core apps release cycle, 2026-11-25
+
+The maintainer selected one cycle covering Contacts and contact selection,
+Files and shared dialogs, Profile parity, and phone contact import, in that
+order. The [cycle record](cycles/CYC-20261125-QG24H-320.md) contains the
+four workflows and the decision to prioritize public Profile and contact
+information. The [evaluation](evidence/EVD-20261125-QG24H-323.md) records
+published SolidOS interoperability, browser evidence and remaining parity
+gaps. The maintainer accepted the cycle on 28 November 2026.
+[Acceptance](acceptance/ACC-20261128-QG24H-324.md) ·
+[Outstanding work](../design/solid-apps-roadmap.md#cyc320-follow-up-after-acceptance-28-november-2026)
+
+On 28 November the maintainer selected closeout before the
+[UI overhaul](../design/solid-design-rollout.md). Defer picker and
+collection presentation changes to that rollout. People is the new
+user-facing name. A managed app changes only its own workspace. Launcher
+owns opening and closing other apps. Persist edits locally and sync
+opportunistically. CYC320 retains the OIDC nonce with the locked Metro
+release. The maintainer will handle the issuer repair.
+
 ## CYC315 shared Assistant settings accepted, 2026-11-21
 
 The maintainer selects the trusted settings-tab proof after CYC310. The

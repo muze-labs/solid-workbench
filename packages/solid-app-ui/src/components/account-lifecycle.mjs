@@ -85,6 +85,7 @@ export const accountLifecycle = {
     },
     async swb_refreshPreferences() {
       this.actions.muzeSolidUiAccountStatus();
+      this.actions.muzeSolidUiRefreshPendingProfile();
       if (document.visibilityState !== 'hidden') {
         try {
           await this.runtime.preferences.refresh();

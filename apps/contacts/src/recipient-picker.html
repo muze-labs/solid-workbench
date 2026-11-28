@@ -1,12 +1,18 @@
 <section
   class="swb-recipient-picker"
-  aria-label="Select a recipient"
+  aria-labelledby="swb-recipient-heading"
   hidden
   data-simply-field="swb_recipientPicker"
   data-simply-transform="attributes"
   data-simply-attributes="hidden"
 >
-  <h2>Select a recipient</h2>
+  <h2
+    id="swb-recipient-heading"
+    data-simply-field="swb_recipientHeading"
+    data-simply-transform="escape_html"
+  >
+    Select a recipient
+  </h2>
   <p>
     Requested by
     <span
@@ -23,10 +29,23 @@
       data-simply-transform="escape_html"
     ></span>
   </p>
-  <p>
-    The selected contact's information is returned to the requesting app. This
-    does not grant access to the resource or verify their identity.
-  </p>
+  <p
+    data-simply-field="swb_recipientDisclosure"
+    data-simply-transform="escape_html"
+  ></p>
+  <button class="solid-tool" data-simply-command="swb_openBookDialog">
+    Collections
+  </button>
+  <button
+    class="solid-tool"
+    data-simply-command="swb_localBook"
+    data-simply-field="swb_linkedBookActions"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+    hidden
+  >
+    Return to default book
+  </button>
   <label class="solid-label"
     >Search contacts
     <input
@@ -37,27 +56,55 @@
       data-simply-immediate="true"
     />
   </label>
-  <ul class="swb-person-list" data-simply-list="peopleModel.view.current">
-    <template
-      ><li class="swb-list-item">
-        <button
-          type="button"
-          class="swb-list-action"
-          data-simply-command="swb_chooseRecipient"
-          data-simply-value=":value.id"
-        >
-          <span
-            data-simply-field="label"
-            data-simply-transform="escape_html"
-          ></span>
-          <span
-            class="swb-recipient-identity"
-            data-simply-field="id"
-            data-simply-transform="escape_html"
-          ></span>
-        </button></li
-    ></template>
-  </ul>
+  <div
+    class="swb-contacts-alphabet"
+    data-simply-field="swb_letterNavigation"
+    data-simply-transform="attributes"
+    data-simply-attributes="data-index"
+  >
+    <div data-simply-list="swb_letterGroups">
+      <template
+        ><section class="swb-letter-section">
+          <h3>
+            <button
+              type="button"
+              class="solid-tool swb-letter"
+              data-simply-command="swb_chooseLetter"
+              data-simply-value=":value.letter"
+              data-simply-field="toggle"
+              data-simply-transform="attributes"
+              data-simply-attributes="aria-label aria-expanded"
+            >
+              <span
+                data-simply-field="letter"
+                data-simply-transform="escape_html"
+              ></span>
+            </button>
+          </h3>
+          <ul class="swb-person-list" data-simply-list="people">
+            <template
+              ><li class="swb-list-item">
+                <button
+                  type="button"
+                  class="swb-list-action"
+                  data-simply-command="swb_chooseRecipient"
+                  data-simply-value=":value.id"
+                >
+                  <span
+                    data-simply-field="label"
+                    data-simply-transform="escape_html"
+                  ></span>
+                  <span
+                    class="swb-recipient-identity"
+                    data-simply-field="id"
+                    data-simply-transform="escape_html"
+                  ></span>
+                </button></li
+            ></template>
+          </ul></section
+      ></template>
+    </div>
+  </div>
   <p data-simply-field="empty" data-simply-transform="escape_html"></p>
   <p
     role="status"
@@ -70,7 +117,24 @@
     data-simply-field="swb_recipientSelected"
     data-simply-transform="escape_html"
   ></p>
-  <details>
+  <ul class="swb-person-list" data-simply-list="swb_recipientWebIds">
+    <template
+      ><li>
+        <button
+          type="button"
+          class="solid-button ds-button"
+          data-simply-command="swb_useWebId"
+          data-simply-value=":value.webId"
+          data-simply-field="webId"
+          data-simply-transform="escape_html"
+        ></button></li
+    ></template>
+  </ul>
+  <details
+    data-simply-field="swb_recipientCard"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
     <summary>Contact information returned to the app</summary>
     <pre
       class="swb-recipient-data"
@@ -79,17 +143,23 @@
     ></pre>
   </details>
   <div class="swb-actions">
-    <button
-      type="button"
-      class="solid-button ds-button ds-button-primary solid-button-primary swb-recipient-control"
-      disabled
-      data-simply-command="swb_useRecipient"
-      data-simply-field="swb_recipientUse"
+    <span
+      data-simply-field="swb_recipientCard"
       data-simply-transform="attributes"
-      data-simply-attributes="disabled"
+      data-simply-attributes="hidden"
     >
-      Use this contact
-    </button>
+      <button
+        type="button"
+        class="solid-button ds-button ds-button-primary solid-button-primary swb-recipient-control"
+        disabled
+        data-simply-command="swb_useRecipient"
+        data-simply-field="swb_recipientUse"
+        data-simply-transform="attributes"
+        data-simply-attributes="disabled"
+      >
+        Use this contact
+      </button>
+    </span>
     <button
       type="button"
       class="solid-button ds-button swb-recipient-control"

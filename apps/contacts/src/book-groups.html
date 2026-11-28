@@ -1,0 +1,88 @@
+<div style="display: contents">
+  <dialog
+    class="ds-dialog solid-dialog swb-new-group"
+    data-simply-behavior="solidDialog"
+    aria-labelledby="swb-new-group-title"
+  >
+    <form class="swb-dialog-form" data-simply-command="swb_createGroup">
+      <header class="solid-dialog-header">
+        <h2 class="swb-dialog-title" id="swb-new-group-title">New group</h2>
+      </header>
+      <div class="solid-dialog-content">
+        <label class="solid-label"
+          >Group name
+          <input class="solid-control" name="name" required autofocus
+        /></label>
+        <p
+          role="status"
+          data-simply-field="swb_groupError"
+          data-simply-transform="escape_html"
+        ></p>
+      </div>
+      <footer class="solid-dialog-footer">
+        <button class="solid-button ds-button ds-button-primary">
+          Create group
+        </button>
+        <button
+          class="solid-button ds-button"
+          type="button"
+          data-simply-command="solidCloseDialog"
+        >
+          Cancel
+        </button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog
+    class="ds-dialog solid-dialog swb-memberships"
+    data-simply-behavior="solidDialog"
+    aria-labelledby="swb-memberships-title"
+  >
+    <form class="swb-dialog-form" data-simply-command="swb_reviewMemberships">
+      <header class="solid-dialog-header">
+        <h2 class="swb-dialog-title" id="swb-memberships-title">
+          Contact groups
+        </h2>
+      </header>
+      <div class="solid-dialog-content">
+        <ul data-simply-list="swb_memberships">
+          <template
+            ><li>
+              <label
+                ><input
+                  name="member"
+                  type="checkbox"
+                  class="solid-choice-input"
+                  data-simply-field="included" />
+                <span
+                  data-simply-field="name"
+                  data-simply-transform="escape_html"
+                ></span
+              ></label>
+              <div
+                data-simply-field="id"
+                data-simply-transform="escape_html"
+              ></div></li
+          ></template>
+        </ul>
+        <p
+          role="status"
+          data-simply-field="swb_groupError"
+          data-simply-transform="escape_html"
+        ></p>
+      </div>
+      <footer class="solid-dialog-footer">
+        <button class="solid-button ds-button ds-button-primary">
+          Review changes
+        </button>
+        <button
+          class="solid-button ds-button"
+          type="button"
+          data-simply-command="solidCloseDialog"
+        >
+          Cancel
+        </button>
+      </footer>
+    </form>
+  </dialog>
+</div>

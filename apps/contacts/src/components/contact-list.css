@@ -7,6 +7,27 @@
 }
 
 @layer page {
+  .swb-letter-section h3 {
+    margin: 0;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    inline-size: fit-content;
+  }
+  .swb-letter {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    color: var(--solid-primary-contrast, white);
+    background: var(--solid-primary, #165ba8);
+  }
+  .swb-contacts-alphabet[data-index="open"] > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .swb-contacts-alphabet[data-index="open"] .swb-person-list {
+    display: none;
+  }
   .swb-contacts-list {
     display: flex;
     flex-direction: column;
@@ -34,6 +55,18 @@
     .swb-contacts-list {
       min-height: 0;
     }
+  }
+  .swb-contacts-book-menu {
+    max-inline-size: min(24rem, calc(100vw - 1rem));
+    overflow-wrap: anywhere;
+  }
+  .swb-contacts-book-menu:popover-open {
+    display: grid;
+    position-area: top span-left;
+  }
+  .swb-contacts-book-menu > p, .swb-contacts-book-menu details {
+    margin: 0;
+    padding: 0.5rem;
   }
   .swb-contacts-people {
     flex: 1;

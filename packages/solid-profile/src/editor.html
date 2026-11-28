@@ -37,6 +37,31 @@
           data-simply-transform="escape_html"
         ></p>
       </details>
+      <button
+        type="button"
+        class="solid-tool"
+        data-simply-command="swb_viewPhotos"
+        data-simply-field="profile.photoAction"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+        hidden
+      >
+        View profile photos
+      </button>
+      <div class="swb-profile-photos" data-simply-list="profile.photoViews">
+        <template
+          ><img
+            data-simply-field="image"
+            data-simply-transform="attributes"
+            data-simply-attributes="src alt"
+            alt=""
+        /></template>
+      </div>
+      <p
+        role="status"
+        data-simply-field="profile.photoStatus"
+        data-simply-transform="escape_html"
+      ></p>
       <dl class="swb-profile-fields" data-simply-list="profile.details">
         <template
           ><div class="swb-profile-field">
@@ -81,71 +106,320 @@
     >
       <h2 class="swb-profile-title swb-profile-form-title">Edit profile</h2>
       <div class="muze-solid-profile-body">
-        <p>
-          Leave unknown details empty. Use one value per line for multiple
-          emails, phone numbers or links.
-        </p>
-        <label class="solid-label"
-          >Name<textarea
-            class="solid-control swb-control swb-labeled-control swb-profile-line"
-            name="name"
-            data-simply-field="profile.name"
-            data-simply-command="profileChanged"
-            data-simply-immediate="true"
-            rows="1"
-          ></textarea></label
-        ><label class="solid-label"
-          >Email addresses<textarea
-            class="solid-control swb-control swb-labeled-control swb-profile-line"
-            name="email"
-            data-simply-field="profile.email"
-            data-simply-command="profileChanged"
-            data-simply-immediate="true"
-            rows="1"
-          ></textarea></label
-        ><label class="solid-label"
-          >Phone numbers<textarea
-            class="solid-control swb-control swb-labeled-control swb-profile-line"
-            name="phone"
-            data-simply-field="profile.phone"
-            data-simply-command="profileChanged"
-            data-simply-immediate="true"
-            rows="1"
-          ></textarea></label
-        ><label class="solid-label"
-          >Websites<textarea
-            class="solid-control swb-control swb-labeled-control swb-profile-line"
-            name="website"
-            data-simply-field="profile.website"
-            data-simply-command="profileChanged"
-            data-simply-immediate="true"
-            rows="1"
-          ></textarea></label
-        ><label class="solid-label"
-          >WebID / public profile URL<textarea
-            class="solid-control swb-control swb-labeled-control swb-profile-line"
-            name="webId"
-            data-simply-field="profile.webId"
-            data-simply-command="profileChanged"
-            data-simply-immediate="true"
-            rows="1"
-          ></textarea></label
-        ><label class="solid-label"
-          >Notes<textarea
-            class="solid-control swb-control swb-labeled-control swb-profile-notes"
-            name="notes"
-            data-simply-field="profile.notes"
-            data-simply-command="profileChanged"
-            data-simply-immediate="true"
-            rows="4"
-          ></textarea>
-        </label>
         <p
-          role="status"
-          data-simply-field="profile.error"
+          data-simply-field="profile.sourceLabel"
           data-simply-transform="escape_html"
         ></p>
+        <p>Enter one email address, phone number or link per line.</p>
+        <fieldset class="swb-profile-group">
+          <legend>Identity</legend>
+          <label class="solid-label"
+            >Name
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              name="name"
+              data-simply-field="profile.name"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label"
+            >Nickname
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              name="nickname"
+              data-simply-field="profile.nickname"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label"
+            >Birthday
+            <input
+              class="solid-control"
+              name="birthday"
+              data-simply-field="profile.birthday"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="solid-label"
+            >Subject pronoun
+            <input
+              class="solid-control"
+              name="subjectPronoun"
+              data-simply-field="profile.subjectPronoun"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="solid-label"
+            >Object pronoun
+            <input
+              class="solid-control"
+              name="objectPronoun"
+              data-simply-field="profile.objectPronoun"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="solid-label"
+            >Relative pronoun
+            <input
+              class="solid-control"
+              name="relativePronoun"
+              data-simply-field="profile.relativePronoun"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="solid-label"
+            >Organization
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              name="organization"
+              data-simply-field="profile.organization"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label"
+            >Role
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              name="role"
+              data-simply-field="profile.role"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label"
+            >About
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-notes"
+              name="notes"
+              data-simply-field="profile.notes"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="4"
+            ></textarea>
+          </label>
+        </fieldset>
+        <fieldset class="swb-profile-group">
+          <legend>Contact information</legend>
+          <label class="solid-label"
+            >Email addresses
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              name="email"
+              data-simply-field="profile.email"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label"
+            >Phone numbers
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              name="phone"
+              data-simply-field="profile.phone"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label"
+            >Websites
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              name="website"
+              data-simply-field="profile.website"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+        </fieldset>
+        <fieldset class="swb-profile-group">
+          <legend>Postal addresses</legend>
+          <div data-simply-list="profile.addresses">
+            <template
+              ><fieldset class="swb-profile-group">
+                <legend
+                  data-simply-field="label"
+                  data-simply-transform="escape_html"
+                ></legend>
+                <label class="solid-label"
+                  >Street address
+                  <input
+                    class="solid-control"
+                    name="street"
+                    data-simply-field="street"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="solid-label"
+                  >City or town
+                  <input
+                    class="solid-control"
+                    name="city"
+                    data-simply-field="city"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="solid-label"
+                  >Region
+                  <input
+                    class="solid-control"
+                    name="region"
+                    data-simply-field="region"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="solid-label"
+                  >Postal code
+                  <input
+                    class="solid-control"
+                    name="postalCode"
+                    data-simply-field="postalCode"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="solid-label"
+                  >Country
+                  <input
+                    class="solid-control"
+                    name="country"
+                    data-simply-field="country"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <button
+                  type="button"
+                  class="solid-tool"
+                  data-simply-command="swb_removeAddress"
+                  data-simply-value=":value.key"
+                >
+                  Remove address
+                </button>
+              </fieldset></template
+            >
+          </div>
+          <button
+            type="button"
+            class="solid-tool"
+            data-simply-command="swb_addAddress"
+          >
+            Add address
+          </button>
+        </fieldset>
+        <fieldset class="swb-profile-group">
+          <legend>Profile links</legend>
+          <label class="solid-label"
+            >WebID / public profile URL
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              name="webId"
+              data-simply-field="profile.webId"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label"
+            >Photo URLs
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              name="photos"
+              data-simply-field="profile.photos"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <button
+            type="button"
+            class="solid-tool"
+            data-simply-command="swb_chooseProfileLink"
+            data-simply-value="photos"
+            data-simply-field="profile.linkActions"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+            hidden
+          >
+            Choose photo from Files…
+          </button>
+          <label class="solid-label"
+            >Public contact WebIDs
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line"
+              name="publicContacts"
+              data-simply-field="profile.publicContacts"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <button
+            type="button"
+            class="solid-tool"
+            data-simply-command="swb_chooseProfileLink"
+            data-simply-value="publicContacts"
+            data-simply-field="profile.linkActions"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+            hidden
+          >
+            Choose from Contacts…
+          </button>
+        </fieldset>
+        <fieldset class="swb-profile-group">
+          <legend>Public profile colors</legend>
+          <label class="solid-label"
+            >Background color
+            <input
+              class="solid-control"
+              name="backgroundColor"
+              placeholder="#ffffff"
+              data-simply-field="profile.backgroundColor"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="solid-label"
+            >Highlight color
+            <input
+              class="solid-control"
+              name="highlightColor"
+              placeholder="#000000"
+              data-simply-field="profile.highlightColor"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+        </fieldset>
       </div>
+      <p
+        class="solid-error"
+        role="alert"
+        data-simply-field="profile.error"
+        data-simply-transform="escape_html"
+      ></p>
       <div
         class="solid-toolbar solid-dialog-footer swb-profile-actions swb-dialog-footer-standalone"
       >

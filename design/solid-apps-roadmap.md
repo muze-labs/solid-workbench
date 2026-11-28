@@ -2,6 +2,34 @@
 
 The [open-web Launcher and reusable app components roadmap](workbench-component-roadmap.md) inventories existing app UI and proposes the next personal-app work on web shortcuts, author documentation, component extraction and large tables.
 
+## Core apps release, 25 November 2026
+
+One four-phase cycle covers Contacts and contact selection, Files and shared
+dialogs, public Profile, and phone vCard import. The first Profile release
+prioritizes public identity and contact information. Track résumé and
+education, skills, languages, projects, and social accounts for subsequent
+SolidOS parity work. [Cycle scope and evidence](../.spiral/cycles/CYC-20261125-QG24H-320.md)
+
+### CYC320 follow-up after acceptance, 28 November 2026
+
+The maintainer accepted the four core workflows with the following work
+outstanding. The [closeout evidence](../.spiral/evidence/EVD-20261125-QG24H-323.md#closeout-review-28-november-2026)
+records the fixtures, measurements and limits.
+
+| Follow-up | Completion check |
+| --- | --- |
+| Live sign-in | After the maintainer's issuer repair, retry interactive sign-in on solid-01 and check access to a private test resource. Recheck the reported iGrant login. Workbench keeps the request nonce. |
+| SolidOS and physical phone interoperability | Export contacts on a real phone, preview duplicates and unsupported values, import into a disposable book, then edit and reopen from an independently deployed SolidOS UI and Workbench. Check repeated values, identity, groups and unrelated RDF. |
+| Accessibility and usability | Review the core workflows on a phone and with a human keyboard and screen-reader user. Record focus return, announcements and recovery after cancel or failed save. |
+| Reviewed contact deletion | Investigate the intermittent timeout after confirmation. Verify cancellation writes nothing and confirmation updates only the reviewed group, tombstone metadata and people index while retaining the card bytes. |
+| Notebook cold startup | Recheck the first usable collection on the same throttled connection. The cycle measured 16.62 s and 22 requests against 16.20 s and 21 requests on accepted main. Investigate the extra request and the browser test deadline. |
+| Documents and Assistant | Fix the default single-page fit that produced 788 px of content in a 748 px viewport. Trace the standalone Assistant fixture through reopening its dock and reconnecting the panel to Settings. Retest each scenario independently and in the full browser suite. |
+| Contacts and import parity | Review group renaming and deletion, book creation and registration, maintenance tools and organization-specific editing. Track vCard 2.1, unsupported encodings, binary photos and platform-specific labels against real exports. |
+
+The [People rollout](solid-design-rollout.md) owns the collection and picker
+presentation changes. Use the current workflows' data preservation,
+disclosure and recovery contracts when evaluating that redesign.
+
 Naming update, 2026-11-07: the repository is now
 [muze-labs/solid-workbench](https://github.com/muze-labs/solid-workbench), and
 the Launcher is named **Solid Workbench**. Earlier references to Launcher
@@ -431,8 +459,9 @@ managed-versus-linked lifecycle exception and transfer rules, collection discove
 preference predicates and selected-document URI parameter, server metadata
 placement, recovery-record storage/resumption and recoverable versus permanent
 deletion. Proposed collection/group deletion choices also need confirmation.
-Resolve the proposal to discover and offer existing collections before initial
-creation, including Type Indexes as a candidate convention for replacement apps.
+Collection controls offer compatible registered resources from public and
+private Type Indexes. Whether to offer discovery before initial default
+creation remains open.
 Pod-wide full-text search, catalogue sharding, general migration tooling and a
 universal trash service are deferred. Link-metadata compliance is part of the
 initial physical lifecycle work.
