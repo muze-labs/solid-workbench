@@ -1,5 +1,16 @@
 # Solid Workbench project context
 
+## Production-only size target, 29 November 2026
+
+The maintainer instructs that readable builds are excluded from size
+constraints. The advisory 200000-byte complete-app JavaScript target applies
+only to minified graphs. Readable measurements remain informational. This
+supersedes earlier readable-build targets and the temporary Launcher allowance.
+[CYC335](cycles/CYC-20261129-QG24H-335.md) records the build-policy correction.
+The maintainer accepted it; [ACC339](acceptance/ACC-20261129-QG24H-339.md)
+binds the implementation and verification. Standing delivery authorization
+covers normal merge, push and merged-branch cleanup after integration checks.
+
 ## Launcher design accepted, 28 November 2026
 
 The maintainer [accepted](acceptance/ACC-20261128-QG24H-334.md)
