@@ -1,0 +1,60 @@
+<div
+  style="display: contents"
+  hidden
+  data-simply-field="visibility"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden"
+>
+  <div
+    class="solid-people-edit-tools solid-menu-scope"
+    role="group"
+    aria-label="Contact actions"
+    data-simply-field="profile.detailsVisibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <button
+      type="button"
+      class="solid-button"
+      data-simply-command="editProfile"
+    >
+      edit
+    </button>
+    <button
+      type="button"
+      class="solid-button solid-menu-trigger"
+      popovertarget="solid-people-record-menu"
+    >
+      more
+    </button>
+    <div
+      id="solid-people-record-menu"
+      class="solid-popup solid-menu solid-popup-anchored"
+      popover
+    >
+      <button
+        class="solid-menu-item"
+        data-simply-command="swb_editMemberships"
+        data-simply-field="swb_linkedBookActions"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+        popovertarget="solid-people-record-menu"
+        popovertargetaction="hide"
+        hidden
+      >
+        Contact groups…
+      </button>
+      <button
+        class="solid-menu-item"
+        data-simply-command="remove"
+        data-simply-field="solidPeopleDeleteAction"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+        popovertarget="solid-people-record-menu"
+        popovertargetaction="hide"
+      >
+        Delete contact
+      </button>
+    </div>
+  </div>
+</div>

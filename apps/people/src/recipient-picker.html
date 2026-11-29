@@ -1,0 +1,286 @@
+<section
+  class="swb-recipient-picker"
+  aria-labelledby="swb-recipient-heading"
+  hidden
+  data-simply-field="swb_recipientPicker"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden"
+>
+  <div class="solid-people-picker-scroll">
+    <header class="solid-app-header">
+      <p class="solid-context">People</p>
+      <h2
+        class="solid-title"
+        id="swb-recipient-heading"
+        data-simply-field="swb_recipientHeading"
+        data-simply-transform="escape_html"
+      >
+        Select a recipient
+      </h2>
+    </header>
+    <p>
+      Requested by
+      <span
+        class="swb-recipient-identity"
+        data-simply-field="swb_recipientRequester"
+        data-simply-transform="escape_html"
+      ></span>
+    </p>
+    <p>
+      Visible address books:
+      <span
+        class="swb-recipient-identity"
+        data-simply-field="swb_recipientSource"
+        data-simply-transform="escape_html"
+      ></span>
+    </p>
+    <p
+      data-simply-field="swb_recipientDisclosure"
+      data-simply-transform="escape_html"
+    ></p>
+    <div
+      class="swb-people-alphabet"
+      id="solid-people-picker-results"
+      data-simply-field="swb_letterNavigation"
+      data-simply-transform="attributes"
+      data-simply-attributes="data-index"
+    >
+      {{include:./letter-index.html}}
+      <div data-simply-list="swb_letterGroups">
+        <template
+          ><section class="swb-letter-section" data-solid-group>
+            <h3 class="solid-group-letter">
+              <button
+                type="button"
+                class="swb-letter solid-jump"
+                data-simply-command="swb_chooseLetter"
+                data-simply-value=":value.letter"
+                data-simply-field="toggle"
+                data-simply-transform="attributes"
+                data-simply-attributes="aria-label"
+              >
+                <span
+                  data-simply-field="letter"
+                  data-simply-transform="escape_html"
+                ></span>
+              </button>
+            </h3>
+            <ul class="swb-person-list solid-list" data-simply-list="people">
+              <template
+                ><li class="swb-list-item">
+                  <button
+                    type="button"
+                    class="swb-list-action solid-list-row solid-list-state solid-people-picker-row solid-row"
+                    data-simply-command="swb_chooseRecipient"
+                    data-simply-field="recipientSelection"
+                    data-simply-transform="attributes"
+                    data-simply-attributes="aria-pressed"
+                    data-simply-value=":value.id"
+                  >
+                    <span
+                      class="solid-people-initials solid-row-picture"
+                      aria-hidden="true"
+                      data-simply-field="pictureClass"
+                      data-simply-transform="attributes"
+                      data-simply-attributes="class"
+                    >
+                      <span
+                        data-simply-field="initials"
+                        data-simply-transform="escape_html"
+                      ></span>
+                      <img
+                        alt=""
+                        hidden
+                        data-simply-field="portrait"
+                        data-simply-transform="attributes"
+                        data-simply-attributes="src hidden"
+                      />
+                    </span>
+                    <span
+                      data-simply-field="label"
+                      data-simply-transform="escape_html"
+                    ></span>
+                    <span
+                      class="swb-recipient-identity solid-row-note"
+                      data-simply-field="note"
+                      data-simply-transform="escape_html"
+                    ></span>
+                  </button></li
+              ></template>
+            </ul></section
+        ></template>
+      </div>
+    </div>
+    <p data-simply-field="empty" data-simply-transform="escape_html"></p>
+    <p
+      role="status"
+      data-simply-field="swb_recipientStatus"
+      data-simply-transform="escape_html"
+    ></p>
+    <p
+      class="swb-recipient-identity solid-people-review-title"
+      tabindex="-1"
+      aria-live="polite"
+      data-simply-field="swb_recipientSelected"
+      data-simply-transform="escape_html"
+    ></p>
+    <ul
+      class="swb-person-list solid-list"
+      data-simply-list="swb_recipientWebIds"
+    >
+      <template
+        ><li>
+          <button
+            type="button"
+            class="solid-button ds-button"
+            data-simply-command="swb_useWebId"
+            data-simply-value=":value.webId"
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></button></li
+      ></template>
+    </ul>
+    <dl
+      class="solid-properties"
+      aria-label="Contact information to send"
+      data-simply-list="solidPeopleRecipientReview"
+    >
+      <template
+        ><div class="solid-property">
+          <dt>
+            <span
+              data-simply-field="label"
+              data-simply-transform="escape_html"
+            ></span>
+            <small
+              data-simply-field="subject"
+              data-simply-transform="escape_html"
+            ></small>
+          </dt>
+          <dd
+            data-simply-field="value"
+            data-simply-transform="escape_html"
+          ></dd></div
+      ></template>
+    </dl>
+    <details
+      data-simply-field="swb_recipientCard"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <summary>Exact RDF representation</summary>
+      <pre
+        class="swb-recipient-data"
+        data-simply-field="swb_recipientDescription"
+        data-simply-transform="escape_html"
+      ></pre>
+    </details>
+  </div>
+  <div
+    class="solid-search-bar"
+    hidden
+    data-simply-field="solidPeoplePickerSearch"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <label
+      id="solid-people-picker-search"
+      class="solid-list-search solid-people-search solid-search"
+      hidden
+      data-simply-field="solidPeoplePickerSearch"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <span class="solid-list-search-label">Search contacts</span>
+      {{include:../../../packages/solid-design/src/search-icon.html}}
+      <input
+        class="solid-control solid-list-search-input solid-search-input"
+        type="search"
+        aria-controls="solid-people-picker-results"
+        placeholder="Search people"
+        data-simply-behavior="solidPeopleSearchKeys"
+        data-simply-field="peopleModel.state.options.recipientSearch"
+        data-simply-command="swb_searchRecipients"
+        data-simply-immediate="true"
+      />
+    </label>
+    <p
+      role="status"
+      class="solid-status"
+      data-simply-field="solidPeopleResultCount"
+      data-simply-transform="escape_html"
+    ></p>
+  </div>
+  <div
+    class="solid-toolbar solid-people-actions solid-command-bar solid-app-bar"
+    role="group"
+    aria-label="Recipient actions"
+  >
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="solidPeopleIndex"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#grid"></use></svg
+      >index
+    </button>
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="swb_openBookDialog"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#filter"></use></svg
+      >filter
+    </button>
+    <button
+      type="button"
+      class="solid-tool solid-people-command solid-command"
+      aria-controls="solid-people-picker-search"
+      aria-expanded="false"
+      data-simply-field="solidPeoplePickerSearch"
+      data-simply-transform="attributes"
+      data-simply-attributes="aria-expanded"
+      data-simply-command="solidPeopleToggleSearch"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#search"></use>
+      </svg>
+      search
+    </button>
+    <span
+      data-simply-field="swb_recipientCard"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <button
+        type="button"
+        class="solid-button ds-button ds-button-primary solid-button-primary swb-recipient-control"
+        disabled
+        data-simply-command="swb_useRecipient"
+        data-simply-field="swb_recipientUse"
+        data-simply-transform="attributes"
+        data-simply-attributes="disabled"
+      >
+        Use this contact
+      </button>
+    </span>
+    <button
+      type="button"
+      class="solid-button ds-button swb-recipient-control"
+      data-simply-command="swb_cancelRecipient"
+    >
+      Cancel
+    </button>
+  </div>
+</section>

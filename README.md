@@ -170,7 +170,7 @@ interoperability standard. Storage locations are IRIs. Other settings are litera
 Unknown RDF in the preferences file is preserved. Existing resources require an
 ETag and conditional writes; a conflict must be resolved by reloading and reviewing.
 
-Default Contacts and Launcher resources are `apps/solid-apps/contacts.ttl` and
+Default Contacts and Launcher resources are `apps/solid-apps/people.ttl` and
 `apps/solid-apps/launcher.ttl` under the first advertised storage root. Files uses
 that root unless overridden. Set explicit locations when your Pod has a different
 layout. Local address books/shortcuts belong to this browser origin; switching
@@ -300,14 +300,14 @@ Shared account/connection, Preferences and profile editing use the
 same structure. The profile editor is registered directly in the owning Contacts
 or Profile app; its persistence policy stays with that app.
 
-Inspect `muzeSolidLauncherApp`, `muzeSolidContactsApp`, `muzeSolidFilesApp` or `muzeSolidProfileApp` in the browser.
-The existing `solidLauncher`, `solidContacts`, `solidFiles` and `solidProfile`
+Inspect `muzeSolidLauncherApp`, `muzeSolidPeopleApp`, `muzeSolidFilesApp` or `muzeSolidProfileApp` in the browser.
+The existing `solidLauncher`, `solidPeople`, `solidFiles` and `solidProfile`
 handles remain available. Each main app exposes:
 
 - `components`: original named SimplyFlow datasets, with templates, commands,
   actions and other entries belonging to each feature.
 - `definition.sources`: per-component URLs for optional, same-build authoring
-  modules. For example, `muzeSolidContactsApp.definition.sources.contactList.url`.
+  modules. For example, `muzeSolidPeopleApp.definition.sources.contactList.url`.
   An explicit developer tool can import that URL and inspect its default export's
   `actions.matchesPerson.source`, origin and line. Normal use never imports it.
 - `definition.modules`: app-owned API helper origins, dependencies and optional
@@ -399,8 +399,8 @@ and their evidence are retained in `.spiral/moldability-refactor-investigation.m
 The experimental [solid-design package](packages/solid-design/README.md) provides
 shared dialogs, dropdown styling and list/details panes on top of the-ds. Public
 design entries use `solid` / `solid-` prefixes. The running
-app handles use `muzeSolidLauncherApp`, `muzeSolidContactsApp`, `muzeSolidFilesApp`
-and `muzeSolidProfileApp`; existing `solidLauncher`/`solidContacts`/`solidFiles`/
+app handles use `muzeSolidLauncherApp`, `muzeSolidPeopleApp`, `muzeSolidFilesApp`
+and `muzeSolidProfileApp`; existing `solidLauncher`/`solidPeople`/`solidFiles`/
 `solidProfile` diagnostic handles remain prefixed compatibility interfaces.
 
 The account name opens the Profile provider as a capability task in a shared

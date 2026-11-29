@@ -200,10 +200,10 @@ try {
     mobile: false
   });
   await run(
-    'localStorage.setItem("solid-apps.webId",location.origin+"/fixture/profile#me"); location.href="/contacts/";'
+    'localStorage.setItem("solid-apps.webId",location.origin+"/fixture/profile#me"); location.href="/people/";'
   );
-  await wait('window.solidContacts?.host.session');
-  await run('await solidContacts.host.ready;');
+  await wait('window.solidPeople?.host.session');
+  await run('await solidPeople.host.ready;');
   await page.send('Network.enable');
   await page.send('Network.emulateNetworkConditions', {
     offline: false,
@@ -334,7 +334,7 @@ try {
   });
   await wait('!swbPreferencesApp.runtime.localWrites', true);
   await run(
-    'await solidContacts.host.view.actions.muzeSolidUiCheckCapabilityClose();'
+    'await solidPeople.host.view.actions.muzeSolidUiCheckCapabilityClose();'
   );
   await wait(
     '!document.querySelector(".muze-solid-ui-capability-dialog").open'
@@ -564,7 +564,7 @@ try {
   // The same app works independently and exposes the selected app's section.
   await wait('!swbPreferencesApp.runtime.localWrites', true);
   await run(
-    'await solidContacts.host.view.actions.muzeSolidUiCheckCapabilityClose();'
+    'await solidPeople.host.view.actions.muzeSolidUiCheckCapabilityClose();'
   );
   await wait(
     '!document.querySelector(".muze-solid-ui-capability-dialog").open'

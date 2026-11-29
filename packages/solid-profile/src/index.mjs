@@ -1,13 +1,18 @@
+import { nameFields, nameSubject, prepareNameEdits } from './names.mjs';
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import '@muze-labs/solid-app-data/oldm.mjs';
 import { prefixes, valueAt, many, idOf } from '@muze-labs/solid-app-data';
 import { prepareAddresses } from './addresses.mjs';
-import { hasLiteralMetadata, requireSingleReference } from './value-preservation.mjs';
+import {
+  hasLiteralMetadata,
+  requireSingleReference
+} from './value-preservation.mjs';
 export { readAddresses } from './addresses.mjs';
 const v = prefixes.vcard,
   f = prefixes.foaf,
   s = prefixes.schema;
 export const fields = [
+  ...nameFields,
   {
     name: 'name',
     label: 'Name',
@@ -140,7 +145,16 @@ export function readProfile(subject, definitions = fields) {
       .select((field) => [
         field.name,
         jaqt
-          .from(many(valueAt(subject, present(subject, field))))
+          .from(
+            many(
+              valueAt(
+                ['givenName', 'familyName'].includes(field.name)
+                  ? nameSubject(subject)
+                  : subject,
+                present(subject, field)
+              )
+            )
+          )
           .where((value) => field.name !== 'website' || !isWebIdEntry(value))
           .select((value) => text(value, field))
           .where(Boolean)
@@ -219,7 +233,9 @@ function prepareContactPoints(subject, field, current, lines) {
       !hasLiteralMetadata(values[0]) &&
       !structured(values[0], field) &&
       Object.keys(node).every(
-        (key) => key === 'id' || key === 'a' ||
+        (key) =>
+          key === 'id' ||
+          key === 'a' ||
           key === subject.graph.propertyName(predicate)
       );
     if (!ordinary && structured(node, field)) {
@@ -275,26 +291,83 @@ function prepareContactPoints(subject, field, current, lines) {
     }
   };
 }
+export function validProfileInput(field, input) {
+  const values = String(input)
+    .split('\n')
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (field.name === 'name') {
+    return values.length > 0;
+  }
+  return values.every((value) => {
+    if (field.scheme === 'mailto:') {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value.replace(/^mailto:/i, ''));
+    }
+    if (field.scheme === 'tel:') {
+      return /^\+?[0-9][0-9 ().-]*(?:;ext=[0-9]+)?$/u.test(
+        value.replace(/^tel:/i, '')
+      );
+    }
+    if (field.scheme === 'http') {
+      if (!URL.canParse(value)) {
+        return false;
+      }
+      const url = new URL(value);
+      return (
+        ['http:', 'https:'].includes(url.protocol) &&
+        !url.username &&
+        !url.password
+      );
+    }
+    if (field.name === 'birthday') {
+      return (
+        /^\d{4}-\d{2}-\d{2}$/u.test(value) &&
+        !Number.isNaN(Date.parse(value)) &&
+        new Date(value).toISOString().slice(0, 10) === value
+      );
+    }
+    return true;
+  });
+}
+
 export function applyProfileEdits(subject, edits, definitions = fields) {
   const previous = readProfile(subject, definitions);
+  const updateName = prepareNameEdits(subject, edits, previous);
   const updateAddresses =
     edits.addresses && prepareAddresses(subject, edits.addresses);
   const changes = [];
   const contactPointEdits = [];
   for (const field of definitions) {
     if (
+      ['givenName', 'familyName'].includes(field.name) ||
       edits[field.name] === undefined ||
       edits[field.name] === previous[field.name]
     ) {
       continue;
     }
+    if (!validProfileInput(field, edits[field.name])) {
+      throw new Error(
+        field.scheme === 'http'
+          ? 'solid-profile: Use complete HTTP or HTTPS links.'
+          : 'solid-profile: Enter a complete, valid value for ' +
+            field.label.toLowerCase() +
+            '.'
+      );
+    }
     const predicate = present(subject, field);
     const all = many(valueAt(subject, predicate));
-    if (field.name === predicate && all.some(value => {
-      const linked = value instanceof oldm.NamedNode;
-      return field.scheme === 'http' ? !linked : linked || value instanceof oldm.BlankNode;
-    })) {
-      throw new Error('solid-profile: This property has structured or differently typed values.');
+    if (
+      field.name === predicate &&
+      all.some((value) => {
+        const linked = value instanceof oldm.NamedNode;
+        return field.scheme === 'http'
+          ? !linked
+          : linked || value instanceof oldm.BlankNode;
+      })
+    ) {
+      throw new Error(
+        'solid-profile: This property has structured or differently typed values.'
+      );
     }
     const preserved = field.name === 'website' ? all.filter(isWebIdEntry) : [];
     const current = all.filter((value) => !preserved.includes(value));
@@ -348,6 +421,7 @@ export function applyProfileEdits(subject, edits, definitions = fields) {
     });
     changes.push({ predicate, values, preserved });
   }
+  updateName();
   for (const { predicate, values: prepared, preserved } of changes) {
     const values = prepared.map((value) =>
       value.iri ? subject.graph.addNamedNode(value.iri) : value

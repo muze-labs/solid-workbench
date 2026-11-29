@@ -2,15 +2,15 @@
 
 <> a schema:Collection ;
     schema:name "Solid Workbench apps" ;
-    schema:hasPart <#documents>, <#contacts>, <#files>, <#profile>, <#presenter>, <#notebook>, <#viewer>, <#preferences>, <#penny>, <#umai> .
+    schema:hasPart <#documents>, <#people>, <#files>, <#profile>, <#presenter>, <#notebook>, <#viewer>, <#preferences>, <#penny>, <#umai> .
 
-<#contacts> a schema:SoftwareApplication ;
+<#people> a schema:SoftwareApplication ;
     schema:applicationCategory "People" ;
     schema:text "Keep a private address book and view profiles inline. Contact edits stay on your device until you synchronize with your Solid Pod." ;
     schema:name "People" ;
-    schema:image <../contacts/icon.svg> ;
+    schema:image <../people/icon.svg> ;
     schema:description "People, contact details and private address books." ;
-    schema:subjectOf <contacts.ttl> .
+    schema:subjectOf <people.ttl> .
 
 <#files> a schema:SoftwareApplication ;
     schema:applicationCategory "Data" ;

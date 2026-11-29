@@ -207,13 +207,13 @@ try {
     await run(`(() => {
       const ui=document.querySelector('.muze-solid-ui-capability-frame')
         .contentWindow.swbPreferencesApp.runtime.host.view;
-      ui.data.message='Connection needs attention';
+      ui.actions.message('Connection needs attention');
     })()`);
     await wait('document.querySelector(".swb-suite-status").getBoundingClientRect().height>0 && document.querySelector(".swb-suite-header").getBoundingClientRect().height>0', '/preferences/');
     await run(`(() => {
       const ui=document.querySelector('.muze-solid-ui-capability-frame')
         .contentWindow.swbPreferencesApp.runtime.host.view;
-      ui.data.message='';
+      ui.actions.message('');
       ui.data.muzeSolidUiHeader['data-muze-solid-ui-header-layout']='compact';
       ui.data.muzeSolidUiAppTools=[{command:'probe',label:'Example action',
         attributes:{},icon:{href:'../assets/feather-icons.svg#check'}}];

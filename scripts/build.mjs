@@ -18,6 +18,7 @@ await rm(path.join(root, 'www/assets'), { recursive: true, force: true });
 await mkdir(path.join(root, 'www/assets'), { recursive: true });
 // The maintainer explicitly retires the old entry; no compatibility page.
 await rm(path.join(root, 'www/launcher'), { recursive: true, force: true });
+await rm(path.join(root, 'www/contacts'), { recursive: true, force: true });
 // Use the DS's stylesheet composition API without its optional remote fonts.
 // The installed distribution's unterminated import also consumes layer order;
 // composing its named local sheets preserves the rules and explicit layers.
@@ -98,7 +99,7 @@ for (const output of bundles) {
 }
 for (const name of [
   'launcher',
-  'contacts',
+  'people',
   'files',
   'profile',
   'preferences',
@@ -116,7 +117,8 @@ for (const name of [
     { appName: name }
   );
   const shell = await composeTemplate(
-    path.join(root, 'packages/solid-app-ui/src/shell.html'),
+    path.join(root, name === 'people' ? 'apps/people/src/shell.html'
+      : 'packages/solid-app-ui/src/shell.html'),
     { appName: name }
   );
   const body =
@@ -126,7 +128,7 @@ for (const name of [
     name === 'account' ? ['manifest.ttl'] : ['manifest.ttl', 'icon.svg'];
   const hasAppIcon = [
     'launcher',
-    'contacts',
+    'people',
     'files',
     'profile',
     'presenter',
@@ -148,7 +150,7 @@ for (const name of [
       path.join(root, `www/${route}/${asset}`)
     );
   }
-  const designName = { contacts: 'people', launcher: 'launcher' }[name];
+  const designName = { people: 'people', launcher: 'launcher' }[name];
   const designLayer = designName ? 'solid-design, ' : '';
   const designSheet = designName
     ? `<link rel="stylesheet" href="../assets/${designName}-design.css">`
@@ -242,7 +244,7 @@ function appSizes(suffix) {
   const sizes = {};
   for (const name of [
     'launcher',
-    'contacts',
+    'people',
     'files',
     'profile',
     'preferences',

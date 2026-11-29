@@ -28,7 +28,7 @@ const handler = async (request, response) => {
       <#app> s:name "Independent app"; s:image <../catalog/external-app.svg>;
         s:description "Independent catalog"; s:subjectOf <app.ttl>;
         s:text "Detailed information from another source.";
-        s:screenshot <../contacts/icon.svg>.`);
+        s:screenshot <../people/icon.svg>.`);
     return;
   }
   if (url.pathname === '/other/app.ttl') {

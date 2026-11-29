@@ -157,7 +157,7 @@ export const shortcuts = {
       return this.runtime.workspace.open(href, options);
     },
     renderLinks: function () {
-      for (const name of ['contacts', 'files', 'profile', 'presenter']) {
+      for (const name of ['people', 'files', 'profile', 'presenter']) {
         const target = new URL('../' + name + '/', location.href).href;
         let href = target;
         if (this.runtime.host.session) {
@@ -425,7 +425,7 @@ export const shortcuts = {
       catch {}
       const sprite = new URL('../assets/feather-icons.svg', location.href);
       const homeStyles = {
-        contacts: { symbol: 'users', artwork: true },
+        people: { symbol: 'users', artwork: true },
         files: { symbol: 'folder', artwork: true },
         notebook: {
           symbol: 'book-open', artwork: true, tile: 'launcher-shortcut-tile'

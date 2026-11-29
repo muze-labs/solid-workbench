@@ -1,97 +1,133 @@
-    <section
-      class="swb-profile-details"
-      data-simply-field="profile.detailsVisibility"
-      data-simply-transform="attributes"
-      data-simply-attributes="hidden"
+<section
+  class="swb-profile-details"
+  data-simply-field="profile.detailsVisibility"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden"
+>
+  {{include:./person-heading.html}}
+  <ul
+    class="solid-people-card-actions contact-actions solid-list"
+    data-simply-list="profile.contactActions"
+  >
+    <template
+      ><li>
+        <a
+          class="solid-row"
+          data-simply-field="link"
+          data-simply-transform="attributes"
+          data-simply-attributes="href"
+          ><span
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></span
+          ><small
+            class="solid-row-note"
+            data-simply-field="value"
+            data-simply-transform="escape_html"
+          ></small
+          ><small
+            class="solid-row-note"
+            data-simply-field="source"
+            data-simply-transform="escape_html"
+          ></small
+        ></a></li
+    ></template>
+  </ul>
+  <button
+    type="button"
+    class="solid-tool solid-button"
+    data-simply-command="swb_viewPhotos"
+    data-simply-field="profile.photoAction"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+    hidden
+  >
+    View profile photos
+  </button>
+  <div class="swb-profile-photos" data-simply-list="profile.photoViews">
+    <template
+      ><img
+        data-simply-field="image"
+        data-simply-transform="attributes"
+        data-simply-attributes="src alt"
+        alt=""
+    /></template>
+  </div>
+  <p
+    role="status"
+    data-simply-field="profile.photoStatus"
+    data-simply-transform="escape_html"
+  ></p>
+  <section class="contact-section solid-people-property-section">
+    <h3 class="contact-heading">about</h3>
+    <dl
+      class="swb-profile-fields solid-properties"
+      data-simply-list="profile.details"
     >
-      {{include:./person-heading.html}}
-      <ul class="solid-people-card-actions contact-actions solid-list" data-simply-list="profile.contactActions">
-        <template><li><a class="solid-row" data-simply-field="link" data-simply-transform="attributes"
-          data-simply-attributes="href"><span data-simply-field="label"
-          data-simply-transform="escape_html"></span><small class="solid-row-note" data-simply-field="value"
-          data-simply-transform="escape_html"></small></a></li></template>
-      </ul>
-      <button
-        type="button"
-        class="solid-tool solid-button"
-        data-simply-command="swb_viewPhotos"
-        data-simply-field="profile.photoAction"
-        data-simply-transform="attributes"
-        data-simply-attributes="hidden"
-        hidden
-      >
-        View profile photos
-      </button>
-      <div class="swb-profile-photos" data-simply-list="profile.photoViews">
-        <template
-          ><img
-            data-simply-field="image"
-            data-simply-transform="attributes"
-            data-simply-attributes="src alt"
-            alt=""
-        /></template>
-      </div>
-      <p
-        role="status"
-        data-simply-field="profile.photoStatus"
-        data-simply-transform="escape_html"
-      ></p>
-      <section class="contact-section solid-people-property-section">
-        <h3 class="contact-heading">about</h3>
-        <dl class="swb-profile-fields solid-properties" data-simply-list="profile.details">
-        <template
-          ><div class="swb-profile-field solid-property">
-            <dt
-              class="swb-profile-label"
-              data-simply-field="label"
-              data-simply-transform="escape_html"
-            ></dt>
-            <dd
-              class="swb-profile-value"
-              data-simply-field="value"
-              data-simply-transform="escape_html"
-            ></dd></div
-        ></template>
-      </dl>
-      </section>
-      <section class="contact-section solid-people-property-section">
-        <h3 class="contact-heading">more</h3>
-        <dl class="swb-profile-fields solid-properties" data-simply-list="solidPeoplePropertyDetails">
-        <template><div class="swb-profile-field solid-property">
-          <dt data-simply-field="label" data-simply-transform="escape_html"></dt>
-          <dd class="swb-profile-value" data-simply-field="value" data-simply-transform="escape_html"></dd>
-        </div></template>
-      </dl>
-      </section>
-      <p
-        class="swb-empty solid-empty-text"
-        data-simply-field="profile.noDetails"
-        data-simply-transform="escape_html"
-      ></p>
-      <details class="muze-solid-profile-source">
-        <summary>Profile source</summary>
-        <p
-          class="swb-resource-url"
-          data-simply-field="profile.id"
-          data-simply-transform="escape_html"
-        ></p>
-        <p
-          class="swb-muted"
-          data-simply-field="profile.sourceLabel"
-          data-simply-transform="escape_html"
-        ></p>
-      </details>
-      <button
-        class="solid-tool muze-solid-profile-edit"
-        data-simply-command="editProfile"
-        hidden
-        data-simply-field="profile.editVisibility"
-        data-simply-transform="attributes"
-        data-simply-attributes="hidden"
-      >
-        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-          <use href="../assets/feather-icons.svg#edit"></use>
-        </svg>
-        Edit profile
-      </button>
-    </section>
+      <template
+        ><div class="swb-profile-field solid-property">
+          <dt
+            class="swb-profile-label"
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></dt>
+          <dd
+            class="swb-profile-value"
+            data-simply-field="value"
+            data-simply-transform="escape_html"
+          ></dd></div
+      ></template>
+    </dl>
+  </section>
+  <section class="contact-section solid-people-property-section">
+    <h3 class="contact-heading">more</h3>
+    <dl
+      class="swb-profile-fields solid-properties"
+      data-simply-list="solidPeoplePropertyDetails"
+    >
+      <template
+        ><div class="swb-profile-field solid-property">
+          <dt
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></dt>
+          <dd
+            class="swb-profile-value"
+            data-simply-field="value"
+            data-simply-transform="escape_html"
+          ></dd></div
+      ></template>
+    </dl>
+  </section>
+  <p
+    class="swb-empty solid-empty-text"
+    data-simply-field="profile.noDetails"
+    data-simply-transform="escape_html"
+  ></p>
+  <details class="muze-solid-profile-source">
+    <summary>Profile source</summary>
+    <p
+      class="swb-resource-url"
+      data-simply-field="profile.id"
+      data-simply-transform="escape_html"
+    ></p>
+    <p
+      class="swb-muted"
+      data-simply-field="profile.sourceLabel"
+      data-simply-transform="escape_html"
+    ></p>
+  </details>
+  <button
+    class="solid-tool muze-solid-profile-edit"
+    data-simply-command="editProfile"
+    hidden
+    data-simply-field="profile.editVisibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+      <use href="../assets/feather-icons.svg#edit"></use>
+    </svg>
+    Edit profile
+  </button>
+</section>

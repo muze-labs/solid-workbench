@@ -127,7 +127,7 @@ export async function checkCurrentActions(page) {
       const callback = host.managed.getState;
       const baseline = await callback();
       const original =
-        owner.components[name === 'contacts' ? 'contactSession' : 'lifecycle']
+        owner.components[name === 'people' ? 'solidPeopleSession' : 'lifecycle']
           .actions.captureState;
       try {
         owner.actions.captureState = async function () {
@@ -191,13 +191,13 @@ export async function checkCurrentActions(page) {
     }
     return name;
   });
-  assert.ok(['launcher', 'contacts', 'files', 'profile'].includes(result));
+  assert.ok(['launcher', 'people', 'files', 'profile'].includes(result));
 }
 
 export async function checkRetainedProfileDraft(page) {
   assert.equal(
     await page.evaluate(async () => {
-      const owner = globalThis.muzeSolidContactsApp;
+      const owner = globalThis.muzeSolidPeopleApp;
       const widget = owner.runtime.widget;
       const draft = widget.draft();
       if (draft?.values.notes !== 'Unsaved workspace draft') {

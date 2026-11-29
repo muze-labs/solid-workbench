@@ -11,13 +11,14 @@ export const profileDetails = {
       const profile = this.runtime.profile;
       const subject = profile.subject;
       const photos = this.runtime.solidPeoplePhotos;
-      const current = () => profile.subject === subject &&
+      const current = () =>
+        profile.subject === subject &&
         this.runtime.solidPeoplePhotos === photos;
       this.data.profile.photoAction = { hidden: '' };
       const firstPhoto = profile.values.photos.split('\n')[0];
       for (const url of profile.values.photos.split('\n').filter(Boolean)) {
         try {
-          const src = await this.api.profile.photoUrl(url, blob => {
+          const src = await this.api.profile.photoUrl(url, (blob) => {
             if (current() && url === firstPhoto) {
               this.actions.solidPeopleRememberPhoto?.(url, blob);
             }
@@ -84,16 +85,31 @@ export const profileDetails = {
         ? this.api.profile.readAddresses?.(subject) || []
         : [];
       if (this.api.contactActions) {
-        this.data.profile.contactActions = subject ? this.api.contactActions(values, addresses, subject) : [];
+        this.data.profile.contactActions = subject
+          ? this.api.contactActions(
+              values,
+              addresses,
+              subject,
+              this.runtime.solidPeopleSources?.get(this.runtime.selected) || []
+            )
+          : [];
         const row = subject ? this.actions.contactRow(subject) : null;
         this.data.profile.initials = row?.initials || '';
         this.data.profile.contactKind = row?.kind || '';
-        this.data.profile.pictureClass = { class: 'solid-people-card-picture contact-picture' +
-          (row?.kind === 'organisation' ? ' contact-picture-plain' : '') };
-        this.data.profile.pronouns = [values.subjectPronoun, values.objectPronoun]
-          .filter(Boolean).join('/');
+        this.data.profile.pictureClass = {
+          class:
+            'solid-people-card-picture contact-picture' +
+            (row?.kind === 'organisation' ? ' contact-picture-plain' : '')
+        };
+        this.data.profile.pronouns = [
+          values.subjectPronoun,
+          values.objectPronoun
+        ]
+          .filter(Boolean)
+          .join('/');
         this.data.profile.contactByline = [values.role, values.organization]
-          .filter(Boolean).join(' · ');
+          .filter(Boolean)
+          .join(' · ');
         this.data.profile.portrait = row?.portrait || { src: null, hidden: '' };
       }
       this.runtime.profile.originalAddresses = addresses;

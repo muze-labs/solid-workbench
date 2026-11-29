@@ -51,7 +51,7 @@ test('readable and minified apps preserve isolated module graphs', async () => {
         .map((item) => [item.fileName, item])
     );
     const apps = [
-      'contacts',
+      'people',
       'files',
       'launcher',
       'profile',
@@ -78,7 +78,7 @@ test('readable and minified apps preserve isolated module graphs', async () => {
           'shared/backgrounds',
           'shared/cobalt',
           'shared/cobalt-html',
-          'contacts/vcard-parser',
+          'people/vcard-parser',
           'documents/html',
           'documents/pdf-engine',
           'pdf',
@@ -91,8 +91,8 @@ test('readable and minified apps preserve isolated module graphs', async () => {
         ].map(filename)
       ].sort()
     );
-    assert(chunks.get(filename('contacts/src/index')).dynamicImports.includes(filename('contacts/vcard-parser')));
-    assert(!allChunks.some((chunk) => chunk.imports.includes(filename('contacts/vcard-parser'))));
+    assert(chunks.get(filename('people/src/index')).dynamicImports.includes(filename('people/vcard-parser')));
+    assert(!allChunks.some((chunk) => chunk.imports.includes(filename('people/vcard-parser'))));
     const data = chunks.get(filename('shared/data'));
     const ui = chunks.get(filename('shared/ui'));
     assert.deepEqual(data.imports, []);
@@ -206,10 +206,10 @@ test('readable and minified apps preserve isolated module graphs', async () => {
         required.push(filename('shared/document-collections'));
         required.push(filename('shared/collection-browser'));
       }
-      if (['contacts', 'profile'].includes(name)) {
+      if (['people', 'profile'].includes(name)) {
         required.push(filename('shared/profile'));
       }
-      if (['contacts', 'presenter', 'notebook'].includes(name)) {
+      if (['people', 'presenter', 'notebook'].includes(name)) {
         required.push(filename('shared/collection-discovery'));
       }
       assert.deepEqual([...imports].sort(), required.sort());

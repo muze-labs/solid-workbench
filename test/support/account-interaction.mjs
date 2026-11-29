@@ -24,7 +24,7 @@ export async function checkContainingAccount(page) {
     return !frame.contentDocument.querySelector('.muze-solid-ui-task-connect') &&
       frame.contentDocument.querySelector('.swb-account').hidden;
   }), true, 'Embedded Preferences has no separate account control.');
-  await page.evaluate(() => solidContacts.host.view.commands.call(
+  await page.evaluate(() => solidPeople.host.view.commands.call(
     'muzeSolidUiCloseCapability'
   ));
   await waitFor(() => !document.querySelector('.muze-solid-ui-capability-dialog').open);
@@ -77,7 +77,7 @@ export async function checkAccountOffline(page) {
     offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0
   });
   try {
-    await page.evaluate(() => solidContacts.host.view.commands.call('connectDialog'));
+    await page.evaluate(() => solidPeople.host.view.commands.call('connectDialog'));
     const failed = await page.evaluate(async () => {
       for (let attempt = 0; attempt < 250; attempt += 1) {
         if (!document.querySelector('[data-simply-command=connectDialog]' +
@@ -89,7 +89,7 @@ export async function checkAccountOffline(page) {
       return false;
     });
     assert(failed, 'An uncached offline Account load offers Retry and Close.');
-    assert.equal(await page.evaluate(() => solidContacts.host.view.runtime
+    assert.equal(await page.evaluate(() => solidPeople.host.view.runtime
       .accountPeer), null);
   }
   finally {
@@ -112,6 +112,6 @@ export async function checkAccountOffline(page) {
   });
   assert(recovered, 'Retry loads the Account app after reconnection.');
   await page.evaluate(async () => {
-    await solidContacts.host.view.commands.call('closeConnect');
+    await solidPeople.host.view.commands.call('closeConnect');
   });
 }

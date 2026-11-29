@@ -154,8 +154,8 @@ try {
   assert.equal(await evaluate('document.querySelector("#solid-example-menu").matches(":popover-open")'), false);
 
   requests.length = 0;
-  await visit('/contacts/');
-  await wait('window.solidContacts && document.querySelector(".solid-list-search-icon")');
+  await visit('/people/');
+  await wait('window.solidPeople && document.querySelector(".solid-list-search-icon")');
   for (const sheet of ['search', 'anchored-menu']) {
     assert.equal(await evaluate(
       `document.querySelectorAll('style[id="solid-${sheet}.css"]').length`

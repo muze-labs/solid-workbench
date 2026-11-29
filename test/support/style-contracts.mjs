@@ -18,7 +18,8 @@ export async function checkZoomLayout(page, name) {
       mobile: false
     });
     const result = await page.evaluate(() => {
-      const main = document.querySelector('.swb-suite-main');
+      const main = document.querySelector('.solid-people-page-scroll') ||
+        document.querySelector('.swb-suite-main');
       const title = document.querySelector('.swb-header-title');
       const account = document.querySelector('.swb-account');
       const titleBox = title.getBoundingClientRect();

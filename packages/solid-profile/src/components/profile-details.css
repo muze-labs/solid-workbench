@@ -96,3 +96,7 @@
 @layer component {
   .solid-people-property-section > .contact-heading { display: none; }
 }
+
+@layer component {
+  .solid-people-affiliations:empty { display: none; }
+}

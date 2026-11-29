@@ -270,7 +270,7 @@ export const workspaceHome = {
       const url = new URL(record.entry.url);
       let keys = [];
       for (const [app, settings] of [
-        ['contacts', ['contactsResource']],
+        ['people', ['contactsResource']],
         ['files', ['filesRoot']],
         ['profile', url.searchParams.has('contact') ? ['contactsResource'] : []]
       ]) {

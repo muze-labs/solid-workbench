@@ -10,7 +10,7 @@ export const profileEditing = {
       const api = this.api.profile;
       try {
         const provider = api.launchUrl(
-          new URL(photo ? '../files/' : '../contacts/', location.href).href,
+          new URL(photo ? '../files/' : '../people/', location.href).href,
           { webId: owner }
         );
         const result = await host.muzeSolidUiInvoke(
@@ -105,7 +105,8 @@ export const profileEditing = {
       const edits = Object.fromEntries(
         this.api.profile.fields.map((field) => [
           field.name,
-          form.elements.namedItem(field.name).value
+          form.elements.namedItem(field.name)?.value ??
+            this.runtime.profile.draftValues[field.name]
         ])
       );
       Object.assign(edits, this.actions.solidPeoplePropertyValues?.());

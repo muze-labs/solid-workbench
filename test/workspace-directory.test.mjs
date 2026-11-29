@@ -274,7 +274,7 @@ test('managed app settings are limited to the bound suite app and selected ident
   );
   context.actions.swb_renderDirectory = () => {};
   const contact = {
-    entry: { url: launchUrl('https://suite.test/contacts/', { webId: owner }) }
+    entry: { url: launchUrl('https://suite.test/people/', { webId: owner }) }
   };
   const files = {
     entry: { url: launchUrl('https://suite.test/files/', { webId: owner }) }
@@ -289,14 +289,14 @@ test('managed app settings are limited to the bound suite app and selected ident
   );
   assert.equal(
     context.actions.swb_contextFor({
-      entry: { url: 'https://suite.test/contacts/' }
+      entry: { url: 'https://suite.test/people/' }
     }),
     null
   );
   assert.equal(
     context.actions.swb_contextFor({
       entry: {
-        url: launchUrl('https://other.test/contacts/', { webId: owner })
+        url: launchUrl('https://other.test/people/', { webId: owner })
       }
     }),
     null

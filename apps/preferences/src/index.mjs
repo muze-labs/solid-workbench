@@ -35,7 +35,7 @@ import { sections } from './components/sections.mjs';
 import {
   swbProviderPreferences,
   swbWorkbenchSettings,
-  swbContactsSettings,
+  solidPeopleSettings,
   swbFilesSettings,
   swbProfileSettings
 } from './features.mjs';
@@ -56,7 +56,7 @@ const definition = {
     sections,
     muzeSolidPreferenceContributions,
     swbWorkbenchSettings,
-    swbContactsSettings,
+    solidPeopleSettings,
     swbFilesSettings,
     swbProfileSettings
   },

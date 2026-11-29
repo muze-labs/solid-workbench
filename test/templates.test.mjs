@@ -6,14 +6,14 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { rollup } from 'rollup';
 import { editableSources } from '../scripts/templates.mjs';
-import raw from '../apps/contacts/src/account-view.html' with { type: 'text' };
-import compiled from '../apps/contacts/src/account-view.html?template' with { type: 'text' };
+import raw from '../apps/people/src/account-view.html' with { type: 'text' };
+import compiled from '../apps/people/src/account-view.html?template' with { type: 'text' };
 
 // The Node test loader and browser bundler must agree on the same imports.
 // In particular, ordinary text must retain even template-looking characters.
 test('text imports preserve source; explicit template imports compose HTML', async () => {
   const filename = fileURLToPath(
-    new URL('../apps/contacts/src/account-view.html', import.meta.url)
+    new URL('../apps/people/src/account-view.html', import.meta.url)
   );
   assert.equal(raw, await readFile(filename, 'utf8'));
   assert.match(raw, /\{\{include:/);

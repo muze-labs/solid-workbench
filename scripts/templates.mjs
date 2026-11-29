@@ -5,7 +5,7 @@ export function applicationTitle(appName) {
   if (appName === 'launcher') {
     return 'Solid Workbench';
   }
-  if (appName === 'contacts') {
+  if (appName === 'people') {
     return 'People';
   }
   return appName[0].toUpperCase() + appName.slice(1);
@@ -43,7 +43,7 @@ export async function composeTemplate(filename, { appName = '' } = {}) {
   if (appName) {
     source = source.replaceAll('{{title}}', applicationTitle(appName));
     source = source.replaceAll('{{appName}}', appName);
-    const fillsContent = ['contacts', 'profile', 'preferences'].includes(
+    const fillsContent = ['people', 'profile', 'preferences'].includes(
       appName
     );
     source = source.replaceAll(

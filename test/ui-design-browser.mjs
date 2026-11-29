@@ -527,7 +527,7 @@ try {
   // Compare state appearance in actual app compositions, while forcing only
   // presentation attributes so resource selection has no unrelated effects.
   const states = [];
-  for (const route of ['preferences', 'contacts', 'notebook', 'files']) {
+  for (const route of ['preferences', 'people', 'notebook', 'files']) {
     if (route === 'files') {
       folders.add('/storage/Examples/');
       await evaluate(
@@ -536,8 +536,8 @@ try {
     }
     console.log('Checking list composition', route);
     await visit(route);
-    if (route === 'contacts') {
-      await wait('window.solidContacts?.store');
+    if (route === 'people') {
+      await wait('window.solidPeople?.store');
       await click('[aria-controls=solid-people-search]');
       await wait('document.activeElement.matches("#solid-people-search input")');
       const search = await evaluate(`(() => {
@@ -549,7 +549,7 @@ try {
           && glyph.top >= field.top && glyph.bottom <= field.bottom,
           textClear: field.left + parseFloat(getComputedStyle(input).paddingLeft)
             > glyph.right,
-          backgrounds: [input, document.querySelector('.swb-contacts-toolbar')]
+          backgrounds: [input, document.querySelector('.swb-people-toolbar')]
             .map(element => getComputedStyle(element).backgroundColor)};
       })()`);
       assert.equal(search.inside, true, 'Search icon stays inside the field');
@@ -625,7 +625,7 @@ try {
         'Appearance · Preferences'
       );
     }
-    if (route === 'contacts') {
+    if (route === 'people') {
       await click('.swb-contact-select');
       await wait('document.title === "UI review · People"');
       const actions = await evaluate(`(() => {
@@ -657,11 +657,11 @@ try {
         title:title.getBoundingClientRect().height,
         button:button.getBoundingClientRect().height,
         toolbar:toolbar.checkVisibility()?toolbar.getBoundingClientRect().height:null,
-        slant:getComputedStyle(button,button.matches('.swb-contacts *') ? null : '::before').clipPath,
-        marker:getComputedStyle(button,button.matches('.swb-contacts *') ? null : '::before').backgroundColor};
+        slant:getComputedStyle(button,button.matches('.swb-people *') ? null : '::before').clipPath,
+        marker:getComputedStyle(button,button.matches('.swb-people *') ? null : '::before').backgroundColor};
     })()`);
-    assert.equal(chromeStyle.background, route === 'contacts' ? 'rgb(255, 255, 255)' : 'rgba(0, 0, 0, 0)');
-    if (route === 'contacts') {
+    assert.equal(chromeStyle.background, route === 'people' ? 'rgb(255, 255, 255)' : 'rgba(0, 0, 0, 0)');
+    if (route === 'people') {
       assert.ok(parseFloat(chromeStyle.font) >= 44, 'People has a large display title');
       assert.ok(chromeStyle.title >= parseFloat(chromeStyle.font));
     }
@@ -669,15 +669,15 @@ try {
       assert.equal(chromeStyle.title, 44, route + ' title row');
       assert.equal(chromeStyle.font, '20px', route + ' title hierarchy');
     }
-    assert.equal(chromeStyle.button, route === 'contacts' ? 56 : 44, route + ' dropdown height');
+    assert.equal(chromeStyle.button, route === 'people' ? 56 : 44, route + ' dropdown height');
     if (chromeStyle.toolbar !== null) {
       assert.equal(chromeStyle.toolbar, 44, route + ' main actions height');
     }
     assert.match(chromeStyle.slant, /polygon/);
     assert.notEqual(chromeStyle.marker, 'rgba(0, 0, 0, 0)');
-    await checkMarker('.swb-account-button', route === 'contacts' ? null : '::before', route !== 'contacts');
+    await checkMarker('.swb-account-button', route === 'people' ? null : '::before', route !== 'people');
     const divider = await evaluate(`(() => {
-      const pane = document.querySelector('.swb-list-pane.ds-panels-list');
+      const pane = document.querySelector('.swb-people-list, .swb-list-pane.ds-panels-list');
       const style = getComputedStyle(pane);
       return {paneWidth:pane.getBoundingClientRect().width,width:style.borderInlineEndWidth, color:style.borderInlineEndColor,
         style:style.borderInlineEndStyle};
@@ -701,7 +701,7 @@ try {
   }
   console.log('Row styles', JSON.stringify(states));
   for (const state of states.slice(1)) {
-    if (state.route === 'contacts') {
+    if (state.route === 'people') {
       assert.equal(state.normal.font, '22px');
       assert.notEqual(state.normal.background, state.hover, 'People row hover is visible');
       assert.notEqual(state.normal.background, state.selected, 'People selection is visible');
@@ -799,7 +799,7 @@ try {
 
   for (const route of [
     'workbench',
-    'contacts',
+    'people',
     'files',
     'profile',
     'preferences',
@@ -827,7 +827,7 @@ try {
       ${JSON.stringify(close)})`);
     if (route !== 'account') {
       assert.equal(await evaluate(`innerWidth < 1200 ||
-        document.querySelector('.swb-suite-main').getBoundingClientRect().right
+        document.querySelector('.solid-people-page, .swb-suite-main').getBoundingClientRect().right
           <= ${dock}.getBoundingClientRect().left`), true, route);
     }
     if (route === 'presenter') {
@@ -861,8 +861,8 @@ try {
         continue;
       }
       const layout = await evaluate(`(() => {
-        const main = document.querySelector('.swb-suite-main');
-        const content = document.querySelector('.swb-app-content');
+        const main = document.querySelector('.solid-people-page-scroll, .swb-suite-main');
+        const content = document.querySelector('.solid-people-browser, .swb-app-content:not(.swb-people-layout)');
         const style = getComputedStyle(main);
         return {
           available: main.clientWidth - parseFloat(style.paddingLeft)
@@ -894,7 +894,7 @@ try {
   }
   console.log('PASS inspector opens from every top-level app and all layouts fit phone/desktop');
   // An opaque-origin frame verifies dismissal without reading frame contents.
-  for (const route of ['contacts', 'files']) {
+  for (const route of ['people', 'files']) {
     await visit(route);
     await wait(
       'document.querySelector(".swb-account-button")?.checkVisibility()'

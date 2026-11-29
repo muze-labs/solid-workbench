@@ -106,7 +106,7 @@ export async function checkStyleOwnership(page) {
       control.removeAttribute('data-swb-style-probe');
     }
     const required = {
-      contacts: [
+      people: [
         'swb-contact-list',
         'swb-contact-layout',
         'swb-profile-details',

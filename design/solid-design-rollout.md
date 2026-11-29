@@ -1,5 +1,25 @@
 # Solid Workbench UI overhaul
 
+## Current People cycle, 29 November 2026
+
+[CYC340](../.spiral/cycles/CYC-20261129-QG24H-340.md) continues the People
+browsing/picker and collection/editing stages after CYC325, using the
+[independent conformance assessment](../.spiral/people-design-conformance.md)
+and subsequent maintainer decisions. It selects a clean `/people/` route/code
+rename without Contacts aliases, closer example interactions, multi-book
+editing and organisation links. The contacts picker is included. Opening a
+book through the existing file picker is included; changing that picker's
+implementation or design is not.
+
+The latest scope supersedes the earlier route-compatibility and People
+vocabulary-management direction below. Embeds, custom-predicate/vocabulary
+editing and multi-book deletion/undo are deferred. Historical descriptions of
+the accepted pilot remain evidence of that version, not requirements to retain
+its extra controls. Necessary additions require a concrete WP8/solid-design
+design. CYC340 is Active; no implementation acceptance is claimed.
+
+## Original rollout plan
+
 Proposed implementation plan, 28 November 2026. The reference is the
 solid-design exploration at `3f99575`. Its guide, HTML examples and
 settled interaction choices describe the experience to build. Its
