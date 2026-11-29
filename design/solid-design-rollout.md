@@ -8,10 +8,13 @@ Account pattern: a connection step with a record head and action rows, a
 log-out step that says what stays on the device, sign in, switch account and
 a waiting step while the provider's window is open. The account corner menu
 now lists **profile**, **account** and **preferences**. In Profile itself, the
-name opens Account. Removing an account's local data, the welcome and
-**get a pod** steps, signing in with a pod or provider address, and the frame
-dialog for Profile and Preferences are deferred. The cycle record gives the
-reasons.
+name opens Account while viewing your own profile. The merged cycle deferred
+device-data removal, the welcome and **get a pod** steps, provider-address
+sign-in, and Profile and Preferences frame dialogs.
+
+The local follow-up adds shared frames across the app shell and direct
+provider-address sign-in. Files and Viewer interiors follow this work, then
+Notebook, Documents and Presenter.
 
 ## Solid-design refresh, Profile and Preferences, 29 November 2026
 

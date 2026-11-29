@@ -418,12 +418,8 @@ try {
     await page.ready();
   }
   async function click(selector) {
-    if (selector === '[data-simply-command=swb_accountLogout]') {
-      // Log out first says what stays on this device, then logs out.
-      await clickAccount(page, '[data-simply-command=swb_accountLogoutReview]');
-      return clickAccount(page, selector);
-    }
-    if (selector === '[data-simply-command=swb_accountDisconnect]') {
+    if (['[data-simply-command=swb_accountLogout]',
+      '[data-simply-command=swb_accountDisconnect]'].includes(selector)) {
       return clickAccount(page, selector);
     }
     const toolState = await evaluate(
@@ -478,7 +474,7 @@ try {
     await wait(
       'document.querySelector("#muze-solid-ui-account-menu").matches(":popover-open")'
     );
-    await click(`[data-simply-command=${command}]`);
+    await click(`#muze-solid-ui-account-menu [data-simply-command=${command}]`);
     if (command === 'connectDialog') {
       await waitForAccount(page);
     }
@@ -910,7 +906,7 @@ try {
   await account('connectDialog');
   assert.equal(
     await evaluate(
-      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden;'
+      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector("[data-swb-account-view=connection]").hidden;'
     ),
     true
   );
@@ -928,13 +924,15 @@ try {
     false
   );
   await account('connectDialog');
-  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden');
-  assert.equal(
-    await evaluate(
-      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector("[name=webId]").value;'
-    ),
-    webId
-  );
+  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector("[data-swb-account-view=connection]").hidden');
+  await clickAccount(page, '[data-simply-value=signin]');
+  assert.deepEqual(await evaluate(`
+    const doc = document.querySelector('.muze-solid-ui-account-frame').contentDocument;
+    return [
+      doc.querySelector('[name=webId]').value,
+      doc.querySelector('.account-known').hidden
+    ];
+  `), ['', true], 'Switch account opens an empty field without the active account.');
   await click('[data-simply-command=closeConnect]');
   await checkAccountOffline(page);
   await account('preferences');
@@ -951,15 +949,22 @@ try {
   assert.match(String(resources.get(base + '/prefs').body), /launcher\.ttl/);
   assert.match(String(resources.get(base + '/prefs').body), /storage\//);
   await closePreferences();
-  await evaluate(
-    'document.querySelector("[data-simply-command=sync]").click();'
-  );
+  await visit('people/');
+  await wait('window.solidPeople?.store && window.solidPeople.host.session');
+  await evaluate(`
+    await solidPeople.store.collection.create({
+      id: 'urn:uuid:9ea203ba-6a2c-49de-bf31-d16132be1e81',
+      a: 'http://www.w3.org/2006/vcard/ns#Individual',
+      vcard$fn: 'Account contact'
+    });
+    document.querySelector('[data-simply-command=sync]').click();
+  `);
   await wait(
     'document.querySelector(".solid-toast").textContent.includes("Contacts synchronized")'
   );
   assert.match(
     String(resources.get(base + '/contacts.ttl').body),
-    /Edited contact/
+    /Account contact/
   );
   await visit('profile/');
   await wait(
@@ -1126,6 +1131,42 @@ try {
     ),
     true
   );
+  assert.deepEqual(await evaluate(`
+    const dialog = document.querySelector('.muze-solid-ui-capability-dialog');
+    const doc = ${profileFrame}.document;
+    const scroll = doc.querySelector('.swb-profile-scroll');
+    const header = doc.querySelector('.swb-profile-task-header');
+    const card = doc.querySelector('.swb-profile-card');
+    const title = header.querySelector('.solid-title');
+    const context = header.querySelector('.solid-context');
+    const bar = doc.querySelector('.swb-profile-bar');
+    // A long profile should scroll the context away and stop at the title.
+    card.style.minBlockSize = '150vh';
+    scroll.scrollTo({ top: 100, behavior: 'instant' });
+    const scrollTop = scroll.getBoundingClientRect().top;
+    const titleTop = title.getBoundingClientRect().top;
+    const barTop = bar.getBoundingClientRect().top;
+    const cardTop = card.getBoundingClientRect().top;
+    scroll.scrollTo({ top: 150, behavior: 'instant' });
+    const result = {
+      hostHeaderHidden: dialog.querySelector('.solid-app-header').hidden,
+      titleVisible: titleTop >= scrollTop - 1,
+      titlePinned: title.getBoundingClientRect().top === titleTop,
+      contextScrolledAway: context.getBoundingClientRect().bottom <= scrollTop + 1,
+      bodyScrolled: card.getBoundingClientRect().top < cardTop,
+      commandsPinned: bar.getBoundingClientRect().top === barTop
+    };
+    card.style.removeProperty('min-block-size');
+    scroll.scrollTo({ top: 0, behavior: 'instant' });
+    return result;
+  `), {
+    hostHeaderHidden: true,
+    titleVisible: true,
+    titlePinned: true,
+    contextScrolledAway: true,
+    bodyScrolled: true,
+    commandsPinned: true
+  });
   assert.equal(
     await evaluate('return ' + profileFrame + '.location.hash;'),
     '',
@@ -1164,7 +1205,7 @@ try {
   assert.equal(
     await evaluate(`
       const dialog = document.querySelector('.muze-solid-ui-capability-dialog');
-      const close = dialog.querySelector('.solid-dialog-close');
+      const close = dialog.querySelector('.solid-app-corner button');
       const bounds = dialog.getBoundingClientRect();
       const button = close.getBoundingClientRect();
       const style = getComputedStyle(dialog);
@@ -1457,9 +1498,9 @@ try {
       });
       assert.equal(
         await evaluate(
-          'return getComputedStyle(document.querySelector(".muze-solid-ui-capability-spinner")).animationName;'
+          'return getComputedStyle(document.querySelector(".muze-solid-ui-capability-loading .solid-progress-dot")).animationName;'
         ),
-        'none',
+        'solid-progress-pulse',
         'Loading respects reduced motion'
       );
       await page.send('Emulation.setEmulatedMedia', {
@@ -1581,7 +1622,7 @@ try {
     false
   );
   assert.equal(await evaluate('return solidProfile.host.managed.task;'), true);
-  await click('[data-simply-command=editProfile]');
+  await click('[data-simply-command=swb_toggleProfileEdit]');
   await wait('document.querySelector(".swb-profile-card form").hidden===false');
   await evaluate(
     'document.querySelector(".swb-profile-card form").requestSubmit();'
@@ -2151,7 +2192,7 @@ try {
       const region = document.querySelector('.solid-toasts');
       return region.getAttribute('role') === 'status' &&
         region.getAttribute('aria-live') === 'polite' &&
-        document.activeElement.matches('.solid-list-search-input') &&
+        document.activeElement.matches('.solid-search-input') &&
         document.querySelector('.swb-suite-status').textContent === 'Persistent recovery guidance';
     `),
     true,
@@ -2186,7 +2227,7 @@ try {
   await wait('document.querySelector(".solid-toast").hidden');
   assert.equal(
     await evaluate(
-      'return document.activeElement.matches(".solid-list-search-input");'
+      'return document.activeElement.matches(".solid-search-input");'
     ),
     true,
     'Dismissing a keyboard-focused toast restores the previous focus'
@@ -2253,14 +2294,18 @@ try {
   await wait(
     'document.querySelector("#muze-solid-ui-account-menu").matches(":popover-open")'
   );
-  assert.equal(
+  assert.deepEqual(
     await evaluate(`
       const menu = document.querySelector('#muze-solid-ui-account-menu');
-      return !menu.contains(document.activeElement) &&
-        [...menu.querySelectorAll('button')].every(item =>
-          getComputedStyle(item).backgroundColor === 'rgba(0, 0, 0, 0)');
+      return {
+        focused: menu.contains(document.activeElement)
+          ? document.activeElement.dataset.simplyCommand : null,
+        highlighted: [...menu.querySelectorAll('button')]
+          .filter(item => getComputedStyle(item).backgroundColor !== 'rgba(0, 0, 0, 0)')
+          .map(item => item.dataset.simplyCommand)
+      };
     `),
-    true,
+    { focused: null, highlighted: [] },
     'Pointer opening does not select or highlight the first row'
   );
   await evaluate('document.querySelector(".swb-account-button").focus();');
@@ -2276,32 +2321,16 @@ try {
       code: key
     });
   }
-  await menuArrow('ArrowDown');
-  assert.equal(
-    await evaluate('return document.activeElement.dataset.simplyCommand;'),
-    'muzeSolidUiOwnProfile'
-  );
-  await menuArrow('ArrowDown');
-  assert.equal(
-    await evaluate('return document.activeElement.dataset.simplyCommand;'),
-    'connectDialog'
-  );
-  await menuArrow('ArrowDown');
-  assert.equal(
-    await evaluate('return document.activeElement.dataset.simplyCommand;'),
-    'preferences'
-  );
-  await menuArrow('ArrowDown');
-  assert.equal(
-    await evaluate('return document.activeElement.dataset.simplyCommand;'),
-    'swbInspectApp'
-  );
-  await menuArrow('ArrowDown');
-  assert.equal(
-    await evaluate('return document.activeElement.dataset.simplyCommand;'),
-    'muzeSolidUiOwnProfile',
-    'Arrow Down wraps to the first row'
-  );
+  for (const command of [
+    'muzeSolidUiOwnProfile', 'connectDialog', 'preferences',
+    'swbInspectApp', 'muzeSolidUiOwnProfile'
+  ]) {
+    await menuArrow('ArrowDown');
+    assert.equal(
+      await evaluate('return document.activeElement.dataset.simplyCommand;'),
+      command
+    );
+  }
   await menuArrow('ArrowUp');
   assert.equal(
     await evaluate('return document.activeElement.dataset.simplyCommand;'),
@@ -2356,7 +2385,7 @@ try {
   await click('[data-simply-command=preferences]');
   assert.equal(
     await evaluate(`
-      return ['.swb-account-button', '.muze-solid-ui-capability-dialog .solid-dialog-close'].every(selector => {
+      return ['.swb-account-button', '.muze-solid-ui-capability-dialog .solid-app-corner button'].every(selector => {
         const button = document.querySelector(selector).getBoundingClientRect();
         const icon = document.querySelector(selector + ' svg').getBoundingClientRect();
         return Math.abs((icon.top + icon.bottom) / 2 - (button.top + button.bottom) / 2) < 1;
@@ -2391,7 +2420,7 @@ try {
   await evaluate(
     'const frame=document.querySelector("iframe").contentWindow;' +
       'frame.swbPreferencesApp.actions.swb_selectSection("contacts-storage");' +
-      'frame.document.querySelector(".ds-panels-details").scrollIntoView({block:"nearest"});'
+      'frame.document.querySelector(".prefs-detail").scrollIntoView({block:"nearest"});'
   );
   await capture('preferences-storage-mobile');
   await closePreferences();
@@ -2400,43 +2429,69 @@ try {
   );
   assert.equal(
     await evaluate(
-      'const pane=document.querySelector(".swb-people-list");const layout=document.querySelector(".swb-split-view");return pane.clientWidth<=layout.clientWidth && [...document.querySelectorAll(".swb-people-toolbar > button")].every(button=>button.getBoundingClientRect().right<=innerWidth);'
+      'const pane=document.querySelector(".swb-people-list");const layout=document.querySelector(".solid-list-detail");return pane.clientWidth<=layout.clientWidth && [...document.querySelectorAll(".swb-people-toolbar > button")].every(button=>button.getBoundingClientRect().right<=innerWidth);'
     ),
     true,
     'All mobile Contacts toolbar actions must fit in the visible pane'
   );
-  assert.equal(
-    await evaluate(
-      'const range=document.createRange();range.selectNodeContents(document.querySelector("h1"));const title=range.getBoundingClientRect();const name=document.querySelector(".swb-account-name").getBoundingClientRect();return title.right<=name.left || title.top>=name.bottom;'
-    ),
-    true,
-    'The account name must not overlap the mobile app title'
-  );
   await capture('contacts-mobile');
+  const headerBounds = await evaluate(`
+    const title = document.querySelector('.swb-header-title');
+    const name = document.querySelector('.swb-account-name:not([hidden])');
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    return {
+      title: range.getBoundingClientRect().toJSON(),
+      corner: name.getBoundingClientRect().toJSON(),
+      header: title.closest('header').getBoundingClientRect().toJSON()
+    };
+  `);
+  const { title, corner } = headerBounds;
+  assert(
+    title.right <= corner.left || title.left >= corner.right ||
+    title.top >= corner.bottom || title.bottom <= corner.top,
+    'The account name must not overlap the mobile app title. ' +
+      JSON.stringify(headerBounds)
+  );
   const accountTextSize = await evaluate(
     'return document.documentElement.style.fontSize;'
   );
+  assert.equal(await evaluate(`
+    const button = document.querySelector('.muze-solid-ui-account-status');
+    return button.checkVisibility() && button.textContent.trim() === '' &&
+      button.firstElementChild.matches('svg[aria-hidden="true"]') &&
+      button.title && button.getAttribute('aria-label').startsWith(button.title);
+  `), true, 'The corner shows a connection icon with an accessible name.');
   await click('.muze-solid-ui-account-status');
   await waitForAccount(page);
   assert.equal(await evaluate(`
+    const frame = document.querySelector('.muze-solid-ui-account-frame');
+    const account = frame.contentDocument.querySelector('.solid-app-header');
+    const title = frame.contentWindow.getComputedStyle(account.querySelector('.solid-title'));
+    const context = frame.contentWindow.getComputedStyle(account.querySelector('.solid-context'));
+    const dialogTitle = 2 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return parseFloat(title.fontSize) === dialogTitle &&
+      parseFloat(context.fontSize) < dialogTitle;
+  `), true, 'Account uses the dialog title size and a smaller context label on phones.');
+  await clickAccount(page, '[data-simply-value=signin]:not([hidden] *)');
+  await evaluate(`
     document.documentElement.style.fontSize = '200%';
-    const dialog = document.querySelector('.connect-dialog');
-    const frame = dialog.querySelector('iframe');
+    const frame = document.querySelector('.muze-solid-ui-account-frame');
     const editor = frame.contentDocument;
     editor.documentElement.style.fontSize = '200%';
-    // Account shows one step: its first control must stay reachable.
-    const content = [...editor.querySelectorAll('[data-swb-account-view]')]
-      .find((view) => !view.hidden);
-    const input = [...content.querySelectorAll('input, button')]
-      .find((control) => control.checkVisibility());
+    const input = editor.querySelector('[name=webId]');
+    input.blur();
     input.focus();
-    // solid-app-scroll scrolls smoothly unless motion is reduced.
-    await new Promise((resolve) => setTimeout(resolve, 800));
+  `);
+  await wait(`(() => {
+    const frame = document.querySelector('.muze-solid-ui-account-frame');
+    const editor = frame.contentDocument;
+    const input = editor.querySelector('[name=webId]');
     const bounds = input.getBoundingClientRect();
-    return content.clientHeight > 0 && bounds.height > 0 &&
+    return editor.activeElement === input && bounds.height > 0 &&
       bounds.top >= 0 && bounds.bottom <= frame.clientHeight &&
       editor.documentElement.scrollWidth <= frame.clientWidth;
-  `), true, 'Phone Account controls remain reachable at 200% text.');
+  })()`);
   await capture('account-phone-200');
   await evaluate('document.documentElement.style.fontSize=' +
     JSON.stringify(accountTextSize) + ';');
@@ -2517,7 +2572,7 @@ try {
     })
   );
   await account('connectDialog');
-  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden');
+  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector("[data-swb-account-view=connection]").hidden');
   await evaluate(
     'await solidPeople.host.view.actions.swb_refreshPreferences();'
   );
@@ -2559,7 +2614,7 @@ try {
   await account('connectDialog');
   assert.equal(
     await evaluate(
-      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden;'
+      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector("[data-swb-account-view=connection]").hidden;'
     ),
     true
   );
@@ -2622,6 +2677,7 @@ try {
   );
 }
 catch (error) {
+  console.error(error);
   console.error('Pod requests:', calls);
   console.error(
     'Current app:',
@@ -2630,8 +2686,8 @@ catch (error) {
       accountFrame: document.querySelector('.muze-solid-ui-account-frame')?.contentDocument?.body?.innerText,
       accountState: JSON.stringify(document.querySelector('.muze-solid-ui-account-frame')?.contentWindow?.swbAccountApp?.data),
       frame: document.querySelector('iframe')?.contentDocument?.body?.innerText,
-      frameErrors:
-        document.querySelector('iframe')?.contentWindow?.__fixtureErrors,
+      frameErrors: document.querySelector('iframe')?.contentDocument
+        ?.defaultView?.__fixtureErrors,
       url: location.href,
       launch: window.solidProfile?.host.launch,
       connected: Boolean(window.solidProfile?.host.session)

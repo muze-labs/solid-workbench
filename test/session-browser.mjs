@@ -237,6 +237,10 @@ const server = createServer(async (request, response) => {
       response.end('<!doctype html><title>Session fixture</title>');
       return;
     }
+    if (path === '/shortcut-metadata') {
+      response.writeHead(404).end();
+      return;
+    }
     const file = new URL(
       '../www' + path + (path.endsWith('/') ? 'index.html' : ''),
       import.meta.url
@@ -339,7 +343,7 @@ async function expire(refreshValue) {
 }
 async function edit(name) {
   await page.evaluate(() =>
-    document.querySelector('[data-simply-command="editProfile"]').click()
+    document.querySelector('[data-simply-command="swb_toggleProfileEdit"]').click()
   );
   await page.send('Runtime.evaluate', {
     expression: `(() => {
@@ -349,6 +353,28 @@ async function edit(name) {
     document.querySelector('.swb-profile-card form').requestSubmit();
   })()`
   });
+}
+function seedIssuer() {
+  const issuer = location.origin + '/';
+  localStorage.setItem(
+    'metro/oidc:' + issuer + ':openid_configuration',
+    JSON.stringify({
+      issuer,
+      authorization_endpoint: issuer + 'authorize',
+      token_endpoint: issuer + 'token',
+      jwks_uri: issuer + 'jwks',
+      scopes_supported: ['openid', 'webid', 'offline_access'],
+      authorization_response_iss_parameter_supported: true
+    })
+  );
+  localStorage.setItem(
+    'metro/oidc:' + issuer + ':client_info',
+    JSON.stringify({
+      client_id: 'fixture-client',
+      redirect_uris: [issuer + 'redirect.html'],
+      token_endpoint_auth_method: 'none'
+    })
+  );
 }
 try {
   browser = await startChrome(origin + '/seed', { allowPopups: true });
@@ -370,29 +396,10 @@ try {
       });
     });
   ` });
+  await page.evaluate(seedIssuer);
   await page.evaluate(() => {
-    const issuer = location.origin + '/';
     const webId = location.origin + '/fixture/profile#me';
     localStorage.setItem('solid-apps.webId', webId);
-    localStorage.setItem(
-      'metro/oidc:' + issuer + ':openid_configuration',
-      JSON.stringify({
-        issuer,
-        authorization_endpoint: issuer + 'authorize',
-        token_endpoint: issuer + 'token',
-        jwks_uri: issuer + 'jwks',
-        scopes_supported: ['openid', 'webid', 'offline_access'],
-        authorization_response_iss_parameter_supported: true
-      })
-    );
-    localStorage.setItem(
-      'metro/oidc:' + issuer + ':client_info',
-      JSON.stringify({
-        client_id: 'fixture-client',
-        redirect_uris: [issuer + 'redirect.html'],
-        token_endpoint_auth_method: 'none'
-      })
-    );
     location.href = '/profile/#' + new URLSearchParams({ webid: webId });
   });
   await wait(() => Boolean(window.solidProfile?.ui));
@@ -433,7 +440,7 @@ try {
     () => !document.querySelector('.muze-solid-ui-recovery-dialog').open
   );
   assert.equal(
-    await prefEvaluate(() => document.querySelector('[name=theme]').value),
+    await prefEvaluate(() => document.querySelector('[name=swb_themeCard]:checked').value),
     'dark'
   );
   await prefEvaluate(() => {
@@ -693,7 +700,7 @@ try {
     () => !document.querySelector('.muze-solid-ui-recovery-dialog').open
   );
   assert.equal(
-    await prefEvaluate(() => document.querySelector('[name=theme]').value),
+    await prefEvaluate(() => document.querySelector('[name=swb_themeCard]:checked').value),
     'system'
   );
   await closePreferences();
@@ -710,7 +717,7 @@ try {
   );
   await openPreferences();
   assert.equal(
-    await prefEvaluate(() => document.querySelector('[name=theme]').value),
+    await prefEvaluate(() => document.querySelector('[name=swb_themeCard]:checked').value),
     'system'
   );
   await closePreferences();
@@ -946,7 +953,7 @@ try {
     solidProfile.host.session.hasUsableAccessToken);
   await wait(() => document.querySelector('#disconnected-workbench-frame')
     .contentWindow.solidLauncher.host.view.data.muzeSolidUiAccountStatus ===
-      'Signed in');
+      'Connected');
   assert.equal(await page.evaluate(() => document.querySelector(
     '#disconnected-workbench-frame'
   ).contentWindow.solidLauncher.host.selectedWebId),
@@ -994,6 +1001,74 @@ try {
   console.log(
     'Session browser: sign-in with nonce, refresh, recovery, cancel, conditional writes, preservation, first Connect and disconnected Workbench restoration passed.'
   );
+  // Use a fresh browser profile so this really is the first sign-in on the device.
+  page.close();
+  await browser.close();
+  browser = await startChrome(origin + '/seed', { allowPopups: true });
+  page = await browser.page();
+  await page.ready();
+  await page.evaluate(seedIssuer);
+  await page.send('Page.navigate', { url: origin + '/workbench/' });
+  await wait(() => Boolean(window.solidLauncher?.store));
+  await page.evaluate(async () => {
+    await solidLauncher.ui.actions.addShortcut({
+      name: 'Made while signed out',
+      url: location.origin + '/people/',
+      mode: '',
+      anonymous: false
+    });
+    await solidLauncher.persistence.work;
+  });
+  await page.send('Page.navigate', { url: origin + '/preferences/' });
+  await wait(() => Boolean(window.swbPreferencesApp?.runtime.settings));
+  await page.evaluate(async () => {
+    await swbPreferencesApp.actions.swb_applySetting('accent', 'teal');
+  });
+  await page.send('Page.navigate', { url: origin + '/people/' });
+  await wait(() => Boolean(window.solidPeople?.store));
+  await page.evaluate(async () => {
+    await solidPeople.store.collection.create({
+      id: 'urn:uuid:aa09e007-9acd-4aa8-95ea-e60caec6492b',
+      a: 'http://www.w3.org/2006/vcard/ns#Individual',
+      vcard$fn: 'Created while signed out'
+    });
+    await solidPeople.host.view.commands.call('connectDialog');
+  });
+  await submitAccount(page, { webId: origin });
+  await wait(() => solidPeople.host.session?.webId === location.origin + '/fixture/profile#me');
+  await wait(() => solidPeople.host.session?.hasUsableAccessToken &&
+    !document.querySelector('.connect-dialog').open);
+  assert(await page.evaluate(() => solidPeople.store.collection.list()
+    .some(person => person.id === 'urn:uuid:aa09e007-9acd-4aa8-95ea-e60caec6492b')),
+  'People opens the promoted collection after first sign-in.');
+  assert(calls.some(call => call.path === '/fixture/preferences' &&
+    call.write && call.body.includes('teal')),
+  'First sign-in synchronizes the promoted signed-out preference.');
+  await page.evaluate(() => solidPeople.host.view.commands.call('connectDialog'));
+  await clickAccount(page, '[data-simply-command=swb_accountLogout]');
+  await wait(() => !solidPeople.host.session);
+  await page.evaluate(() => solidPeople.host.view.commands.call('connectDialog'));
+  await waitForAccount(page);
+  assert.equal(await page.evaluate(() => document.querySelector(
+    '.muze-solid-ui-account-frame'
+  ).contentDocument.querySelector('.account-known .solid-row-note').textContent),
+  new URL(origin).host, 'Account shows a short address for the remembered WebID.');
+  assert.equal(await page.evaluate(() => document.querySelector(
+    '.muze-solid-ui-account-frame'
+  ).contentDocument.querySelector('.solid-context').textContent), 'logged out');
+  await clickAccount(page, '.account-known button');
+  await wait(() => solidPeople.host.session?.hasUsableAccessToken &&
+    !document.querySelector('.connect-dialog').open);
+  assert(await page.evaluate(() => solidPeople.store.collection.list()
+    .some(person => person.id === 'urn:uuid:aa09e007-9acd-4aa8-95ea-e60caec6492b')),
+  'Signing in with a remembered WebID retains its promoted collection.');
+  await page.send('Page.navigate', { url: origin + '/workbench/' });
+  await wait(() => Boolean(window.solidLauncher?.store));
+  await wait(() => solidLauncher.ui.data.shortcuts.some(
+    (shortcut) => shortcut.label === 'Made while signed out'
+  ));
+  console.log('PASS Account first sign-in promotes device contacts, preferences and shortcuts. Logout and remembered sign-in preserve the account data.');
+
 }
 
 catch (error) {

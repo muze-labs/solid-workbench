@@ -194,7 +194,7 @@ async function wait(code, embedded = false, attempts = 300) {
       active: document.activeElement?.tagName,
       activeSection: document.activeElement?.dataset.solidSection,
       focused: document.hasFocus(),
-      selected: document.querySelector('[data-solid-sections] [aria-current="page"]')?.dataset.solidSection,
+      selected: document.querySelector('[data-solid-sections] [aria-current="true"]')?.dataset.solidSection,
       section: window.swbPreferencesApp?.runtime.section
     };`, embedded)) + '\nPresenter diagnostic: ' + JSON.stringify(await run(`return {
       active: document.activeElement?.tagName,
@@ -231,7 +231,9 @@ async function openPreferences() {
   await wait('document.querySelector("iframe").contentWindow.swbPreferencesApp');
   await wait('swbPreferencesApp.runtime.request', true);
   await wait('document.querySelector("iframe").getAttribute("aria-busy")==="false"');
-  await wait('document.activeElement.dataset.solidSection==="appearance"', true);
+  await wait('document.activeElement.dataset.solidSection==="background"', true);
+  await run('document.querySelector("#swb-preferences-system-tab").click();', true);
+  await wait('!document.querySelector("#swb-preferences-system-panel").hidden', true);
   await run('document.querySelector("[data-solid-section=providers]").focus();', true);
   await page.send('Input.dispatchKeyEvent', {
     type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'
@@ -300,7 +302,7 @@ async function checkPreferencesEscape() {
   await wait('!document.querySelector(".connect-dialog iframe").contentDocument.querySelector("#account-escape-menu").matches(":popover-open")', true);
   assert.equal(await run('return document.querySelector(".connect-dialog").open;', true), true,
     'Account also leaves Escape to an inner popover');
-  await run('document.querySelector(".connect-dialog iframe").contentDocument.querySelector("[name=webId]").focus();', true);
+  await run('document.querySelector(".connect-dialog iframe").contentDocument.querySelector(".solid-title").focus();', true);
   await escapeKey();
   await wait('!document.querySelector(".connect-dialog").open', true);
   assert.equal(await run('return document.querySelector("dialog.muze-solid-ui-capability-dialog").open;'), true);
@@ -388,6 +390,11 @@ try {
     manifest:location.origin+'/picker-manifest'});`);
   await openPreferences();
   await checkPreferencesEscape();
+  // After the offline Escape probe, discovery can finish before the online
+  // event reaches the replacement iframe. Use the visible refresh action.
+  await wait('navigator.onLine', true);
+  await run(`const refresh = document.querySelector('[data-simply-command="swb_refreshProviders"]');
+    if (!refresh.hidden) refresh.click();`, true);
   await wait('[...document.querySelector("[data-simply-command=swb_chooseProvider]").options].some(o=>o.text.startsWith("Other picker"))', true);
   // Reconstructed feature source remains usable for live edits and restoration.
   const editable = await run(`const app=swbPreferencesApp;
@@ -402,18 +409,21 @@ try {
   assert(editable > 5);
   // Focus uses the bound current section. Wait for its ARIA projection before
   // setting up native keyboard input, rather than focusing the departing row.
-  await wait('document.querySelector("[data-solid-section=providers]").getAttribute("aria-current")==="page"', true);
-  await run('swbPreferencesApp.actions.swb_focusSelectedSection();', true);
+  await wait('document.querySelector("[data-solid-section=providers]").getAttribute("aria-current")==="true"', true);
+  await run('await swbPreferencesApp.actions.swb_focusSelectedSection();', true);
   await wait('document.activeElement.dataset.solidSection==="providers"', true);
-  for (const [step, key] of ['Tab', 'Tab', 'ArrowDown'].entries()) {
+  for (const [step, key] of ['Tab', 'Tab', 'Tab', 'ArrowDown'].entries()) {
     for (const type of ['keyDown', 'keyUp']) {
       await page.send('Input.dispatchKeyEvent', {type, key, code:key,
         windowsVirtualKeyCode:key==='Tab'?9:40});
     }
     if (key === 'Tab') {
-      await wait(step === 0
-        ? 'document.activeElement.matches("[data-simply-command=swb_chooseProviderKind]")'
-        : 'document.activeElement.matches("[data-simply-command=swb_chooseProvider]")', true);
+      const selector = [
+        '[name=launchTarget]:checked',
+        '[data-simply-command=swb_chooseProviderKind]',
+        '[data-simply-command=swb_chooseProvider]'
+      ][step];
+      await wait('document.activeElement.matches(' + JSON.stringify(selector) + ')', true);
     }
   }
   await wait('swbPreferencesApp.runtime.settings.pending().length===0 && swbPreferencesApp.runtime.settings.settings().browseProvider', true);
@@ -422,7 +432,24 @@ try {
   assert.equal(choice.application, providerOrigin + '/#app');
   assert.equal(choice.url, providerOrigin + '/pick/?mode=one#route');
   assert(body.includes('retained'));
-  await wait('document.querySelector("[data-simply-command=swb_chooseProvider]").getBoundingClientRect().right<=innerWidth', true);
+  try {
+    await wait('document.querySelector("[data-simply-command=swb_chooseProvider]").getBoundingClientRect().right<=innerWidth', true);
+  }
+  catch (error) {
+    console.error(await run(`
+      const control = document.querySelector('[data-simply-command="swb_chooseProvider"]');
+      const dimensions = [];
+      for (let element = control; element; element = element.parentElement) {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        dimensions.push({ class: element.className, x: rect.x, width: rect.width,
+          scroll: [element.scrollLeft, element.scrollWidth], display: style.display,
+          size: [style.minWidth, style.flexBasis, style.gridTemplateColumns, style.boxSizing] });
+      }
+      return { viewport: innerWidth, dimensions };
+    `, true));
+    throw error;
+  }
   await writeFile('/tmp/provider118-phone.png', Buffer.from(
     (await page.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
   assert.equal(await run('return document.documentElement.scrollWidth<=innerWidth;', true), true);
@@ -438,7 +465,17 @@ try {
   assert.equal(await run('const p=document.querySelector(".swb-provider-current").parentElement;return p.scrollWidth<=p.clientWidth;', true), true);
   await writeFile('/tmp/provider118-phone-text200.png', Buffer.from(
     (await page.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
-  assert.equal(await run('return document.querySelector("[data-simply-command=swb_chooseProvider]").getBoundingClientRect().width<=innerWidth;', true), true);
+  const providerControl = await run(`
+    const control = document.querySelector('[data-simply-command=swb_chooseProvider]');
+    const layout = [];
+    for (let element = control; element && layout.length < 6; element = element.parentElement) {
+      const style = getComputedStyle(element);
+      layout.push([element.tagName, element.className,
+        element.getBoundingClientRect().width, style.minWidth, style.gridTemplateColumns]);
+    }
+    return { width: control.getBoundingClientRect().width, viewport: innerWidth, layout };
+  `, true);
+  assert(providerControl.width <= providerControl.viewport, JSON.stringify(providerControl));
   await run('document.querySelector("[data-simply-command=swb_chooseProvider]").scrollIntoView({block:"center"});', true);
   await writeFile('/tmp/provider118-phone-text200-controls.png', Buffer.from(
     (await page.send('Page.captureScreenshot', {format:'png'})).data,'base64'));

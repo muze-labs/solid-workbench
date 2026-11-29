@@ -157,6 +157,18 @@ async function wait(expression, fragment) {
       (await run('document.body.innerText', fragment))
   );
 }
+async function choosePivot(pivot) {
+  const start = '#swb-preferences-' + pivot;
+  await run('document.querySelector(' + JSON.stringify(start + '-tab') + ').click()',
+    '/preferences/');
+  await wait('!document.querySelector(' + JSON.stringify(start + '-panel') + ').hidden',
+    '/preferences/');
+}
+async function chooseSystemSection(id) {
+  await choosePivot('system');
+  const selector = '[data-solid-section="' + id + '"]';
+  await run('document.querySelector(' + JSON.stringify(selector) + ').click()', '/preferences/');
+}
 try {
   browser = await startChrome('about:blank');
   page = await browser.page();
@@ -168,16 +180,13 @@ try {
     uploadThroughput: 25 * 1024
   });
   await page.send('Page.navigate', { url: origin + '/files/' });
-  await wait('globalThis.muzeSolidFilesApp');
-  await run(
-    'document.querySelector("[data-simply-command=preferences]").click()'
-  );
+  await wait('globalThis.muzeSolidFilesApp && document.querySelector(".swb-account")?.checkVisibility()');
+  await run('document.querySelector(".swb-account-button").click()');
+  await wait('document.querySelector("#muze-solid-ui-account-menu").matches(":popover-open")');
+  await run('document.querySelector("[data-simply-command=preferences]").click()');
+  await wait('document.querySelector(".muze-solid-ui-capability-dialog").open');
   await wait(
     'document.querySelector("[data-solid-section=files-storage]")',
-    '/preferences/'
-  );
-  await run(
-    'document.querySelector("[data-solid-section=files-storage]").click()',
     '/preferences/'
   );
   await wait(
@@ -251,18 +260,13 @@ try {
     'document.body.innerText.includes("Saved on this device")',
     '/files/settings.html'
   );
-  await run(
-    'document.querySelector("[data-solid-section=appearance]").click()',
-    '/preferences/'
-  );
+  await chooseSystemSection('appearance');
   await wait(
-    'document.querySelector("[aria-current=page]").dataset.solidSection==="appearance"',
+    'document.querySelector("[data-solid-section][aria-current=true]")?.dataset.solidSection==="appearance"',
     '/preferences/'
   );
-  await run(
-    'document.querySelector("[data-solid-section=files-storage]").click()',
-    '/preferences/'
-  );
+  await choosePivot('applications');
+  await run('document.querySelector("[data-swb-app-id=files]").click()', '/preferences/');
   await wait(
     `document.querySelector('input')?.value==='${origin}/folder/'`,
     '/files/settings.html'
@@ -283,8 +287,13 @@ try {
   await wait('document.body.dataset.ready==="true"', '/section');
   await run('document.querySelector("input").focus()', '/section');
   await page.send('Input.insertText', { text: 'Keep this draft' });
+  await run('document.querySelector("#swb-preferences-applications-tab").click()', '/preferences/');
+  await wait('!document.querySelector("#swb-preferences-applications-panel").hidden', '/preferences/');
+  const chooseApp = (id) =>
+    `[...document.querySelectorAll('[data-swb-app-id]')]
+      .find(row => row.dataset.swbAppId === ${JSON.stringify(id)}).click()`;
   await run(
-    'document.querySelector("[data-solid-section=appearance]").click()',
+    chooseApp('files'),
     '/preferences/'
   );
   await wait(
@@ -293,20 +302,25 @@ try {
   );
   assert.equal(
     await run(
-      'document.querySelector("[aria-current=page]").dataset.solidSection',
+      'document.querySelector("[data-solid-section][aria-current=true]")?.dataset.solidSection',
       '/preferences/'
     ),
     'notes-settings'
   );
   await run('document.querySelector("#save").click()', '/section');
-  await run(
-    'document.querySelector("[data-solid-section=appearance]").click()',
-    '/preferences/'
-  );
+  await run(chooseApp('files'), '/preferences/');
+  await wait('document.querySelector("[data-solid-section][aria-current=true]")?.dataset.solidSection==="files-storage"', '/preferences/');
+  assert.equal(await run('Boolean(document.querySelector("[data-solid-section=notes-settings]"))', '/preferences/'), false);
+  await run('document.querySelector("#swb-preferences-applications-tab").click()', '/preferences/');
+  await wait('!document.querySelector("#swb-preferences-applications-panel").hidden', '/preferences/');
+  await run(chooseApp('independent-notes'), '/preferences/');
+  await wait('document.querySelector("#setting")?.value==="Keep this draft"', '/section');
+  await chooseSystemSection('appearance');
   await wait(
-    'document.querySelector("[aria-current=page]").dataset.solidSection==="appearance"',
+    'document.querySelector("[data-solid-section][aria-current=true]")?.dataset.solidSection==="appearance"',
     '/preferences/'
   );
+  await choosePivot('applications');
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 390,
     height: 844,
@@ -314,8 +328,11 @@ try {
     mobile: true
   });
   const point = await run(`(() => {
-    const button=document.querySelector('[data-solid-section=notes-settings]');
-    button.scrollIntoView({block:'center'});
+    const button=[...document.querySelectorAll('[data-swb-app-id]')].find(row=>row.dataset.swbAppId.includes('independent-notes'));
+    button.closest('.solid-master').scrollIntoView({
+      block: 'nearest', inline: 'start', behavior: 'instant'
+    });
+    button.scrollIntoView({ block: 'center', behavior: 'instant' });
     const r=button.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2};
   })()`, '/preferences/');
   const offset = await run(`(() => {const r=document.querySelector('iframe').getBoundingClientRect();return {x:r.x,y:r.y}})()`);
@@ -346,15 +363,14 @@ try {
     await page.send('Page.navigate', { url: independent + '/independent?' + mode });
     await wait('document.querySelector("#open")?.onclick');
     await run('document.querySelector("#open").click()');
-    await wait('document.querySelector("[data-simply-field=swb_applicationChoice]")?.hidden', '/preferences/');
+    await wait('document.querySelector("[data-solid-section=appearance]")', '/preferences/');
     if (mode === 'missing') {
       await wait('document.querySelector("[data-solid-section=notes-settings]")', '/preferences/');
-      await run('document.querySelector("[data-solid-section=notes-settings]").click()', '/preferences/');
       await wait('document.querySelector(".muze-solid-preferences-contribution").src.includes("/missing")', '/preferences/');
-      await run('document.querySelector("[data-solid-section=appearance]").click()', '/preferences/');
+      await chooseSystemSection('appearance');
     }
-    await wait('document.querySelector("[aria-current=page]")?.dataset.solidSection==="appearance"', '/preferences/');
-    assert.equal(await run('document.querySelector("[name=theme]").disabled', '/preferences/'), false);
+    await wait('document.querySelector("[data-solid-section][aria-current=true]")?.dataset.solidSection==="appearance"', '/preferences/');
+    assert.equal(await run('document.querySelector("[name=swb_themeCard]").disabled', '/preferences/'), false);
   }
   console.log('PASS no-contribution and unavailable startup leave common settings usable');
   await page.send('Page.navigate', { url: origin + '/preferences/?solid-apps-task' });

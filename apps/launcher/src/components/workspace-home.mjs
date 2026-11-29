@@ -56,28 +56,28 @@ export const workspaceHome = {
         next.directory.profileStorage = [...this.runtime.host.session.storage];
       }
       const entry = this.api.activeWorkspace(next);
+      const claimedWorkspace = persistence.owner && !entry.settings.launcherResource;
       if (persistence.owner) {
         const defaults = this.actions.swb_defaultSettings();
         for (const key of this.api.workspaceSettingKeys) {
           entry.settings[key] ||= defaults[key];
         }
       }
-      let store = await this.actions.swb_openShortcuts(entry);
-      const previous = this.runtime.store;
-      if (previous?.localKey.startsWith('anonymous:') && persistence.owner) {
+      if (claimedWorkspace) {
         await this.api.backgrounds.adoptAnonymousImages(
           next.directory,
           persistence.owner
         );
       }
-      if (
-        previous?.localKey.startsWith('anonymous:') &&
-        persistence.owner &&
-        previous.collection.list().length &&
-        previous.localKey !== store.localKey
-      ) {
-        await this.api.recoverCollection(previous.localKey, store.localKey);
-        store = await this.actions.swb_openShortcuts(entry);
+      let store = await this.actions.swb_openShortcuts(entry);
+      if (claimedWorkspace && entry.settings.launcherResource) {
+        const previous = await this.actions.swb_openShortcuts({
+          ...entry, settings: { ...entry.settings, launcherResource: '' }
+        });
+        if (previous.collection.list().length) {
+          await this.api.recoverCollection(previous.localKey, store.localKey);
+          store = await this.actions.swb_openShortcuts(entry);
+        }
       }
       await persistence.stage(next);
       this.runtime.launcherAddScreen = '';

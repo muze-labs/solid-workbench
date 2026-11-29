@@ -541,8 +541,8 @@ try {
       await click('[aria-controls=solid-people-search]');
       await wait('document.activeElement.matches("#solid-people-search input")');
       const search = await evaluate(`(() => {
-        const input = document.querySelector('.solid-list-search-input');
-        const icon = document.querySelector('.solid-list-search-icon');
+        const input = document.querySelector('.solid-search-input');
+        const icon = document.querySelector('.solid-search-icon');
         const field = input.getBoundingClientRect();
         const glyph = icon.getBoundingClientRect();
         return {inside: glyph.left >= field.left && glyph.right <= field.right
@@ -580,11 +580,12 @@ try {
       await key('Enter', 'Enter', 13, '\r');
       await wait('!document.querySelector(".new-contact-dialog").open');
     }
-    await wait('document.querySelector(".solid-list-row")');
+    const solidDesignRoute = ['people', 'preferences'].includes(route);
+    const row = solidDesignRoute ? '.solid-master .solid-row' : '.solid-list-row';
+    await wait(`document.querySelector('${row}')`);
     await evaluate(
       `document.body.classList.remove('ds-darkmode','ds-darkmode-auto'); document.body.classList.add('ds-lightmode')`
     );
-    const row = '.solid-list-row';
     await page.send('Input.dispatchMouseEvent', {
       type: 'mouseMoved',
       x: 0,
@@ -609,7 +610,7 @@ try {
       `getComputedStyle(document.querySelector('${row}')).backgroundColor`
     );
     const selected = await evaluate(`(() => {
-      const row=document.querySelector('${row}');row.setAttribute('aria-current','page');
+      const row=document.querySelector('${row}');row.setAttribute('aria-current','${solidDesignRoute ? 'true' : 'page'}');
       return getComputedStyle(row).backgroundColor;
     })()`);
     await key('Tab', 'Tab', 9);
@@ -647,7 +648,6 @@ try {
       await click('.swb-file-name');
       await wait('document.title === "Examples"');
     }
-    const solidDesignRoute = ['people', 'preferences'].includes(route);
     const chromeStyle = await evaluate(`(() => {
       const header=document.querySelector('.swb-suite-header');
       const title=header.querySelector('.swb-header-title');
@@ -679,7 +679,7 @@ try {
     assert.notEqual(chromeStyle.marker, 'rgba(0, 0, 0, 0)');
     await checkMarker('.swb-account-button', solidDesignRoute ? null : '::before', !solidDesignRoute);
     const divider = await evaluate(`(() => {
-      const pane = document.querySelector('.swb-people-list, .swb-list-pane.ds-panels-list');
+      const pane = document.querySelector('.solid-master, .swb-list-pane.ds-panels-list');
       const style = getComputedStyle(pane);
       return {paneWidth:pane.getBoundingClientRect().width,width:style.borderInlineEndWidth, color:style.borderInlineEndColor,
         style:style.borderInlineEndStyle};
@@ -712,6 +712,7 @@ try {
       continue;
     }
     if (state.route === 'preferences') {
+      assert.equal(state.divider.width, '0px', 'Preferences panes have no divider');
       assert.notEqual(state.normal.background, state.hover, 'Preferences row hover is visible');
       assert.notEqual(state.normal.background, state.selected, 'Preferences selection is visible');
       assert.ok(parseFloat(state.focus.width) >= 2 && state.focus.style !== 'none');
@@ -808,7 +809,8 @@ try {
     await click(inspect);
     const inspectorDocument = dock + '.querySelector("iframe").contentDocument';
     const close = '[data-simply-command="swbInspectClose"]';
-    await wait(`${dock}.open && ${inspectorDocument}?.querySelector(
+    await wait(`${dock}.open && ${inspectorDocument}?.readyState === 'complete'
+      && ${inspectorDocument}.querySelector(
       ${JSON.stringify(close)})`);
     if (route !== 'account') {
       assert.equal(await evaluate(`innerWidth < 1200 ||
@@ -875,9 +877,29 @@ try {
         assert.equal(collection.documentMax, '928px');
       }
       await capture('ui-width-' + route + '-' + width);
+      if (width === 390) {
+        await evaluate(`
+          document.querySelector('#muze-solid-ui-account-menu ' +
+            '[data-simply-command=connectDialog]').click();
+        `);
+        await wait(`(() => {
+          const dialog = document.querySelector('.connect-dialog');
+          const frame = dialog.querySelector('iframe');
+          return dialog.matches('.solid-frame-dialog:modal') && !frame.hidden &&
+            Boolean(frame.contentWindow.swbAccountApp?.runtime.accountHome);
+        })()`);
+        await wait(`(() => {
+          const dialog = document.querySelector('.connect-dialog');
+          const bounds = dialog.getBoundingClientRect();
+          return bounds.left >= -1 && bounds.right <= innerWidth + 1 &&
+            bounds.bottom <= innerHeight + 1;
+        })()`);
+        await click('.connect-dialog .solid-app-corner button');
+        await wait('!document.querySelector(".connect-dialog").open');
+      }
     }
   }
-  console.log('PASS inspector opens from every top-level app and all layouts fit phone/desktop');
+  console.log('PASS inspector, phone Account frames and phone/desktop layout across the suite');
   // An opaque-origin frame verifies dismissal without reading frame contents.
   for (const route of ['people', 'files']) {
     await visit(route);

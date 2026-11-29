@@ -36,7 +36,14 @@ function owner(t) {
   });
   const view = {
     data: { message: '', muzeSolidUiRecoveryVisibility: { hidden: '' } },
-    runtime: { host: { selectedWebId: 'https://pod.example/#me' } },
+    runtime: {
+      host: { selectedWebId: 'https://pod.example/#me' },
+      accountIndex: {
+        async bindAccount() { return { promoted: false }; },
+        async ensurePlaceholder() {},
+        async updateLabel() {}
+      }
+    },
     api: {},
     actions: {}
   };
@@ -163,7 +170,7 @@ test('disconnection takes priority over credentials and recovery notices', (t) =
   view.actions.muzeSolidUiAccountStatus();
   assert.equal(view.data.muzeSolidUiAccountStatus, 'Sign in again');
   view.actions.muzeSolidUiAuthenticationRestored();
-  assert.equal(view.data.muzeSolidUiAccountStatus, 'Signed in');
+  assert.equal(view.data.muzeSolidUiAccountStatus, 'Connected');
   view.runtime.session.hasUsableAccessToken = false;
   view.actions.muzeSolidUiAccountStatus();
   assert.equal(view.data.muzeSolidUiAccountStatus, 'Public access');
@@ -202,7 +209,7 @@ test('late startup discovery cannot restore an account after logout', async (t) 
   finishDiscovery({ cancelSignIn() { cancelled = true; } });
   await restoring;
   assert.equal(view.runtime.session, null);
-  assert.equal(view.data.muzeSolidUiAccountStatus, 'Not connected');
+  assert.equal(view.data.muzeSolidUiAccountStatus, 'Sign in');
   assert.equal(cancelled, true);
 });
 
@@ -259,7 +266,7 @@ test('logging out preserves a different remembered identity', async (t) => {
   assert(localStorage.getItem('solid-apps.logout:' + view.runtime.host.selectedWebId));
   assert.equal(localStorage.getItem('solid-apps.disconnected:' +
     view.runtime.host.selectedWebId), 'true');
-  assert.equal(view.data.muzeSolidUiAccountStatus, 'Not connected');
+  assert.equal(view.data.muzeSolidUiAccountStatus, 'Sign in');
 });
 
 
@@ -323,7 +330,7 @@ test('explicit sign-in reconciles auth feedback without a successful resource ca
   view.actions.notify = () => {};
   await sessionRecovery.commands.muzeSolidUiSignInAgain.call(view);
   assert.equal(view.data.message, '');
-  assert.equal(view.data.muzeSolidUiAccountStatus, 'Signed in');
+  assert.equal(view.data.muzeSolidUiAccountStatus, 'Connected');
   assert.equal(view.data.muzeSolidUiRecoveryVisibility.hidden, '');
 });
 
@@ -361,18 +368,27 @@ test('account controls reject obsolete ports and changed owners', async (t) => {
 
 test('Account snapshots contain cloneable display data and retain a WebID draft', async (t) => {
   const view = accountHost(t);
+  view.runtime.accountFrame = { hidden: true };
+  view.runtime.accountIndex.listAccounts = async () => [];
   view.data.logoutVisibility = new Proxy({ hidden: null }, {});
   view.runtime.settings = new Proxy(view.runtime.settings, {});
+  view.data.muzeSolidUiStatusIcon = new Proxy({ href: '../assets/feather-icons.svg#cloud' }, {});
   await view.actions.muzeSolidUiAccountRequest(
     view.runtime.accountPeer, 'draft', 'https://incomplete.'
   );
-  const state = structuredClone(view.actions.muzeSolidUiAccountSnapshot());
+  const state = structuredClone(await view.actions.muzeSolidUiAccountRequest(
+    view.runtime.accountPeer, 'ready', null
+  ));
   assert.equal(state.webId, 'https://incomplete.');
   assert.equal(state.owner, view.runtime.host.selectedWebId);
+  assert.equal(state.statusIcon, '../assets/feather-icons.svg#cloud');
   assert.deepEqual(Object.keys(state.settings),
-    ['theme', 'textScale', 'density', 'language']);
+    ['theme', 'textScale', 'density', 'language', 'accent']);
   assert.equal(state.controls.hidden, null);
   assert(!('session' in state));
+  assert.equal(view.data.muzeSolidUiAccountFrame, undefined);
+  await view.actions.muzeSolidUiAccountRequest(view.runtime.accountPeer, 'present', null);
+  assert.equal(view.data.muzeSolidUiAccountFrame.hidden, null);
 });
 
 test('Account snapshots carry the profile name, colours and connection as plain data', (t) => {
@@ -384,7 +400,7 @@ test('Account snapshots carry the profile name, colours and connection as plain 
       highlightColor: '#9a3412'
     })
   };
-  view.data.accountName = 'Sam Jansen';
+  view.runtime.accountName = 'Sam Jansen';
   view.runtime.session = { profile: {}, hasUsableAccessToken: true };
   view.actions.muzeSolidUiAccountStatus();
   let state = structuredClone(view.actions.muzeSolidUiAccountSnapshot());
@@ -440,8 +456,8 @@ test('Account switches in a managed child request Workbench without replacing it
   };
   let closed = 0;
   view.runtime.accountPopup = { close() { closed += 1; } };
-  view.api = { httpUrl: (value) => value };
-  await view.actions.muzeSolidUiAccountRequest(
+  view.api = { accountAddress: (value) => value };
+  const result = await view.actions.muzeSolidUiAccountRequest(
     view.runtime.accountPeer, 'connect', {
       owner: original.webId, webId: 'https://other.example/#me'
     }
@@ -449,7 +465,25 @@ test('Account switches in a managed child request Workbench without replacing it
   assert.deepEqual(requests, [['account-controls', {}]]);
   assert.equal(view.runtime.session, original);
   assert.equal(closed, 1);
-  assert.match(view.data.message, /Workbench/);
+  assert.match(result.feedback, /Workbench/);
+});
+
+test('Account reports a failed sign-in without exposing unrelated app messages', async (t) => {
+  const view = accountHost(t);
+  const owner = view.runtime.host.selectedWebId;
+  view.api = { accountAddress: (value) => value };
+  view.runtime.accountPopup = { close() {} };
+  view.data.message = 'Unrelated app notice';
+  view.actions.connectAccount = async () => {
+    view.runtime.messageError = new Error('Provider refused sign-in.');
+    return false;
+  };
+  const state = await view.actions.muzeSolidUiAccountRequest(
+    view.runtime.accountPeer, 'connect', { owner, webId: owner }
+  );
+  assert.equal(state.feedback, 'Provider refused sign-in.');
+  assert.equal(state.message, undefined);
+  assert.equal(view.runtime.dialog.open, true);
 });
 
 test('closing Account releases its popup and port without touching the active editor', async (t) => {

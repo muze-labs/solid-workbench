@@ -1,93 +1,59 @@
-/* DS adapter: resolve host values at this component boundary. */
-@layer theme {
-  .muze-solid-ui-capability-dialog {
-    --swb-capability-space-small: var(--ds-space-d2);
-    --swb-capability-space: var(--ds-space);
-    --swb-capability-hover: var(--ds-grey-low);
-    --swb-capability-accent: var(--ds-primary);
-  }
-}
-
-@layer component {
-  /* Capability providers keep their own app and render inside this task host. */
-  .muze-solid-ui-capability-dialog[open] {
-    --swb-dialog-content-padding: 0;
-    width: min(60rem, calc(100vw - 2rem));
-    height: min(48rem, calc(100dvh - 2rem));
-  }
+@layer page {
   .swb-capability-content {
     display: flex;
     flex-direction: column;
-    flex: 1;
+    overflow: auto;
+  }
+  .muze-solid-ui-capability-dialog .solid-context:empty {
+    display: none;
   }
   .swb-capability-status {
-    margin: var(--swb-capability-space-small, 0.5rem)
-      var(--swb-capability-space, 1rem);
+    margin: var(--solid-gap) var(--solid-inset);
   }
-  .swb-capability-status:empty {
+  .swb-capability-status:has(.solid-alert-text:empty),
+  .swb-capability-status .solid-alert-title:empty,
+  .swb-capability-status .solid-alert-actions:has(> a[hidden]) {
     display: none;
   }
   .muze-solid-ui-capability-stage {
     position: relative;
     flex: 1;
-    min-height: 0;
+    min-block-size: 0;
   }
   .muze-solid-ui-capability-frame {
     opacity: 1;
     transition: opacity 0.3s ease;
-    display: block;
-    width: 100%;
-    height: 100%;
-    border: 0;
   }
   .muze-solid-ui-capability-frame[data-muze-solid-ui-loading] {
-    visibility: hidden;
     opacity: 0;
+    visibility: hidden;
     transition: none;
   }
+  /* Account and Profile read this size across their iframe boundary. */
+  .muze-solid-ui-account-frame,
+  .muze-solid-ui-capability-frame {
+    font-size: var(--solid-title-size);
+  }
   .muze-solid-ui-capability-loading {
-    opacity: 1;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-    z-index: 1;
     position: absolute;
     inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--swb-capability-space-small, 0.5rem);
-    text-align: center;
+    align-content: start;
+    transition: opacity 0.3s ease;
   }
   .muze-solid-ui-capability-loading[data-muze-solid-ui-fading] {
     opacity: 0;
   }
-  .muze-solid-ui-capability-spinner {
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 3px solid var(--swb-capability-hover, ButtonFace);
-    border-top-color: var(--swb-capability-accent, Highlight);
-    border-radius: 50%;
-    animation: muze-solid-ui-capability-spin 1s linear infinite;
+  .swb-account-stage > .solid-view-loading {
+    padding-block-start: 3.5rem;
   }
-  @keyframes muze-solid-ui-capability-spin {
-    to {
-      transform: rotate(360deg);
-    }
+  .swb-account-stage > .solid-view-failed {
+    margin-block-start: 3.5rem;
   }
+
   @media (prefers-reduced-motion: reduce) {
     .muze-solid-ui-capability-frame,
     .muze-solid-ui-capability-loading {
       transition: none;
-    }
-    .muze-solid-ui-capability-spinner {
-      animation: none;
-    }
-  }
-  @media (max-width: 719px) {
-    .muze-solid-ui-capability-dialog[open] {
-      width: 100%;
-      height: 100dvh;
     }
   }
 }

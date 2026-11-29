@@ -317,7 +317,7 @@ try {
     contacts.actions.setSearch('missing');`);
   await until(page, "document.querySelectorAll('.swb-people-people li').length === 0");
   await run(page, 'solidPeople.ui.actions.restoreState(window.savedContactSearch);');
-  await until(page, `document.querySelector('.solid-list-search-input').value === 'beta' &&
+  await until(page, `document.querySelector('.solid-search-input').value === 'beta' &&
     document.querySelector('.swb-people-people').textContent.includes('Beta')`);
   await page.send('Emulation.clearDeviceMetricsOverride');
   await run(page, 'location.href="/workbench/";');

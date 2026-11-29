@@ -114,7 +114,7 @@ try {
   await evalJs(`document.querySelector('[data-simply-command="swb_choosePivot"][data-simply-value="applications"]').click();`);
   await waitFor('document.querySelectorAll("[data-simply-command=swb_selectAppRow]").length >= 4');
   await evalJs(`[...document.querySelectorAll('[data-simply-command="swb_selectAppRow"]')].find(b => b.textContent.includes('People')).click();`);
-  await waitFor('swbPreferencesApp.data.swb_app === "people" && swbPreferencesApp.data.swb_pivot === "system"');
+  await waitFor('swbPreferencesApp.runtime.section === "contacts-storage" && swbPreferencesApp.data.swb_pivot === "applications"');
 
   // Test bottom search bar + filter + Escape
   await evalJs(`document.querySelector('[data-simply-command="swb_togglePrefsSearch"]').click();`);
@@ -124,13 +124,15 @@ try {
     input.value = 'lang';
     input.dispatchEvent(new Event('input', { bubbles: true }));
   `);
-  await waitFor('document.querySelectorAll("[data-solid-sections] > li:not([hidden])").length === 1');
+  await waitFor('document.querySelectorAll("#swb-preferences-search-results li").length === 1');
   await evalJs(`
     const input = document.querySelector('.swb-prefs-search-bar input');
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   `);
   await waitFor('document.querySelector(".swb-prefs-search-bar").hidden');
 
+  await evalJs('swbPreferencesApp.actions.swb_selectSection("appearance");');
+  await waitFor('swbPreferencesApp.runtime.section === "appearance"');
   // Pick a named accent (teal), then a custom hex colour (#22aa88) and visual dark theme card
   await evalJs(`
     const tile = document.querySelector('input[name="swb_accentChoice"][value="teal"]');

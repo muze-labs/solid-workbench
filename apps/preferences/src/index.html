@@ -1,204 +1,237 @@
 <div class="swb-prefs-shell">
   <div
-    class="swb-split-view ds-panels solid-list-details prefs-layout"
+    class="solid-list-detail prefs-layout"
     data-simply-shortcuts="solidSections"
   >
-    <nav
-      class="ds-panels-pane ds-panels-list ds-navbar-side swb-list-pane muze-solid-preferences-navigation prefs-master"
-      aria-label="Preferences sections"
+    <div
+      class="solid-master solid-app-content prefs-master"
+      role="region" aria-label="Preferences sections"
     >
-      <div class="swb-prefs-master-scroll">
-        <div class="solid-pivot prefs-pivot" data-solid-pivot-ready="">
-          <div
-            class="solid-pivot-headers"
-            role="tablist"
-            aria-label="Preference categories"
-          >
-            <button
-              type="button"
-              role="tab"
-              class="solid-pivot-header"
-              data-simply-command="swb_choosePivot"
-              data-simply-value="system"
-              data-simply-field="swb_pivotSystemTab"
-              data-simply-transform="attributes"
-              data-simply-attributes="aria-selected"
-              aria-selected="true"
-            >
-              system
-            </button>
-            <button
-              type="button"
-              role="tab"
-              class="solid-pivot-header"
-              data-simply-command="swb_choosePivot"
-              data-simply-value="applications"
-              data-simply-field="swb_pivotAppsTab"
-              data-simply-transform="attributes"
-              data-simply-attributes="aria-selected hidden"
-              aria-selected="false"
-            >
-              applications
-            </button>
-          </div>
-          <div
-            class="solid-pivot-panel"
-            role="tabpanel"
-            data-simply-field="swb_pivotSystemPanel"
+      <div class="solid-pivot prefs-pivot" data-solid-pivot-ready="">
+        <div
+          class="solid-pivot-headers"
+          role="tablist"
+          aria-label="Preference categories"
+        >
+          <button
+            id="swb-preferences-system-tab"
+            type="button"
+            role="tab"
+            aria-controls="swb-preferences-system-panel"
+            class="solid-pivot-header"
+            data-simply-command="swb_choosePivot"
+            data-simply-value="system"
+            data-simply-field="swb_pivotSystemTab"
             data-simply-transform="attributes"
-            data-simply-attributes="hidden"
+            data-simply-attributes="aria-selected"
+            aria-selected="true"
           >
-            <ul
-              class="ds-navbar-nav solid-list"
-              data-solid-sections
-              data-simply-list="swb_sections"
-            >
-              <template
-                ><li
-                  data-simply-field="rowAttributes"
+            system
+          </button>
+          <button
+            id="swb-preferences-applications-tab"
+            type="button"
+            role="tab"
+            aria-controls="swb-preferences-applications-panel"
+            class="solid-pivot-header"
+            data-simply-command="swb_choosePivot"
+            data-simply-value="applications"
+            data-simply-field="swb_pivotAppsTab"
+            data-simply-transform="attributes"
+            data-simply-attributes="aria-selected"
+            aria-selected="false"
+          >
+            applications
+          </button>
+        </div>
+        <div
+          id="swb-preferences-system-panel"
+          class="solid-pivot-panel"
+          role="tabpanel"
+          aria-labelledby="swb-preferences-system-tab"
+          data-simply-field="swb_pivotSystemPanel"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          <ul
+            class="solid-list"
+            id="swb-preferences-sections"
+            data-solid-sections
+            data-simply-list="swb_sections"
+          >
+            {{include:./section-row.html}}
+          </ul>
+        </div>
+        <div
+          id="swb-preferences-applications-panel"
+          class="solid-pivot-panel"
+          role="tabpanel"
+          aria-labelledby="swb-preferences-applications-tab"
+          hidden
+          data-simply-field="swb_pivotAppsPanel"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          <ul class="solid-list" data-solid-sections data-simply-list="swb_appChoices">
+            <template
+              ><li>
+                <button
+                  type="button"
+                  class="solid-row"
+                  data-simply-command="swb_selectAppRow"
+                  data-simply-value=":value.id"
+                  data-simply-field="attributes"
                   data-simply-transform="attributes"
-                  data-simply-attributes="hidden"
+                  data-simply-attributes="aria-current data-solid-section data-swb-app-id tabindex"
                 >
-                  <button
-                    type="button"
-                    data-simply-command="swb_chooseSection"
-                    data-simply-value=":value.id"
-                    data-simply-field="attributes"
-                    data-simply-transform="attributes"
-                    data-simply-attributes="aria-current aria-label class tabindex data-solid-section"
+                  <svg
+                    class="ds-icon ds-icon-feather solid-row-icon"
+                    aria-hidden="true"
                   >
-                    <svg
-                      class="ds-icon ds-icon-feather solid-row-icon"
-                      aria-hidden="true"
-                    >
-                      <use
-                        data-simply-field="icon"
-                        data-simply-transform="attributes"
-                        data-simply-attributes="href"
-                      ></use>
-                    </svg>
-                    <span
-                      class="swb-prefs-row-label"
-                      data-simply-field="label"
-                      data-simply-transform="escape_html"
-                    ></span>
-                    <span
-                      class="solid-row-note"
-                      aria-hidden="true"
-                      data-simply-field="summary"
-                      data-simply-transform="escape_html"
-                    ></span>
-                  </button></li
-              ></template>
-            </ul>
-            <p
-              class="solid-empty-text"
-              hidden
-              data-simply-field="swb_searchEmpty"
-              data-simply-transform="attributes"
-              data-simply-attributes="hidden"
-            >
-              No matching settings.
-            </p>
-          </div>
-          <div
-            class="solid-pivot-panel"
-            role="tabpanel"
+                    <use
+                      data-simply-field="icon"
+                      data-simply-transform="attributes"
+                      data-simply-attributes="href"
+                    ></use>
+                  </svg>
+                  <span
+                    data-simply-field="label"
+                    data-simply-transform="escape_html"
+                  ></span>
+                  <span
+                    class="solid-row-note"
+                    data-simply-field="note"
+                    data-simply-transform="escape_html"
+                  ></span>
+                </button></li
+            ></template>
+          </ul>
+        </div>
+        <div
+          id="swb-preferences-search-results"
+          hidden
+          data-simply-field="swb_searchResultsVisibility"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          <ul class="solid-list" data-simply-list="swb_searchResults">
+            {{include:./section-row.html}}
+          </ul>
+          <p
+            class="solid-empty-text"
             hidden
-            data-simply-field="swb_pivotAppsPanel"
+            data-simply-field="swb_searchEmpty"
             data-simply-transform="attributes"
             data-simply-attributes="hidden"
           >
-            <label
-              class="solid-label swb-prefs-app-select"
-              data-simply-field="swb_applicationChoice"
-              data-simply-transform="attributes"
-              data-simply-attributes="hidden"
-              >Application<span class="solid-select-wrap"
-                ><select
-                  class="solid-select solid-control swb-control swb-labeled-control"
-                  data-simply-field="swb_app"
-                  data-simply-command="swb_chooseApp"
-                  aria-label="Application settings"
-                >
-                  <option value="workbench">Solid Workbench</option>
-                  <option value="people">People</option>
-                  <option value="files">Files</option>
-                  <option value="profile">Profile</option>
-                  <option value="presenter">Presenter</option>
-                  <option value="notebook">Notebook</option>
-                  <option value="viewer">Resource Viewer</option></select
-                ><span
-                  class="solid-chevron"
-                  aria-hidden="true"
-                ></span></span
-            ></label>
-            <ul class="solid-list" data-simply-list="swb_appChoices">
-              <template
-                ><li>
-                  <button
-                    type="button"
-                    class="solid-row"
-                    data-simply-command="swb_selectAppRow"
-                    data-simply-value=":value.id"
-                    data-simply-field="attributes"
-                    data-simply-transform="attributes"
-                    data-simply-attributes="aria-current"
-                  >
-                    <svg
-                      class="ds-icon ds-icon-feather solid-row-icon"
-                      aria-hidden="true"
-                    >
-                      <use
-                        data-simply-field="icon"
-                        data-simply-transform="attributes"
-                        data-simply-attributes="href"
-                      ></use>
-                    </svg>
-                    <span
-                      data-simply-field="label"
-                      data-simply-transform="escape_html"
-                    ></span>
-                    <span
-                      class="solid-row-note"
-                      data-simply-field="note"
-                      data-simply-transform="escape_html"
-                    ></span>
-                  </button></li
-              ></template>
-            </ul>
-          </div>
+            No matching settings.
+          </p>
         </div>
       </div>
-    </nav>
+      <div
+        class="solid-search-bar swb-prefs-search-bar"
+        hidden
+        data-simply-field="swb_searchBar"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+      >
+        <label class="solid-search">
+          <span class="swb-visually-hidden">Search settings</span>
+          <svg class="ds-icon ds-icon-feather solid-search-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#search"></use>
+          </svg>
+          <input
+            type="search"
+            class="solid-control solid-search-input"
+            aria-controls="swb-preferences-search-results"
+            placeholder="search settings…"
+            data-simply-field="swb_searchQuery"
+            data-simply-command="swb_filterSections"
+            data-simply-immediate="true"
+          />
+        </label>
+      </div>
+      <nav
+        class="solid-command-bar solid-app-bar swb-prefs-command-bar"
+        aria-label="Preferences commands"
+      >
+        <button
+          type="button"
+          class="solid-command"
+          data-simply-command="swb_togglePrefsSearch"
+          data-simply-field="swb_searchButton"
+          data-simply-transform="attributes"
+          data-simply-attributes="aria-pressed"
+          aria-pressed="false"
+        >
+          <svg
+            class="ds-icon ds-icon-feather solid-command-icon"
+            aria-hidden="true"
+          >
+            <use href="../assets/feather-icons.svg#search"></use></svg
+          >search
+        </button>
+        <button type="button" class="solid-command"
+          data-simply-command="swb_retrySync" data-simply-field="swb_retryVisibility"
+          data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+          <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#refresh-cw"></use>
+          </svg>retry sync
+        </button>
+      </nav>
+    </div>
     <section
-      class="ds-panels-pane ds-panels-details swb-list-pane muze-solid-preferences-settings prefs-detail"
+      class="solid-detail solid-app-content prefs-detail muze-solid-preferences-settings"
       aria-label="Settings"
+      data-solid-current
     >
       <div class="prefs-detail-body">
-        <div class="prefs-detail-head">
+        <div class="solid-actions solid-actions-start prefs-back-bar">
           <button
             type="button"
-            class="solid-tool solid-button solid-button-quiet solid-list-back"
+            class="solid-button solid-button-quiet solid-list-back"
             data-simply-command="solidShowList"
           >
-            Back to sections
+            <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+              <use href="../assets/feather-icons.svg#arrow-left"></use>
+            </svg>
+            <span data-simply-field="swb_backLabel" data-simply-transform="escape_html"></span>
           </button>
+        </div>
+        <header class="prefs-detail-head">
+          <p
+            class="solid-context"
+            hidden
+            data-simply-field="swb_applicationContext"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+          >application</p>
           <h2
             class="solid-section-title"
             tabindex="-1"
-            data-simply-field="swb_sectionTitle"
-            data-simply-transform="escape_html"
-          ></h2>
+            data-simply-field="swb_sectionTitleAttributes"
+            data-simply-transform="attributes"
+            data-simply-attributes="data-preserve-case"
+          ><span data-simply-field="swb_sectionTitle" data-simply-transform="escape_html"></span></h2>
           <p
             class="solid-caption"
             data-simply-field="swb_scope"
             data-simply-transform="escape_html"
           ></p>
-        </div>
+          <p class="solid-record-aside" role="status">
+            <span class="solid-sync" data-simply-field="swb_syncMark"
+              data-simply-transform="attributes" data-simply-attributes="class hidden" hidden>
+              <svg class="ds-icon ds-icon-feather solid-sync-icon" aria-hidden="true">
+                <use data-simply-field="swb_syncIcon" data-simply-transform="attributes"
+                  data-simply-attributes="href"></use>
+              </svg>
+              <span class="solid-sync-text" data-simply-field="swb_syncText" data-simply-transform="escape_html"></span>
+            </span>
+          </p>
+        </header>
         <p
           id="swb-preferences-status"
-          class="swb-empty swb-prefs-status"
+          class="solid-status swb-prefs-status"
           role="status"
           data-simply-field="swb_status"
           data-simply-transform="escape_html"
@@ -243,6 +276,44 @@
           data-simply-attributes="hidden"
           >Open Workbench to manage workspaces</a
         >
+        <div
+          class="solid-empty"
+          hidden
+          data-simply-field="swb_appEmpty"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          <p class="solid-empty-title">no extra settings</p>
+          <p class="solid-empty-text" data-simply-field="swb_appEmptyText" data-simply-transform="escape_html"></p>
+          <a
+            class="solid-button solid-button-primary"
+            href="../profile/"
+            target="_top"
+            hidden
+            data-simply-field="swb_openProfile"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+          >Open Profile</a>
+        </div>
+        <nav
+          class="solid-actions solid-actions-start"
+          id="swb-preferences-app-sections"
+          aria-label="Application settings"
+          hidden
+          data-simply-field="swb_appSectionsVisibility"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          <div style="display: contents" data-simply-list="swb_appSectionRows">
+            <template>
+              <button type="button" class="solid-button"
+                data-simply-command="swb_chooseSection" data-simply-value=":value.id"
+                data-simply-field="attributes" data-simply-transform="attributes"
+                data-simply-attributes="aria-pressed"
+              ><span data-simply-field="label" data-simply-transform="escape_html"></span></button>
+            </template>
+          </div>
+        </nav>
         {{view:muze-solid-preference-contributions:./components/contributions.html}}
         {{view:swb-preferences-sections:./sections.html}}
         {{view:swb-workbench-settings:../../launcher/src/settings.html}}
@@ -281,56 +352,8 @@
             </li></template
           >
         </ul>
-        <div class="swb-prefs-sync-actions">
-          <button
-            type="button"
-            class="solid-tool solid-button"
-            data-simply-command="swb_retrySync"
-          >
-            Retry synchronization
-          </button>
-        </div>
       </div>
     </section>
   </div>
-  <div
-    class="solid-search-bar swb-prefs-search-bar"
-    hidden
-    data-simply-field="swb_searchBar"
-    data-simply-transform="attributes"
-    data-simply-attributes="hidden"
-  >
-    <label class="solid-label swb-prefs-search-label">
-      <span class="swb-visually-hidden">Search settings</span>
-      <input
-        type="search"
-        class="solid-control"
-        placeholder="search settings…"
-        data-simply-field="swb_searchQuery"
-        data-simply-command="swb_filterSections"
-        data-simply-immediate="true"
-      />
-    </label>
-  </div>
-  <nav
-    class="solid-command-bar solid-app-bar swb-prefs-command-bar"
-    aria-label="Preferences commands"
-  >
-    <button
-      type="button"
-      class="solid-command"
-      data-simply-command="swb_togglePrefsSearch"
-      data-simply-field="swb_searchButton"
-      data-simply-transform="attributes"
-      data-simply-attributes="aria-pressed"
-      aria-pressed="false"
-    >
-      <svg
-        class="ds-icon ds-icon-feather solid-command-icon"
-        aria-hidden="true"
-      >
-        <use href="../assets/feather-icons.svg#search"></use></svg
-      >search
-    </button>
-  </nav>
+
 </div>

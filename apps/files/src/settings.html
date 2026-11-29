@@ -4,14 +4,17 @@
   data-simply-transform="attributes"
   data-simply-attributes="hidden"
 >
-  <label class="solid-label"
-    >Starting folder<input
-      class="solid-control swb-control swb-labeled-control"
-      aria-describedby="swb-preferences-status"
-      type="url"
-      name="filesRoot"
-      data-simply-field="filesRoot"
-      data-simply-command="swb_changeSetting"
-  /></label>
-  <p>Changing this location does not move existing data.</p>
+  <fieldset class="solid-form-group">
+    <legend class="solid-form-title">starting folder</legend>
+    <label class="solid-label"
+      >Starting folder<input
+        class="solid-control swb-control swb-labeled-control"
+        aria-describedby="swb-preferences-status"
+        type="url"
+        name="filesRoot"
+        data-simply-field="filesRoot"
+        data-simply-command="swb_changeSetting"
+    /></label>
+    <p class="solid-hint">Changing this location does not move existing data.</p>
+  </fieldset>
 </section>

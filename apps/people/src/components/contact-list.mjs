@@ -279,7 +279,7 @@ export const solidPeopleList = {
         selection: {
           href: this.actions.solidPeopleHref(node.id),
           'data-person-id': node.id,
-          'aria-current': node.id === this.runtime.selected ? 'page' : null
+          'aria-current': node.id === this.runtime.selected ? 'true' : null
         },
         search: [label, ...Object.values(profile)].join(' ').toLowerCase()
       };
@@ -293,6 +293,7 @@ export const solidPeopleList = {
       this.actions.solidPeopleFlushDrafts?.();
       await this.actions.solidPeopleFlushSaves?.();
       await this.actions.solidPeopleCommitOrganization?.();
+      this.container.querySelector('#solid-people-record-menu:popover-open')?.hidePopover();
       const selection = Symbol();
       this.runtime.solidPeopleSelection = selection;
       this.runtime.selected = id;
@@ -301,7 +302,7 @@ export const solidPeopleList = {
       this.runtime.solidPeopleEditingSource = null;
       this.actions.solidPeoplePendingStatus();
       for (const person of this.data.peopleModel.state.data) {
-        person.selection['aria-current'] = person.id === id ? 'page' : null;
+        person.selection['aria-current'] = person.id === id ? 'true' : null;
       }
       const book = this.runtime.linkedBook;
       let node;
@@ -370,11 +371,14 @@ export const solidPeopleList = {
                 }
               ]
         );
-        this.data.solidPeopleDeleteAction = {
-          hidden:
-            entries.length === 1 && entries[0].book === (book || null)
-              ? null
-              : ''
+        const canDelete = !multiple && entries[0].book === (book || null) &&
+          book?.canEdit(id) !== false;
+        const canEditGroups = book?.members.has(id) &&
+          entries.some((entry) => entry.book === book);
+        this.data.solidPeopleRecordActions = {
+          more: { hidden: canDelete || canEditGroups ? null : '' },
+          deletion: { hidden: canDelete ? null : '' },
+          groups: { hidden: canEditGroups ? null : '' }
         };
         if (missing.length) {
           sourceLabel += ' · Unavailable offline: ' + missing.join(', ');
@@ -470,8 +474,34 @@ export const solidPeopleList = {
         const heading = [...alphabet.querySelectorAll(selector)].find(
           (item) => item.textContent.trim() === letter
         );
-        heading?.focus({ preventScroll: true });
-        heading?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        if (!heading) {
+          return;
+        }
+        heading.focus({ preventScroll: true });
+        const scroller = alphabet.closest(
+          '.solid-people-picker-scroll, .solid-people-page-scroll'
+        );
+        const group = heading.closest('[data-solid-group]');
+        if (open || !scroller || !group) {
+          heading.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+          return;
+        }
+        const viewport = scroller.getBoundingClientRect();
+        const header = scroller.querySelector('.swb-suite-header');
+        const bar = alphabet.closest('.swb-people-list')
+          ?.querySelector('.solid-pane-end');
+        const top = Math.max(
+          viewport.top, header?.getBoundingClientRect().bottom ?? viewport.top
+        );
+        const bottom = Math.min(
+          viewport.bottom, bar?.getBoundingClientRect().top ?? viewport.bottom
+        );
+        const middle = top + (Math.max(top, bottom) - top) / 2;
+        // The sticky letter can already be displaced from its group.
+        scroller.scrollBy({
+          top: group.getBoundingClientRect().top - middle + heading.offsetHeight / 2,
+          behavior: 'instant'
+        });
       };
       const doc = alphabet.ownerDocument;
       const box = alphabet.closest(

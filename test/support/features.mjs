@@ -23,7 +23,7 @@ export async function checkLiveContactFunctions(page) {
     const originalIsPerson = owner.api.isPerson;
     const collection = owner.runtime.store.collection;
     const draft = JSON.stringify(owner.runtime.widget.draft());
-    const input = owner.container.querySelector('.solid-list-search-input');
+    const input = owner.container.querySelector('#solid-people-search input');
     const initialQuery = input.value;
     const nativeRows = collection.list();
     const record = model.state.data.find((row) => row.label === 'Sparse person');

@@ -83,13 +83,30 @@ try {
     scroll.scrollTo({ top: 180, behavior: 'instant' });
     await new Promise((resolve) => requestAnimationFrame(resolve));
     const moved = header.getBoundingClientRect().top < top;
+    const edit = ui.container.querySelector('[data-simply-command=solidPeopleToggleEditing]');
+    edit.click();
+    await ui.binding.whenIdle();
+    const editMode = [edit.textContent.trim(), edit.getAttribute('aria-pressed'),
+      ui.container.querySelector('#solid-people-edit-hint').textContent.trim()];
     history.replaceState(
       {},
       '',
       ui.actions.solidPeopleHref('urn:test:person:0')
     );
     await ui.actions.solidPeopleRoute();
-    ui.commands.call('editProfile');
+    await ui.binding.whenIdle();
+    const editorFromList = ui.data.profile.formVisibility.hidden === null;
+    await ui.commands.call('solidPeopleDone');
+    await ui.binding.whenIdle();
+    const recordMenu = ui.container.querySelector('#solid-people-record-menu');
+    const more = ui.container.querySelector('.solid-menu-trigger[popovertarget="solid-people-record-menu"]');
+    more.click();
+    const recordActions = recordMenu.matches(':popover-open')
+      ? [...recordMenu.querySelectorAll('button:not([hidden])')]
+        .map((button) => button.textContent.trim())
+      : [];
+    recordMenu.hidePopover();
+    edit.click();
     await ui.binding.whenIdle();
     const destinations = [
       ...document.querySelectorAll('#solid-people-write-menu button')
@@ -130,6 +147,9 @@ try {
     const field = document.querySelector('.solid-people-property-inputs input');
     return {
       moved,
+      editMode,
+      editorFromList,
+      recordActions,
       errors: [...window.peopleErrors, ...errors],
       coreTimeMs: performance.now(),
       coldBytes:
@@ -169,6 +189,9 @@ try {
     Buffer.from(screenshot.data, 'base64')
   );
   assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.editMode, ['done', 'true', 'Choose a person or organisation to edit.']);
+  assert.equal(result.editorFromList, true);
+  assert.deepEqual(result.recordActions, ['Delete contact']);
   assert.equal(
     result.moved,
     true,
@@ -347,7 +370,16 @@ try {
     ui.runtime.solidPeopleExtraBooks.set(url, book);
     ui.actions.refreshPeople();
     history.replaceState({}, '', ui.actions.solidPeopleHref(id, url));
+    const recordMenu = ui.container.querySelector('#solid-people-record-menu');
+    const more = ui.container.querySelector('.solid-menu-trigger[popovertarget="solid-people-record-menu"]');
+    more.click();
+    const openedRecordMenu = recordMenu.matches(':popover-open');
     await ui.actions.solidPeopleRoute();
+    await ui.binding.whenIdle();
+    const secondaryRecordMenu = {
+      hidden: !more.checkVisibility(),
+      open: recordMenu.matches(':popover-open')
+    };
     ui.commands.call('editProfile');
     await ui.binding.whenIdle();
     const editingSecondary = ui.runtime.solidPeopleEditingSource.book === book;
@@ -412,8 +444,21 @@ try {
     const opened = !dialog.open && ui.runtime.solidPeopleExtraBooks.has(url);
     ui.runtime.host.muzeSolidUiInvoke = invoke;
     ui.api.LinkedAddressBook = OriginalBook;
+    ui.runtime.solidPeopleExtraBooks.delete(url);
+    ui.actions.swb_showBook(book);
+    await ui.actions.selectContact(id);
+    await ui.binding.whenIdle();
+    more.click();
+    const primaryRecordActions = recordMenu.matches(':popover-open')
+      ? [...recordMenu.querySelectorAll('button:not([hidden])')]
+        .map((button) => button.textContent.trim())
+      : [];
+    recordMenu.hidePopover();
     return {
       editingSecondary,
+      openedRecordMenu,
+      secondaryRecordMenu,
+      primaryRecordActions,
       openedSourceMenu,
       closedSourceMenu,
       destinations,
@@ -429,6 +474,9 @@ try {
     };
   });
   assert.equal(secondary.editingSecondary, true);
+  assert.equal(secondary.openedRecordMenu, true);
+  assert.deepEqual(secondary.secondaryRecordMenu, { hidden: true, open: false });
+  assert.deepEqual(secondary.primaryRecordActions, ['Contact groups…', 'Delete contact']);
   assert.equal(secondary.openedSourceMenu, true);
   assert.equal(secondary.closedSourceMenu, true);
   assert.equal(secondary.selectedDestination, 'Project team');

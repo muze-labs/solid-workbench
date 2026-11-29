@@ -5,9 +5,14 @@
   class="solid-people-browser"
 >
   <div
-    class="swb-split-view solid-list-detail solid-list-detail-page solid-list-details"
+    class="solid-list-detail solid-list-detail-page"
   >
-    {{view:solid-people-list:./list.html}}
+    <section class="swb-people-list solid-master solid-letter-list" aria-label="People">
+      {{view:solid-people-list:./list.html}}
+      <div class="solid-pane-end">
+        {{view:solid-people-toolbar:./toolbar.html}}
+      </div>
+    </section>
     <section
       class="swb-contact-details solid-detail"
       aria-label="Contact profile"
@@ -17,7 +22,7 @@
       data-simply-attributes="id"
     >
       <div
-        class="solid-toolbar solid-people-detail-bar solid-actions solid-actions-start"
+        class="solid-people-detail-bar solid-actions solid-actions-start"
       >
         <button
           type="button"

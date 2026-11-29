@@ -13,6 +13,12 @@ export const solidListDetails = {
     'solidSections.arrowup': function (event) {
       return this.actions.solidMoveSection(event, -1);
     },
+    'solidSections.home': function (event) {
+      return this.actions.solidMoveSection(event, 'first');
+    },
+    'solidSections.end': function (event) {
+      return this.actions.solidMoveSection(event, 'last');
+    },
     'solidSections.tab': function (event) {
       return this.actions.solidSectionControls(event);
     },
@@ -40,6 +46,11 @@ export const solidListDetails = {
       if (index === -1 || !buttons.length) {
         return true;
       }
+      if (direction === 'first' || direction === 'last') {
+        const button = direction === 'first' ? buttons[0] : buttons.at(-1);
+        button.focus();
+        return;
+      }
       let next = index + direction;
       if (next < 0) {
         next = buttons.length - 1;
@@ -50,7 +61,7 @@ export const solidListDetails = {
       buttons[next].focus();
     },
     solidFirstSectionControl(layout) {
-      const details = layout.querySelector('.ds-panels-details');
+      const details = layout.querySelector('.solid-detail, .ds-panels-details');
       const controls =
         details?.querySelectorAll(
           'input, select, textarea, button, a[href], [tabindex]'
@@ -74,43 +85,54 @@ export const solidListDetails = {
       ) {
         return true;
       }
-      const layout = event.target.closest('.solid-list-details');
+      const layout = event.target.closest('.solid-list-detail, .solid-list-details');
       const control = this.actions.solidFirstSectionControl(layout);
       if (!control) {
         return true;
       }
+      control.closest('.solid-detail')?.scrollIntoView({
+        block: 'nearest', inline: 'start', behavior: 'instant'
+      });
       control.focus();
     },
     solidReturnSection(event) {
       if (!this.container.contains(event.target)) {
         return true;
       }
-      const layout = event.target.closest('.solid-list-details');
-      const list = layout?.querySelector('[data-solid-sections]');
-      if (
-        !list ||
-        event.target !== this.actions.solidFirstSectionControl(layout)
-      ) {
+      const layout = event.target.closest('.solid-list-detail, .solid-list-details');
+      if (!layout) {
         return true;
       }
-      const selected = list.querySelector('[aria-current="page"]');
+      const detail = event.target.closest('.solid-detail, .ds-panels-details');
+      const back = detail?.querySelector('.solid-list-back');
+      const fromHeading = event.target.matches('h2[tabindex="-1"]') &&
+        detail && !back?.getClientRects().length;
+      if (!fromHeading &&
+          event.target !== this.actions.solidFirstSectionControl(layout)) {
+        return true;
+      }
+      const selected = [...layout.querySelectorAll(
+        '[data-solid-sections] [aria-current="page"], [data-solid-sections] [aria-current="true"]'
+      )].find((item) => item.getClientRects().length);
       if (!selected) {
         return true;
       }
-      list.scrollIntoView({ block: 'nearest' });
+      (selected.closest('.solid-master') || selected).scrollIntoView({
+        block: 'nearest', inline: 'start', behavior: 'instant'
+      });
       selected.focus({ preventScroll: true });
     }
   },
   commands: {
     solidShowList(button) {
-      const layout = button.closest('.solid-list-details');
-      layout
-        .querySelector('.ds-panels-list')
-        .scrollIntoView({ block: 'nearest' });
-      const selected = layout.querySelector(
-        '.ds-panels-list [aria-current="page"]'
-      );
-      (selected || layout.querySelector('input, button, a'))?.focus({
+      const layout = button.closest('.solid-list-detail, .solid-list-details');
+      const master = layout.querySelector('.solid-master, .ds-panels-list');
+      master.scrollIntoView({ block: 'nearest', inline: 'start' });
+      const selected = [...master.querySelectorAll('[aria-current="page"], [aria-current="true"]')]
+        .find((item) => item.getClientRects().length);
+      const fallback = master.querySelector('[role="tab"][aria-selected="true"]') ||
+        master.querySelector('input, button, a');
+      (selected || fallback)?.focus({
         preventScroll: true
       });
     }

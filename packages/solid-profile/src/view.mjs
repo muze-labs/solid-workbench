@@ -116,6 +116,7 @@ export function profileView(
   container,
   {
     app: owner,
+    linkTarget = null,
     emptyText = 'No profile selected.',
     onChange = () => {},
     overrides = {}
@@ -137,6 +138,7 @@ export function profileView(
   view.api.profile = { ...profileApi, onChange };
   view.runtime.profile = {
     emptyText,
+    linkTarget,
     subject: null,
     options: {},
     values: {},

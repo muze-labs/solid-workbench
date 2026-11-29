@@ -1,5 +1,5 @@
 import styles from './capability-dialog.css' with { type: 'text' };
-import template from '../capability-dialog.html' with { type: 'text' };
+import template from '../capability-dialog.html?template' with { type: 'text' };
 
 export const muzeSolidUiCapabilityDialog = {
   styles: { 'swb-capability-dialog': styles },
@@ -102,7 +102,6 @@ export const muzeSolidUiCapabilityDialog = {
         call.close ||
         call.focusRequested ||
         (call.waitForPresentation && !call.presentationReady) ||
-        this.container.ownerDocument.activeElement === frame ||
         call.capability !== this.api.editPreferencesCapability ||
         call.controller.signal.aborted ||
         !this.runtime.muzeSolidUiDialog.open ||
@@ -111,6 +110,13 @@ export const muzeSolidUiCapabilityDialog = {
         frame.getAttribute('aria-busy') !== 'false'
       ) {
         return;
+      }
+      if (this.container.ownerDocument.activeElement === frame) {
+        const document = frame.contentDocument;
+        // Native dialog focus can enter the iframe before its controls exist.
+        if (!document || document.activeElement !== document.body) {
+          return;
+        }
       }
       call.focusRequested = true;
       call.window.postMessage(
@@ -145,6 +151,11 @@ export const muzeSolidUiCapabilityDialog = {
         if (call.attached && event.data.id === call.ticket.id) {
           call.presentationReady = true;
           this.actions.muzeSolidUiRevealCapability(call);
+          if (call.presented && !call.interrupted &&
+              call.capability === this.api.editProfileCapability &&
+              event.data.ownHeader === true) {
+            this.data.muzeSolidUiDialog.header = { hidden: '' };
+          }
           this.actions.muzeSolidUiFocusPresentation();
         }
         return;
@@ -224,12 +235,14 @@ export const muzeSolidUiCapabilityDialog = {
       this.actions.run(() => this.actions.muzeSolidUiEndConnection(call));
     },
     muzeSolidUiShowInterruption(call) {
+      this.data.muzeSolidUiDialog.header = { hidden: null };
       this.data.muzeSolidUiDialog.loading = { hidden: '' };
       this.data.muzeSolidUiDialog.frame = {
         src: call.url, hidden: '', inert: ''
       };
       this.data.muzeSolidUiDialog.fallback = { hidden: '' };
       this.data.muzeSolidUiDialog.discard = { hidden: '' };
+      this.data.muzeSolidUiDialog.failureTitle = '';
       this.data.muzeSolidUiDialog.message =
         'The app reloaded or navigated away. Close this dialog and ' +
         'start the task again. It has not been restarted automatically.';
@@ -282,41 +295,70 @@ export const muzeSolidUiCapabilityDialog = {
         throw new Error('solid-app-ui: Finish the current dialog task first.');
       }
       providerUrl = this.api.httpUrl(providerUrl);
+      const profile = capability === this.api.editProfileCapability;
+      const preferences = capability === this.api.editPreferencesCapability;
+      const { host } = this.runtime;
+      const managed = host.managed?.ready ? host.managed : null;
       const call = {
-        broker:
-          this.runtime.host.capabilityBroker ||
-          (this.runtime.host.managed?.ready
-            ? this.runtime.host.managed
-            : this.runtime.preferenceBroker),
+        broker: ((profile || preferences) && managed) ||
+          host.capabilityBroker || managed,
         controller: new AbortController(),
         capability,
         attached: false
       };
       this.runtime.muzeSolidUiCall = call;
       const dialog = this.runtime.muzeSolidUiDialog;
+      const heading = profile ? 'profile' : preferences ? 'preferences' : title;
+      const context = profile ? 'account' :
+        preferences ? this.data.muzeSolidUiTitle : '';
+      const failureTitle = profile ? 'Your profile did not load' :
+        preferences ? 'Preferences did not load' : '';
+      dialog.classList.toggle('solid-dialog-wide', !profile);
+      dialog.setAttribute('aria-label', title || 'App task');
       Object.assign(this.data.muzeSolidUiDialog, {
-        title,
+        title: heading,
+        context,
+        header: { hidden: null },
+        close: { 'aria-label': profile || preferences ? 'Close ' + heading : 'Close dialog' },
+        failureTitle: '',
         message: '',
         loading: {
           hidden: null,
           'data-muze-solid-ui-fading': null,
           'aria-hidden': null
         },
-        loadingText: title ? 'Loading ' + title + '…' : 'Loading app…',
+        loadingText: 'loading ' + (profile ? 'your profile' : heading || 'app') + '…',
         frame: { src: 'about:blank', hidden: '' },
+        fallbackLabel: profile ? 'Open Profile' : preferences ? 'Open preferences' :
+          'Open the app in a separate tab',
         fallback: { href: providerUrl, hidden: '' },
         discard: { hidden: '' }
       });
       this.actions.solidOpenDialog(dialog);
       try {
-        if (!call.broker || !(call.broker.target || call.broker.ready)) {
+        let provider;
+        const builtInAccountTask = (profile || preferences) &&
+          !this.runtime.host.managed?.ready;
+        if (call.broker?.target || call.broker?.ready) {
+          try {
+            provider = await call.broker.embeddedProvider(capability);
+          }
+          catch (error) {
+            if (!builtInAccountTask || error.code !== 'denied') {
+              throw error;
+            }
+          }
+        }
+        if (!provider && builtInAccountTask) {
+          call.broker = this.actions.muzeSolidUiAccountBroker();
+          provider = call.broker.embeddedProvider(capability);
+        }
+        if (!provider) {
           throw new Error(
             'solid-app-ui: Open this app through Launcher for embedded tasks, or open the app separately.'
           );
         }
-        const configured = new URL(
-          await call.broker.embeddedProvider(capability)
-        );
+        const configured = new URL(provider);
         if (call.controller.signal.aborted) {
           throw this.api.capabilityError('Task cancelled.', 'cancelled');
         }
@@ -352,6 +394,7 @@ export const muzeSolidUiCapabilityDialog = {
           };
           this.data.muzeSolidUiDialog.message =
             'The app could not open here. You can continue the same task in a separate tab.';
+          this.data.muzeSolidUiDialog.failureTitle = failureTitle;
           this.data.muzeSolidUiDialog.fallback = {
             href: call.fallback,
             hidden: null
@@ -377,7 +420,10 @@ export const muzeSolidUiCapabilityDialog = {
             this.actions.muzeSolidUiRevealCapability(call);
           }
           this.data.muzeSolidUiDialog.loading = { hidden: '' };
-          this.data.muzeSolidUiDialog.message = error.message;
+          const didNotLoad = !call.attached && failureTitle;
+          this.data.muzeSolidUiDialog.failureTitle = didNotLoad || '';
+          this.data.muzeSolidUiDialog.message = didNotLoad
+            ? 'Open it in a separate tab instead.' : error.message;
           this.data.muzeSolidUiDialog.fallback = {
             href: call.fallback || providerUrl,
             hidden: null
@@ -402,6 +448,7 @@ export const muzeSolidUiCapabilityDialog = {
       call.frameLoaded = false;
       call.presented = false;
       call.waitForPresentation = false;
+      this.data.muzeSolidUiDialog.failureTitle = '';
       this.data.muzeSolidUiDialog.message = call.popup
         ? 'Continue in the app tab.'
         : '';

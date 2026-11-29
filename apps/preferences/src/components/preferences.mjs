@@ -65,9 +65,6 @@ export const preferences = {
       this.runtime.contributionBroker?.dispose();
       this.actions.swb_cleanupProviders();
       clearTimeout(this.runtime.syncTimer);
-      if (this.runtime.previewUrl) {
-        URL.revokeObjectURL(this.runtime.previewUrl);
-      }
     },
     swb_localWriteStarted() {
       this.runtime.localWrites = (this.runtime.localWrites || 0) + 1;
@@ -111,26 +108,19 @@ export const preferences = {
           return { allowed: await this.actions.swb_closeContribution() };
         }
       });
-      this.actions.swb_selectSection('appearance');
+      const app = new URL(location.href).searchParams.get('app');
+      if (app) {
+        this.data.swb_app = app === 'launcher' ? 'workbench' : app;
+        await this.actions.swb_loadWorkspace();
+        await this.actions.swb_selectAppSection();
+      }
+      else {
+        await this.actions.swb_selectSection('appearance');
+      }
       this.eventBindings.start();
     },
     swb_refreshAppearanceControls() {
-      const theme = this.data.theme || 'system';
       const accent = String(this.data.accent || 'blue').toLowerCase();
-      this.data.swb_themeCards = [
-        { value: 'system', label: 'Browser default', swatch: 'system' },
-        { value: 'light', label: 'Light', swatch: 'light' },
-        { value: 'dark', label: 'Dark', swatch: 'dark' }
-      ].map((card) => ({
-        label: card.label,
-        swatchAttributes: {
-          class: 'prefs-theme-swatch prefs-theme-swatch-' + card.swatch
-        },
-        inputAttributes: {
-          value: card.value,
-          checked: theme === card.value ? '' : null
-        }
-      }));
       const palette = this.api.accentPalette || [];
       const tiles = palette.map(([name, hex]) => ({
         tileAttributes: {
@@ -230,14 +220,13 @@ export const preferences = {
       }
       this.runtime.contributions = input.sections ? contributions : null;
       this.runtime.request = event;
-      this.data.swb_app = input.app === 'launcher' ? 'workbench' : input.app;
+      this.runtime.callerApp = input.app === 'launcher' ? 'workbench' : input.app;
+      this.data.swb_app = this.runtime.callerApp;
       this.runtime.callerWorkspace = input.workspace;
       await this.actions.swb_loadSettings();
       await this.actions.swb_loadWorkspace();
-      this.data.swb_applicationChoice = { hidden: '' };
-      this.data.swb_pivotAppsTab = { 'aria-selected': 'false', hidden: '' };
-      this.actions.swb_setPivot?.('system');
-      this.actions.swb_selectSection('appearance');
+      await this.actions.swb_selectAppSection();
+      await this.binding.whenIdle();
       host.managed.presentationReady();
     },
     async swb_loadSettings() {
@@ -322,7 +311,8 @@ export const preferences = {
         this.api.applyPreferences(values);
         this.actions.swb_refreshAppearanceControls();
         this.api.announcePreferences(this.runtime.host.selectedWebId || '');
-        this.data.swb_status = 'Saved on this device. Synchronizing…';
+        this.data.swb_status = '';
+        this.actions.swb_setSyncMark('pending', 'waiting to sync', 'upload-cloud');
         clearTimeout(this.runtime.syncTimer);
         this.runtime.syncTimer = setTimeout(
           () => this.actions.swb_synchronize(),
@@ -336,6 +326,15 @@ export const preferences = {
         this.actions.swb_localWriteFinished();
       }
     },
+    swb_setSyncMark(state, text, icon, retryable = false) {
+      this.data.swb_syncMark = {
+        class: 'solid-sync solid-sync-' + state,
+        hidden: text ? null : ''
+      };
+      this.data.swb_syncText = text;
+      this.data.swb_syncIcon = { href: '../assets/feather-icons.svg#' + icon };
+      this.data.swb_retryVisibility = { hidden: retryable ? null : '' };
+    },
     async swb_synchronize({ interactive = false } = {}) {
       if (!this.runtime.settings) {
         return;
@@ -347,9 +346,16 @@ export const preferences = {
         !navigator.onLine
       ) {
         this.data.swb_status = '';
+        const offline = !navigator.onLine;
+        this.actions.swb_setSyncMark?.(
+          offline ? 'offline' : 'pending',
+          offline ? 'offline · changes stay on this device' : 'saved on this device',
+          offline ? 'cloud-off' : 'hard-drive'
+        );
         return;
       }
       try {
+        this.actions.swb_setSyncMark?.('pending', 'syncing', 'upload-cloud');
         await session.perform(
           () => this.runtime.settings.synchronize(session),
           { interactive }
@@ -363,7 +369,9 @@ export const preferences = {
         this.actions.swb_refreshAppearanceControls();
         this.actions.swb_renderProvider();
         this.api.announcePreferences(session.webId);
-        this.data.swb_status = 'Preferences synchronized with your Pod.';
+        this.data.swb_status = '';
+        this.actions.swb_setSyncMark?.('synced', 'saved to your pod', 'check');
+        this.runtime.syncError = null;
         this.data.swb_conflicts = [];
       }
       catch (error) {
@@ -374,6 +382,14 @@ export const preferences = {
         this.data.swb_status = connectionRequired
           ? ''
           : 'Your choices are retained. ' + error.message;
+        const state = this.runtime.settings.conflicts?.length ? 'conflict' :
+          connectionRequired ? 'signin' : 'failed';
+        const marks = {
+          conflict: ['changed in two places', 'alert-triangle'],
+          signin: ['sign in to sync', 'log-in'],
+          failed: ['not saved to your pod', 'alert-circle']
+        };
+        this.actions.swb_setSyncMark?.(state, ...marks[state], true);
         this.runtime.syncError = error;
         this.runtime.syncErrorMessage = this.data.swb_status;
         this.data.swb_conflicts = (this.runtime.settings.conflicts || []).map(

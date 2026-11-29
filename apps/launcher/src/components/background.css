@@ -50,7 +50,7 @@
     position: relative;
   }
   .swb-launcher .swb-root:has(.launcher-image)
-    :is(.solid-context, .swb-header-title, .swb-home-empty,
+    :is(.solid-app-context, .swb-header-title, .swb-home-empty,
         .swb-account-name, .muze-solid-ui-account-status) {
     color: white;
     text-shadow: 0 0 1px black, 0 1px 4px black;
@@ -61,7 +61,7 @@
   .swb-launcher .solid-dialog {
     --solid-title-size: 1.25rem;
   }
-  .swb-launcher .solid-form-dialog[open] {
+  .swb-launcher .solid-dialog.solid-form-dialog[open] {
     display: flex;
     flex-direction: column;
   }

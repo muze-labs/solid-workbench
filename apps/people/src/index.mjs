@@ -101,7 +101,7 @@ const definition = {
   container: host.main,
   components: {
     solidDialog,
-    solidListDetails,
+    solidListDetails: { ...solidListDetails, styles: {} },
     solidToolbar,
     ...profileComponents,
     swbBookGroups,

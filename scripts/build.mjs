@@ -45,9 +45,8 @@ await writeFile(
     }
   })
 );
-// The upstream package is private. Ship one shared versioned solid-design base
-// stylesheet plus each opted-in app's small example sheet, above shared legacy
-// components and below app styles.
+// Use the upstream components directly in migrated apps. Legacy apps apply
+// the same source inside their shared shell.
 const designSources = path.join(root, 'packages/solid-design/upstream');
 const sharedDesignComponents = [
   'theme', 'accents', 'heading', 'prose', 'title-edit', 'breadcrumbs',
@@ -87,13 +86,23 @@ const layeredSharedSheets = sharedSheets.map((sheet) => {
   hoistedProperties.push(...properties);
   return stripped;
 });
-await writeFile(
-  path.join(root, 'www/assets/solid-design.css'),
-  '/*! ' + designLicense + ' */\n' +
-    hoistedProperties.join('\n') + '\n' +
-    '@layer solid-design {\n' +
-    layeredSharedSheets.join('\n') + '\n}\n'
-);
+const designHeader = '/*! ' + designLicense + ' */\n' +
+  hoistedProperties.join('\n') + '\n@layer solid-design {\n';
+const designComponents = layeredSharedSheets.join('\n');
+const frameComponents = ['app', 'panel', 'view'].map((name) =>
+  layeredSharedSheets[sharedDesignComponents.indexOf(name)]
+).join('\n').replace(/^(\s*)(\.solid-(?:form-dialog|frame-dialog|dialog-wide))/gm,
+  '$1:scope$2');
+await Promise.all([
+  writeFile(path.join(root, 'www/assets/solid-design.css'),
+    designHeader + designComponents + '\n}\n'),
+  writeFile(path.join(root, 'www/assets/solid-design-legacy.css'),
+    designHeader + '@scope ([data-swb-legacy-design] .swb-suite-account-owner) {\n' +
+    designComponents + '\n}\n}\n' +
+    '@layer solid-design-frame {\n' +
+    '@scope ([data-swb-legacy-design] dialog.solid-frame-dialog) {\n' +
+    frameComponents + '\n}\n}\n')
+]);
 for (const [app, example] of Object.entries(designAppExamples)) {
   const sheet = await readFile(
     path.join(designSources, example + '.css'),
@@ -187,14 +196,18 @@ for (const name of [
       path.join(root, `www/${route}/${asset}`)
     );
   }
-  const designName = designAppExamples[name] ? name : '';
-  const designLayer = designName ? 'solid-design, ' : '';
-  const designSheet = designName
-    ? `<link rel="stylesheet" href="../assets/solid-design.css"><link rel="stylesheet" href="../assets/${designName}-design.css">`
+  const migrated = Boolean(designAppExamples[name]);
+  const designOrder = migrated
+    ? 'component, solid-design'
+    : 'solid-design, component, solid-design-frame';
+  const designFile = migrated ? 'solid-design.css' : 'solid-design-legacy.css';
+  const designSheet = `<link rel="stylesheet" href="../assets/${designFile}">`;
+  const exampleSheet = migrated
+    ? `<link rel="stylesheet" href="../assets/${name}-design.css">`
     : '';
   await writeFile(
     path.join(root, `www/${route}/index.html`),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${pageTitle}</title>${faviconLinks}<link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, ${designLayer}page, utility;</style><link rel="stylesheet" href="../assets/theds.css">${designSheet}</head><body class="ds-darkmode-auto swb-${name}"><div id="app" class="swb-root solid-theme">${body}</div><script type="module" src="../assets/${name}/src/index${scriptSuffix}.js"></script></body></html>`
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${pageTitle}</title>${faviconLinks}<link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, ${designOrder}, page, utility;</style><link rel="stylesheet" href="../assets/theds.css">${designSheet}${exampleSheet}</head><body class="ds-darkmode-auto swb-${name}" data-swb-app="${name}"><div id="app" class="swb-root solid-theme"${migrated ? '' : ' data-swb-legacy-design'}>${body}</div><script type="module" src="../assets/${name}/src/index${scriptSuffix}.js"></script></body></html>`
   );
 }
 const settingsContent = await composeTemplate(
@@ -209,8 +222,11 @@ await writeFile(
   path.join(root, 'www/files/settings.html'),
   '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>Files settings</title><link rel="stylesheet" href="../assets/theds.css">' +
-    '</head><body class="ds-darkmode-auto"><div id="app" class="swb-root solid-theme">' +
+    '<title>Files settings</title><style>@layer reset, setup, theme, base, ' +
+    'solid-design, component, solid-design-frame, page, utility;</style>' +
+    '<link rel="stylesheet" href="../assets/theds.css">' +
+    '<link rel="stylesheet" href="../assets/solid-design-legacy.css">' +
+    '</head><body class="ds-darkmode-auto" data-swb-app="files"><div id="app" class="swb-root solid-theme" data-swb-legacy-design>' +
     settingsShell.replace('{{content}}', settingsContent) +
     '</div><script type="module" src="../assets/files/src/settings-entry' +
     scriptSuffix +

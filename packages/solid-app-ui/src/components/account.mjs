@@ -56,18 +56,11 @@ export const account = {
       }
       return this.actions.run(async () => {
         const host = this.runtime.host;
-        if (!(host.capabilityBroker || host.managed?.ready)) {
-          this.runtime.preferenceBroker ||= new this.api.WorkspaceBroker({
-            embeddedProviders: [
-              {
-                capability: this.api.editPreferencesCapability,
-                url: new URL('../preferences/', location.href).href
-              }
-            ]
-          });
-        }
+        const app = document.body.dataset.swbApp || 'workbench';
+        const address = new URL('../preferences/', location.href);
+        address.searchParams.set('app', app);
         const provider = this.api.launchUrl(
-          new URL('../preferences/', location.href).href,
+          address.href,
           { webId: host.selectedWebId }
         );
         const result = await this.actions.muzeSolidUiInvokeCapability(
@@ -75,10 +68,7 @@ export const account = {
           provider,
           {
             owner: host.selectedWebId,
-            app:
-              this.runtime.appName ||
-              location.pathname.split('/').filter(Boolean).at(-1) ||
-              'launcher',
+            app,
             workspace: host.workspaceContext?.id || '',
             ...(host.preferenceSections
               ? { sections: host.preferenceSections } : {})
@@ -112,6 +102,10 @@ export const account = {
       return this.actions.run(async () => {
         await this.runtime.host.beforeAccountLeave?.();
         await this.runtime.host.capabilityBroker?.closeApps();
+        const remembered = localStorage.getItem('solid-apps.webId');
+        if (!remembered || remembered === this.runtime.host.selectedWebId) {
+          await this.runtime.accountIndex.ensurePlaceholder();
+        }
         this.api.logoutAccount(this.runtime.host.selectedWebId);
         this.runtime.session?.logout();
         localStorage.setItem(
@@ -128,8 +122,22 @@ export const account = {
   },
   actions: {
     muzeSolidUiInProfile() {
-      // Only Profile provides this, while it shows the signed-in profile.
       return this.runtime.host.showsOwnProfile?.() === true;
+    },
+    muzeSolidUiAccountBroker() {
+      this.runtime.accountBroker ||= new this.api.WorkspaceBroker({
+        embeddedProviders: [
+          {
+            capability: this.api.editProfileCapability,
+            url: new URL('../profile/', location.href).href
+          },
+          {
+            capability: this.api.editPreferencesCapability,
+            url: new URL('../preferences/', location.href).href
+          }
+        ]
+      });
+      return this.runtime.accountBroker;
     },
     muzeSolidUiSignedOut() {
       this.runtime.accountDraft = undefined;
@@ -140,7 +148,7 @@ export const account = {
       this.runtime.session = null;
       this.runtime.pendingAccountProfile = null;
       this.data.logoutVisibility = { hidden: '' };
-      this.data.accountName = '';
+      this.runtime.accountName = '';
       this.data.webId = '';
       this.actions.message('');
       this.actions.muzeSolidUiCloseAccount();
@@ -149,52 +157,53 @@ export const account = {
     },
     muzeSolidUiAccountStatus() {
       const session = this.runtime.session;
-      let status = 'Not connected';
+      const owner = this.runtime.host.selectedWebId;
+      const signedOut = this.runtime.accountSignedOut || !owner;
+      let connection = signedOut ? 'signed-out' : 'not-authorized';
+      let status = signedOut ? 'Sign in' : 'Not connected';
       let icon = 'cloud-off';
-      // Account shows its actions from this code, not from the words.
-      let connection = 'signed-out';
-      if (this.runtime.accountSignedOut && !session) {
-        status = 'Not connected';
-      }
-      else if (
-        session?.disconnected ||
-        (!session &&
-          localStorage.getItem(
-            'solid-apps.disconnected:' + this.runtime.host.selectedWebId
-          ) === 'true')
-      ) {
-        status = 'Disconnected';
-        connection = 'disconnected';
-      }
-      else if (this.runtime.connecting) {
+      if (this.runtime.connecting) {
         status = 'Connecting';
         connection = 'connecting';
       }
+      else if (!signedOut && (session?.disconnected ||
+          localStorage.getItem('solid-apps.disconnected:' + owner) === 'true')) {
+        connection = 'disconnected';
+        status = 'Disconnected';
+      }
       else if (this.data.muzeSolidUiRecoveryVisibility.hidden === null) {
-        status = 'Sign in again';
-        icon = 'alert-circle';
         connection = 'sign-in-again';
+        status = 'Sign in again';
+        icon = 'log-in';
+      }
+      else if (session?.hasUsableAccessToken || session?.hasStoredAuthorization) {
+        connection = 'connected';
+        status = session.hasUsableAccessToken ? 'Connected' : 'Session available';
+        icon = 'cloud';
       }
       else if (session) {
         status = 'Public access';
-        connection = 'not-authorized';
-        if (session.hasUsableAccessToken) {
-          status = 'Signed in';
-          connection = 'connected';
-        }
-        else if (session.hasStoredAuthorization) {
-          status = 'Session available';
-        }
-        icon = 'cloud';
       }
-      if (!navigator.onLine) {
-        status += ' · Offline';
+      if (!navigator.onLine && connection !== 'sign-in-again' && !signedOut) {
+        status = 'Offline';
+        icon = 'cloud-off';
       }
-      this.data.muzeSolidUiAccountStatus = status;
       this.runtime.accountConnection = connection;
+      this.data.muzeSolidUiAccountStatus = status;
+      const name = this.runtime.accountName || owner;
+      this.data.accountName = signedOut ? '' : name;
+      this.data.muzeSolidUiProfileButton = {
+        hidden: signedOut ? '' : null,
+        'aria-label': 'View and edit profile for ' + name
+      };
+      this.data.muzeSolidUiSignInButton = { hidden: signedOut ? null : '' };
       this.data.muzeSolidUiStatusButton = {
+        hidden: signedOut ? '' : null,
         'aria-label': status + '. Open account',
-        title: status
+        title: status,
+        class: 'solid-button-quiet solid-button ds-button ds-button-naked ' +
+          'muze-solid-ui-account-status solid-corner-button' +
+          (connection === 'sign-in-again' ? ' solid-sync-signin' : '')
       };
       this.data.muzeSolidUiStatusIcon = {
         href: '../assets/feather-icons.svg#' + icon
@@ -202,11 +211,11 @@ export const account = {
       this.actions.muzeSolidUiPublishAccount?.();
     },
     muzeSolidUiShowAccount(session) {
-      this.data.accountName =
-        this.api.readProfile(session.profile).name.trim() || 'Connected';
-      this.data.muzeSolidUiProfileButton = {
-        'aria-label': 'View and edit profile for ' + this.data.accountName
-      };
+      const profile = this.api.readProfile(session.profile);
+      const name = profile.name.trim();
+      this.runtime.accountName = name;
+      this.runtime.accountIndex.updateLabel(session.webId, name, profile)
+        ?.catch((error) => this.actions.message(error));
       this.actions.muzeSolidUiAccountStatus();
     },
     muzeSolidUiRefreshAccountProfile(session, subject) {
@@ -261,6 +270,55 @@ export const account = {
         pending.loading = false;
       }
     },
+    async muzeSolidUiResolveSignIn(address, popup, options, requireCurrent) {
+      try {
+        const session = await this.api.connectSession(address, popup, options);
+        if (session.issuer || new URL(address).hash) {
+          return session;
+        }
+      }
+      catch (error) {
+        requireCurrent();
+        if (new URL(address).hash || error.code === 'disconnected') {
+          throw error;
+        }
+      }
+      const account = await this.api.authorizeProvider(
+        address, popup, requireCurrent, options.onProvider
+      );
+      const key = 'solid-apps.disconnected:' + account.webId;
+      const disconnected = localStorage.getItem(key);
+      localStorage.removeItem(key);
+      try {
+        const session = await this.api.connectSession(account.webId, popup, options);
+        requireCurrent();
+        if (session.issuer !== address) {
+          throw new Error('solid-app-ui: The WebID does not name this provider.');
+        }
+        const site = address + '|' + session.webId;
+        this.actions.muzeSolidUiInstallProviderLogin(site, account);
+        return session;
+      }
+      catch (error) {
+        if (disconnected !== null) {
+          localStorage.setItem(key, disconnected);
+        }
+        throw error;
+      }
+    },
+    muzeSolidUiInstallProviderLogin(site, account) {
+      const { tokens } = metro.tokenStore(site);
+      tokens.set('access_token', account.tokens.get('access_token'));
+      if (account.tokens.has('refresh_token')) {
+        tokens.set('refresh_token', account.tokens.get('refresh_token'));
+      }
+      else {
+        tokens.delete('refresh_token');
+      }
+      const identity = metro.oidcStore(site);
+      identity.set('id_token', account.identity);
+      identity.set('id_token_claims', account.claims);
+    },
     async connectAccount(webId, popup) {
       const attempt = (this.runtime.accountAttempt || 0) + 1;
       this.runtime.accountAttempt = attempt;
@@ -277,10 +335,8 @@ export const account = {
       this.actions.message('Reading profile…');
       try {
         const previous = this.runtime.session;
-        const switching =
-          this.runtime.host.selectedWebId &&
-          this.runtime.host.selectedWebId !== webId;
-        if (switching) {
+        const ownerBeforeSignIn = this.runtime.host.selectedWebId;
+        if (ownerBeforeSignIn && ownerBeforeSignIn !== webId) {
           await this.runtime.host.beforeAccountLeave?.();
         }
         requireCurrent();
@@ -291,11 +347,16 @@ export const account = {
           requireCurrent();
           this.actions.muzeSolidUiAuthenticationRestored();
           this.actions.muzeSolidUiRefreshPendingProfile();
+          await this.runtime.accountIndex.bindAccount(webId, { promote: false });
+          requireCurrent();
           this.actions.muzeSolidUiConnectionConfirmed(webId);
           this.actions.message('');
           return true;
         }
-        const session = await this.api.connectSession(webId, popup, {
+        const options = {
+          onProvider: (issuer) => this.runtime.accountPeer?.call(
+            'provider', issuer, { timeout: 2000 }
+          ).catch(() => {}),
           onAuthenticationRequired: (...args) =>
             this.actions.muzeSolidUiAuthenticationRequired(...args),
           onAuthenticationRestored: (...args) => {
@@ -303,15 +364,33 @@ export const account = {
               this.actions.muzeSolidUiAuthenticationRestored(...args);
             }
           }
-        });
+        };
+        const session = await this.actions.muzeSolidUiResolveSignIn(
+          webId, popup, options, requireCurrent
+        );
         requireCurrent();
         // Discovery and initial app reads may all be public. Explicit Connect
         // must finish sign-in before publishing the new session or closing its UI.
         webId = session.webId;
         await session.signIn(popup);
         requireCurrent();
+        const owner = this.runtime.host.selectedWebId;
+        if (!owner) {
+          await this.runtime.host.beforeAccountLeave?.();
+        }
+        requireCurrent();
+        const localAccount = await this.runtime.accountIndex.bindAccount(webId, {
+          label: this.api.readProfile(session.profile).name.trim(),
+          preferencesUrl: session.preferencesUrl,
+          contactsUrl: this.runtime.settings?.contactsResource ||
+            (session.storage?.[0]
+              ? new URL('apps/solid-apps/contacts.ttl', session.storage[0]).href
+              : ''),
+          promote: !owner
+        });
+        requireCurrent();
         this.actions.muzeSolidUiConnectionConfirmed(webId);
-        if (this.runtime.host.selectedWebId && this.runtime.host.selectedWebId !== webId &&
+        if (owner !== webId && !localAccount.promoted &&
             this.runtime.host.accountChanged) {
           await this.runtime.host.accountChanged(session);
           return true;
@@ -337,7 +416,7 @@ export const account = {
             preferenceError =
               error.code === 'sign_in_required' ? '' : error;
           }
-          await this.runtime.host.onConnect?.(session);
+          await this.runtime.host.onConnect?.(session, localAccount);
           if (this.runtime.pendingWorkspaceOwner === session.webId) {
             this.runtime.pendingWorkspaceOwner = null;
             this.runtime.host.managed?.peer?.close();

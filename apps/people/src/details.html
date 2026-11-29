@@ -24,6 +24,10 @@
       type="button"
       class="solid-button solid-menu-trigger"
       popovertarget="solid-people-record-menu"
+      data-simply-field="solidPeopleRecordActions.more"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+      hidden
     >
       more
     </button>
@@ -33,9 +37,10 @@
       popover
     >
       <button
+        type="button"
         class="solid-menu-item"
         data-simply-command="swb_editMemberships"
-        data-simply-field="swb_linkedBookActions"
+        data-simply-field="solidPeopleRecordActions.groups"
         data-simply-transform="attributes"
         data-simply-attributes="hidden"
         popovertarget="solid-people-record-menu"
@@ -45,13 +50,15 @@
         Contact groups…
       </button>
       <button
+        type="button"
         class="solid-menu-item"
         data-simply-command="remove"
-        data-simply-field="solidPeopleDeleteAction"
+        data-simply-field="solidPeopleRecordActions.deletion"
         data-simply-transform="attributes"
         data-simply-attributes="hidden"
         popovertarget="solid-people-record-menu"
         popovertargetaction="hide"
+        hidden
       >
         Delete contact
       </button>

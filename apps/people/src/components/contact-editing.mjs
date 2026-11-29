@@ -7,6 +7,8 @@ export const solidPeopleEditing = {
       this.runtime.solidPeopleEditing = editing;
       this.data.solidPeopleEditMode = { 'aria-pressed': String(editing) };
       this.data.solidPeopleEditLabel = editing ? 'done' : 'edit';
+      this.data.solidPeopleEditHint = editing
+        ? 'Choose a person or organisation to edit.' : '';
     },
     solidPeopleRememberDraft() {
       const profile = this.runtime.profile;
@@ -425,20 +427,19 @@ export const solidPeopleEditing = {
           'people: Reopen People for the selected WebID. Previous data is retained.'
         );
       }
-      if (
-        !this.runtime.collectionOwner ||
-        this.runtime.contactsResource === 'contacts'
-      ) {
-        const resource = this.actions.swb_contactsResource();
-        const key = session.webId + ':' + resource;
-        if (this.runtime.store.collection.list().length) {
-          await this.api.recoverCollection(this.runtime.collectionKey, key);
+      const resource = this.actions.swb_contactsResource();
+      const localKey = session.webId + ':' + resource;
+      if (this.runtime.collectionKey !== localKey) {
+        if (this.runtime.collectionOwner === session.webId &&
+            this.runtime.contactsResource === 'contacts' &&
+            this.runtime.store.collection.list().length) {
+          await this.api.recoverCollection(this.runtime.collectionKey, localKey);
         }
         this.runtime.store = await this.api.openCollection('contacts', {
           scalarPredicates: this.api.scalarPredicates,
-          localKey: key
+          localKey
         });
-        this.runtime.collectionKey = key;
+        this.runtime.collectionKey = localKey;
         this.runtime.collectionOwner = session.webId;
         this.runtime.contactsResource = resource;
       }
@@ -489,8 +490,11 @@ export const solidPeopleEditing = {
       if (!editing && this.runtime.widget.draft()) {
         return this.commands.call('solidPeopleDone');
       }
-      else if (editing && location.hash.startsWith('#solid-person/')) {
-        this.commands.call('editProfile');
+      else if (
+        editing && location.hash.startsWith('#solid-person/') &&
+        this.runtime.profile.options.editable
+      ) {
+        return this.commands.call('editProfile');
       }
     },
     async solidPeopleDone() {

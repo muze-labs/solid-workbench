@@ -1,94 +1,102 @@
 <dialog
-  class="ds-dialog muze-solid-ui-capability-dialog solid-dialog"
+  class="solid-theme solid-form-dialog solid-frame-dialog solid-dialog-wide muze-solid-ui-capability-dialog"
   aria-label="App task"
 >
-  <header class="solid-dialog-header">
-    <h2
-      class="swb-dialog-title"
-      data-simply-field="muzeSolidUiDialog.title"
-      data-simply-transform="escape_html"
-    ></h2>
-    <button
-      type="button"
-      class="ds-button solid-marker-button solid-dialog-close"
-      aria-label="Close dialog"
-      data-simply-command="muzeSolidUiCloseCapability"
-    >
-      <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-        <use href="../assets/feather-icons.svg#x"></use>
-      </svg>
-    </button>
-  </header>
-  <div class="solid-dialog-content swb-capability-content">
-    <p
-      class="swb-capability-status"
-      role="status"
-      data-simply-field="muzeSolidUiDialog.message"
-      data-simply-transform="escape_html"
-    ></p>
-    <div class="muze-solid-ui-capability-stage">
-      <div
-        class="muze-solid-ui-capability-loading swb-capability-status"
-        role="status"
-        hidden
-        data-simply-field="muzeSolidUiDialog.loading"
-        data-simply-transform="attributes"
-        data-simply-attributes="hidden data-muze-solid-ui-fading aria-hidden"
-      >
-        <span
-          class="muze-solid-ui-capability-spinner"
-          aria-hidden="true"
-        ></span>
-        <p
-          data-simply-field="muzeSolidUiDialog.loadingText"
-          data-simply-transform="escape_html"
-        ></p>
-      </div>
-      <iframe
-        title="Capability provider"
-        class="muze-solid-ui-capability-frame"
-        data-simply-field="muzeSolidUiDialog.frame"
-        data-simply-transform="attributes"
-        data-simply-attributes="src hidden inert aria-hidden aria-busy data-muze-solid-ui-loading"
-        src="about:blank"
-        hidden
-      ></iframe>
+  <div class="solid-app">
+    <div class="solid-app-corner">
+      <form method="dialog">
+        <button type="button" class="solid-corner-button"
+          aria-label="Close dialog" data-simply-command="muzeSolidUiCloseCapability"
+          data-simply-field="muzeSolidUiDialog.close"
+          data-simply-transform="attributes" data-simply-attributes="aria-label">
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
+        </button>
+      </form>
     </div>
-    <a
-      class="ds-button"
-      data-simply-command="muzeSolidUiOpenCapabilityTab"
-      target="_blank"
-      rel="opener"
-      data-simply-field="muzeSolidUiDialog.fallback"
-      data-simply-transform="attributes"
-      data-simply-attributes="href hidden"
+    <header class="solid-app-header"
+      data-simply-field="muzeSolidUiDialog.header"
+      data-simply-transform="attributes" data-simply-attributes="hidden">
+      <p class="solid-context" data-simply-field="muzeSolidUiDialog.context"
+        data-simply-transform="escape_html"></p>
+      <h2
+        class="solid-title"
+        data-simply-field="muzeSolidUiDialog.title"
+        data-simply-transform="escape_html"
+      ></h2>
+    </header>
+    <div class="solid-view swb-capability-content">
+      <div class="solid-alert solid-alert-error swb-capability-status">
+        <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#alert-circle"></use>
+        </svg>
+        <div class="solid-alert-body" role="status">
+          <p class="solid-alert-title" data-simply-field="muzeSolidUiDialog.failureTitle"
+            data-simply-transform="escape_html"></p>
+          <p class="solid-alert-text" data-simply-field="muzeSolidUiDialog.message"
+            data-simply-transform="escape_html"></p>
+        </div>
+        <div class="solid-alert-actions">
+          <a class="solid-button"
+            data-simply-command="muzeSolidUiOpenCapabilityTab"
+            target="_blank" rel="opener"
+            data-simply-field="muzeSolidUiDialog.fallback"
+            data-simply-transform="attributes" data-simply-attributes="href hidden"
+            hidden><span data-simply-field="muzeSolidUiDialog.fallbackLabel"
+              data-simply-transform="escape_html"></span></a>
+        </div>
+      </div>
+      <div class="muze-solid-ui-capability-stage">
+        <div
+          class="solid-view-loading muze-solid-ui-capability-loading"
+          role="status"
+          hidden
+          data-simply-field="muzeSolidUiDialog.loading"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden data-muze-solid-ui-fading aria-hidden"
+        >
+          {{include:./progress-dots.html}}
+          <p class="solid-status"
+            data-simply-field="muzeSolidUiDialog.loadingText"
+            data-simply-transform="escape_html"
+          ></p>
+        </div>
+        <iframe
+          title="Capability provider"
+          class="solid-view-frame muze-solid-ui-capability-frame"
+          data-simply-field="muzeSolidUiDialog.frame"
+          data-simply-transform="attributes"
+          data-simply-attributes="src hidden inert aria-hidden aria-busy data-muze-solid-ui-loading"
+          src="about:blank"
+          hidden
+        ></iframe>
+      </div>
+    </div>
+    <footer
+      class="solid-dialog-footer"
       hidden
-      >Open the app in a separate tab</a
+      data-simply-field="muzeSolidUiDialog.discard"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
     >
+      <p class="swb-dialog-message">
+        Closing this task will discard the unsaved edits in it.
+      </p>
+      <button
+        type="button"
+        class="solid-button ds-button"
+        data-simply-command="muzeSolidUiKeepCapability"
+      >
+        Keep editing
+      </button>
+      <button
+        type="button"
+        class="solid-button ds-button"
+        data-simply-command="muzeSolidUiDiscardCapability"
+      >
+        Discard and close
+      </button>
+    </footer>
   </div>
-  <footer
-    class="solid-dialog-footer"
-    hidden
-    data-simply-field="muzeSolidUiDialog.discard"
-    data-simply-transform="attributes"
-    data-simply-attributes="hidden"
-  >
-    <p class="swb-dialog-message">
-      Closing this task will discard the unsaved edits in it.
-    </p>
-    <button
-      type="button"
-      class="solid-button ds-button"
-      data-simply-command="muzeSolidUiKeepCapability"
-    >
-      Keep editing
-    </button>
-    <button
-      type="button"
-      class="solid-button ds-button"
-      data-simply-command="muzeSolidUiDiscardCapability"
-    >
-      Discard and close
-    </button>
-  </footer>
 </dialog>

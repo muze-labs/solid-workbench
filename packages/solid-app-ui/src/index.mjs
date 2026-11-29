@@ -1,3 +1,4 @@
+import { accountAddress, authorizeProvider } from '@muze-labs/solid-app-data/provider-login.mjs';
 import '@muze-labs/solid-app-data/simply-runtime.mjs';
 import { PortConnection } from '@muze-labs/solid-app-data/capabilities.mjs';
 import {
@@ -5,6 +6,7 @@ import {
   editPreferencesCapability,
   capabilityError
 } from '@muze-labs/solid-app-data/capabilities.mjs';
+import { LocalAccountIndex } from '@muze-labs/solid-app-data/local-account-index.mjs';
 import { launchUrl } from '@muze-labs/solid-app-data/launch.mjs';
 import { loadDocument } from '@muze-labs/solid-app-data';
 import { readProfile } from '@muze-labs/solid-profile';
@@ -75,6 +77,7 @@ export function shell({
     acceptLaunch: acceptLaunch || task,
     addressLaunch,
     session: null,
+    accountIndex: new LocalAccountIndex(),
     settings: { ...defaults },
     templates,
     preferenceOptions
@@ -140,18 +143,22 @@ export function shell({
       swbInspectVisibility: { hidden: window.top === window ? null : '' },
       muzeSolidUiDialog: {
         title: '',
+        context: '',
+        header: { hidden: null },
+        close: { 'aria-label': 'Close dialog' },
+        failureTitle: '',
         message: '',
         loading: { hidden: '' },
         loadingText: '',
         frame: { src: 'about:blank', hidden: '' },
+        fallbackLabel: '',
         fallback: { href: '', hidden: '' },
         discard: { hidden: '' }
       },
       muzeSolidUiRecoveryVisibility: { hidden: '' },
       muzeSolidUiRecoveryButton: { disabled: null },
       muzeSolidUiRecoveryError: '',
-      muzeSolidUiAccountLoading: '',
-      muzeSolidUiAccountRetry: { hidden: '' },
+      muzeSolidUiAccountView: { 'data-solid-view': 'loading' },
       muzeSolidUiAccountFrame: { src: 'about:blank', hidden: '' },
       accountName: '',
       muzeSolidUiProfileButton: { 'aria-label': 'View and edit your profile' },
@@ -170,6 +177,8 @@ export function shell({
       launchUrl,
       loadDocument,
       connectSession,
+      accountAddress,
+      authorizeProvider,
       logoutAccount,
       httpUrl,
       applyPreferences,
