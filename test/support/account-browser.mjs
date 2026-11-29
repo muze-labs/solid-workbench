@@ -25,13 +25,26 @@ export async function clickAccount(page, selector) {
     await Promise.all(dialog.getAnimations().map((animation) =>
       animation.finished.catch(() => {})));
   });
-  const point = await page.evaluate(`() => {
+  const point = await page.evaluate(`async () => {
     const selector = ${JSON.stringify(selector)};
     const frame = document.querySelector('.muze-solid-ui-account-frame');
-    // Account shows one step at a time: use the visible match.
-    const element = [...frame.contentDocument.querySelectorAll(selector)]
-      .find((item) => item.checkVisibility());
-    element.scrollIntoView({ block: 'center' });
+    // Account shows one step at a time: use the visible match, once shown.
+    let element;
+    for (let attempt = 0; attempt < 100 && !element; attempt += 1) {
+      element = [...frame.contentDocument.querySelectorAll(selector)]
+        .find((item) => item.checkVisibility());
+      if (!element) {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      }
+    }
+    if (!element) {
+      const view = [...frame.contentDocument
+        .querySelectorAll('[data-swb-account-view]')]
+        .filter((item) => !item.hidden).map((item) => item.dataset.swbAccountView);
+      throw new Error('account-browser: No visible ' + selector +
+        ' in Account step ' + view.join() + '.');
+    }
+    element.scrollIntoView({ block: 'center', behavior: 'instant' });
     const bounds = element.getBoundingClientRect();
     const offset = frame.getBoundingClientRect();
     return { x: offset.x + bounds.x + bounds.width / 2,
