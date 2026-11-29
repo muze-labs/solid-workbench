@@ -20,6 +20,8 @@ export async function waitForAccount(page) {
 
 export async function clickAccount(page, selector) {
   await waitForAccount(page);
+  // A hidden page runs no transitions: show it before waiting for them.
+  await page.send('Page.bringToFront');
   await page.evaluate(async () => {
     const dialog = document.querySelector('.connect-dialog');
     await Promise.all(dialog.getAnimations().map((animation) =>

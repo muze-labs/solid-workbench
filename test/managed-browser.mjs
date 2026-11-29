@@ -199,6 +199,9 @@ async function click(page, selector) {
     await wait(page, 'document.querySelector(".swb-diagnostics").open');
   }
 
+  // A hidden page runs no transitions, so an opening dialog would never
+  // finish while another window is in front.
+  await page.send('Page.bringToFront');
   await evaluate(
     page,
     `
