@@ -74,6 +74,11 @@ const definition = {
 const ui = simply.app(prepareDefinition(definition));
 exposeDefinition(ui, { ...profileSources, ...sources });
 host.inspectApp = ui;
+// The account corner asks this: showing your own profile, its name opens
+// Account rather than a second copy of the same profile.
+host.showsOwnProfile = () =>
+  Boolean(host.selectedWebId) &&
+  ui.runtime.profile?.subject?.id === host.selectedWebId;
 await ui.actions.initialize();
 ui.definition.instances = {
   account: host.view

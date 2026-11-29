@@ -128,7 +128,8 @@ export const account = {
   },
   actions: {
     muzeSolidUiInProfile() {
-      return location.pathname.split('/').filter(Boolean).at(-1) === 'profile';
+      // Only Profile provides this, while it shows the signed-in profile.
+      return this.runtime.host.showsOwnProfile?.() === true;
     },
     muzeSolidUiSignedOut() {
       this.runtime.accountDraft = undefined;

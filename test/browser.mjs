@@ -2279,6 +2279,11 @@ try {
   await menuArrow('ArrowDown');
   assert.equal(
     await evaluate('return document.activeElement.dataset.simplyCommand;'),
+    'muzeSolidUiOwnProfile'
+  );
+  await menuArrow('ArrowDown');
+  assert.equal(
+    await evaluate('return document.activeElement.dataset.simplyCommand;'),
     'connectDialog'
   );
   await menuArrow('ArrowDown');
@@ -2294,7 +2299,7 @@ try {
   await menuArrow('ArrowDown');
   assert.equal(
     await evaluate('return document.activeElement.dataset.simplyCommand;'),
-    'connectDialog',
+    'muzeSolidUiOwnProfile',
     'Arrow Down wraps to the first row'
   );
   await menuArrow('ArrowUp');
