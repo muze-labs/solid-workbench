@@ -93,40 +93,44 @@ try {
   const visibleView = 'return [...document.querySelectorAll("[data-swb-account-view]")]' +
     '.filter((view) => !view.hidden).map((view) => view.dataset.swbAccountView);';
   const baseState = {
-    owner, webId: owner, status: 'Signed in', connection: 'connected',
+    owner, webId: owner, status: 'Connected', connection: 'connected',
     name: 'Sam Jansen', backgroundColor: '#00aba9', highlightColor: '#ffffff',
-    controls: { hidden: null }, message: '',
+    hasSession: true, controls: { hidden: null },
     settings: { theme: 'light', textScale: '100', density: 'comfortable',
       language: 'en' }
   };
   const show = (state) => evalJs('swbAccountApp.actions.swb_accountState(' +
     JSON.stringify(state) + ');');
+  const waitForView = (view) => waitFor(
+    '!document.querySelector("[data-swb-account-view=' + view + ']")?.hidden'
+  );
+  const stepTitle = () => evalJs(
+    'return document.querySelector(".solid-title").textContent.trim();'
+  );
 
-  // Signed out: one step, sign in with a WebID.
-  await show({ ...baseState, webId: '', status: 'Not connected',
-    connection: 'signed-out', name: '', controls: { hidden: '' } });
-  await waitFor('!document.querySelector(".swb-account-signin").hidden && ' +
-    '!document.querySelector("fieldset").disabled');
+  // The standalone page sends people to the app that owns their connection.
+  await waitForView('standalone');
+  assert.deepEqual(await evalJs(visibleView), ['standalone']);
+
+  // Signed out: one step that accepts a WebID or a provider address.
+  await show({ ...baseState, owner: '', webId: '', status: 'Sign in',
+    connection: 'signed-out', hasSession: false, name: '', controls: { hidden: '' } });
+  await waitForView('signin');
   assert.deepEqual(await evalJs(visibleView), ['signin']);
+  assert.equal(await stepTitle(), 'sign in');
   assert.equal(await evalJs('return document.querySelector(' +
-    '".swb-account-signin .solid-title").textContent.trim();'), 'sign in');
-  assert.equal(await evalJs('return document.querySelector(' +
-    '".swb-account-signin [data-simply-command=swb_accountBack]").hidden;'), true,
-  'Signed out, sign in offers Cancel rather than Back.');
+    '"[data-swb-account-view=signin] [data-simply-command=swb_accountBack]").textContent.trim();'), 'Cancel');
 
-  // The host asks for focus once Account is visible; later steps move it.
-  await evalJs('swbAccountApp.actions.swb_accountFocus();');
-  assert.equal(await evalJs('return document.activeElement.name;'), 'webId',
-    await evalJs('return JSON.stringify({view: swbAccountApp.runtime.view, data: swbAccountApp.data.swb_accountDisabled, fs: document.querySelectorAll("fieldset").length, outer: document.querySelector("fieldset").outerHTML.slice(0,300), disabled: document.querySelector("fieldset").disabled, hidden: document.querySelector("[name=webId]").checkVisibility(), active: document.activeElement.tagName});'));
+  await evalJs('await swbAccountApp.actions.swb_focusAccountView();');
+  assert.equal(await evalJs('return document.activeElement.name;'), 'webId');
 
   // Signed in: record head in the profile colours and the action rows.
   await show(baseState);
-  await waitFor('!document.querySelector(".swb-account-connection").hidden');
+  await waitForView('connection');
   const connection = await evalJs(`
-    const view = document.querySelector('.swb-account-connection');
+    const view = document.querySelector('[data-swb-account-view=connection]');
     const picture = view.querySelector('.solid-record-picture');
     return {
-      title: view.querySelector('.solid-title').textContent.trim(),
       name: view.querySelector('.solid-section-title').textContent.trim(),
       webId: view.querySelector('.solid-record-subtitle').textContent.trim(),
       initials: getComputedStyle(picture, '::before').content,
@@ -137,7 +141,7 @@ try {
       overflowX: document.documentElement.scrollWidth > innerWidth
     };
   `);
-  assert.equal(connection.title, 'account');
+  assert.equal(await stepTitle(), 'account');
   assert.equal(connection.name, 'Sam Jansen');
   assert.equal(connection.webId, owner.replace(/^https?:\/\//, ''));
   assert.equal(connection.initials, '"SJ"');
@@ -152,29 +156,28 @@ try {
     connection: 'disconnected' });
   await waitFor('document.querySelector("[data-simply-field=swb_accountDisconnectRow]").hidden');
   assert.deepEqual(await evalJs(`return [...document.querySelectorAll(
-    '.swb-account-connection .solid-action-rows > li:not([hidden]) .solid-row')]
+    '[data-swb-account-view=connection] .solid-action-rows > li:not([hidden]) .solid-row')]
     .map((row) => row.firstChild.textContent.trim());`),
   ['view your public profile', 'connect', 'switch account', 'log out']);
 
   // Log out reviews what stays on this device; Cancel keeps the session.
-  await evalJs('document.querySelector("[data-simply-command=swb_accountLogoutReview]").click();');
-  await waitFor('!document.querySelector(".swb-account-logout").hidden');
+  await evalJs('document.querySelector("[data-simply-value=logout]").click();');
+  await waitForView('logout');
   assert.match(await evalJs('return document.querySelector(' +
-    '".swb-account-logout").textContent;'), /stay on this device/);
-  await waitFor('document.activeElement === document.querySelector(' +
-    '".swb-account-logout .solid-title")');
-  await evalJs('document.querySelector(".swb-account-logout [data-simply-command=swb_accountBack]").click();');
-  await waitFor('!document.querySelector(".swb-account-connection").hidden');
+    '"[data-swb-account-view=logout]").textContent;'), /stay on this device/);
+  await waitFor('document.activeElement === document.querySelector(".solid-title")');
+  await evalJs('document.querySelector("[data-swb-account-view=logout] [data-simply-command=swb_accountBack]").click();');
+  await waitForView('connection');
 
   // A state update keeps the step the reader chose.
-  await evalJs('document.querySelector("[data-simply-command=swb_accountSwitch]").click();');
-  await waitFor('!document.querySelector(".swb-account-signin").hidden');
+  await evalJs('document.querySelector("[data-swb-account-view=connection] [data-simply-value=signin]").click();');
+  await waitForView('signin');
   assert.equal(await evalJs('return document.querySelector("[name=webId]").value;'), '');
   await show(baseState);
   assert.deepEqual(await evalJs(visibleView), ['signin']);
   await waitFor('document.activeElement === document.querySelector("[name=webId]")');
-  await evalJs('document.querySelector(".swb-account-signin [data-simply-command=swb_accountBack]").click();');
-  await waitFor('!document.querySelector(".swb-account-connection").hidden');
+  await evalJs('document.querySelector("[data-swb-account-view=signin] [data-simply-command=swb_accountBack]").click();');
+  await waitForView('connection');
   assert.equal(await evalJs('return document.querySelector("[name=webId]").value;'), owner);
 
   // The account corner: profile, account and preferences.

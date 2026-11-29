@@ -122,27 +122,34 @@ async function wait(code, embedded = false) {
     'preferences-browser: Timeout: ' +
       code +
       '\n' +
-      (await run('return document.body.innerText;', embedded))
+      (await run('return [document.activeElement.outerHTML.slice(0, 250), document.body.innerText].join("\\n");', embedded))
   );
 }
 async function change(key, value) {
-  await run(
-    'const input=document.querySelector("[name=' +
-      key +
-      ']");' +
-      'input.value=' +
-      JSON.stringify(value) +
-      ';' +
-      'input.dispatchEvent(new Event("change",{bubbles:true}));',
-    true
-  );
+  if (key === 'theme') {
+    await run(`
+      const prefs = swbPreferencesApp;
+      if (prefs.runtime.section !== 'appearance') {
+        await prefs.actions.swb_selectSection('appearance');
+        await prefs.binding.whenIdle();
+      }
+      await prefs.binding.whenIdle();
+      document.querySelector('[name=swb_themeCard][value="' + ${JSON.stringify(value)} + '"]').click();
+    `, true);
+    return;
+  }
+  await run(`
+    const input = document.querySelector('[name=' + ${JSON.stringify(key)} + ']');
+    input.value = ${JSON.stringify(value)};
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  `, true);
 }
 async function selectedSection(id) {
   await wait(
     `(() => {
-    const list = document.querySelector('[data-solid-sections]');
+    const list = document.querySelector('.solid-pivot-panel:not([hidden]) [data-solid-sections]');
     const tabStops = list.querySelectorAll('button[tabindex="0"]');
-    const selected = list.querySelectorAll('[aria-current="page"]');
+    const selected = list.querySelectorAll('[aria-current="true"]');
     const panel = document.querySelector(
       '[data-simply-field="swb_panels.${id}"]'
     );
@@ -154,7 +161,7 @@ async function selectedSection(id) {
   );
 }
 async function key(key, modifiers = 0) {
-  const codes = { ArrowDown: 40, ArrowUp: 38, Enter: 13, Tab: 9 };
+  const codes = { ArrowDown: 40, ArrowUp: 38, Home: 36, Enter: 13, Tab: 9 };
   for (const type of ['keyDown', 'keyUp']) {
     await page.send('Input.dispatchKeyEvent', {
       type,
@@ -182,12 +189,20 @@ async function openPreferences() {
     'document.querySelector("iframe").contentWindow.swbPreferencesApp'
   );
   await wait(
-    'swbPreferencesApp.runtime.request && swbPreferencesApp.data.swb_sections.some(s=>s.id==="contacts-storage")',
+    'swbPreferencesApp.runtime.request && swbPreferencesApp.runtime.section==="contacts-storage"',
     true
   );
   await wait(
     'document.querySelector("iframe").getAttribute("aria-busy")==="false"'
   );
+  assert.deepEqual(await run(`
+    const header = document.querySelector('.muze-solid-ui-capability-dialog .solid-app-header');
+    const title = header.querySelector('.solid-title');
+    return [header.querySelector('.solid-context').textContent.trim(),
+      title.textContent.trim(),
+      parseFloat(getComputedStyle(title).fontSize) >=
+        2 * parseFloat(getComputedStyle(document.documentElement).fontSize)];
+  `), ['People', 'preferences', true]);
 }
 try {
   browser = await startChrome(origin + '/seed');
@@ -214,24 +229,20 @@ try {
   const firstOpen = await run('return performance.now();');
   await openPreferences();
   await wait(
-    'document.activeElement.dataset.solidSection==="appearance"',
+    'document.activeElement.dataset.solidSection==="contacts-storage"',
     true
   );
-  // No setup click/focus: arrows must work as soon as Preferences opens.
-  await key('ArrowDown');
-  await wait(
-    'document.activeElement.dataset.solidSection==="language"',
-    true
-  );
-  assert.equal(
-    await run('return swbPreferencesApp.runtime.section;', true),
-    'appearance'
-  );
+  // The calling app owns initial focus, and the Applications pivot stays visible.
+  assert.equal(await run('return swbPreferencesApp.data.swb_pivot;', true), 'applications');
+  await selectedSection('contacts-storage');
   await key('ArrowUp');
-  await wait(
-    'document.activeElement.dataset.solidSection==="appearance"',
-    true
-  );
+  await wait('document.activeElement.dataset.swbAppId === "workbench"', true);
+  assert.equal(await run('return swbPreferencesApp.runtime.section;', true), 'contacts-storage');
+  await run('document.querySelector("#swb-preferences-system-tab").click();', true);
+  await wait('!document.querySelector("#swb-preferences-system-panel").hidden', true);
+  await run('document.querySelector("[data-solid-section=appearance]").focus();', true);
+  await key('Enter');
+  await selectedSection('appearance');
   const firstOpenCost = await run(
     `const n=performance.getEntriesByType('navigation')[0];const r=performance.getEntriesByType('resource');return {bytes:n.transferSize+r.reduce((sum,e)=>sum+e.transferSize,0),requests:r.length+1,zeroTransferResources:r.filter(e=>e.transferSize===0).length};`,
     true
@@ -251,7 +262,7 @@ try {
   });
   assert.deepEqual(
     await run('return swbPreferencesApp.data.swb_sections.map(s=>s.id);', true),
-    ['appearance', 'language', 'opening', 'providers', 'contacts-storage']
+    ['appearance', 'accessibility', 'workspaces', 'language', 'providers', 'storage', 'advanced']
   );
   assert.equal(
     await run('return !!document.querySelector(".preferences-dialog");'),
@@ -273,7 +284,7 @@ try {
     true
   );
   await wait(
-    'swbPreferencesApp.data.swb_status.includes("synchronized")',
+    'swbPreferencesApp.data.swb_syncMark.class.includes("solid-sync-synced")',
     true
   );
   await wait('document.body.classList.contains("ds-lightmode")');
@@ -285,7 +296,7 @@ try {
     true
   );
   await wait(
-    'swbPreferencesApp.data.swb_status.includes("synchronized")',
+    'swbPreferencesApp.data.swb_syncMark.class.includes("solid-sync-synced")',
     true
   );
   assert.deepEqual(
@@ -349,7 +360,7 @@ try {
     'unfinished!'
   );
   await wait(
-    'swbPreferencesApp.data.swb_status.includes("synchronized")',
+    'swbPreferencesApp.data.swb_syncMark.class.includes("solid-sync-synced")',
     true
   );
   remoteChange('dark', 'compact');
@@ -379,7 +390,7 @@ try {
   getValidator = true;
   await run('await swbPreferencesApp.actions.swb_synchronize();', true);
   await wait(
-    'swbPreferencesApp.data.swb_status.includes("synchronized")',
+    'swbPreferencesApp.data.swb_syncMark.class.includes("solid-sync-synced")',
     true
   );
   for (const viewport of [
@@ -387,41 +398,81 @@ try {
     { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }
   ]) {
     await page.send('Emulation.setDeviceMetricsOverride', viewport);
-    await run(
-      'swbPreferencesApp.actions.swb_selectSection("appearance");',
-      true
-    );
+    assert.deepEqual(await run(`
+      return ['.solid-master', '.solid-detail'].map(selector => {
+        const pane = document.querySelector('.prefs-layout ' + selector);
+        const style = getComputedStyle(pane);
+        return [style.borderInlineStartWidth, style.borderInlineEndWidth];
+      });
+    `, true), [['0px', '0px'], ['0px', '0px']]);
+    assert.deepEqual(await run(`
+      const style = getComputedStyle(document.querySelector('.muze-solid-ui-capability-dialog'));
+      return [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth];
+    `), viewport.mobile ? ['0px', '0px', '1px', '0px'] : ['1px', '1px', '1px', '1px']);
+    await run('document.querySelector("#swb-preferences-applications-tab").focus();', true);
+    assert.deepEqual(await run(`
+      return [...document.querySelectorAll('[role=tab]')]
+        .filter(tab => tab.checkVisibility())
+        .map(tab => tab.textContent.trim());
+    `, true), ['system', 'applications']);
+    await key('Enter');
+    await wait(`document.querySelector('#swb-preferences-applications-tab').ariaSelected === 'true' &&
+      !document.querySelector('#swb-preferences-applications-panel').hidden &&
+      document.querySelector('#swb-preferences-system-panel').hidden`, true);
+    await run(`
+      const panel = document.querySelector('#swb-preferences-applications-panel');
+      const files = [...panel.querySelectorAll('button')].find(row => row.textContent.includes('Files'));
+      files.focus();
+    `, true);
+    await key('Enter');
+    await selectedSection('files-storage');
+    await wait('document.activeElement.dataset.solidSection==="files-storage"', true);
+    assert.equal(await run(`
+      const headers = document.querySelector('.solid-pivot-headers').getBoundingClientRect();
+      const pane = document.querySelector('.prefs-master').getBoundingClientRect();
+      return headers.top >= pane.top && headers.height > 0;
+    `, true), true, 'The app focus keeps the pivot in view');
+    await run(`
+      document.querySelector('#swb-preferences-applications-tab').click();
+    `, true);
+    await wait('!document.querySelector("#swb-preferences-applications-panel").hidden', true);
+    await run(`
+      const panel = document.querySelector('#swb-preferences-applications-panel');
+      const people = [...panel.querySelectorAll('button')].find(row => row.textContent.includes('People'));
+      people.click();
+    `, true);
+    await selectedSection('contacts-storage');
+    await wait('document.activeElement.dataset.solidSection==="contacts-storage"', true);
+    await page.send('Page.bringToFront');
+    await run('document.querySelector("#swb-preferences-system-tab").focus();', true);
+    await key('Enter');
+    await wait('!document.querySelector("#swb-preferences-system-panel").hidden', true);
+    await run('document.querySelector("[data-solid-section=appearance]").focus();', true);
+    await wait('document.activeElement.dataset.solidSection==="appearance"', true);
+    await key('Enter');
+    await selectedSection('appearance');
     await wait(
-      'document.querySelector("[data-solid-section=appearance]").getAttribute("aria-current")==="page"',
-      true
-    );
-    await run(
-      'document.querySelector("[data-solid-section=appearance]").focus();',
-      true
-    );
-    await wait(
-      `document.querySelectorAll('[data-solid-sections] button[tabindex="0"]').length===1 && document.querySelector('[data-solid-section="appearance"]').tabIndex===0`,
+      `document.querySelectorAll('#swb-preferences-sections button[tabindex="0"]').length===1 && document.querySelector('[data-solid-section="appearance"]').tabIndex===0`,
       true
     );
     assert.deepEqual(
       await run(
-        'return [...document.querySelectorAll("[data-solid-sections] button")].map(b=>b.tabIndex);',
+        'return [...document.querySelectorAll("#swb-preferences-sections button")].map(b=>b.tabIndex);',
         true
       ),
-      [0, -1, -1, -1, -1]
+      [0, -1, -1, -1, -1, -1, -1]
     );
-    await key('ArrowDown');
-    await wait(
-      'document.activeElement.dataset.solidSection==="language"',
-      true
-    );
+    for (const id of ['accessibility', 'workspaces', 'language']) {
+      await key('ArrowDown');
+      await wait('document.activeElement.dataset.solidSection===' + JSON.stringify(id), true);
+    }
     assert.equal(
       await run('return swbPreferencesApp.runtime.section;', true),
       'appearance'
     );
     await key('ArrowDown');
     await wait(
-      'document.activeElement.dataset.solidSection==="opening"',
+      'document.activeElement.dataset.solidSection==="providers"',
       true
     );
     await key('ArrowUp');
@@ -442,7 +493,7 @@ try {
     );
     await key('ArrowDown');
     await wait(
-      'document.activeElement.dataset.solidSection==="opening"',
+      'document.activeElement.dataset.solidSection==="providers"',
       true
     );
     assert.equal(
@@ -470,38 +521,33 @@ try {
       'document.activeElement.dataset.solidSection==="language"',
       true
     );
-    await key('ArrowUp');
-    await key('ArrowUp');
-    await wait(
-      'document.activeElement.dataset.solidSection==="contacts-storage"',
-      true
-    );
+    await run('document.querySelector("#swb-preferences-applications-tab").click();', true);
+    await wait('!document.querySelector("#swb-preferences-applications-panel").hidden', true);
+    await run('document.querySelector("[data-swb-app-id=people]").focus();', true);
     await key('Enter');
     await selectedSection('contacts-storage');
     await key('Tab');
     await wait('document.activeElement.name==="contactsResource"', true);
     await key('Tab', 8);
-    await key('ArrowDown');
-    await wait(
-      'document.activeElement.dataset.solidSection==="appearance"',
-      true
-    );
+    await wait('document.activeElement.dataset.solidSection==="contacts-storage"', true);
+    await run('document.querySelector("#swb-preferences-system-tab").click();', true);
+    await wait('!document.querySelector("#swb-preferences-system-panel").hidden', true);
+    await run('document.querySelector("[data-solid-section=appearance]").focus();', true);
     await key('Enter');
     await selectedSection('appearance');
     await key('Tab');
-    await wait('document.activeElement.name==="theme"', true);
-    await key('ArrowDown');
-    assert.equal(
-      await run('return document.activeElement.name;', true),
-      'theme',
-      'Select arrows do not navigate sections'
-    );
-    assert.equal(
-      await run('return swbPreferencesApp.runtime.section;', true),
-      'appearance'
-    );
+    await wait('document.activeElement.name==="swb_themeCard"', true);
     const point = await run(
-      `const frame=document.querySelector('iframe');const button=frame.contentDocument.querySelector('[data-solid-section="language"]');button.scrollIntoView({block:'nearest'});const r=button.getBoundingClientRect();const f=frame.getBoundingClientRect();return {x:f.x+r.x+r.width/2,y:f.y+r.y+r.height/2};`
+      `const frame = document.querySelector('iframe');
+      const button = frame.contentDocument.querySelector('[data-solid-section="language"]');
+      button.closest('.solid-master').scrollIntoView({
+        block: 'nearest', inline: 'start', behavior: 'instant'
+      });
+      button.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      const row = button.getBoundingClientRect();
+      const bounds = frame.getBoundingClientRect();
+      return { x: bounds.x + row.x + row.width / 2,
+        y: bounds.y + row.y + row.height / 2 };`
     );
     for (const type of ['mousePressed', 'mouseReleased']) {
       await page.send('Input.dispatchMouseEvent', {
@@ -569,15 +615,8 @@ try {
   await wait(
     '!document.querySelector(".muze-solid-ui-capability-dialog").open'
   );
-  await run('location.href="/preferences/";');
-  await wait('window.swbPreferencesApp?.runtime.host.managed');
-  await run(
-    `const select=document.querySelector('[aria-label="Application settings"]');select.value="files";select.dispatchEvent(new Event("change",{bubbles:true}));`
-  );
-  await wait(
-    'swbPreferencesApp.data.swb_sections.some(section=>section.id==="files-storage")'
-  );
-  await run('swbPreferencesApp.actions.swb_selectSection("files-storage");');
+  await run('location.href="/preferences/?app=files";');
+  await wait('window.swbPreferencesApp?.runtime.section==="files-storage"');
   await wait(
     `!document.querySelector('[data-simply-field="swb_panels.files-storage"]').hidden`
   );

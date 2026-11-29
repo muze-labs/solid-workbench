@@ -250,7 +250,8 @@ try {
     const example = muzeSolidContactsTestRows[0];
     solidPeople.ui.data.peopleModel.state.data = Array.from({ length: 50 }, (_, index) => ({
       ...example, id: 'urn:contacts-scroll-fixture:' + index,
-      label: 'Example contact ' + index
+      letter: ['A', 'E', 'V', 'W', 'Z'][Math.floor(index / 10)],
+      label: ['A', 'E', 'V', 'W', 'Z'][Math.floor(index / 10)] + ' example ' + index
     }));
   })()`);
   await wait('document.querySelectorAll(".swb-contact-select").length === 50');
@@ -268,6 +269,23 @@ try {
   assert.ok(Math.abs(await evaluate(
     'document.querySelector(".swb-people-toolbar").getBoundingClientRect().top'
   ) - searchPosition.top) < 1, 'The command bar stays in place within fractional rounding');
+  await click('[data-simply-command=solidPeopleIndex]');
+  await wait('document.activeElement.matches(".solid-people-jump")');
+  await wait('!muzeSolidPeopleApp.runtime.solidPeopleLetterTransition');
+  await click('.swb-people-list .solid-people-jump[aria-label="Jump to V"]');
+  await wait('document.activeElement.matches(".swb-letter") && document.activeElement.textContent.trim() === "V"');
+  await wait('!muzeSolidPeopleApp.runtime.solidPeopleLetterTransition');
+  const letterPosition = await evaluate(`(() => {
+    const item = document.activeElement.getBoundingClientRect();
+    const top = document.querySelector('.swb-suite-header').getBoundingClientRect().bottom;
+    const bottom = document.querySelector('.solid-pane-end').getBoundingClientRect().top;
+    return { top, bottom, letterTop: item.top, letterBottom: item.bottom };
+  })()`);
+  assert.ok(letterPosition.letterTop > letterPosition.top &&
+    letterPosition.letterBottom < letterPosition.bottom &&
+    Math.abs(letterPosition.letterTop + letterPosition.letterBottom -
+      letterPosition.top - letterPosition.bottom) < 80,
+  'The V heading lands near the center of the unobscured list: ' + JSON.stringify(letterPosition));
   await evaluate(
     'solidPeople.ui.data.peopleModel.state.data = muzeSolidContactsTestRows'
   );
@@ -432,10 +450,9 @@ try {
   assert.equal(portraitReads, 1, 'the row and contact card share the requested photo');
   await visit('preferences');
   await wait('window.swbPreferencesApp?.runtime');
-  await wait('document.querySelector("[name=theme]").checkVisibility()');
-  await click('[name=theme]');
-  await key('l', 'KeyL', 76, 'l');
-  await key('Enter', 'Enter', 13, '\r');
+  await wait(`document.querySelector('[name=swb_themeCard][value=light]').getClientRects().length > 0`);
+  await click('.prefs-theme-card:has([value=light])');
+  await wait('document.body.classList.contains("ds-lightmode")');
   await capture('preferences-desktop');
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 390,

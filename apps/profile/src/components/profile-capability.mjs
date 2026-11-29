@@ -30,10 +30,8 @@ export const muzeSolidProfileCapability = {
       const session = this.runtime.host.session;
       if (!session) {
         this.runtime.host.message('Connect to Solid to edit your profile.');
-        this.runtime.host.managed.presentationReady();
-        return;
       }
-      if (request.input['@id'] !== session.webId) {
+      else if (request.input['@id'] !== session.webId) {
         await this.runtime.host.managed.respond(request.id, {
           error: {
             code: 'denied',
@@ -43,11 +41,16 @@ export const muzeSolidProfileCapability = {
         this.runtime.muzeSolidProfileRequest = null;
         return;
       }
-      await this.runtime.host.run(
-        () => this.actions.showRemote(session.webId),
-        { network: true }
-      );
-      this.runtime.host.managed.presentationReady();
+      else {
+        await this.runtime.host.run(
+          () => this.actions.showRemote(session.webId),
+          { network: true }
+        );
+      }
+      await this.binding.whenIdle();
+      this.runtime.host.managed.presentationReady({
+        ownHeader: this.runtime.host.embedded
+      });
     },
     async muzeSolidProfileComplete(url) {
       const request = this.runtime.muzeSolidProfileRequest;

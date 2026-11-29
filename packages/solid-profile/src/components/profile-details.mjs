@@ -120,7 +120,10 @@ export const profileDetails = {
       else {
         const label = subject ? this.api.profile.profileLabel(subject) : '';
         this.data.profile.contactActions = subject
-          ? defaultProfileActions(values, addresses, subject)
+          ? defaultProfileActions(values, addresses, subject).map((action) => ({
+              ...action,
+              link: { ...action.link, target: this.runtime.profile.linkTarget }
+            }))
           : [];
         this.data.profile.initials = subject ? profileInitials(label) : '';
         this.data.profile.contactKind = settings.kind || '';

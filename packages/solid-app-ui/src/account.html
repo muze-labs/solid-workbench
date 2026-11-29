@@ -69,7 +69,7 @@
       aria-haspopup="dialog"
       data-simply-field="muzeSolidUiProfileButton"
       data-simply-transform="attributes"
-      data-simply-attributes="aria-label"
+      data-simply-attributes="hidden aria-label"
     >
       <span
         data-simply-field="accountName"
@@ -82,16 +82,22 @@
       data-simply-command="connectDialog"
       data-simply-field="muzeSolidUiStatusButton"
       data-simply-transform="attributes"
-      data-simply-attributes="aria-label title"
+      data-simply-attributes="hidden aria-label title class"
       aria-haspopup="dialog"
     >
-      <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+      <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
         <use
           data-simply-field="muzeSolidUiStatusIcon"
           data-simply-transform="attributes"
           data-simply-attributes="href"
         ></use>
       </svg>
+    </button>
+    <button type="button" class="swb-account-name solid-corner-name"
+      data-simply-command="connectDialog" aria-haspopup="dialog"
+      data-simply-field="muzeSolidUiSignInButton"
+      data-simply-transform="attributes" data-simply-attributes="hidden">
+      sign in
     </button>
     <button
       type="button"
@@ -100,7 +106,7 @@
       aria-label="Account and preferences"
       title="Account and preferences"
     >
-      <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+      <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
         <use href="../assets/feather-icons.svg#user"></use>
       </svg>
     </button>

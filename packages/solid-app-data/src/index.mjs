@@ -190,6 +190,7 @@ export async function connectSession(
   {
     interactive = true,
     onAuthenticationRequired,
+    onProvider,
     onAuthenticationRestored = () => {}
   } = {}
 ) {
@@ -264,6 +265,7 @@ export async function connectSession(
     },
     authorize_callback: async (url, completion) => {
       requireActive();
+      onProvider?.(profile.issuer);
       if (interactiveOperations === 0 && (operations > 0 || !interactive)) {
         onAuthenticationRequired?.({ pending: false });
         throw signInRequired();

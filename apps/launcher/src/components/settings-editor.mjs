@@ -35,24 +35,19 @@ export const swbWorkbenchSettings = {
       });
     },
     swb_changeBackground(input) {
-      this.data[input.name] = input.value;
-      let id = '';
-      const choice = this.data.swb_backgroundChoice;
-      if (/^bg[1-6]$/.test(choice)) {
-        id = this.api.backgrounds.presetPrefix + choice;
-      }
-      else if (choice === 'url') {
-        id = this.data.swb_backgroundUrl;
-        if (!id || !input.checkValidity()) {
-          return;
+      const value = input.value.trim();
+      if (input.name === 'swb_backgroundUrl') {
+        if (value && input.checkValidity()) {
+          return this.actions.swb_applyBackground(value);
         }
-      }
-      else if (choice === 'uploaded') {
         return;
       }
-      return this.actions.swb_workspaceOperation('background', {
-        background: id
-      });
+      if (value === 'none') {
+        return this.actions.swb_applyBackground('');
+      }
+      if (/^bg[1-6]$/.test(value)) {
+        return this.actions.swb_applyBackground(this.api.backgrounds.presetPrefix + value);
+      }
     },
     async swb_uploadBackground(input) {
       try {
@@ -64,9 +59,7 @@ export const swbWorkbenchSettings = {
           file,
           this.runtime.host.selectedWebId || ''
         );
-        await this.actions.swb_workspaceOperation('background', {
-          background: id
-        });
+        await this.actions.swb_applyBackground(id);
         input.value = '';
       }
       catch (error) {
@@ -104,10 +97,9 @@ export const swbWorkbenchSettings = {
             : 'Workspace synchronized with your Pod.');
       }
     },
-    async swb_loadWorkspace() {
+    async swb_loadWorkspace({ system = false } = {}) {
       this.data.swb_openWorkbench = { hidden: '' };
-      if (this.data.swb_app !== 'workbench' && !this.runtime.callerWorkspace) {
-        this.data.swb_workspaceVisibility = { hidden: '' };
+      if (!system && this.data.swb_app !== 'workbench' && !this.runtime.callerWorkspace) {
         return;
       }
       try {
@@ -121,9 +113,6 @@ export const swbWorkbenchSettings = {
         }));
         this.data.swb_workspaceId ||= this.runtime.callerWorkspace || '';
         this.data.swb_workspaceId ||= result.active;
-        this.data.swb_workspaceVisibility = {
-          hidden: this.data.swb_app === 'workbench' ? null : ''
-        };
         this.data.swb_workspaceSelect = {
           options: result.entries.map((entry) => ({
             value: entry.id,
@@ -132,6 +121,7 @@ export const swbWorkbenchSettings = {
           selected: this.data.swb_workspaceId
         };
         await this.actions.swb_showWorkspace();
+        this.actions.swb_refreshSectionSummaries?.();
       }
       catch (error) {
         if (this.data.swb_app !== 'workbench') {
@@ -139,10 +129,8 @@ export const swbWorkbenchSettings = {
         }
         this.data.swb_openWorkbench = { hidden: null };
         this.data.swb_workspaceFields = { disabled: '' };
-        this.data.swb_status =
-          'Open Preferences from Workbench to edit ' +
-          'workspaces. ' +
-          error.message;
+        this.runtime.sectionStatus = 'Open Preferences from Workbench to edit this workspace.';
+        this.data.swb_status = this.runtime.sectionStatus;
         this.data.swb_workspaceVisibility = { hidden: '' };
       }
     },
@@ -191,7 +179,7 @@ export const swbWorkbenchSettings = {
                 ? ['swb_backgroundUrl']
                 : [];
         for (const key of keys) {
-          await this.runtime.drafts.write(this.data.swb_workspaceId, key);
+          await this.runtime.drafts.write(previousTarget, key);
         }
         this.data.swb_status = result.pending
           ? 'Saved on this device. Workbench will synchronize with your Pod.'
@@ -208,7 +196,13 @@ export const swbWorkbenchSettings = {
         this.actions.swb_localWriteFinished();
       }
     },
-    async swb_showWorkspace() {
+    async swb_applyBackground(background) {
+      const saved = await this.actions.swb_workspaceOperation('background', { background });
+      if (!saved) {
+        this.actions.swb_showWorkspace();
+      }
+    },
+    swb_showWorkspace() {
       const entry = this.runtime.directory?.entries.find(
         (item) => item.id === this.data.swb_workspaceId
       );
@@ -236,13 +230,14 @@ export const swbWorkbenchSettings = {
             : null
       };
       const id = entry.background || '';
+      const prefix = this.api.backgrounds.presetPrefix;
+      const preset = id.startsWith(prefix) ? id.slice(prefix.length) : '';
       this.data.swb_backgroundChoice = !id
         ? 'none'
-        : id.startsWith(this.api.backgrounds.presetPrefix)
-          ? id.slice(this.api.backgrounds.presetPrefix.length)
-          : this.api.backgrounds.isUpload(id)
-            ? 'uploaded'
-            : 'url';
+        : /^bg[1-6]$/.test(preset) ? preset : 'custom';
+      this.data.swb_backgroundCustom = {
+        hidden: this.data.swb_backgroundChoice === 'custom' ? null : ''
+      };
       this.data.swb_backgroundUrl =
         this.runtime.drafts.read(entry.id, 'swb_backgroundUrl') ??
         (id.startsWith('http') ? id : '');
@@ -256,32 +251,6 @@ export const swbWorkbenchSettings = {
           ) {
             this.data[key] = text;
           }
-        }
-      }
-      const selection = entry.id + '\n' + id;
-      this.runtime.previewSelection = selection;
-      if (this.runtime.previewUrl) {
-        URL.revokeObjectURL(this.runtime.previewUrl);
-      }
-      this.data.swb_preview = { hidden: '', src: null };
-      if (id) {
-        try {
-          const blob = await this.api.backgrounds.loadBackground(
-            id,
-            this.runtime.host.selectedWebId || '',
-            this.runtime.host.session
-          );
-          if (this.runtime.previewSelection !== selection) {
-            return;
-          }
-          this.runtime.previewUrl = URL.createObjectURL(blob);
-          this.data.swb_preview = {
-            hidden: null,
-            src: this.runtime.previewUrl
-          };
-        }
-        catch (error) {
-          this.data.swb_status = error.message;
         }
       }
     }

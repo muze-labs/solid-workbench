@@ -4,6 +4,14 @@ import sourceProfileResource from '../resource.html' with { type: 'text' };
 export const profileResource = {
   styles: { 'swb-profile-resource': styles },
   templates: { 'profile-resource': sourceProfileResource },
+  events: {
+    swbProfileFrameResize: {
+      target() {
+        return window.frameElement?.ownerDocument.defaultView || window;
+      },
+      type: 'resize', action: 'swb_syncProfileTitleSize'
+    }
+  },
   commands: {
     load(form) {
       const url = form.elements.url.value;
@@ -36,6 +44,14 @@ export const profileResource = {
         this.actions.solidOpenDialog(dialog);
       }
     },
+    swb_showProfileSource() {
+      this.container.querySelector('#swb-profile-more')?.hidePopover();
+      const source = this.container.querySelector('.muze-solid-profile-source');
+      if (source) {
+        source.open = true;
+        source.querySelector('summary').focus();
+      }
+    },
     async swb_copyProfileWebId() {
       const id = this.data.profile.id;
       if (!id) {
@@ -51,6 +67,13 @@ export const profileResource = {
     }
   },
   actions: {
+    swb_syncProfileTitleSize() {
+      const frame = window.frameElement;
+      if (this.runtime.host.embedded && frame?.matches('.muze-solid-ui-capability-frame')) {
+        const { fontSize } = frame.ownerDocument.defaultView.getComputedStyle(frame);
+        this.data.swb_profileShell.style = '--solid-title-size: ' + fontSize;
+      }
+    },
     swb_updateProfileBar() {
       const hasProfile = Boolean(this.runtime.profile?.subject);
       const editable = Boolean(this.runtime.profile?.options?.editable);

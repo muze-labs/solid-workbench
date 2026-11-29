@@ -49,6 +49,10 @@ const definition = {
   data: {
     profile: profileDefaults(),
     url: '',
+    swb_profileShell: {
+      class: host.embedded ? 'solid-app swb-profile-shell' : 'swb-profile-shell'
+    },
+    swb_profileTaskHeader: { hidden: host.embedded ? null : '' },
     profileBarEdit: { disabled: '', 'aria-pressed': 'false' },
     profileBarShare: { disabled: '' }
   },
@@ -73,6 +77,7 @@ const definition = {
 };
 const ui = simply.app(prepareDefinition(definition));
 exposeDefinition(ui, { ...profileSources, ...sources });
+simply.installEvents(ui);
 host.inspectApp = ui;
 // The account corner asks this: showing your own profile, its name opens
 // Account rather than a second copy of the same profile.

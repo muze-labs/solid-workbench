@@ -1,7 +1,10 @@
 import styles from '../dialog.css' with { type: 'text' };
 
 export const solidDialog = {
-  api: { solidDialogClosing: new WeakMap() },
+  api: {
+    solidDialogClosing: new WeakMap(),
+    solidDialogStacks: new WeakMap()
+  },
   styles: { 'solid-dialog': styles },
   behaviors: {
     solidDialog(dialog) {
@@ -42,6 +45,22 @@ export const solidDialog = {
       }
       dialog.removeAttribute('data-solid-closing');
       dialog.showModal();
+      if (dialog.matches('.solid-form-dialog')) {
+        const stacks = this.api.solidDialogStacks;
+        const stack = stacks.get(dialog.ownerDocument) || [];
+        stacks.set(dialog.ownerDocument, stack);
+        const previous = stack.at(-1);
+        stack.push(dialog);
+        if (previous) {
+          previous.setAttribute('data-solid-covered', '');
+          dialog.setAttribute('data-solid-stacked', '');
+        }
+        dialog.addEventListener('close', () => {
+          this.actions.solidUnstackDialog(dialog);
+          dialog.removeAttribute('data-solid-stacked');
+          dialog.removeAttribute('data-solid-covered');
+        }, { once: true });
+      }
       return this.actions.solidAnimateDialog(dialog, true);
     },
     solidCloseDialog(dialog) {
@@ -52,6 +71,7 @@ export const solidDialog = {
       if (closing.has(dialog)) {
         return closing.get(dialog);
       }
+      this.actions.solidUnstackDialog(dialog);
       const completed = this.actions
         .solidAnimateDialog(dialog, false)
         .then(() => {
@@ -60,6 +80,18 @@ export const solidDialog = {
         });
       closing.set(dialog, completed);
       return completed;
+    },
+    solidUnstackDialog(dialog) {
+      const stack = this.api.solidDialogStacks.get(dialog.ownerDocument);
+      const index = stack?.indexOf(dialog) ?? -1;
+      if (index === -1) {
+        return;
+      }
+      const top = stack.length - 1;
+      stack.splice(index, 1);
+      if (index === top) {
+        stack.at(-1)?.removeAttribute('data-solid-covered');
+      }
     },
     async solidAnimateDialog(dialog, opening) {
       if (dialog.matches('.solid-form-dialog')) {

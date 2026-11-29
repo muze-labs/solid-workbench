@@ -60,11 +60,18 @@ export const accountLifecycle = {
         launch.webId && remembered && launch.webId !== remembered;
       const webId = launch.webId || remembered;
       this.runtime.selectedWebId = remembered || launch.webId || '';
+      this.actions.muzeSolidUiAccountStatus();
       this.runtime.preferences
         .refresh()
         .catch((error) => this.actions.message(error));
 
-      this.runtime.host.ready = Promise.resolve();
+      const localAccount = window.top !== window
+        ? Promise.resolve()
+        : (remembered
+          ? this.runtime.accountIndex.bindAccount(remembered, { promote: false })
+          : this.runtime.accountIndex.ensurePlaceholder()
+        ).catch((error) => this.actions.message(error));
+      this.runtime.host.ready = localAccount;
       if (different) {
         this.actions.message(
           'This link names a different WebID. Open account to connect before opening it.'
@@ -74,9 +81,9 @@ export const accountLifecycle = {
         this.runtime.host.ready = new Promise((resolve) => {
           setTimeout(
             () =>
-              this.actions
-                .run(() => this.actions.restoreAccount(webId))
-                .finally(resolve),
+              localAccount.then(() => this.actions.run(
+                () => this.actions.restoreAccount(webId)
+              )).finally(resolve),
             0
           );
         });
@@ -125,7 +132,7 @@ export const accountLifecycle = {
     cleanup() {
       this.actions.muzeSolidUiCleanupAccount();
       this.actions.muzeSolidUiCleanupCapability();
-      this.runtime.preferenceBroker?.dispose();
+      this.runtime.accountBroker?.dispose();
     }
   }
 };

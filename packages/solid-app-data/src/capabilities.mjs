@@ -449,7 +449,7 @@ export class ManagedApp extends CapabilityParticipant {
       );
     }
   }
-  presentationReady() {
+  presentationReady({ ownHeader = false } = {}) {
     if (!this.task || !this.parent || !this.resume) {
       return;
     }
@@ -458,7 +458,7 @@ export class ManagedApp extends CapabilityParticipant {
     setTimeout(() => {
       if (this.ready && this.resume?.id === id) {
         this.parent.postMessage(
-          { type: 'solid-apps:presentation-ready', id },
+          { type: 'solid-apps:presentation-ready', id, ...(ownHeader ? { ownHeader } : {}) },
           origin
         );
       }

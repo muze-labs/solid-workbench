@@ -21,13 +21,12 @@
     text-transform: lowercase;
   }
   @media (max-width: 40rem) {
-    .swb-suite-header:has(.swb-account-name span:not(:empty))
-      .solid-app-context {
-      padding-inline-end: min(58vw, 18rem);
+    .swb-people .swb-suite-header:not([data-muze-solid-ui-content-view]) {
+      padding-block-start: 3.75rem;
     }
-    .swb-suite-header:has(.swb-account-name span:not(:empty))
-      .swb-header-title {
-      margin-block-start: 1rem;
+    .swb-people .solid-app-context {
+      grid-column: 1 / -1;
+      padding-inline-end: 0;
     }
   }
   .swb-people .swb-suite-status {
@@ -36,11 +35,6 @@
   .swb-people .swb-account-button {
     block-size: 100%;
     min-block-size: 100%;
-  }
-  /* Embedded app tasks have a panel heading above their own viewport. */
-  .swb-people
-    :is(.muze-solid-ui-account-dialog, .muze-solid-ui-capability-dialog) {
-    --solid-title-size: 1.25rem;
   }
   .swb-people .solid-panel-header {
     padding-inline-end: 0;
@@ -61,30 +55,15 @@
   .solid-people-browser {
     display: flex;
     flex-direction: column;
-    height: 100%;
     min-block-size: 0;
   }
   .solid-people-browser > .solid-list-detail {
     flex: 1;
     min-block-size: 0;
-    gap: var(--swb-list-details-space);
-  }
-  .swb-people-list,
-  .swb-contact-details {
-    padding-inline: 0;
-  }
-  .swb-people-list {
-    border-inline-end: 0;
-    display: flex;
-    flex-direction: column;
-    min-block-size: 0;
-    overflow: hidden;
   }
   .swb-people-scroll {
     flex: 1;
-    min-block-size: 0;
-    overflow: auto;
-    padding: 0.25rem var(--solid-inset) 1rem;
+    padding-block: 0.25rem 1rem;
   }
   .solid-people-index {
     display: none;
@@ -100,7 +79,6 @@
   }
   .solid-people-jump {
     aspect-ratio: 1;
-    font-size: 1.75rem;
   }
   .solid-people-jump,
   .swb-letter {
@@ -110,16 +88,7 @@
     display: none;
   }
   .solid-people-actions {
-    flex: none;
     flex-wrap: wrap;
-    padding-inline: var(--solid-inset);
-  }
-  .solid-people-search {
-    flex: 1 0 100%;
-    margin-block: 0.25rem;
-  }
-  .solid-people-search input {
-    margin: 0;
   }
   .solid-people-command {
     padding-inline: clamp(0.25rem, 1.75vw, 0.875rem);
@@ -134,13 +103,6 @@
   .solid-people-row-note:empty,
   .swb-empty:empty {
     display: none;
-  }
-  .swb-contact-select[aria-current='page'] {
-    color: var(--solid-accent-text);
-    box-shadow: inset 4px 0 var(--solid-accent-text);
-  }
-  .swb-contact-select[aria-current='page'] > .solid-row-picture {
-    border-inline-start: 4px solid var(--solid-accent-text);
   }
 }
 
@@ -164,44 +126,19 @@
   .swb-people .swb-suite-header {
     inset-block-start: calc(-1 * (1.25rem + 0.875rem * 1.5));
   }
-  .solid-people-browser {
-    block-size: auto;
-  }
-  .solid-people-browser > .solid-list-detail-page {
-    display: flex;
-    height: auto;
-    overflow: visible;
-    max-block-size: none;
-  }
-  .swb-people-list {
-    overflow: visible;
-    min-block-size: calc(100cqb - var(--solid-sticky-top) - 2.5625rem);
-  }
-  .swb-people-scroll {
-    overflow: visible;
-    flex: 1;
-  }
-  .swb-people-list > .solid-pane-end {
-    position: sticky;
-    inset-block-end: 0;
-    z-index: 2;
-    margin-block-start: auto;
-    background: var(--solid-surface);
-  }
-  .swb-contact-details {
-    position: sticky;
-    inset-block-start: var(--solid-sticky-top);
-    align-self: flex-start;
-    max-block-size: calc(100cqb - var(--solid-sticky-top));
-    overflow: auto;
-  }
-  .swb-contact-profile {
-    overflow: visible;
-  }
-  .solid-people-detail-bar {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 2;
+  @media (max-width: 40rem) {
+    .solid-people-page-scroll {
+      --solid-app-header-start: 0rem;
+      --solid-sticky-top: calc(
+        3.75rem + var(--solid-title-size) * 1.05 + var(--solid-app-header-end)
+      );
+    }
+    .swb-people .swb-suite-header {
+      inset-block-start: 0;
+    }
+    .swb-people .swb-suite-header:has(> .solid-app-context:not(:empty)) {
+      inset-block-start: -1.3125rem;
+    }
   }
   .solid-people-write-trigger {
     position: relative;

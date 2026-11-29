@@ -1,15 +1,10 @@
-/* Account views use solid-design; see docs/account.md in solid-design. */
-@layer component {
-  .swb-account-controls,
-  .swb-account-fieldset {
-    display: contents;
-  }
-  .swb-account-controls .account-view {
-    min-block-size: 100dvh;
-    /* A WebID has no spaces; let it wrap at large text sizes. */
+@layer page {
+  .swb-account-controls {
+    background: var(--solid-surface);
+    color: var(--solid-text);
     overflow-wrap: anywhere;
   }
-  .swb-account-message:empty {
+  .swb-account-controls :is(.solid-context, .swb-account-message):empty {
     display: none;
   }
 }

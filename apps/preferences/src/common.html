@@ -1,56 +1,35 @@
 <section
-  class="swb-prefs-panel"
+  class="solid-fields"
   hidden
   data-simply-field="swb_panels.appearance"
   data-simply-transform="attributes"
   data-simply-attributes="hidden"
 >
-  <fieldset class="solid-form-group swb-prefs-group">
-    <legend class="solid-form-heading">theme</legend>
-    <label class="solid-label"
-      >Theme<span class="solid-select-wrap"
-        ><select
-          class="solid-select solid-control swb-control swb-labeled-control"
-          aria-describedby="swb-preferences-status"
-          name="theme"
-          data-simply-field="theme"
-          data-simply-command="swb_changeSetting"
-        >
-          <option value="system">Browser default</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option></select
-        ><span class="solid-chevron" aria-hidden="true"></span></span
-    ></label>
+  <fieldset class="solid-form-group">
+    <legend class="solid-form-title">theme</legend>
     <div class="prefs-theme-choices" role="radiogroup" aria-label="Theme preview">
-      <div style="display: contents" data-simply-list="swb_themeCards">
-        <template
-          ><label class="prefs-theme-card">
-            <input
-              type="radio"
-              name="swb_themeCard"
-              data-simply-field="inputAttributes"
-              data-simply-transform="attributes"
-              data-simply-attributes="value checked"
-              data-simply-command="swb_pickTheme"
-            />
-            <span
-              class="prefs-theme-swatch"
-              aria-hidden="true"
-              data-simply-field="swatchAttributes"
-              data-simply-transform="attributes"
-              data-simply-attributes="class"
-            ></span>
-            <span
-              class="prefs-theme-name"
-              data-simply-field="label"
-              data-simply-transform="escape_html"
-            ></span></label
-        ></template>
-      </div>
+      <label class="prefs-theme-card">
+        <input type="radio" name="swb_themeCard" value="system"
+          data-simply-field="theme" data-simply-command="swb_pickTheme" />
+        <span class="prefs-theme-swatch prefs-theme-swatch-system" aria-hidden="true"></span>
+        <span class="prefs-theme-name">Browser default</span>
+      </label>
+      <label class="prefs-theme-card">
+        <input type="radio" name="swb_themeCard" value="light"
+          data-simply-field="theme" data-simply-command="swb_pickTheme" />
+        <span class="prefs-theme-swatch prefs-theme-swatch-light" aria-hidden="true"></span>
+        <span class="prefs-theme-name">Light</span>
+      </label>
+      <label class="prefs-theme-card">
+        <input type="radio" name="swb_themeCard" value="dark"
+          data-simply-field="theme" data-simply-command="swb_pickTheme" />
+        <span class="prefs-theme-swatch prefs-theme-swatch-dark" aria-hidden="true"></span>
+        <span class="prefs-theme-name">Dark</span>
+      </label>
     </div>
   </fieldset>
-  <fieldset class="solid-form-group swb-prefs-group">
-    <legend class="solid-form-heading">highlight colour</legend>
+  <fieldset class="solid-form-group">
+    <legend class="solid-form-title">highlight colour</legend>
     <div class="solid-colour-picker">
       <div class="solid-colours">
         <div style="display: contents" data-simply-list="swb_accentTiles">
@@ -92,81 +71,77 @@
       ></span>
     </div>
   </fieldset>
-  <fieldset class="solid-form-group swb-prefs-group">
-    <legend class="solid-form-heading">text and spacing</legend>
-    <label class="solid-label"
-      >Text size<span class="solid-select-wrap"
-        ><select
-          class="solid-select solid-control swb-control swb-labeled-control"
-          aria-describedby="swb-preferences-status"
-          name="textScale"
-          data-simply-field="textScale"
-          data-simply-command="swb_changeSetting"
-        >
-          <option value="90">90%</option>
-          <option value="100">100%</option>
-          <option value="110">110%</option>
-          <option value="120">120%</option></select
-        ><span class="solid-chevron" aria-hidden="true"></span></span
-    ></label>
-    <label class="solid-label"
-      >Density<span class="solid-select-wrap"
-        ><select
-          class="solid-select solid-control swb-control swb-labeled-control"
-          aria-describedby="swb-preferences-status"
-          name="density"
-          data-simply-field="density"
-          data-simply-command="swb_changeSetting"
-        >
-          <option value="comfortable">Comfortable</option>
-          <option value="compact">Compact</option></select
-        ><span class="solid-chevron" aria-hidden="true"></span></span
-    ></label>
+  <p class="solid-actions solid-actions-start">
+    <button type="button" class="solid-button solid-button-quiet"
+      data-simply-command="swb_selectAppRow" data-simply-value="workbench">
+      Launcher background
+    </button>
+  </p>
+</section>
+<section
+  class="solid-fields"
+  hidden
+  data-simply-field="swb_panels.accessibility"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden"
+>
+  <fieldset class="solid-form-group">
+    <legend class="solid-form-title">reading and spacing</legend>
+    <div class="solid-field">
+      <label class="solid-label" for="swb-text-scale">Text size</label>
+      <input
+        class="solid-slider"
+        id="swb-text-scale"
+        type="range"
+        min="90"
+        max="120"
+        step="10"
+        name="textScale"
+        aria-describedby="swb-text-scale-hint"
+        data-simply-field="textScale"
+        data-simply-command="swb_changeSetting"
+      />
+      <p id="swb-text-scale-hint" class="solid-hint">Choose 90%, 100%, 110% or 120%.</p>
+    </div>
+    <p class="prefs-text-sample">The quick brown fox jumps over the lazy dog — 12:34.</p>
+    <fieldset class="solid-choices">
+      <legend class="solid-legend">Density</legend>
+      <label class="solid-choice"><input class="solid-choice-input" type="radio" name="density" value="comfortable" data-simply-field="density" data-simply-command="swb_changeSetting" /> Comfortable</label>
+      <label class="solid-choice"><input class="solid-choice-input" type="radio" name="density" value="compact" data-simply-field="density" data-simply-command="swb_changeSetting" /> Compact</label>
+    </fieldset>
   </fieldset>
 </section>
 <section
-  class="swb-prefs-panel"
+  class="solid-fields"
   hidden
   data-simply-field="swb_panels.language"
   data-simply-transform="attributes"
   data-simply-attributes="hidden"
 >
-  <div class="solid-form-group swb-prefs-group">
-    <label class="solid-label"
-      >Preferred language<input
-        class="solid-control swb-control swb-labeled-control"
-        aria-describedby="swb-preferences-status"
+  <fieldset class="solid-form-group">
+    <legend class="solid-form-title">language</legend>
+    <div class="solid-field">
+      <label class="solid-label" for="swb-language">Preferred language</label>
+      <input
+        class="solid-control"
+        id="swb-language"
         name="language"
+        list="swb-language-options"
+        placeholder="en"
+        aria-describedby="swb-language-hint"
         data-simply-field="language"
         data-simply-command="swb_changeSetting"
-        placeholder="en"
-    /></label>
-    <p class="solid-caption">
-      The interface currently uses English. This preference is shared across
-      apps.
-    </p>
-  </div>
-</section>
-<section
-  class="swb-prefs-panel"
-  hidden
-  data-simply-field="swb_panels.opening"
-  data-simply-transform="attributes"
-  data-simply-attributes="hidden"
->
-  <div class="solid-form-group swb-prefs-group">
-    <label class="solid-label"
-      >Open applications in<span class="solid-select-wrap"
-        ><select
-          class="solid-select solid-control swb-control swb-labeled-control"
-          aria-describedby="swb-preferences-status"
-          name="launchTarget"
-          data-simply-field="launchTarget"
-          data-simply-command="swb_changeSetting"
-        >
-          <option value="tab">New tabs</option>
-          <option value="window">New windows</option></select
-        ><span class="solid-chevron" aria-hidden="true"></span></span
-    ></label>
-  </div>
+      />
+      <datalist id="swb-language-options">
+        <option value="en">English</option>
+        <option value="nl">Nederlands</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="es">Español</option>
+      </datalist>
+      <p class="solid-hint" id="swb-language-hint">
+        Enter a language tag such as en or nl. Workbench currently uses English.
+      </p>
+    </div>
+  </fieldset>
 </section>

@@ -6,8 +6,8 @@ export async function waitForAccount(page) {
       const frame = document.querySelector('.muze-solid-ui-account-frame');
       return document.querySelector('.connect-dialog')?.open &&
         frame && !frame.hidden &&
-        frame.contentWindow.swbAccountApp?.runtime.peer &&
-        !frame.contentDocument.querySelector('fieldset')?.disabled;
+        frame.contentWindow.swbAccountApp?.runtime.accountHome &&
+        !frame.contentWindow.swbAccountApp.runtime.busy;
     });
     if (ready) {
       return;
@@ -20,39 +20,39 @@ export async function waitForAccount(page) {
 
 export async function clickAccount(page, selector) {
   await waitForAccount(page);
-  // A hidden page runs no transitions: show it before waiting for them.
+  if (selector === '[data-simply-command=swb_accountLogout]') {
+    await clickAccount(page, '[data-simply-value=logout]');
+  }
+  // Chrome pauses dialog animations while the test page is in the background.
   await page.send('Page.bringToFront');
   await page.evaluate(async () => {
     const dialog = document.querySelector('.connect-dialog');
-    await Promise.all(dialog.getAnimations().map((animation) =>
-      animation.finished.catch(() => {})));
+    await Promise.race([
+      Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished)),
+      new Promise((resolve) => setTimeout(resolve, 350))
+    ]);
   });
   const point = await page.evaluate(`async () => {
     const selector = ${JSON.stringify(selector)};
     const frame = document.querySelector('.muze-solid-ui-account-frame');
-    // Account shows one step at a time: use the visible match, once shown.
-    let element;
-    for (let attempt = 0; attempt < 100 && !element; attempt += 1) {
-      element = [...frame.contentDocument.querySelectorAll(selector)]
-        .find((item) => item.checkVisibility());
-      if (!element) {
-        await new Promise((resolve) => setTimeout(resolve, 40));
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      const doc = frame.contentDocument;
+      const element = doc.querySelector(selector);
+      if (element?.getClientRects().length) {
+        element.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const bounds = element.getBoundingClientRect();
+        const x = bounds.x + bounds.width / 2;
+        const y = bounds.y + bounds.height / 2;
+        const offset = frame.getBoundingClientRect();
+        const topElement = document.elementFromPoint(offset.x + x, offset.y + y);
+        if (topElement === frame && element.contains(doc.elementFromPoint(x, y))) {
+          return { x: offset.x + x, y: offset.y + y };
+        }
       }
+      await new Promise((resolve) => setTimeout(resolve, 20));
     }
-    if (!element) {
-      const view = [...frame.contentDocument
-        .querySelectorAll('[data-swb-account-view]')]
-        .filter((item) => !item.hidden).map((item) => item.dataset.swbAccountView);
-      throw new Error('account-browser: No visible ' + selector +
-        ' in Account step ' + view.join() + '.');
-    }
-    element.scrollIntoView({ block: 'center', behavior: 'instant' });
-    const bounds = element.getBoundingClientRect();
-    const offset = frame.getBoundingClientRect();
-    return { x: offset.x + bounds.x + bounds.width / 2,
-      y: offset.y + bounds.y + bounds.height / 2 };
+    throw new Error('Account control is not clickable: ' + selector);
   }`);
-  await page.send('Page.bringToFront');
   for (const type of ['mousePressed', 'mouseReleased']) {
     await page.send('Input.dispatchMouseEvent', {
       type, ...point, button: 'left', clickCount: 1
@@ -62,6 +62,11 @@ export async function clickAccount(page, selector) {
 
 export async function submitAccount(page, values) {
   await waitForAccount(page);
+  if (await page.evaluate(() => document.querySelector(
+    '.muze-solid-ui-account-frame'
+  ).contentWindow.swbAccountApp.runtime.accountView !== 'signin')) {
+    await clickAccount(page, '[data-simply-value=signin]:not([hidden] *)');
+  }
   await page.evaluate(`() => {
     const values = ${JSON.stringify(values)};
     const frame = document.querySelector('.muze-solid-ui-account-frame');

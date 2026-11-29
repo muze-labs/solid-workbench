@@ -36,7 +36,7 @@ export async function checkContainingAccount(page) {
   await waitFor(() => Boolean(document.querySelector('.muze-solid-ui-account-frame')
     .contentWindow.swbAccountApp?.runtime.peer));
   await page.evaluate(() => document.querySelector('.muze-solid-ui-account-frame')
-    .contentDocument.querySelector('[name=webId]').focus());
+    .contentDocument.querySelector('.solid-title').focus());
   for (const type of ['keyDown', 'keyUp']) {
     await page.send('Input.dispatchKeyEvent', {
       type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27
@@ -80,8 +80,9 @@ export async function checkAccountOffline(page) {
     await page.evaluate(() => solidPeople.host.view.commands.call('connectDialog'));
     const failed = await page.evaluate(async () => {
       for (let attempt = 0; attempt < 250; attempt += 1) {
-        if (!document.querySelector('[data-simply-command=connectDialog]' +
-          '[data-simply-field=muzeSolidUiAccountRetry]').hidden) {
+        if (document.querySelector(
+          '.swb-account-stage[data-solid-view=failed] .solid-view-failed'
+        )?.checkVisibility()) {
           return true;
         }
         await new Promise((resolve) => setTimeout(resolve, 40));
@@ -98,7 +99,7 @@ export async function checkAccountOffline(page) {
     });
   }
   await page.evaluate(() => document.querySelector(
-    '[data-simply-field=muzeSolidUiAccountRetry]'
+    '.solid-view-failed [data-simply-command=connectDialog]'
   ).click());
   const recovered = await page.evaluate(async () => {
     for (let attempt = 0; attempt < 200; attempt += 1) {

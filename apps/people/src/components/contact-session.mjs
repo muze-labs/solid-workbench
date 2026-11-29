@@ -331,10 +331,12 @@ export const solidPeopleSession = {
       this.actions.swb_renderRecipientPicker();
       this.runtime.solidPeopleWorkspace =
         this.runtime.host.workspaceContext?.id;
-      this.runtime.host.onContext = async () => {
-        this.actions.solidPeopleRememberDraft();
-        this.actions.solidPeopleFlushDrafts();
-        await this.actions.solidPeopleFlushSaves();
+      this.runtime.host.onContext = async ({ accountChanged = false } = {}) => {
+        if (!accountChanged) {
+          this.actions.solidPeopleRememberDraft();
+          this.actions.solidPeopleFlushDrafts();
+          await this.actions.solidPeopleFlushSaves();
+        }
         if (this.runtime.recipientRequest) {
           await this.actions.swb_finishRecipient({
             error: {
@@ -396,7 +398,16 @@ export const solidPeopleSession = {
       };
       window.addEventListener('online', this.runtime.solidPeopleRetry);
       this.runtime.solidPeopleRetry();
-      this.runtime.host.onConnect = () => {
+      this.runtime.host.beforeAccountLeave = async () => {
+        this.actions.solidPeopleRememberDraft();
+        this.actions.solidPeopleFlushDrafts();
+        await this.actions.solidPeopleFlushSaves();
+      };
+      this.runtime.host.onConnect = async () => {
+        if (this.runtime.collectionOwner !== this.runtime.host.selectedWebId) {
+          await this.runtime.host.onContext({ accountChanged: true });
+          this.actions.refreshPeople();
+        }
         this.runtime.solidPeopleRetry();
         this.runtime.host.message(
           'Connected. Choose Sync with Solid to attach your address book.'

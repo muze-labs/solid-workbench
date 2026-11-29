@@ -1,3 +1,4 @@
+import { sections } from '../apps/preferences/src/components/sections.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preferenceSections } from '../packages/solid-app-data/src/preference-sections.mjs';
@@ -33,6 +34,7 @@ test('contributions preserve metadata and enforce actual caller origin', () => {
 
 test('independent caller opens common settings without app allowlist', async () => {
   const responses = [];
+  const selected = [];
   const owner = origin + '/profile#me';
   const context = {
     runtime: {
@@ -44,15 +46,23 @@ test('independent caller opens common settings without app allowlist', async () 
         }
       }
     },
-    api: { editPreferencesCapability: 'urn:preferences', preferenceSections },
+    api: {
+      editPreferencesCapability: 'urn:preferences',
+      preferenceSections,
+      contributions: sections.api.contributions
+    },
     data: {},
+    binding: { async whenIdle() {} },
     actions: {
       swb_closeContribution: async () => true,
       swb_loadSettings: async () => {},
       swb_loadWorkspace: async () => {},
-      swb_selectSection() {}
+      swb_selectSection: (id) => selected.push(id)
     }
   };
+  for (const action of ['swb_appSections', 'swb_selectAppSection']) {
+    context.actions[action] = sections.actions[action].bind(context);
+  }
   const request = {
     id: 'request',
     capability: 'urn:preferences',
@@ -63,6 +73,10 @@ test('independent caller opens common settings without app allowlist', async () 
   assert.equal(context.runtime.request, request);
   assert.deepEqual(context.runtime.contributions, []);
   assert.equal(responses.length, 0);
+  await preferences.actions.swb_receivePreferences.call(context, {
+    ...request, input: { app: '__proto__', owner }
+  });
+  assert.deepEqual(selected, ['appearance', 'appearance']);
   for (const invalid of [
     { ...request, capability: 'urn:other' },
     { ...request, input: { ...request.input, owner: origin + '/other' } },

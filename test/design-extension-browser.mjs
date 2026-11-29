@@ -156,11 +156,15 @@ try {
   requests.length = 0;
   await visit('/people/');
   await wait('window.solidPeople && document.querySelector(".solid-list-search-icon")');
-  for (const sheet of ['search', 'anchored-menu']) {
-    assert.equal(await evaluate(
-      `document.querySelectorAll('style[id="solid-${sheet}.css"]').length`
-    ), 1, sheet);
-  }
+  assert.equal(await evaluate(
+    `document.querySelectorAll('style[id="solid-anchored-menu.css"]').length`
+  ), 1);
+  assert.equal(await evaluate(
+    `document.querySelectorAll('style[id="solid-search.css"]').length`
+  ), 0, 'People gets the search component from solid-design.css');
+  assert(await evaluate(
+    `Boolean(document.querySelector('link[href$="/solid-design.css"]'))`
+  ));
   assert(!requests.some((request) =>
     request.includes('design-examples') || request.endsWith('workbench-design.css')
   ));

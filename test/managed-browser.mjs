@@ -206,8 +206,10 @@ async function click(page, selector) {
     page,
     `
     for (const dialog of document.querySelectorAll('dialog[open]')) {
-      await Promise.all(dialog.getAnimations().map(animation =>
-        animation.finished.catch(() => {})));
+      await Promise.race([
+        Promise.allSettled(dialog.getAnimations().map(animation => animation.finished)),
+        new Promise(resolve => setTimeout(resolve, 350))
+      ]);
     }
   `
   );
@@ -227,7 +229,6 @@ async function click(page, selector) {
       element +
       '.getClientRects().length'
   );
-  await page.send('Page.bringToFront');
   const point = await evaluate(
     page,
     'const element=document.querySelector(' +
@@ -276,7 +277,8 @@ async function changePodWorkspace(resource) {
 }
 async function connect(page, app) {
   await click(page, '.swb-account-button');
-  await click(page, '[data-simply-command=connectDialog]');
+  await click(page,
+    '#muze-solid-ui-account-menu [data-simply-command=connectDialog]');
   await submitAccount(page, { webId });
   await wait(page, 'window.solid' + app + '?.host.session');
   await wait(page, '!document.querySelector(".connect-dialog").open');

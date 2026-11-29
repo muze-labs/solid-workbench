@@ -1,3 +1,4 @@
+import { pictureColorStyle } from '@muze-labs/solid-profile/colours.mjs';
 import template from '../account-dialog.html?template' with { type: 'text' };
 export const muzeSolidUiAccountPresenter = {
   templates: { 'muze-solid-ui-account-dialog': template },
@@ -28,13 +29,21 @@ export const muzeSolidUiAccountPresenter = {
         '.muze-solid-ui-account-frame'
       );
       this.runtime.accountFrame = frame;
-      this.runtime.accountUrl = new URL('../account/', location.href).href;
+      this.runtime.accountUrl = new URL('../account/?dialog', location.href).href;
       this.runtime.accountListener = (event) =>
         this.actions.muzeSolidUiAttachAccount(event);
       window.addEventListener('message', this.runtime.accountListener);
       // A MessagePort cannot transfer a popup WindowProxy. Reserve it directly
       // in the trusted frame's click stack, so Metro receives a real user gesture.
       this.runtime.accountHost = {
+        focusSignIn: (source) => {
+          const popup = this.runtime.accountActivePopup;
+          if (this.actions.muzeSolidUiAccountSource(source) && popup && !popup.closed) {
+            popup.focus();
+            return true;
+          }
+          return false;
+        },
         reserveSignIn: (source) => {
           if (!this.actions.muzeSolidUiAccountSource(source) ||
               !this.runtime.accountPeer) {
@@ -60,20 +69,24 @@ export const muzeSolidUiAccountPresenter = {
         ? this.api.readProfile(session.profile) : {};
       return {
         owner: this.runtime.host.selectedWebId,
+        signedOut: Boolean(this.runtime.accountSignedOut),
         webId: this.runtime.accountDraft ?? this.data.webId,
         status: this.data.muzeSolidUiAccountStatus,
+        statusIcon: this.data.muzeSolidUiStatusIcon?.href || '',
         connection: this.runtime.accountConnection || 'signed-out',
-        // Plain profile values, so Account draws the record head itself.
-        name: this.data.accountName || '',
+        name: this.runtime.accountName || '',
         backgroundColor: profile.backgroundColor || '',
         highlightColor: profile.highlightColor || '',
+        hasSession: Boolean(session),
+        storage: session?.storage?.[0] || '',
+        issuer: session?.issuer || '',
         controls: { hidden: this.data.logoutVisibility.hidden },
-        message: this.data.message,
         settings: {
           theme: this.runtime.settings.theme,
           textScale: this.runtime.settings.textScale,
           density: this.runtime.settings.density,
-          language: this.runtime.settings.language
+          language: this.runtime.settings.language,
+          accent: this.runtime.settings.accent
         }
       };
     },
@@ -88,8 +101,7 @@ export const muzeSolidUiAccountPresenter = {
       clearTimeout(this.runtime.accountLoadTimer);
       this.runtime.accountPresented = false;
       this.runtime.accountFocusRequested = false;
-      this.data.muzeSolidUiAccountLoading = 'Loading Account…';
-      this.data.muzeSolidUiAccountRetry = { hidden: '' };
+      this.data.muzeSolidUiAccountView = { 'data-solid-view': 'loading' };
       const generation = (this.runtime.accountGeneration || 0) + 1;
       this.runtime.accountGeneration = generation;
       // Workbench can request controls while a previous presentation is closing.
@@ -109,9 +121,7 @@ export const muzeSolidUiAccountPresenter = {
       };
       this.runtime.accountLoadTimer = setTimeout(() => {
         if (!this.runtime.accountPresented && this.runtime.dialog.open) {
-          this.data.muzeSolidUiAccountLoading =
-            'Account could not load. Reconnect and retry. Your edits are retained.';
-          this.data.muzeSolidUiAccountRetry = { hidden: null };
+          this.data.muzeSolidUiAccountView = { 'data-solid-view': 'failed' };
         }
       }, 8000);
     },
@@ -147,15 +157,28 @@ export const muzeSolidUiAccountPresenter = {
         throw new Error('solid-app-ui: Account dialog is no longer active.');
       }
       if (method === 'ready') {
+        const accounts = await this.runtime.accountIndex.listAccounts()
+          .catch(() => []);
+        if (peer !== this.runtime.accountPeer || !this.runtime.dialog.open) {
+          return null;
+        }
+        return {
+          ...this.actions.muzeSolidUiAccountSnapshot(),
+          accounts: accounts.map(({ webId, label, backgroundColor, highlightColor }) => ({
+            webId, label, pictureStyle: pictureColorStyle(backgroundColor, highlightColor)
+          }))
+        };
+      }
+      if (method === 'present') {
+        // Keep the loading view until Account has rendered its first step.
         this.runtime.accountPresented = true;
         clearTimeout(this.runtime.accountLoadTimer);
-        this.data.muzeSolidUiAccountLoading = '';
-        this.data.muzeSolidUiAccountRetry = { hidden: '' };
+        this.data.muzeSolidUiAccountView = { 'data-solid-view': 'ready' };
         this.data.muzeSolidUiAccountFrame = {
           src: this.runtime.accountUrl, hidden: null
         };
         this.actions.muzeSolidUiFocusAccount();
-        return this.actions.muzeSolidUiAccountSnapshot();
+        return null;
       }
       if (method === 'draft' && typeof input === 'string') {
         this.runtime.accountDraft = input;
@@ -181,30 +204,38 @@ export const muzeSolidUiAccountPresenter = {
           throw new Error('solid-app-ui: Allow the sign-in popup, then retry.');
         }
         try {
-          const webId = this.api.httpUrl(input.webId);
+          const webId = this.api.accountAddress(input.webId);
           const host = this.runtime.host;
           if (host.selectedWebId && webId !== host.selectedWebId &&
               host.managed?.peer) {
             await host.managed.peer.call('account-controls', {});
-            this.actions.message(
-              'Switch accounts in Workbench. Your edits are retained.'
-            );
+            return {
+              ...this.actions.muzeSolidUiAccountSnapshot(),
+              feedback: 'Switch accounts in Workbench. Your edits are retained.'
+            };
           }
-          else if (await this.actions.connectAccount(webId, popup)) {
-            this.runtime.accountDraft = undefined;
-            setTimeout(() => {
-              if (peer === this.runtime.accountPeer) {
-                this.commands.call('closeConnect');
-              }
-            }, 0);
+          const previousError = this.runtime.messageError;
+          if (!await this.actions.connectAccount(webId, popup)) {
+            const error = this.runtime.messageError;
+            return {
+              ...this.actions.muzeSolidUiAccountSnapshot(),
+              feedback: (error !== previousError && error?.message) ||
+                'Could not connect. Try again.'
+            };
           }
+          this.runtime.accountDraft = undefined;
+          setTimeout(() => {
+            if (peer === this.runtime.accountPeer) {
+              this.commands.call('closeConnect');
+            }
+          }, 0);
         }
         finally {
           popup.close();
           this.runtime.accountActivePopup = null;
         }
       }
-      else if (method === 'profile') {
+      else if (method === 'profile' && this.data.logoutVisibility.hidden === null) {
         if (this.actions.muzeSolidUiInProfile?.()) {
           // Profile is the page behind Account: closing Account shows it.
           setTimeout(() => {

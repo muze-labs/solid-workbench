@@ -1,11 +1,16 @@
 export const lifecycle = {
   actions: {
     async initialize() {
+      if (this.runtime.host.embedded) {
+        this.eventBindings.start();
+        this.actions.swb_syncProfileTitleSize();
+      }
       this.runtime.container = this.runtime.host.main.querySelector(
         '.swb-profile-content'
       );
       this.runtime.widget = this.api.profileView(this.runtime.container, {
         app: this,
+        linkTarget: this.runtime.host.embedded ? '_top' : null,
         emptyText: 'Enter a profile URL or connect to view your own profile.',
         onChange: () => {
           const copies = this.runtime.publicProfileCopies;

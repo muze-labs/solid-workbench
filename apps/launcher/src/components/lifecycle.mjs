@@ -53,7 +53,15 @@ export const lifecycle = {
         localStorage.setItem('solid-apps.webId', session.webId);
         window.location.reload();
       };
-      this.runtime.host.onConnect = async () => {
+      this.runtime.host.onConnect = async (session, localAccount) => {
+        if (localAccount?.promoted && this.runtime.persistence &&
+            !this.runtime.persistence.owner) {
+          this.runtime.persistence = new this.api.WorkspaceState({
+            owner: session.webId,
+            onStatus: (message) => this.actions.workspaceFailure(new Error(message))
+          });
+          await this.runtime.persistence.open();
+        }
         this.actions.renderLinks();
         if (this.runtime.store) {
           this.actions.render();

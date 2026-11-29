@@ -17,5 +17,6 @@ package is private.
 
 The Workbench build emits one shared `www/assets/solid-design.css` from the
 component sheets (hoisting `@property` declarations outside `@layer solid-design`)
-plus each opted-in app's small example stylesheet. When updating, compare the
+plus each opted-in app's small example stylesheet. Legacy apps load a scoped
+variant for the shared account corner and frame dialogs. When updating, compare the
 corresponding HTML patterns, the themed standalone app and embedded views.

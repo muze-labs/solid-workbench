@@ -4,14 +4,17 @@
   data-simply-transform="attributes"
   data-simply-attributes="hidden"
 >
-  <label class="solid-label"
-    >Address book Turtle resource<input
-      class="solid-control swb-control swb-labeled-control"
-      aria-describedby="swb-preferences-status"
-      type="url"
-      name="contactsResource"
-      data-simply-field="contactsResource"
-      data-simply-command="swb_changeSetting"
-  /></label>
-  <p>Changing this location does not move existing contacts.</p>
+  <fieldset class="solid-form-group">
+    <legend class="solid-form-title">default address book resource</legend>
+    <label class="solid-label"
+      >Address book Turtle resource<input
+        class="solid-control swb-control swb-labeled-control"
+        aria-describedby="swb-preferences-status"
+        type="url"
+        name="contactsResource"
+        data-simply-field="contactsResource"
+        data-simply-command="swb_changeSetting"
+    /></label>
+    <p class="solid-hint">Changing this location does not move existing contacts.</p>
+  </fieldset>
 </section>

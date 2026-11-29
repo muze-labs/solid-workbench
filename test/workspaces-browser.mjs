@@ -173,7 +173,7 @@ async function click(selector, embedded = false) {
         : 'document') +
       ';const e=d.querySelector(' +
       JSON.stringify(selector) +
-      ');e.scrollIntoView({block:"center"});' +
+      ');e.scrollIntoView({block:"center", inline:"nearest", behavior:"instant"});' +
       'const r=e.getBoundingClientRect();' +
       (embedded
         ? 'const f=document.querySelector("iframe").getBoundingClientRect();return {x:f.x+r.x+r.width/2,y:f.y+r.y+r.height/2};'
@@ -189,16 +189,12 @@ async function click(selector, embedded = false) {
   }
 }
 async function section(id) {
-  const index = await run(
-    'return swbPreferencesApp.data.swb_sections.findIndex(s=>s.id===' +
-      JSON.stringify(id) +
-      ');',
-    true
-  );
-  await click(
-    '.ds-navbar-nav li:nth-of-type(' + (index + 1) + ') button',
-    true
-  );
+  const application = id === 'background';
+  const pane = application ? 'applications' : 'system';
+  await click('#swb-preferences-' + pane + '-tab', true);
+  await wait('!document.querySelector("#swb-preferences-' + pane + '-panel").hidden', true);
+  await click(application
+    ? '[data-swb-app-id=workbench]' : '[data-solid-section="' + id + '"]', true);
   await wait(
     '!document.querySelector(' +
       JSON.stringify('[data-simply-field="swb_panels.' + id + '"]') +
@@ -234,7 +230,7 @@ async function openPreferences() {
 }
 async function closePreferences() {
   await wait('!swbPreferencesApp.runtime.localWrites', true);
-  await click('[aria-label="Close dialog"]');
+  await click('[aria-label="Close preferences"]');
   await wait(
     '!document.querySelector(".muze-solid-ui-capability-dialog").open'
   );
@@ -308,9 +304,19 @@ try {
   );
   const originalBackground = await run('return solidLauncher.ui.data.swb_background.src;');
   await section('background');
-  await change('[name=swb_backgroundChoice]', 'bg3');
+  await click('.prefs-bg-option:has([value=bg3])', true);
   await wait(
-    '!document.querySelector(".solid-list-preview").hidden',
+    `(() => {
+      const selected = [...document.querySelectorAll('[name=swb_backgroundChoice]:checked')];
+      if (selected.length !== 1 || selected[0].value !== 'bg3') {
+        return false;
+      }
+      const tile = selected[0].closest('.prefs-bg-option');
+      const other = document.querySelector('[name=swb_backgroundChoice][value=none]')
+        .closest('.prefs-bg-option');
+      return getComputedStyle(tile).borderColor !== getComputedStyle(other).borderColor &&
+        !document.querySelector('.solid-list-preview');
+    })()`,
     true
   );
   assert.equal(
@@ -382,13 +388,19 @@ try {
   );
   await openPreferences();
   await section('appearance');
-  await change('[name=theme]', 'light');
+  assert.equal(await run(
+    "return document.querySelector('.prefs-bg-grid').getClientRects().length;", true
+  ), 0, 'The background editor is only visible in Launcher.');
+  await click('[data-simply-command=swb_selectAppRow][data-simply-value=workbench]', true);
+  await wait('document.querySelector("[name=swb_backgroundChoice]:checked")?.getClientRects().length', true);
+  await section('appearance');
+  await click('.prefs-theme-card:has([value=light])', true);
   await wait('document.body.classList.contains("ds-lightmode")');
   assert.equal(await run(`
     const title = getComputedStyle(document.querySelector('h1'));
     return title.color === 'rgb(255, 255, 255)' && title.textShadow !== 'none';
   `), true, 'An image background keeps its high-contrast title in light mode');
-  await change('[name=theme]', 'dark');
+  await click('.prefs-theme-card:has([value=dark])', true);
   await wait('document.body.classList.contains("ds-darkmode")');
   assert.notEqual(
     await run(

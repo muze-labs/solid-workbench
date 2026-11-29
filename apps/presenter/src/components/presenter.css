@@ -221,13 +221,18 @@
     visibility: hidden;
   }
   @media (max-width: 850px) {
-    .swb-presenter .swb-account-name {
+    .swb-presenter .swb-account-name[data-simply-command='muzeSolidUiOwnProfile'] {
       display: none;
     }
   }
   @media (max-width: 500px) {
-    .swb-presenter .muze-solid-ui-account-status {
-      display: none;
+    .swb-presenter .swb-suite-header:not([data-muze-solid-ui-content-view]) {
+      padding-block-start: 3.5rem;
+    }
+    .swb-presenter .swb-suite-header > .swb-account {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
     }
     .swb-presenter .muze-solid-ui-app-toolbar {
       padding: 0;

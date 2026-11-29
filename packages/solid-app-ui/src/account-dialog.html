@@ -1,48 +1,40 @@
-<dialog
-  class="ds-dialog connect-dialog solid-dialog muze-solid-ui-account-dialog"
-  data-simply-behavior="muzeSolidUiConnectionDialog"
-  aria-label="Account"
->
-  <!-- Account draws its own header, as its title follows its steps. -->
-  <header class="solid-dialog-header swb-account-dialog-header">
-    <button
-      type="button"
-      class="ds-button solid-marker-button solid-dialog-close"
-      data-simply-command="closeConnect"
-      aria-label="Close account"
-    >
-      <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-        <use href="../assets/feather-icons.svg#x"></use>
-      </svg>
-    </button>
-  </header>
-  <div class="solid-dialog-content swb-account-stage">
-    <p
-      class="swb-account-loading"
-      role="status"
-      data-simply-field="muzeSolidUiAccountLoading"
-      data-simply-transform="escape_html"
-    ></p>
-    <button
-      type="button"
-      class="solid-button ds-button"
-      data-simply-command="connectDialog"
-      data-simply-field="muzeSolidUiAccountRetry"
-      data-simply-transform="attributes"
-      data-simply-attributes="hidden"
-      hidden
-    >
-      Retry loading Account
-    </button>
-    <iframe
-      class="muze-solid-ui-account-frame"
-      title="Account controls"
-      data-simply-behavior="muzeSolidUiAccountFrame"
-      data-simply-field="muzeSolidUiAccountFrame"
-      data-simply-transform="attributes"
-      data-simply-attributes="src hidden"
-      src="about:blank"
-      hidden
-    ></iframe>
+<dialog class="solid-theme solid-form-dialog solid-frame-dialog connect-dialog muze-solid-ui-account-dialog"
+  data-simply-behavior="muzeSolidUiConnectionDialog" aria-label="Account">
+  <div class="solid-app">
+    <div class="solid-app-corner">
+      <form method="dialog">
+        <button type="button" class="solid-corner-button"
+          data-simply-command="closeConnect" aria-label="Close account">
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
+        </button>
+      </form>
+    </div>
+    <div class="solid-view swb-account-stage" data-solid-view="loading"
+      data-simply-field="muzeSolidUiAccountView" data-simply-transform="attributes"
+      data-simply-attributes="data-solid-view">
+      <iframe class="solid-view-frame muze-solid-ui-account-frame"
+        title="Account controls" data-simply-behavior="muzeSolidUiAccountFrame"
+        data-simply-field="muzeSolidUiAccountFrame" data-simply-transform="attributes"
+        data-simply-attributes="src hidden" src="about:blank" hidden></iframe>
+      <div class="solid-view-loading" role="status">
+        {{include:./progress-dots.html}}
+        <p class="solid-status">loading account…</p>
+      </div>
+      <div class="solid-alert solid-alert-error solid-view-failed" role="status">
+        <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#alert-circle"></use>
+        </svg>
+        <div class="solid-alert-body">
+          <p class="solid-alert-title">Account did not load</p>
+          <p class="solid-alert-text">Your edits are kept on this device.</p>
+        </div>
+        <div class="solid-alert-actions">
+          <button type="button" class="solid-button"
+            data-simply-command="connectDialog">try again</button>
+        </div>
+      </div>
+    </div>
   </div>
 </dialog>

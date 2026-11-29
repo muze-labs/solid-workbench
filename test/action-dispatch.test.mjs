@@ -99,7 +99,7 @@ test('existing account listeners use current actions once and stop after cleanup
         templates: {},
         settings: {},
         host: { launch: {} },
-        preferenceBroker: {
+        accountBroker: {
           dispose() {
             destroyed += 1;
           }

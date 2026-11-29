@@ -1,55 +1,68 @@
 {{view:profile-resource:./resource.html}}
-<div class="swb-profile-content profile">{{profile}}</div>
-<nav
-  class="solid-command-bar solid-app-bar swb-profile-bar"
-  aria-label="Profile"
->
-  <button
-    type="button"
-    class="solid-command"
-    data-simply-command="swb_toggleProfileEdit"
-    data-simply-field="profileBarEdit"
-    data-simply-transform="attributes"
-    data-simply-attributes="disabled aria-pressed"
-    disabled
-    aria-pressed="false"
+<div class="swb-profile-shell" data-simply-field="swb_profileShell"
+  data-simply-transform="attributes" data-simply-attributes="class style">
+  <div class="solid-app-scroll swb-profile-scroll">
+    <header class="solid-app-header swb-profile-task-header" hidden
+      data-simply-field="swb_profileTaskHeader" data-simply-transform="attributes"
+      data-simply-attributes="hidden">
+      <p class="solid-context">account</p>
+      <h1 class="solid-title">profile</h1>
+    </header>
+    <div class="swb-profile-content profile">{{profile}}</div>
+  </div>
+  <nav
+    class="solid-command-bar solid-app-bar swb-profile-bar"
+    aria-label="Profile"
   >
-    <svg
-      class="ds-icon ds-icon-feather solid-command-icon"
-      aria-hidden="true"
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="swb_toggleProfileEdit"
+      data-simply-field="profileBarEdit"
+      data-simply-transform="attributes"
+      data-simply-attributes="disabled aria-pressed"
+      disabled
+      aria-pressed="false"
     >
-      <use href="../assets/feather-icons.svg#edit-2"></use></svg
-    >edit
-  </button>
-  <button
-    type="button"
-    class="solid-command"
-    data-simply-command="mine"
-  >
-    <svg
-      class="ds-icon ds-icon-feather solid-command-icon"
-      aria-hidden="true"
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#edit-2"></use></svg
+      >edit
+    </button>
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="swb_openProfileShare"
+      data-simply-field="profileBarShare"
+      data-simply-transform="attributes"
+      data-simply-attributes="disabled"
+      disabled
     >
-      <use href="../assets/feather-icons.svg#user"></use></svg
-    >my profile
-  </button>
-  <button
-    type="button"
-    class="solid-command"
-    data-simply-command="swb_openProfileShare"
-    data-simply-field="profileBarShare"
-    data-simply-transform="attributes"
-    data-simply-attributes="disabled"
-    disabled
-  >
-    <svg
-      class="ds-icon ds-icon-feather solid-command-icon"
-      aria-hidden="true"
-    >
-      <use href="../assets/feather-icons.svg#share-2"></use></svg
-    >share
-  </button>
-</nav>
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#share-2"></use></svg
+      >share
+    </button>
+    <div class="solid-menu-scope">
+      <button class="solid-command solid-menu-trigger" type="button" popovertarget="swb-profile-more">
+        <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#more-horizontal"></use>
+        </svg>more
+      </button>
+      <div class="solid-menu" id="swb-profile-more" popover>
+        <ul>
+          <li class="swb-profile-own-command"><button type="button" class="solid-menu-item" data-simply-command="mine">my profile</button></li>
+          <li><button type="button" class="solid-menu-item" data-simply-command="swb_showProfileSource">profile source</button></li>
+          <li><button type="button" class="solid-menu-item" data-simply-command="swb_copyProfileWebId">copy WebID</button></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</div>
 <dialog
   class="ds-dialog solid-dialog solid-form-dialog solid-frame-dialog swb-profile-share-dialog"
   data-simply-behavior="solidDialog"

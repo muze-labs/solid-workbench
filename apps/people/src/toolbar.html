@@ -8,16 +8,16 @@
   >
     <label
       id="solid-people-search"
-      class="solid-list-search solid-people-search solid-search"
+      class="solid-search"
       hidden
       data-simply-field="solidPeopleSearch"
       data-simply-transform="attributes"
       data-simply-attributes="hidden"
     >
-      <span class="solid-list-search-label">Search contacts</span>
+      <span class="swb-visually-hidden">Search contacts</span>
       {{include:../../../packages/solid-design/src/search-icon.html}}
       <input
-        class="solid-control solid-list-search-input solid-search-input"
+        class="solid-control solid-search-input"
         type="search"
         aria-controls="solid-people-results"
         placeholder="Search people"
@@ -35,7 +35,7 @@
     ></p>
   </div>
   <nav
-    class="swb-people-toolbar solid-toolbar solid-people-actions solid-command-bar solid-app-bar"
+    class="swb-people-toolbar solid-people-actions solid-command-bar solid-app-bar"
     aria-label="People"
   >
     <button
@@ -91,6 +91,7 @@
       data-simply-field="solidPeopleEditMode"
       data-simply-transform="attributes"
       data-simply-attributes="aria-pressed"
+      aria-describedby="solid-people-edit-hint"
     >
       <svg
         class="ds-icon ds-icon-feather solid-command-icon"

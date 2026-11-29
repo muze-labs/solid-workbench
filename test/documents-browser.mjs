@@ -1751,7 +1751,9 @@ try {
       text: 'Edited through capability',
       annotations: []
     });
-    await editor.actions.muzeDocumentsFinishNote(true);
+    // The caller can release the iframe before the child command returns.
+    const finishing = editor.actions.muzeDocumentsFinishNote(true);
+    await Promise.race([window.pendingNoteEdit, finishing]);
     await window.pendingNoteEdit;
     if (
       muzeSolidDocumentsApp.runtime.group.annotations()[0].html !==
@@ -1780,7 +1782,8 @@ try {
         'An acknowledged provider result must reopen without a conflict.'
       );
     }
-    await editor.actions.muzeDocumentsFinishNote(false);
+    const finishing = editor.actions.muzeDocumentsFinishNote(false);
+    await Promise.race([window.pendingNoteEdit, finishing]);
     await window.pendingNoteEdit;
   });
   await page.evaluate(async () => {
