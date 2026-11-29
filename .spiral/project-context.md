@@ -1,5 +1,30 @@
 # Solid Workbench project context
 
+## Solid-design refresh, Profile and Preferences accepted, 29 November 2026
+
+The maintainer selected Option A ([SRC346](sources/SRC-20261129-QG24H-346.md))
+to continue [solid-design-rollout.md](../design/solid-design-rollout.md) across
+the remaining apps while leaving `apps/account/` untouched for separate
+maintainer work. [CYC345](cycles/CYC-20261129-QG24H-345.md) ran on verified
+`spiral/CYC-20261129-QG24H-345-design-profile-preferences` from `main`
+`9a4a236`.
+
+[IMP347](implementations/IMP-20261129-QG24H-347.md) refreshes
+`packages/solid-design/upstream/` to `solid-design` `53ec15b` (retaining
+`people-example.css` at `3f99575`), emits one shared `www/assets/solid-design.css`
+with hoisted `@property` rules plus per-app example sheets, adds suite-wide
+native RDF `apps:accent` highlight colour persistence and application, and
+migrates Profile and Preferences to `solid-design`.
+[EVD348](evidence/EVD-20261129-QG24H-348.md) records passing `npm run check`
+(418/418 unit tests + build) and 8 passing focused Chrome browser suites,
+bundle sizes (`profile` 151,140 B, `preferences` 149,520 B, `launcher`
+170,637 B, `people` 211,526 B minified gzip), and remaining verification limits.
+
+The maintainer accepted CYC345 on 29 November 2026
+([ACC349](acceptance/ACC-20261129-QG24H-349.md)) and asked to inspect the
+newly updated `solid-design` repository next so Preferences, Account, and
+Profile dialogs can be brought into conformance.
+
 ## People conformance evaluation, 29 November 2026
 
 The maintainer selects [CYC340](cycles/CYC-20261129-QG24H-340.md) after the

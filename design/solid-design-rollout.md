@@ -1,5 +1,18 @@
 # Solid Workbench UI overhaul
 
+## Solid-design refresh, Profile and Preferences, 29 November 2026
+
+[CYC345](../.spiral/cycles/CYC-20261129-QG24H-345.md) refreshed
+`packages/solid-design/upstream/` to `solid-design` `53ec15b` (retaining
+`people-example.css` at `3f99575`), switched the build to one shared
+`solid-design.css` plus small per-app example sheets, added suite-wide
+`apps:accent` highlight colour persistence, and migrated **Profile** and
+**Preferences** while leaving `apps/account/` untouched. Accepted on 29
+November 2026 ([ACC349](../.spiral/acceptance/ACC-20261129-QG24H-349.md)).
+Next step requested by the maintainer: inspect the updated `solid-design`
+repository to align Preferences, Account, and Profile dialogs before continuing
+with Files & Viewer and Notebook/Documents/Presenter.
+
 ## Current People cycle, 29 November 2026
 
 [CYC340](../.spiral/cycles/CYC-20261129-QG24H-340.md) continues the People
