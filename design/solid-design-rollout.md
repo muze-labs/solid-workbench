@@ -16,7 +16,7 @@ vocabulary-management direction below. Embeds, custom-predicate/vocabulary
 editing and multi-book deletion/undo are deferred. Historical descriptions of
 the accepted pilot remain evidence of that version, not requirements to retain
 its extra controls. Necessary additions require a concrete WP8/solid-design
-design. CYC340 is Active; no implementation acceptance is claimed.
+design. CYC340 was accepted on 29 November 2026; ACC344 records human acceptance.
 
 ## Original rollout plan
 
