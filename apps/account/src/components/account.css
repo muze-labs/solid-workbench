@@ -6,6 +6,8 @@
   }
   .swb-account-controls .account-view {
     min-block-size: 100dvh;
+    /* A WebID has no spaces; let it wrap at large text sizes. */
+    overflow-wrap: anywhere;
   }
   .swb-account-message:empty {
     display: none;

@@ -2424,14 +2424,19 @@ try {
     const frame = dialog.querySelector('iframe');
     const editor = frame.contentDocument;
     editor.documentElement.style.fontSize = '200%';
-    const input = editor.querySelector('[name=webId]');
+    // Account shows one step: its first control must stay reachable.
+    const content = [...editor.querySelectorAll('[data-swb-account-view]')]
+      .find((view) => !view.hidden);
+    const input = [...content.querySelectorAll('input, button')]
+      .find((control) => control.checkVisibility());
     input.focus();
+    // solid-app-scroll scrolls smoothly unless motion is reduced.
+    await new Promise((resolve) => setTimeout(resolve, 800));
     const bounds = input.getBoundingClientRect();
-    const content = editor.querySelector('form');
     return content.clientHeight > 0 && bounds.height > 0 &&
       bounds.top >= 0 && bounds.bottom <= frame.clientHeight &&
       editor.documentElement.scrollWidth <= frame.clientWidth;
-  `), true, 'Phone WebID controls remain reachable at 200% text.');
+  `), true, 'Phone Account controls remain reachable at 200% text.');
   await capture('account-phone-200');
   await evaluate('document.documentElement.style.fontSize=' +
     JSON.stringify(accountTextSize) + ';');
