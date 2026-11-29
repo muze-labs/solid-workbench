@@ -1,6 +1,6 @@
 # Social Bookmarks for Solid Workbench
 
-Design proposal · revised 20 November 2026
+Design proposal · revised 29 November 2026
 
 Save a link or a place in a PDF, add a note about why it matters, and choose who can read it. The same bookmark can appear in a personal log, under a shared tag, in a person's bookmark feed, or in the PDF reader. Each view keeps the author's words, the original target and the date of saving together.
 
@@ -10,7 +10,7 @@ Saving requires only a target. Give each new bookmark a stable identity, its own
 
 I can keep bookmarks private, share them with selected people, or publish them. Private is the proposed default for a new personal collection. Show the effective audience when saving, especially when saving to a public or shared collection. Tags, notes and summaries travel with the bookmark under the same access rules. I should be able to see exactly which text will appear before making it public.
 
-Store the collection and its bookmarks on the owner's Solid pod. Group records by audience where they share a storage resource. Public lists, feeds and tag counts must be generated from public data alone. Following someone gives me a convenient way to browse what they publish or have shared with me. For a restricted collection I need the owner's grant. Sharing a bookmark to a restricted PDF or web page leaves access to the target under its own owner's control.
+**The audience belongs to the collection** (decided 29 November 2026). A collection is one resource on the owner's pod with one access resource, so everyone who can read it can read every bookmark in it. Saving chooses a collection and states who will read it. Moving a bookmark to another collection changes its audience. My first collections might be a private reading list, one shared with a team and one public. The owner sets a collection's readers with the shared Sharing capability, by WebID. Inviting people without a WebID waits for Sharing's invitation design. This keeps WAC's per-resource grants visible to the owner and avoids hidden per-audience files. Public lists, feeds and tag counts must be generated from public data alone. Following someone gives me a convenient way to browse what they publish or have shared with me. For a restricted collection I need the owner's grant. Sharing a bookmark to a restricted PDF or web page leaves access to the target under its own owner's control.
 
 ## Following people and browsing by tag
 
@@ -89,6 +89,25 @@ Prove the shared record with an ordinary web link and two different places in on
 
 Then use two accounts to verify the social flow. Publish one bookmark, share another with one reader, and keep a third private under the same tag. Check the merged tag view, author feed, search results and counts as the owner, invited reader and public visitor. After revocation, refreshed views must drop restricted entries. Readers may already have kept their own copies.
 
-One feed source and manual tagging are enough to exercise the full reading-to-bookmark flow. Additional source adapters and optional AI review can build on the same model. The physical grouping of bookmark records on the pod and the delivery mechanism for email-only newsletters remain open implementation decisions.
+One feed source and manual tagging are enough to exercise the full reading-to-bookmark flow. Additional source adapters and optional AI review can build on the same model. Collections settle the physical grouping: one collection is one resource with one audience. Splitting a very large collection into several resources with the same access, and the delivery mechanism for email-only newsletters, remain open implementation decisions.
 
 For browser import, use Firefox and Chrome fixtures containing a dated item, an undated item, repeated targets, different fragments and nested folders. Import each twice and verify the counts, chronology and private audience. Run topic suggestions on equivalent records with different source folder names and verify the classifier receives the same inputs. Review and undo a batch. Exercise the checker against a readable page, redirect, missing page, login screen and temporary failure. A rerun after page content changes must preserve the owner's note, original target and save date.
+
+## Records and shared vocabularies
+
+Model each save as a Web Annotation with the motivation `oa:bookmarking`. Its target is the page, or a PDF with the same selectors Documents uses for notes, so a place in a PDF needs no second format. Tags are `oa:tagging` bodies, and the note and summary are text bodies with their own purpose. Record the creator and creation time on the annotation. Keep an unknown save date absent rather than invented, and record an import time separately. A save made from someone else's bookmark or a feed entry links to that source. Link people by WebID and documents by URI. Preserve unknown terms and further bodies when editing. [Web Annotation model](https://www.w3.org/TR/annotation-model/) · [Bookmarking motivation](https://www.w3.org/TR/annotation-vocab/#bookmarking)
+
+Each save keeps its own identity. Tag views and "also saved by" group saves of the same target for display only.
+
+## Fit with other apps
+
+- **People** provides the people I can follow, as it does for sharing: those with a WebID. A person's bookmark page links to their contact.
+- **Sharing** sets a collection's readers. Bookmarks shows the result in words where I save and on each bookmark.
+- **Documents** creates and reopens places in a PDF. Its bookmarks panel lists the same records in document order and links to Bookmarks for notes and tags.
+- **Files** shows a collection resource like any other linked-data file, and can open it in Bookmarks.
+- **Launcher** can later hold a shortcut to a collection or tag, and a widget of recent saves.
+- **The assistant** proposes topics on request and returns suggestions keyed by bookmark ID. Bookmarks owns review, undo and saving.
+
+## Screens
+
+The visual design is the Bookmarks example in solid-design ([example](https://github.com/muze-labs/solid-design/blob/main/examples/bookmarks.html) · [notes](https://github.com/muze-labs/solid-design/blob/main/docs/bookmarks.md)). It uses a list and detail page with four views: **saved** (my log by date, with date unknown last), **tags**, **feeds** and **people**. Saving, following and editing in place are shown. Browser import, topic suggestions and link checks are not drawn yet.
