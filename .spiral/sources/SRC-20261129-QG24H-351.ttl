@@ -7,4 +7,7 @@ project:SRC-20261129-QG24H-351 a sd:Source ;
     sd:repositoryPath ".spiral/sources/SRC-20261129-QG24H-351.md" ;
     sd:status sd:Active ;
     sd:sourceAvailability sd:Retained ;
-    sd:provenanceConfidence sd:Explicit .
+    sd:provenanceConfidence sd:Explicit ;
+    sd:transforms [ a sd:ArtifactReference ;
+        sd:artifact project:SRC-20261129-QG24H-351 ;
+        sd:gitCommit "677c11faccf5704800d072e2389fb169cc8d4a6d" ] .
