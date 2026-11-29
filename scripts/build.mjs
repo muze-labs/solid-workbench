@@ -270,10 +270,10 @@ function appSizes(suffix) {
           }
         : {})
     };
+    // Only minified graphs have a target; readable sizes are informational.
     // Budgets are advisory: size must never prevent a build or dev startup.
-    const readableWorkbench = name === 'launcher' && suffix === '';
-    const budget = readableWorkbench ? 220033 : 200000;
-    if (readableWorkbench ? total > budget : total >= budget) {
+    const budget = 200000;
+    if (suffix === '.min' && total >= budget) {
       console.warn(
         'build: warning: ' +
           name +
