@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LinkedAddressBook } from '../apps/contacts/src/linked-address-book.mjs';
+import { LinkedAddressBook } from '../apps/people/src/linked-address-book.mjs';
 import {
   contactWebIds,
   readProfile
@@ -109,7 +109,7 @@ test('a conflicting contact edit survives the failed save and offline reopen', a
 
 test('group confirmation rechecks membership and only writes reviewed groups and the card', async () => {
   const { prepareBookChange, confirmBookChange } = await import(
-    '../apps/contacts/src/address-book-changes.mjs'
+    '../apps/people/src/address-book-changes.mjs'
   );
   const { book, session, bodies, writes } = fixture();
   const group = base + 'groups/team.ttl';
@@ -155,7 +155,7 @@ test('group confirmation rechecks membership and only writes reviewed groups and
 
 test('phone vCards import into a linked book, retain typed numbers and safely retry an interrupted index write', async () => {
   const { parsePhoneContacts, importLinkedCard } = await import(
-    '../apps/contacts/src/phone-import.mjs'
+    '../apps/people/src/phone-import.mjs'
   );
   const { book, session, bodies } = fixture();
   const [row, other] = await parsePhoneContacts(`BEGIN:VCARD
@@ -206,7 +206,7 @@ END:VCARD`);
 
 test('reviewed deletion removes group membership, tombstones the dedicated document and retries index failure', async () => {
   const { prepareBookChange, confirmBookChange } = await import(
-    '../apps/contacts/src/address-book-changes.mjs'
+    '../apps/people/src/address-book-changes.mjs'
   );
   const { book, session, bodies, writes } = fixture();
   const root = base + 'index.ttl',
@@ -262,7 +262,7 @@ test('reviewed deletion removes group membership, tombstones the dedicated docum
 
 test('explicit membership review adds and removes a typed WebID without changing its card', async () => {
   const { prepareBookChange, confirmBookChange } = await import(
-    '../apps/contacts/src/address-book-changes.mjs'
+    '../apps/people/src/address-book-changes.mjs'
   );
   const { book, session, bodies, writes } = fixture();
   const root = base + 'index.ttl',
@@ -293,7 +293,7 @@ test('explicit membership review adds and removes a typed WebID without changing
 
 test('a configured people index resolves to the native address book before ordinary synchronization', async () => {
   const { configuredAddressBook } = await import(
-    '../apps/contacts/src/linked-address-book.mjs'
+    '../apps/people/src/linked-address-book.mjs'
   );
   const { session } = fixture();
   assert.equal(
@@ -309,7 +309,7 @@ test('a configured people index resolves to the native address book before ordin
 
 test('missing tombstone destination or another identifiable person in the card stops deletion before any write', async () => {
   const { prepareBookChange } = await import(
-    '../apps/contacts/src/address-book-changes.mjs'
+    '../apps/people/src/address-book-changes.mjs'
   );
   const { book, session, bodies, writes } = fixture();
   await book.open(session);
@@ -329,7 +329,7 @@ test('missing tombstone destination or another identifiable person in the card s
 });
 
 test('discover registered books from both indexes and registered containers', async () => {
-  const { discoverAddressBooks } = await import('../apps/contacts/src/discover-address-books.mjs');
+  const { discoverAddressBooks } = await import('../apps/people/src/discover-address-books.mjs');
   const { session, bodies, writes } = fixture();
   const solid = '@prefix s: <http://www.w3.org/ns/solid/terms#>. ';
   const profile = owner.split('#')[0];
@@ -366,7 +366,7 @@ test('discover registered books from both indexes and registered containers', as
 
 test('contact collections preserve native book and card identities and cache discovery by account', async () => {
   const { discoverContactCollections } = await import(
-    '../apps/contacts/src/discover-address-books.mjs'
+    '../apps/people/src/discover-address-books.mjs'
   );
   const owner = 'https://pod.example/profile/card#me';
   const root = 'https://pod.example/';
@@ -440,7 +440,7 @@ test('an offline identity edit survives reopening and waits for explicit group r
   assert.equal(await reopened.syncCard(cardId, session), false);
   assert.deepEqual(writes, []);
   const { prepareBookChange, confirmBookChange } = await import(
-    '../apps/contacts/src/address-book-changes.mjs'
+    '../apps/people/src/address-book-changes.mjs'
   );
   const options = { draft: reopened.pendingCards.get(cardId).draft };
   const plan = await prepareBookChange(reopened, cardId, { webId }, session, options);
@@ -493,4 +493,68 @@ test('reported read-only card access survives reload and can be checked again', 
   session.client.head = async () => new Response(null, { headers: { 'WAC-Allow': 'future="unknown", user="read write"' } });
   await next.checkAccess(cardId, session);
   assert.equal(next.canEdit(cardId), true);
+});
+
+test('new named organisations and their later edits survive offline reopening', async () => {
+  const { newBookCard } = await import('../apps/people/src/phone-import.mjs');
+  const { book, session, cache, writes } = fixture();
+  await book.open(session);
+  const id = await book.createCard(newBookCard('Northlight', 'Organization', 'offline-org'));
+  assert.equal(writes.length, 0);
+  await book.stageCard(id, { notes: 'Added offline' });
+  const reopened = new LinkedAddressBook(owner, bookId, cache);
+  await reopened.open(null);
+  const node = await reopened.card(id, null);
+  assert.equal(readProfile(node).name, 'Northlight');
+  assert.equal(readProfile(node).notes, 'Added offline');
+  assert([].concat(node.a).includes('http://www.w3.org/2006/vcard/ns#Organization'));
+  assert.equal(reopened.pendingCards.get(id).creating, true);
+  assert.equal(reopened.newCards.get(id), 'offline-org');
+});
+
+test('invalid contact values never enter a book draft', async () => {
+  const { book, session, cache } = fixture();
+  await book.open(session);
+  await book.card(cardId, session);
+  for (const edits of [{ email: 'unfinished' }, { phone: 'not-a-number' },
+    { website: 'example.test' }]) {
+    await assert.rejects(book.stageCard(cardId, edits), /valid|HTTP or HTTPS/);
+  }
+  assert.equal(book.pendingCards.has(cardId), false);
+  const reopened = new LinkedAddressBook(owner, bookId, cache);
+  await reopened.open(null);
+  assert.equal(readProfile(await reopened.card(cardId, null)).email, '');
+});
+
+test('offline creation retries an interrupted index write before uploading later edits', async () => {
+  const { newBookCard } = await import('../apps/people/src/phone-import.mjs');
+  const { book, session, cache, bodies } = fixture();
+  await book.open(session);
+  const id = await book.createCard(newBookCard('Northlight', 'Organization', 'retry-org'));
+  let interrupt = true;
+  const created = [];
+  session.client.put = async (url, options) => {
+    if (url === base + 'people.ttl' && interrupt) {
+      interrupt = false;
+      return new Response(null, { status: 412 });
+    }
+    assert.equal(options.headers[bodies.has(url) ? 'If-Match' : 'If-None-Match'],
+      bodies.has(url) ? '"one"' : '*');
+    if (!bodies.has(url)) {
+      created.push(url);
+    }
+    bodies.set(url, options.body);
+    return new Response(null, { status: 204 });
+  };
+  await assert.rejects(book.syncCard(id, session), /changed/);
+  await book.stageCard(id, { notes: 'Newer local edit' });
+  const reopened = new LinkedAddressBook(owner, bookId, cache);
+  await reopened.open(null);
+  await reopened.card(id, null);
+  await reopened.syncCard(id, session);
+  assert.deepEqual(created, [id.split('#')[0]]);
+  assert.match(bodies.get(id.split('#')[0]), /Newer local edit/);
+  assert.match(bodies.get(base + 'people.ttl'), /contact-retry-org.ttl#this/);
+  assert.equal(reopened.newCards.size, 0);
+  assert.equal(reopened.pendingCards.size, 0);
 });

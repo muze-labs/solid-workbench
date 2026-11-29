@@ -99,7 +99,7 @@ test('a card keeps typed WebIDs distinct from homepages after transfer', async (
 });
 
 test('People merges explicit identities, isolates source blanks and retains both native cards', async () => {
-  const { groupPeople, mergedPerson } = await import('../apps/contacts/src/people-records.mjs');
+  const { groupPeople, mergedPerson } = await import('../apps/people/src/people-records.mjs');
   const sources = [
     [url, id, '<urn:shared> "private"@en; v:hasEmail <mailto:a@example.org>'],
     ['https://two.test/book', 'https://two.test/book#b',
@@ -132,7 +132,7 @@ test('People merges explicit identities, isolates source blanks and retains both
 
 test('People uses declared vocabulary terms and preserves unfamiliar statements', async () => {
   const { ontologyProperties, readPublishedVocabulary, vocabularyReferences,
-    addVocabularyReference, removeVocabularyReference } = await import('../apps/contacts/src/people-vocabulary.mjs');
+    addVocabularyReference, removeVocabularyReference } = await import('../apps/people/src/people-vocabulary.mjs');
   const { applyProfileEdits } = await import('../packages/solid-profile/src/index.mjs');
   const vocab = `@prefix ex: <https://vocab.example/> .
     @prefix r: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -170,4 +170,43 @@ test('People uses declared vocabulary terms and preserves unfamiliar statements'
   assert.equal(native.values(root, 'https://host.example/team.ttl#team')[0].value, 'Blue');
   assert.match(native.write(), /"native"@nl/);
   assert.doesNotMatch(native.write(), /Unmapped/);
+});
+
+test('combined viewing tolerates shared anonymous metadata without weakening export', async () => {
+  const { mergedPerson } = await import('../apps/people/src/people-records.mjs');
+  const graph = oldm.context({ prefixes }).parse(`<${id}> a <${prefixes.vcard}Individual>;
+    <${prefixes.vcard}fn> "Shared"; <urn:a> _:same; <urn:b> _:same.
+    _:same <urn:value> "preserve".`, url, 'text/turtle');
+  const entries = [{ node: graph.get(id), document: url }];
+  const before = await graph.write();
+  const viewed = await mergedPerson(id, entries, { display: true });
+  assert.equal(readProfile(viewed.node).name, 'Shared');
+  await assert.rejects(mergedPerson(id, entries), /Shared or cyclic/);
+  assert.equal(await graph.write(), before);
+});
+
+test('organisation navigation follows explicit identity in both directions', async () => {
+  const { organizationLinks, organizationMembers } = await import('../apps/people/src/people-records.mjs');
+  const graph = oldm.context({ prefixes }).parse(`
+    <urn:org> a <${prefixes.vcard}Organization>; <${prefixes.vcard}fn> "Same name";
+      <https://schema.org/employee> <urn:reverse>.
+    <urn:person> <https://schema.org/worksFor> <urn:org>.
+    <urn:reverse> <${prefixes.vcard}fn> "Reverse link".
+    <urn:unrelated> <${prefixes.vcard}organization-name> "Same name".
+  `, url, 'text/turtle');
+  const entries = ['urn:person', 'urn:reverse', 'urn:unrelated'].map(id => ({ node: graph.get(id) }));
+  assert.deepEqual(organizationLinks(graph.get('urn:person')), ['urn:org']);
+  assert.deepEqual(organizationMembers(graph.get('urn:org'), entries).map(entry => entry.node.id),
+    ['urn:person', 'urn:reverse']);
+});
+
+test('combined viewing shows values from different vocabularies and sources', async () => {
+  const { mergedPerson } = await import('../apps/people/src/people-records.mjs');
+  const first = oldm.context({ prefixes }).parse(`<${id}> <${prefixes.vcard}fn> "First";
+    <${prefixes.vcard}hasEmail> <mailto:first@example.test>.`, url, 'text/turtle');
+  const second = oldm.context({ prefixes }).parse(`<${id}> <${prefixes.foaf}name> "Second";
+    <${prefixes.foaf}mbox> <mailto:second@example.test>.`, url, 'text/turtle');
+  const { node } = await mergedPerson(id, [{ node: first.get(id) }, { node: second.get(id) }], { display: true });
+  assert.deepEqual(readProfile(node).name.split('\n'), ['First', 'Second']);
+  assert.deepEqual(readProfile(node).email.split('\n'), ['first@example.test', 'second@example.test']);
 });

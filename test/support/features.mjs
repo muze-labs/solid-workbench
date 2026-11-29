@@ -3,7 +3,7 @@ import { parseAst } from 'rollup/parseAst';
 
 export async function checkLiveContactFunctions(page) {
   const source = await page.evaluate(async () => {
-    const owner = globalThis.muzeSolidContactsApp;
+    const owner = globalThis.muzeSolidPeopleApp;
     const { sourceUrl } = owner.definition.modules.collection;
     return (await import(sourceUrl)).default;
   });
@@ -15,11 +15,11 @@ export async function checkLiveContactFunctions(page) {
   assert(personExport, 'The shared Contacts helper has readable source');
   const { start, end } = personExport.declaration;
   const verify = async (personSource) => {
-    const owner = globalThis.muzeSolidContactsApp;
-    const descriptor = owner.definition.sources.contactList;
+    const owner = globalThis.muzeSolidPeopleApp;
+    const descriptor = owner.definition.sources.solidPeopleList;
     const { actions } = (await import(descriptor.url)).default;
     const model = owner.data.peopleModel;
-    const originalFilter = owner.components.contactList.actions.filterPeople;
+    const originalFilter = owner.components.solidPeopleList.actions.filterPeople;
     const originalIsPerson = owner.api.isPerson;
     const collection = owner.runtime.store.collection;
     const draft = JSON.stringify(owner.runtime.widget.draft());
@@ -191,14 +191,14 @@ export async function checkFeatureSources(page, appName) {
     appName + ' must register named features'
   );
   assert(result.views.length > 1, appName + ' must wire named views');
-  if (appName !== 'contacts') {
+  if (appName !== 'people') {
     return;
   }
   assert(
     await page.evaluate(async () => {
-      const owner = globalThis.muzeSolidContactsApp;
-      const original = owner.components.contactList;
-      const sources = owner.definition.sources.contactList;
+      const owner = globalThis.muzeSolidPeopleApp;
+      const original = owner.components.solidPeopleList;
+      const sources = owner.definition.sources.solidPeopleList;
       const actions = Object.fromEntries(
         Object.entries(sources.actions).map(([name, entry]) => [
           name,
@@ -212,7 +212,7 @@ export async function checkFeatureSources(page, appName) {
       ];
       const mount = document.createElement('section');
       mount.innerHTML =
-        '<div data-simply-field="layout"><template id="contacts-list"></template></div>' +
+        '<div data-simply-field="layout"><template id="solid-people-list"></template></div>' +
         '<div data-simply-field="layout"><template id="solid-people-toolbar"></template></div>';
       document.body.append(mount);
       const app = simply.app({
@@ -220,7 +220,7 @@ export async function checkFeatureSources(page, appName) {
         components: {
           solidPeopleBooks: owner.components.solidPeopleBooks,
           solidPeopleNavigation: owner.components.solidPeopleNavigation,
-          contactList: component
+          solidPeopleList: component
         },
         templates: {
           'solid-people-toolbar': original.templates['solid-people-toolbar'].replaceAll(

@@ -30,7 +30,7 @@ test('logout clears only this account, closes its popup and rejects retained cli
   });
   Object.defineProperty(globalThis, 'location', {
     configurable: true,
-    value: { href: 'https://apps.example/contacts/' }
+    value: { href: 'https://apps.example/people/' }
   });
   const issuer = 'https://issuer.example/';
   const webId = 'https://pod.example/profile#me';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { swbRecipientPicker } from '../apps/contacts/src/features.mjs';
+import { swbRecipientPicker } from '../apps/people/src/features.mjs';
 import {
   recipientId, selectRecipientCapability as capability
 } from '../packages/solid-app-data/src/capabilities.mjs';
@@ -85,7 +85,7 @@ test('recipient preference cache and reset preserve browse and unknown RDF', asy
   const url = 'https://pod.example/preferences.ttl';
   const graph = new StateGraph('<urn:unknown> <urn:keep> "preserve" .', url);
   const browse = { application: 'urn:app:browse', url: 'https://apps.example/files/' };
-  const recipient = { application: 'urn:app:contacts', url: 'https://apps.example/contacts/' };
+  const recipient = { application: 'urn:app:contacts', url: 'https://apps.example/people/' };
   writeProvider(graph, url, browse);
   writeProvider(graph, url, recipient, capability);
   assert.deepEqual(readProvider(graph, url), browse);

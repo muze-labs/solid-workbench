@@ -1,0 +1,188 @@
+<div style="display: contents">
+  <section
+    class="swb-people-list solid-master solid-letter-list"
+    aria-label="People"
+  >
+    <div class="swb-people-scroll" data-simply-behavior="solidPeopleLinks">
+      <div
+        class="swb-people-alphabet swb-people-people"
+        id="solid-people-results"
+        data-simply-field="swb_letterNavigation"
+        data-simply-transform="attributes"
+        data-simply-attributes="data-index"
+      >
+        {{include:./letter-index.html}}
+        <div data-simply-list="swb_letterGroups">
+          <template
+            ><section class="swb-letter-section" data-solid-group>
+              <h3 class="solid-group-letter">
+                <button
+                  type="button"
+                  class="swb-letter solid-jump"
+                  data-simply-command="swb_chooseLetter"
+                  data-simply-value=":value.letter"
+                  data-simply-field="toggle"
+                  data-simply-transform="attributes"
+                  data-simply-attributes="aria-label"
+                >
+                  <span
+                    data-simply-field="letter"
+                    data-simply-transform="escape_html"
+                  ></span>
+                </button>
+              </h3>
+              <ul class="swb-person-list solid-list" data-simply-list="people">
+                <template
+                  ><li class="swb-list-item">
+                    <a
+                      class="swb-contact-select solid-row swb-list-action solid-list-row solid-list-state"
+                      data-simply-field="selection"
+                      data-simply-transform="attributes"
+                      data-simply-attributes="href aria-current data-person-id"
+                    >
+                      <span
+                        class="solid-people-initials solid-row-picture"
+                        aria-hidden="true"
+                        data-simply-field="pictureClass"
+                        data-simply-transform="attributes"
+                        data-simply-attributes="class"
+                      >
+                        <span
+                          data-simply-field="initials"
+                          data-simply-transform="escape_html"
+                        ></span>
+                        <img
+                          alt=""
+                          hidden
+                          data-simply-field="portrait"
+                          data-simply-transform="attributes"
+                          data-simply-attributes="src hidden"
+                        />
+                      </span>
+                      <span
+                        data-simply-field="label"
+                        data-simply-transform="escape_html"
+                      ></span>
+                      <small class="solid-people-row-note solid-row-note"
+                        ><span
+                          data-simply-field="bookColour"
+                          data-simply-transform="attributes"
+                          data-simply-attributes="class"
+                          ><span
+                            data-simply-field="note"
+                            data-simply-transform="escape_html"
+                          ></span></span
+                      ></small>
+                    </a></li
+                ></template>
+              </ul></section
+          ></template>
+        </div>
+      </div>
+      <p
+        class="swb-empty solid-empty-title"
+        data-simply-field="empty"
+        data-simply-transform="escape_html"
+      ></p>
+    </div>
+    <div class="solid-pane-end">
+      {{view:solid-people-toolbar:./toolbar.html}}
+    </div>
+    <dialog
+      class="solid-form-dialog solid-frame-dialog new-contact-dialog"
+      aria-labelledby="solid-people-new-title"
+      data-simply-behavior="solidDialog"
+    >
+      <form class="solid-app solid-app-fit" data-simply-command="add">
+        <div class="solid-app-corner">
+          <button
+            class="solid-corner-button"
+            type="button"
+            data-simply-command="cancelNew"
+            aria-label="Close new contact dialog"
+          >
+            <svg
+              class="ds-icon ds-icon-feather solid-close-icon"
+              aria-hidden="true"
+            >
+              <use href="../assets/feather-icons.svg#x"></use>
+            </svg>
+          </button>
+        </div>
+        <div class="solid-app-scroll">
+          <header class="solid-app-header">
+            <p class="solid-context">People</p>
+            <h2 class="solid-title" id="solid-people-new-title">new contact</h2>
+          </header>
+          <div class="solid-app-content solid-fields">
+            <label class="solid-label"
+              >Save in
+              <select
+                class="solid-control"
+                name="addressBook"
+                data-simply-command="solidPeopleChooseDefaultWriteBook"
+                data-simply-field="solidPeopleWriteBooks"
+              ></select>
+            </label>
+            <fieldset class="solid-choices">
+              <legend class="solid-legend">A new</legend>
+              <label class="solid-choice"
+                ><input
+                  class="solid-choice-input"
+                  type="radio"
+                  name="kind"
+                  value="Individual"
+                  checked
+                />
+                Person</label
+              >
+              <label class="solid-choice"
+                ><input
+                  class="solid-choice-input"
+                  type="radio"
+                  name="kind"
+                  value="Organization"
+                />
+                Organisation</label
+              >
+            </fieldset>
+            <label class="solid-label"
+              >Name
+              <input
+                class="solid-control"
+                name="name"
+                autocomplete="off"
+                required
+              />
+            </label>
+          </div>
+        </div>
+        <footer
+          class="solid-command-bar solid-app-bar"
+          aria-label="New contact"
+        >
+          <button class="solid-command" type="submit">
+            <svg
+              class="ds-icon ds-icon-feather solid-command-icon"
+              aria-hidden="true"
+            >
+              <use href="../assets/feather-icons.svg#check"></use></svg
+            >save
+          </button>
+          <button
+            class="solid-command"
+            type="button"
+            data-simply-command="cancelNew"
+          >
+            <svg
+              class="ds-icon ds-icon-feather solid-command-icon"
+              aria-hidden="true"
+            >
+              <use href="../assets/feather-icons.svg#x"></use></svg
+            >cancel
+          </button>
+        </footer>
+      </form>
+    </dialog>
+  </section>
+</div>

@@ -134,7 +134,7 @@ async function until(page, condition) {
       const picker = doc.querySelector('.swb-recipient-picker');
       return JSON.stringify({text:doc.body.innerText.slice(-1800),
         focus:doc.activeElement?.outerHTML.slice(0,200),
-        index:picker?.querySelector('.swb-contacts-alphabet')?.dataset.index,
+        index:picker?.querySelector('.swb-people-alphabet')?.dataset.index,
         tiles:[...doc.querySelectorAll('.swb-recipient-picker .swb-letter:not(:disabled)')]
           .map(b => b.textContent.trim())});`));
 }
@@ -161,8 +161,8 @@ try {
   chrome = await startChrome(origin + '/seed', { allowPopups: true });
   const page = await chrome.page();
   await page.ready();
-  await run(page, 'localStorage.setItem("solid-apps.webId",location.origin+"/profile#me");location.href="/contacts/";');
-  await until(page, 'window.solidContacts?.store');
+  await run(page, 'localStorage.setItem("solid-apps.webId",location.origin+"/profile#me");location.href="/people/";');
+  await until(page, 'window.solidPeople?.store');
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 390, height: 844, deviceScaleFactor: 1, mobile: true
   });
@@ -174,31 +174,33 @@ try {
     return dialog.scrollWidth <= dialog.clientWidth;`), true);
   await run(page, `document.querySelector('[data-simply-command=swb_chooseRegisteredContact]').focus();`);
   await key(page, 'Enter', 13);
-  await until(page, `muzeSolidContactsApp.data.profile.title === 'Linked colleague' &&
-    !muzeSolidContactsApp.runtime.profile.options.editable`);
+  await until(page, `muzeSolidPeopleApp.data.profile.title === 'Linked colleague' &&
+    !muzeSolidPeopleApp.runtime.profile.options.editable`);
   assert.equal(bookWrites.length, 0);
   await run(page, `document.querySelector('[data-simply-command=swb_openBookDialog]').click();`);
   await until(page, `document.querySelector('${choice}')?.innerText.includes('Team contacts')`);
   await run(page, `document.querySelector('${choice}').focus();`);
   await key(page, 'Enter', 13);
-  await until(page, "muzeSolidContactsApp.runtime.linkedBook?.members.size === 1");
-  await until(page, "document.querySelector('.swb-contacts-people .swb-contact-select')");
-  await run(page, "document.querySelector('.swb-contacts-people .swb-contact-select').click();");
-  await until(page, "muzeSolidContactsApp.data.profile.title === 'Ada'");
+  await until(page, "muzeSolidPeopleApp.runtime.linkedBook?.members.size === 1");
+  await until(page, "document.querySelector('.swb-people-people .swb-contact-select')");
+  await run(page, "document.querySelector('.swb-people-people .swb-contact-select').click();");
+  await until(page, "muzeSolidPeopleApp.data.profile.title === 'Ada'");
   await run(page, `document.querySelector('.swb-contact-details [data-simply-command=editProfile]').click();
     const form = document.querySelector('.swb-profile-form');
     form.elements.webId.value = 'https://new.example/#ada';
     form.elements.webId.dispatchEvent(new Event('input',{bubbles:true}));
     form.requestSubmit();`);
+  await until(page, "!document.querySelector('[data-simply-command=solidPeopleReviewPending]').hidden");
+  await run(page, "document.querySelector('[data-simply-command=solidPeopleReviewPending]').click();");
   await until(page, "document.querySelector('.swb-group-review[open]')?.innerText.includes('Colleagues')");
   assert.equal(bookWrites.length, 0);
   await run(page, "document.querySelector('.swb-group-review [value=cancel]').click();");
-  await until(page, "!document.querySelector('.swb-group-review').open && !muzeSolidContactsApp.runtime.profile.saving");
+  await until(page, "!document.querySelector('.swb-group-review').open && !muzeSolidPeopleApp.runtime.solidPeopleReviewing && !muzeSolidPeopleApp.runtime.profile.saving");
   assert.equal(bookWrites.length, 0);
   await run(page, "document.querySelector('[data-simply-command=solidPeopleReviewPending]').click();");
   await until(page, "document.querySelector('.swb-group-review[open]')?.innerText.includes('https://new.example/#ada')");
   await run(page, "document.querySelector('.swb-group-review [value=apply]').click();");
-  await until(page, "muzeSolidContactsApp.data.profile.webId === 'https://new.example/#ada' && !muzeSolidContactsApp.runtime.linkedBook.pendingCards.size && !muzeSolidContactsApp.runtime.solidPeopleReviewing && !muzeSolidContactsApp.runtime.profile.saving");
+  await until(page, "muzeSolidPeopleApp.data.profile.webId === 'https://new.example/#ada' && !muzeSolidPeopleApp.runtime.linkedBook.pendingCards.size && !muzeSolidPeopleApp.runtime.solidPeopleReviewing && !muzeSolidPeopleApp.runtime.profile.saving");
   assert.deepEqual(bookWrites, ['/book/team', '/book/ada']);
   // Edit a structured address through the shared form at phone width.
   await run(page, "document.querySelector('.swb-contact-details [data-simply-command=editProfile]').click();");
@@ -206,10 +208,10 @@ try {
   await until(page, "document.querySelector('.swb-profile-form [name=city]')");
   await run(page, `const city = document.querySelector('.swb-profile-form [name=city]');
     city.value = 'Delft'; city.dispatchEvent(new Event('input',{bubbles:true}));`);
-  await until(page, "muzeSolidContactsApp.runtime.profile.draftAddresses[0]?.city === 'Delft'");
+  await until(page, "muzeSolidPeopleApp.runtime.profile.draftAddresses[0]?.city === 'Delft'");
   await run(page, "document.querySelector('.swb-profile-form').requestSubmit();");
   await until(page, "document.querySelector('.swb-profile-details').innerText.includes('Delft')");
-  await until(page, "!muzeSolidContactsApp.runtime.linkedBook.pendingCards.size && !muzeSolidContactsApp.runtime.profile.saving");
+  await until(page, "!muzeSolidPeopleApp.runtime.linkedBook.pendingCards.size && !muzeSolidPeopleApp.runtime.profile.saving");
   const cardBeforeDelete = bookDocs.get('/book/ada');
   const writesBeforeDelete = bookWrites.length;
   await run(page, "document.querySelector('.swb-contact-details [data-simply-command=remove]').click();");
@@ -223,12 +225,12 @@ try {
   await run(page, "document.querySelector('.swb-contact-details [data-simply-command=remove]').click();");
   await until(page, "document.querySelector('.swb-delete-review[open]')?.innerText.includes('/book/description')");
   await run(page, "document.querySelector('.swb-delete-review [value=delete]').click();");
-  await until(page, "muzeSolidContactsApp.runtime.linkedBook.members.size === 0");
+  await until(page, "muzeSolidPeopleApp.runtime.linkedBook.members.size === 0");
   assert.deepEqual(bookWrites.slice(writesBeforeDelete), ['/book/team', '/book/description', '/book/people']);
   assert.equal(bookDocs.get('/book/ada'), cardBeforeDelete);
   assert.match(bookDocs.get('/book/description'), /deleted/);
   await run(page, "document.querySelector('[data-simply-command=swb_localBook]').click();");
-  await until(page, "!muzeSolidContactsApp.runtime.linkedBook");
+  await until(page, "!muzeSolidPeopleApp.runtime.linkedBook");
   const phoneFile = ['BEGIN:VCARD', 'VERSION:3.0',
     'FN:Alpha long contact name for a narrow phone view', 'TEL;TYPE=CELL:+31111',
     'EMAIL;TYPE=HOME:alpha@example.org', 'X-PHONE-LABEL:Personal', 'END:VCARD'].join('\r\n');
@@ -245,12 +247,12 @@ try {
   await previewPhoneFile();
   assert(await run(page, "return document.querySelector('.swb-phone-import').innerText.includes('X-PHONE-LABEL');"));
   await run(page, "document.querySelector('.swb-phone-import form').requestSubmit();");
-  await until(page, "solidContacts.store.collection.list().length === 1 && !document.querySelector('.swb-phone-import').open");
+  await until(page, "solidPeople.store.collection.list().length === 1 && !document.querySelector('.swb-phone-import').open");
   await previewPhoneFile();
   assert.equal(await run(page, "return document.querySelector('.swb-phone-import [name=include]').checked;"), false);
   await run(page, "document.querySelector('.swb-phone-import [data-simply-command=solidCloseDialog]').click();");
   await until(page, "!document.querySelector('.swb-phone-import').open");
-  const identity = await run(page, `const app=muzeSolidContactsApp;
+  const identity = await run(page, `const app=muzeSolidPeopleApp;
     await app.actions.addContact('Beta');
     await app.actions.saveContact(app.runtime.selected,{
       email:'beta@example.org',phone:'+3112345',
@@ -274,47 +276,49 @@ try {
   await until(page, "!document.querySelector('.swb-open-book').open");
   await run(page, `[...document.querySelectorAll('.swb-contact-select')].find(row =>
     row.textContent.includes('Beta')).click();`);
-  await until(page, "document.querySelectorAll('.solid-people-sources details').length===2");
-  await run(page, `const source=[...document.querySelectorAll('.solid-people-sources details')]
-    .find(row => row.querySelector('summary').textContent.includes('Project team'));
-    source.open=true; source.querySelector('[data-simply-command=solidPeopleEditSource]').click();`);
+  await until(page, "muzeSolidPeopleApp.runtime.solidPeopleEditingSource && muzeSolidPeopleApp.data.solidPeopleWriteSource.some(row => row.option.label.includes('Project team'))");
+  await run(page, `document.querySelector('[data-simply-command=editProfile]').click();`);
   await until(page, "document.querySelector('.swb-profile-form').checkVisibility()");
+  await run(page, `document.querySelector('[popovertarget=solid-people-write-menu]').click();
+    [...document.querySelectorAll('#solid-people-write-menu button')]
+      .find(button => button.textContent.includes('Project team')).click();`);
+  await until(page, "muzeSolidPeopleApp.runtime.solidPeopleEditingSource?.book?.label === 'Project team' && document.querySelector('.swb-profile-form').checkVisibility()");
   await run(page, `const notes=document.querySelector('.swb-profile-form').elements.notes;
     notes.value='Changed only in Project team';
     notes.dispatchEvent(new Event('input',{bubbles:true}));
     notes.form.requestSubmit();`);
-  await until(page, "!document.querySelector('.swb-profile-form').checkVisibility() && !muzeSolidContactsApp.runtime.solidPeopleExtraBooks.values().next().value.pendingCards.size");
+  await until(page, "!document.querySelector('.swb-profile-form').checkVisibility() && !muzeSolidPeopleApp.runtime.solidPeopleExtraBooks.values().next().value.pendingCards.size");
   assert.match(bookDocs.get('/editable/beta'), /Changed only in Project team/);
-  assert.equal(await run(page, `return muzeSolidContactsApp.api.readProfile(solidContacts.store.collection.get(${JSON.stringify(identity)})).notes;`), 'Private note for the card');
+  assert.equal(await run(page, `return muzeSolidPeopleApp.api.readProfile(solidPeople.store.collection.get(${JSON.stringify(identity)})).notes;`), 'Private note for the card');
   await run(page, `document.querySelector('[data-simply-command=swb_openBookDialog]').click();`);
   await until(page, "document.querySelector('.swb-open-book').open");
-  assert.equal(await run(page, `const box = document.querySelector(
-    '[data-simply-command=solidPeopleHideBook]');
+  assert.equal(await run(page, `const box = [...document.querySelectorAll(
+    '[data-simply-command=solidPeopleHideBook]')].find(box => box.labels[0].textContent.includes('Project team'));
     box.focus();
     return box.checked && box.labels[0].textContent.includes('Project team');`), true);
   await key(page, ' ', 32);
-  await until(page, '!muzeSolidContactsApp.runtime.solidPeopleExtraBooks.size');
+  await until(page, 'muzeSolidPeopleApp.runtime.solidPeopleHiddenBooks.has(location.origin+"/editable/book#this")');
   await run(page, `document.querySelector('.swb-open-book [data-simply-command=solidCloseDialog]').click();`);
-  await until(page, "!document.querySelector('.swb-open-book').open && !muzeSolidContactsApp.runtime.solidPeopleExtraBooks.size");
+  await until(page, "!document.querySelector('.swb-open-book').open && muzeSolidPeopleApp.runtime.solidPeopleExtraBooks.size===1");
   console.log('PASS: editing a merged person updated only the selected source book.');
   // Reload proves the selected book is durable before invoking a transient picker.
   await page.send('Page.reload');
-  await until(page, 'window.solidContacts?.store?.collection.list().length===2');
+  await until(page, 'window.solidPeople?.store?.collection.list().length===2');
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 390, height: 844, deviceScaleFactor: 1, mobile: true
   });
   await run(page, 'document.querySelector("[aria-controls=solid-people-search]").click();');
   await until(page, 'document.activeElement.matches("#solid-people-search input")');
   await page.send('Input.insertText', { text: 'beta' });
-  await until(page, `document.querySelectorAll('.swb-contacts-people li').length === 1 &&
-    document.querySelector('.swb-contacts-people').textContent.includes('Beta')`);
-  await run(page, `const contacts = solidContacts.ui;
+  await until(page, `document.querySelectorAll('.swb-people-people li').length === 1 &&
+    document.querySelector('.swb-people-people').textContent.includes('Beta')`);
+  await run(page, `const contacts = solidPeople.ui;
     window.savedContactSearch = contacts.actions.captureState();
     contacts.actions.setSearch('missing');`);
-  await until(page, "document.querySelectorAll('.swb-contacts-people li').length === 0");
-  await run(page, 'solidContacts.ui.actions.restoreState(window.savedContactSearch);');
+  await until(page, "document.querySelectorAll('.swb-people-people li').length === 0");
+  await run(page, 'solidPeople.ui.actions.restoreState(window.savedContactSearch);');
   await until(page, `document.querySelector('.solid-list-search-input').value === 'beta' &&
-    document.querySelector('.swb-contacts-people').textContent.includes('Beta')`);
+    document.querySelector('.swb-people-people').textContent.includes('Beta')`);
   await page.send('Emulation.clearDeviceMetricsOverride');
   await run(page, 'location.href="/workbench/";');
   await until(page, 'window.solidLauncher?.workspace && solidLauncher.host.session');
@@ -322,9 +326,9 @@ try {
   await run(page, `window.cancelled=false;
     solidLauncher.host.muzeSolidUiInvoke(
       'https://vocab.muze.nl/capabilities/select-recipient',
-      location.origin+'/contacts/',{},'Select a recipient')
+      location.origin+'/people/',{},'Select a recipient')
       .catch(error=>window.cancelled=error.code==='cancelled');`);
-  await until(page, 'document.querySelector("iframe")?.contentWindow.muzeSolidContactsApp?.runtime.recipientRequest');
+  await until(page, 'document.querySelector("iframe")?.contentWindow.muzeSolidPeopleApp?.runtime.recipientRequest');
   await run(page, `const doc=document.querySelector('iframe').contentDocument;
     doc.querySelector('.swb-recipient-picker [data-simply-command=swb_openBookDialog]').click();`);
   await until(page, `document.querySelector('iframe').contentDocument.querySelector('${choice}')?.innerText.includes('Team contacts')`);
@@ -333,9 +337,10 @@ try {
     const form=doc.querySelector('.swb-open-book form');
     form.elements.book.value=location.origin+'/shared/book#this';
     form.requestSubmit();`);
-  await until(page, `document.querySelector('iframe').contentWindow.muzeSolidContactsApp.runtime.linkedBook?.id.endsWith('/shared/book#this')`);
+  await until(page, `document.querySelector('iframe').contentWindow.muzeSolidPeopleApp.runtime.linkedBook?.id.endsWith('/shared/book#this')`);
   await run(page, `const doc=document.querySelector('iframe').contentDocument;
-    doc.querySelector('.swb-recipient-picker [data-simply-command=swb_localBook]').click();
+    doc.querySelector('.swb-recipient-picker [data-simply-command=swb_openBookDialog]').click();
+    doc.querySelector('.swb-open-book [data-simply-command=swb_chooseDeviceBook]').click();
     doc.querySelector('[data-simply-command=swb_cancelRecipient]').click();`);
   await until(page, 'window.cancelled && !solidLauncher.host.view.runtime.muzeSolidUiCall');
   // Real Files UI is the consumer: Share starts selection, not ACL editing.
@@ -366,13 +371,13 @@ try {
   await until(files,'document.querySelector(".muze-solid-files-entry-menu").matches(":popover-open")');
   await run(files, `document.querySelector(
     ".muze-solid-files-entry-menu [data-simply-command=swb_chooseWebId]").click();`);
-  await until(files, 'document.querySelector("iframe")?.contentWindow.muzeSolidContactsApp?.runtime.recipientRequest');
+  await until(files, 'document.querySelector("iframe")?.contentWindow.muzeSolidPeopleApp?.runtime.recipientRequest');
   await until(files, `Array.from(document.querySelector('iframe').contentDocument
     .querySelectorAll('.swb-recipient-picker .swb-letter')).length === 2`);
   await run(files, `const doc = document.querySelector('iframe').contentDocument;
     doc.querySelector('.swb-recipient-picker .swb-letter').click();`);
   await until(files, `document.querySelector('iframe').contentDocument
-    .querySelector('.swb-recipient-picker .swb-contacts-alphabet').dataset.index === 'open'`);
+    .querySelector('.swb-recipient-picker .swb-people-alphabet').dataset.index === 'open'`);
   await until(files, `document.querySelector('iframe').contentDocument
     .querySelectorAll('.swb-recipient-picker .solid-people-jump:disabled').length === 25`);
   await run(files, `const doc = document.querySelector('iframe').contentDocument;
@@ -381,7 +386,7 @@ try {
   await until(files, `document.querySelector('iframe').contentDocument.activeElement
     ?.matches('.swb-recipient-picker .swb-letter:not(:disabled)') &&
     document.querySelector('iframe').contentDocument
-      .querySelector('.swb-recipient-picker .swb-contacts-alphabet').dataset.index !== 'open'`);
+      .querySelector('.swb-recipient-picker .swb-people-alphabet').dataset.index !== 'open'`);
   await run(files, `const doc = document.querySelector('iframe').contentDocument;
     Array.from(doc.querySelectorAll('.swb-recipient-picker [data-simply-command=swb_chooseRecipient]'))
       .find(button => button.textContent.includes('Beta')).click();`);
@@ -399,7 +404,7 @@ try {
   await run(files,'document.querySelector(".muze-solid-files-entry-menu [data-simply-command=swb_shareResource]").focus();');
   await until(files,'document.activeElement.dataset.simplyCommand==="swb_shareResource"');
   await key(files,'Enter',13);
-  await until(files,'document.querySelector("iframe")?.contentWindow.muzeSolidContactsApp?.runtime.recipientRequest');
+  await until(files,'document.querySelector("iframe")?.contentWindow.muzeSolidPeopleApp?.runtime.recipientRequest');
   await until(files,'document.querySelector("iframe").getAttribute("aria-busy")==="false"');
   const pickerDoc = 'document.querySelector("iframe").contentDocument';
   for (const filter of ['missing person', 'beta']) {
@@ -419,8 +424,8 @@ try {
   await run(files, `const doc=document.querySelector('iframe').contentDocument;
     doc.querySelector('[data-simply-command=swb_chooseRecipient]').click();`);
   await until(files,'!document.querySelector("iframe").contentDocument.querySelector("[data-simply-command=swb_useRecipient]").disabled');
-  assert.equal(await run(files, `return document.querySelector('iframe').contentWindow.muzeSolidContactsApp.data.swb_recipientDescription.includes('beta@example.org');`),true);
-  assert.equal(await run(files, `return document.querySelector('iframe').contentWindow.muzeSolidContactsApp.data.swb_recipientDescription.includes('Alpha long');`),false);
+  assert.equal(await run(files, `return document.querySelector('iframe').contentWindow.muzeSolidPeopleApp.data.swb_recipientDescription.includes('beta@example.org');`),true);
+  assert.equal(await run(files, `return document.querySelector('iframe').contentWindow.muzeSolidPeopleApp.data.swb_recipientDescription.includes('Alpha long');`),false);
   await run(files, `document.querySelector('iframe').contentDocument.querySelector('[data-simply-command=swb_useRecipient]').focus();`);
   await key(files,'Enter',13);
   await until(files,'solidFiles.ui.data.swb_shareEmail==="beta@example.org" && !solidFiles.ui.runtime.sharing');
@@ -432,7 +437,7 @@ try {
   await writeFile('/tmp/contacts139-files-share-phone.png',Buffer.from(
     (await files.send('Page.captureScreenshot',{format:'png'})).data,'base64'));
   await run(files,'document.querySelector("[data-simply-command=swb_changeShareRecipient]").click();');
-  await until(files,'document.querySelector("iframe")?.contentWindow.muzeSolidContactsApp?.runtime.recipientRequest');
+  await until(files,'document.querySelector("iframe")?.contentWindow.muzeSolidPeopleApp?.runtime.recipientRequest');
   await run(files, `document.querySelector('iframe').contentDocument.querySelector('[data-simply-command=swb_cancelRecipient]').focus();`);
   await files.send('Page.bringToFront');
   await key(files, 'Escape', 27);
@@ -443,7 +448,7 @@ try {
   await run(files, `document.querySelector(
     '[data-simply-command=swb_changeShareRecipient]').focus();`);
   await key(files, 'Enter', 13);
-  await until(files, 'document.querySelector("iframe")?.contentWindow.muzeSolidContactsApp?.runtime.recipientRequest');
+  await until(files, 'document.querySelector("iframe")?.contentWindow.muzeSolidPeopleApp?.runtime.recipientRequest');
   await until(files, 'solidFiles.host.view.runtime.muzeSolidUiCall?.frameLoaded');
   const interruptedTicket = await run(files,
     'return solidFiles.host.view.runtime.muzeSolidUiCall.ticket.id;');
@@ -461,7 +466,7 @@ try {
   await until(files, '!solidFiles.host.view.runtime.muzeSolidUiCall');
   await until(files, 'document.activeElement.dataset.simplyCommand==="swb_changeShareRecipient"');
   await key(files, 'Enter', 13);
-  await until(files, 'document.querySelector("iframe")?.contentWindow.muzeSolidContactsApp?.runtime.recipientRequest');
+  await until(files, 'document.querySelector("iframe")?.contentWindow.muzeSolidPeopleApp?.runtime.recipientRequest');
   await run(files, `document.querySelector('iframe').contentDocument.querySelector(
     '[data-simply-command=swb_cancelRecipient]').click();`);
   await until(files, '!solidFiles.ui.runtime.sharing && !solidFiles.host.view.runtime.muzeSolidUiCall');
@@ -512,7 +517,7 @@ try {
   let frame;
   for (let attempt = 0; attempt < 200; attempt += 1) {
     const tree = await caller.send('Page.getFrameTree');
-    frame = tree.frameTree.childFrames?.find((item) => item.frame.url.includes('/contacts/'));
+    frame = tree.frameTree.childFrames?.find((item) => item.frame.url.includes('/people/'));
     if (frame) { break; }
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
@@ -641,7 +646,7 @@ try {
   let secondWorld;
   for (let attempt = 0; attempt < 250; attempt += 1) {
     const tree = await caller.send('Page.getFrameTree');
-    const second = tree.frameTree.childFrames?.find(item => item.frame.url.includes('/contacts/'));
+    const second = tree.frameTree.childFrames?.find(item => item.frame.url.includes('/people/'));
     if (second) {
       secondWorld = await caller.send('Page.createIsolatedWorld', {
         frameId: second.frame.id, worldName: 'recipient-test-online'

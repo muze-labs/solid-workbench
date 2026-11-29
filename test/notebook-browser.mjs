@@ -181,8 +181,8 @@ const app = 'globalThis.muzeSolidNotebookApp';
 async function run(page, code) {
   return page.evaluate('async()=>{' + code + '}');
 }
-async function until(page, expression) {
-  for (let i = 0; i < 400; i++) {
+async function until(page, expression, attempts = 400) {
+  for (let i = 0; i < attempts; i++) {
     if (await run(page, 'return Boolean(' + expression + ')')) {
       return;
     }
@@ -2372,7 +2372,10 @@ try {
   );
   await until(
     page,
-    `${app}?.runtime.collection?.state().title==='Notebooks' && !${app}.runtime.busy`
+    `${app}?.runtime.collection?.state().title==='Notebooks' && !${app}.runtime.busy`,
+    // The uncompressed cold graph alone takes over 16 seconds at 50 KiB/s;
+    // allow its sequential requests and collection initialization to complete.
+    1500
   );
   assert(
     await run(

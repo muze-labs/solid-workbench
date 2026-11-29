@@ -136,7 +136,7 @@ export const workspaceControls = {
         openAccountControls: (record) => {
           const app = new URL(record.entry.url);
           const suiteApps = [
-            'contacts',
+            'people',
             'files',
             'profile',
             'preferences',
@@ -187,7 +187,7 @@ export const workspaceControls = {
             capability: this.api.editPreferencesCapability
           },
           {
-            url: new URL('../contacts/', location.href).href,
+            url: new URL('../people/', location.href).href,
             capability: this.api.selectRecipientCapability
           },
           {

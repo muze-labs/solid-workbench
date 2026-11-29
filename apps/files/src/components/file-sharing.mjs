@@ -69,7 +69,7 @@ export const swbFileSharing = {
       this.runtime.sharing = true;
       try {
         const provider = this.api.launchUrl(
-          new URL('../contacts/', location.href).href,
+          new URL('../people/', location.href).href,
           { webId: owner }
         );
         const result = await host.muzeSolidUiInvoke(

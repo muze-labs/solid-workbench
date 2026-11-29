@@ -1,0 +1,165 @@
+@layer page {
+  .swb-contact-details {
+    display: flex;
+    flex-direction: column;
+  }
+  .solid-people-edit-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .solid-people-detail-bar {
+    flex: none;
+    padding: var(--solid-gap) var(--solid-inset);
+    background: var(--solid-surface);
+  }
+  .swb-contact-profile {
+    flex: none;
+    min-block-size: 0;
+    overflow: visible;
+    padding: 0 var(--solid-inset) 1rem;
+  }
+  .swb-contact-profile .swb-profile-card,
+  .swb-contact-profile .swb-profile-details {
+    display: block;
+    height: auto;
+  }
+  .swb-contact-profile .solid-people-editor {
+    display: block;
+    height: auto;
+    max-width: none;
+  }
+  .solid-people-editor .solid-people-value-label {
+    display: contents;
+  }
+  .solid-people-editor .solid-people-address {
+    min-inline-size: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+  .solid-people-editor label.contact-edit-line {
+    margin: 0;
+  }
+  .solid-people-editor textarea.contact-edit-value {
+    block-size: auto;
+    field-sizing: content;
+    resize: none;
+  }
+  .solid-people-editor textarea.contact-edit-value:hover {
+    box-shadow: inset 0 -1px var(--solid-divider);
+  }
+  .solid-people-editor textarea.contact-edit-value:focus {
+    background: var(--solid-selected);
+    box-shadow: inset 0 -2px var(--solid-accent-text);
+  }
+  @supports not (field-sizing: content) {
+    .solid-people-editor textarea.contact-edit-value {
+      resize: vertical;
+    }
+  }
+  .solid-people-back-wide {
+    display: none;
+  }
+  @container solid-list-detail (min-width: 40.001rem) {
+    .solid-people-back-wide {
+      display: inline;
+    }
+  }
+  .swb-contact-profile .swb-profile-fields {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+  }
+  .swb-contact-profile .swb-profile-label {
+    font-weight: 400;
+  }
+  .solid-people-sources dd {
+    white-space: pre-line;
+  }
+  .solid-people-sources summary {
+    padding-block: 0.5rem;
+  }
+  .solid-people-card-actions:has(li) {
+    display: block;
+  }
+  .solid-people-pending:empty,
+  .contact-role:empty {
+    display: none;
+  }
+  .swb-contact-profile .contact-picture::before {
+    display: none;
+  }
+  .solid-people-card-picture:empty {
+    display: none;
+  }
+  .swb-book-choice {
+    overflow-wrap: anywhere;
+  }
+  #solid-people-record-menu:popover-open {
+    display: grid;
+  }
+}
+
+@layer page {
+  .solid-people-initials > *,
+  .solid-people-card-picture > * {
+    grid-area: 1 / 1;
+  }
+  .solid-people-initials img,
+  .solid-people-card-picture img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+@layer page {
+  .swb-contact-profile .solid-people-property-section > .contact-heading {
+    display: block;
+  }
+  .solid-people-property-section:not(:has(dd)) {
+    display: none;
+  }
+}
+
+@layer page {
+  .contact-edit-line:has(.solid-people-value-label) {
+    grid-template-columns: minmax(6.5rem, 1fr) minmax(0, 3fr) 2rem;
+  }
+  .solid-people-contact-value {
+    grid-column: 2;
+  }
+}
+
+@layer page {
+  .solid-people-affiliations {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .solid-people-affiliations:empty {
+    display: none;
+  }
+  .solid-people-affiliations .swb-contact-select {
+    box-shadow: none;
+  }
+}
+
+@layer page {
+  .solid-people-property-inputs .contact-edit-remove,
+  .contact-edit-line:has(.solid-people-value-label) .contact-edit-remove {
+    grid-column: 3;
+  }
+}
+
+@layer page {
+  .solid-people-other-values {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+  .solid-people-other-values:empty {
+    display: none;
+  }
+}

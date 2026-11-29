@@ -3,7 +3,7 @@ import { muzeSolidUiAccountPresenter } from '../packages/solid-app-ui/src/compon
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { muzeSolidUiCapabilityDialog } from '../packages/solid-app-ui/src/components/capability-dialog.mjs';
-import { contactSession } from '../apps/contacts/src/components/contact-session.mjs';
+import { solidPeopleSession } from '../apps/people/src/components/contact-session.mjs';
 import { account } from '../packages/solid-app-ui/src/components/account.mjs';
 import { sessionRecovery } from '../packages/solid-app-ui/src/components/session-recovery.mjs';
 import { sessionServices } from '../packages/solid-app-ui/src/components/session-services.mjs';
@@ -214,7 +214,7 @@ test('disconnected Contacts reuses only its owner/workspace local dataset', (t) 
   host.workspaceContext = { id: 'one', settings: {} };
   host.session = {};
   host.resource = () => 'https://pod.example/one.ttl';
-  const resource = () => contactSession.actions.swb_contactsResource.call(view);
+  const resource = () => solidPeopleSession.actions.swb_contactsResource.call(view);
   assert.equal(resource(), 'https://pod.example/one.ttl');
   host.workspaceContext.id = 'two';
   host.resource = () => 'https://pod.example/two.ttl';

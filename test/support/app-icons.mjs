@@ -5,7 +5,7 @@ export async function checkAppIcons(page, origin) {
   for (const app of [
     'workbench',
     'files',
-    'contacts',
+    'people',
     'profile',
     'presenter',
     'notebook'

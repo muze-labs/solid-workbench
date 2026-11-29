@@ -1,5 +1,32 @@
 # Solid Workbench project context
 
+## People conformance evaluation, 29 November 2026
+
+The maintainer selects [CYC340](cycles/CYC-20261129-QG24H-340.md) after the
+[independent assessment and design discussion](people-design-conformance.md).
+[SRC341](sources/SRC-20261129-QG24H-341.md) retains the decisions and final
+file-picker scope clarification. Status: Accepted on 29 November 2026, on verified
+`spiral/CYC-20261129-QG24H-340-people-conformance` from main `f4fb03d`.
+
+Complete the clean People route/code rename, reference layout and interactions,
+multi-book local-first editing, organisation entities and bidirectional links,
+supported field rows and contacts-picker review. Integrate the existing file
+picker for opening address books; do not redesign the picker itself. The
+contacts picker is in scope. Defer embeds, custom-predicate/vocabulary editing
+and multi-book deletion/undo. These decisions supersede earlier plans to retain
+Contacts aliases and expose vocabulary management in the People workflow.
+
+Implementation and verification are recorded in
+[IMP342](implementations/IMP-20261129-QG24H-342.md) and
+[EVD343](evidence/EVD-20261129-QG24H-343.md). The renamed route is `/people/`.
+Source/build and People/native/browser checks pass; EVD343 distinguishes broad
+run failures, focused continuations and remaining verification limits. The
+complete minified People graph is 208231 bytes gzip, an advisory size excess.
+Unrelated roadmap and company-vision edits remain unchanged. The maintainer
+says “accepted”; ACC344 records acceptance and standing authorization to commit,
+merge normally, push main and remove the merged cycle branch. Publication and
+separate deployment are not authorized.
+
 ## Production-only size target, 29 November 2026
 
 The maintainer instructs that readable builds are excluded from size
@@ -3691,3 +3718,35 @@ merged-branch cleanup.
 The maintainer accepts direct model bindings in Contacts and the design
 example. ACC-20261118-QG24H-289 binds the implementation and verification.
 Standing authorization covers normal merge, push and merged-branch cleanup.
+
+## CYC340 People review corrections, 29 November 2026
+
+The maintainer clarifies that entering only an organisation name must create
+and link a named entity without an extra confirmation. This supersedes the
+offer-only interpretation. Field completion, Done and record/source changes
+commit to the current source; native local creation keys retain retry identity.
+Failures retain the draft and report through the existing toast.
+
+The reported Firefox Save in failure was narrowed by their console output to
+a choices object replaced by scalar "0", with correct dark colours. Editor
+and destination controls now use SimplyFlow option lists, preserving the choices
+independently of selection. Focused Chrome/Firefox and source/build checks pass;
+EVD343 preserves the exact diagnostic, browser scope, broad-suite qualifications
+and final graph size. Cycle remains Active on its dedicated branch; no human
+acceptance or commit/integration is inferred.
+
+CYC340 review now moves the existing-record Save in control to the action bar
+and styles source/type/property selects like the text inputs, with no border,
+pane-aware dark/light surfaces, retained chevrons and keyboard focus. The
+first-writable-containing-source default was already present and is retained.
+Chrome/Firefox phone/wide probes and source/build checks pass; EVD343 records
+the broader command separately. The maintainer confirmed the previous empty
+select bug fixed, not the entire cycle accepted. No commit or integration.
+
+CYC340's latest review replaces the action-bar source select with a Save in
+button opening the existing popover/menu design. Current writable addressbooks
+are listed and the destination marked; first-writable-containing-source defaults
+remain. Firefox phone placement reuses solidToolbarPlacement with SimplyFlow
+events/style binding. Final source/build, focused Chrome/Firefox, general app
+and source-specific recipient checks pass; EVD343 records the broader-suite
+limitation and 208231-byte advisory graph size. Cycle remains Active/uncommitted.

@@ -214,7 +214,7 @@ async function capture(name) {
   );
 }
 try {
-  chrome = await startChrome(origin + '/contacts/');
+  chrome = await startChrome(origin + '/people/');
   page = await chrome.page();
   await page.ready();
   await page.send('Emulation.setDeviceMetricsOverride', {
@@ -223,7 +223,7 @@ try {
     deviceScaleFactor: 1,
     mobile: true
   });
-  await wait('window.solidContacts?.store');
+  await wait('window.solidPeople?.store');
   await click('[data-simply-command=newContact]');
   await capture('contacts-new-phone');
   await click('.new-contact-dialog [name=name]');
@@ -234,8 +234,9 @@ try {
   );
   await wait('!document.querySelector(".new-contact-dialog").open');
   await wait('!document.getAnimations().some(a => a.playState === "running")');
+  await click('[data-simply-command=solidPeopleBack]');
   const searchPosition = await evaluate(`(() => {
-    const toolbar = document.querySelector('.swb-contacts-toolbar').getBoundingClientRect();
+    const toolbar = document.querySelector('.swb-people-toolbar').getBoundingClientRect();
     const list = document.querySelector('.solid-people-browser').getBoundingClientRect();
     return { bottom: toolbar.bottom, listBottom: list.bottom, top: toolbar.top };
   })()`);
@@ -245,17 +246,17 @@ try {
     'Contacts search stays within phone thumb reach'
   );
   await evaluate(`(() => {
-    globalThis.muzeSolidContactsTestRows = solidContacts.ui.data.peopleModel.state.data;
+    globalThis.muzeSolidContactsTestRows = solidPeople.ui.data.peopleModel.state.data;
     const example = muzeSolidContactsTestRows[0];
-    solidContacts.ui.data.peopleModel.state.data = Array.from({ length: 50 }, (_, index) => ({
+    solidPeople.ui.data.peopleModel.state.data = Array.from({ length: 50 }, (_, index) => ({
       ...example, id: 'urn:contacts-scroll-fixture:' + index,
       label: 'Example contact ' + index
     }));
   })()`);
   await wait('document.querySelectorAll(".swb-contact-select").length === 50');
   const listPoint = await evaluate(`(() => {
-    const box = document.querySelector('.swb-contacts-scroll').getBoundingClientRect();
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const box = document.querySelector('.swb-people-scroll').getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: Math.min(innerHeight - 100, box.y + 200) };
   })()`);
   await page.send('Input.dispatchMouseEvent', {
     type: 'mouseWheel',
@@ -263,15 +264,12 @@ try {
     deltaX: 0,
     deltaY: 500
   });
-  await wait('document.querySelector(".swb-contacts-scroll").scrollTop > 0');
-  assert.equal(
-    await evaluate(
-      'document.querySelector(".swb-contacts-toolbar").getBoundingClientRect().top'
-    ),
-    searchPosition.top
-  );
+  await wait('document.querySelector(".solid-people-page-scroll").scrollTop > 0');
+  assert.ok(Math.abs(await evaluate(
+    'document.querySelector(".swb-people-toolbar").getBoundingClientRect().top'
+  ) - searchPosition.top) < 1, 'The command bar stays in place within fractional rounding');
   await evaluate(
-    'solidContacts.ui.data.peopleModel.state.data = muzeSolidContactsTestRows'
+    'solidPeople.ui.data.peopleModel.state.data = muzeSolidContactsTestRows'
   );
   await wait('document.querySelectorAll(".swb-contact-select").length === 1');
   assert.equal(await evaluate('document.querySelector("#solid-people-search").hidden'), true);
@@ -285,25 +283,24 @@ try {
   assert.equal(await evaluate('document.activeElement.getAttribute("aria-controls")'), 'solid-people-search');
   await wait('document.querySelector(".swb-contact-select")');
   await capture('contacts-phone');
-  await evaluate(`solidContacts.host.run(() => solidContacts.ui.api.readPublishedVocabulary(
-    location.origin + '/missing-vocabulary.ttl'))`);
-  await wait("document.querySelector('.solid-toast:not([hidden])').textContent.includes('Request failed (404).')");
+  await evaluate(`solidPeople.host.run(() => { throw new Error('Address book access denied.'); })`);
+  await wait("document.querySelector('.solid-toast:not([hidden])').textContent.includes('Address book access denied.')");
   assert.equal(await evaluate("document.querySelector('.swb-suite-status').textContent.trim()"), '');
-  await evaluate("solidContacts.host.notify('Background operation finished.')");
-  assert.equal(await evaluate("document.querySelector('.swb-toast-text').textContent"), 'Request failed (404).');
+  await evaluate("solidPeople.host.notify('Background operation finished.')");
+  assert.equal(await evaluate("document.querySelector('.swb-toast-text').textContent"), 'Address book access denied.');
   await capture('contacts-error-toast-phone');
-  await evaluate("document.querySelector('.swb-contacts-list .swb-letter').focus()");
+  await evaluate("document.querySelector('.swb-people-list .swb-letter').focus()");
   await evaluate("document.querySelector('.swb-toast-dismiss').focus()");
   await key('Enter', 'Enter', 13, '\r');
   await wait("document.querySelector('.solid-toast').hidden && document.activeElement.matches('.swb-letter')");
 
   for (const [selector, direction] of [
-    ['.swb-contacts-list .swb-letter', 'index'],
-    ['.swb-contacts-list .solid-people-jump:not(:disabled)', 'list']
+    ['.swb-people-list .swb-letter', 'index'],
+    ['.swb-people-list .solid-people-jump:not(:disabled)', 'list']
   ]) {
     const transition = await evaluate(`(async () => {
       document.querySelector('${selector}').click();
-      const moving = muzeSolidContactsApp.runtime.solidPeopleLetterTransition;
+      const moving = muzeSolidPeopleApp.runtime.solidPeopleLetterTransition;
       await moving.ready;
       const root = document.documentElement;
       const name = type => getComputedStyle(root,
@@ -320,10 +317,10 @@ try {
   await page.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
   });
-  await click('.swb-contacts-list .swb-letter');
+  await click('.swb-people-list .swb-letter');
   await wait("document.activeElement.matches('.solid-people-jump')");
-  assert.equal(await evaluate('Boolean(muzeSolidContactsApp.runtime.solidPeopleLetterTransition)'), false);
-  await click('.swb-contacts-list .solid-people-jump:not(:disabled)');
+  assert.equal(await evaluate('Boolean(muzeSolidPeopleApp.runtime.solidPeopleLetterTransition)'), false);
+  await click('.swb-people-list .solid-people-jump:not(:disabled)');
   await wait("document.activeElement.matches('.swb-letter')");
   await page.send('Emulation.setEmulatedMedia', { features: [] });
 
@@ -346,28 +343,8 @@ try {
   await evaluate(`document.querySelector('[data-simply-command=swb_openBookDialog]').click()`);
   await wait(`document.querySelector('.swb-open-book').open`);
   await capture('contacts-books-phone');
-  await page.send('Network.enable');
-  const network = { latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
-  await page.send('Network.emulateNetworkConditions', { ...network, offline: true });
-  await wait('!navigator.onLine');
-  await evaluate(`(() => {
-    const form = document.querySelector('[data-simply-command=solidPeopleAddVocabulary]');
-    form.elements.ontology.value = location.origin + '/vocab/craft';
-    form.requestSubmit();
-  })()`);
-  await wait(`document.querySelector('[data-simply-list=solidPeopleVocabularySources]').textContent.includes('Waiting for a copy')`);
-  assert.equal(ontologyReads, 0);
-  await page.send('Network.emulateNetworkConditions', { ...network, offline: false });
-  await wait(`document.querySelector('[data-simply-field=solidPeopleOntologyStatus]').textContent.includes('available offline')`);
-  assert.equal(ontologyReads, 1);
-  ontologyDeclaresBase = false;
-  await evaluate(`document.querySelector('[data-simply-command=solidPeopleRefreshVocabulary]').click()`);
-  await wait(`document.querySelector('[data-simply-field=solidPeopleOntologyStatus]').textContent.includes('final Turtle document URL')`);
-  ontologyDeclaresBase = true;
-  ontologyAvailable = false;
-  await evaluate(`document.querySelector('[data-simply-command=solidPeopleRefreshVocabulary]').click()`);
-  await wait(`document.querySelector('[data-simply-field=solidPeopleOntologyStatus]').textContent.includes('503')`);
-  assert.match(await evaluate(`document.querySelector('[data-simply-list=solidPeopleVocabularySources]').textContent`), /Available offline/);
+  assert.equal(await evaluate("document.querySelector('[data-simply-command=solidPeopleAddVocabulary]') === null"), true);
+  assert.equal(ontologyReads, 0, 'deferred vocabularies are never fetched');
 
   await evaluate(`document.querySelector('.swb-open-book [data-simply-command=solidCloseDialog]').click()`);
   await wait(`!document.querySelector('.swb-open-book').open`);
@@ -376,9 +353,11 @@ try {
   await capture('contacts-edit-phone');
   assert.equal(await evaluate("document.querySelector('[data-simply-command=solidPeopleToggleEditing]').getAttribute('aria-pressed')"), 'true');
   assert.equal(await evaluate(`(() => {
-    const toolbar = document.querySelector('.swb-contacts-toolbar');
-    const rect = toolbar.getBoundingClientRect();
-    return rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
+    const toolbar = document.querySelector('.solid-people-detail-bar');
+    return [...toolbar.querySelectorAll('button')].filter(button => button.checkVisibility()).every(button => {
+      const rect = button.getBoundingClientRect();
+      return rect.left >= -1 && rect.right <= innerWidth + 1 && rect.bottom <= innerHeight;
+    });
   })()`), true, 'People commands remain on screen while editing a card');
   const editLayout = await evaluate(`(() => {
     const form = document.querySelector('.solid-people-editor');
@@ -397,53 +376,34 @@ try {
   await wait('!document.querySelector(".solid-people-editor").elements.phone.value');
   await wait('document.activeElement.matches("[data-simply-command=solidPeopleAddValue]")');
 
-  await evaluate(`document.querySelector('.solid-people-property-inputs').parentElement.querySelector('summary').click()`);
-  await evaluate(`[...document.querySelectorAll('[data-simply-command=solidPeopleAddProperty]')]
-    .find(button => button.textContent.trim() === 'Craft').click()`);
-  await wait('document.activeElement?.matches(".solid-people-property-inputs textarea")');
+  await click('[data-simply-command=solidPeopleAddProperty]');
+  await wait('document.activeElement?.matches(".solid-people-property-inputs select")');
+  await key('Enter', 'Enter', 13, '\r');
+  await wait('document.activeElement?.matches(".solid-people-property-inputs input")');
   await page.send('Input.insertText', { text: 'Bookbinding' });
-  await reload();
-  await wait(`document.querySelector('.solid-people-property-inputs textarea')?.value === 'Bookbinding'`);
-  await click('[data-simply-command=solidPeopleDone]');
-  await wait(`document.querySelector('[data-simply-list=solidPeoplePropertyDetails]').textContent.includes('Bookbinding')`);
+  await evaluate(`(async () => {
+    const app = muzeSolidPeopleApp;
+    app.actions.solidPeopleRememberDraft();
+    app.actions.solidPeopleFlushDrafts();
+    await app.actions.solidPeopleFlushSaves();
+  })()`);
   await reload();
   await wait(`document.querySelector('[data-simply-list=solidPeoplePropertyDetails]')?.textContent.includes('Bookbinding')`);
-  assert.equal(ontologyReads, 3, 'cached properties require no ontology request on reload');
-  assert.equal(await evaluate(`muzeSolidContactsApp.actions.solidPeopleKnownProperties()
-    .find(field => field.label === 'Craft').name`), origin + '/pod/vocab/craft.ttl#craft');
-  assert.equal(await evaluate(`(() => {
-    const app = muzeSolidContactsApp;
-    const node = app.runtime.store.collection.get(app.runtime.selected);
-    const term = location.origin + '/pod/vocab/craft.ttl#craft';
-    return String(node[node.graph.propertyName(term)]);
-  })()`), 'Bookbinding');
-  await evaluate(`document.querySelector('[data-simply-command=swb_openBookDialog]').click()`);
-  await wait(`document.querySelector('.swb-open-book').open`);
-  assert.equal(await evaluate(`document.querySelector('[data-simply-list=solidPeopleVocabularySources] a').href`),
-    origin + '/vocab/craft');
-  await evaluate(`document.querySelector('[data-simply-command=solidPeopleForgetVocabulary]').click()`);
-  await wait(`!document.querySelector('[data-simply-list=solidPeoplePropertyDetails]').textContent.includes('Bookbinding')`);
-  ontologyAvailable = true;
-  ontologyDeclaresBase = false;
-  await evaluate(`(() => {
-    const form = document.querySelector('[data-simply-command=solidPeopleAddVocabulary]');
-    form.elements.ontology.value = location.origin + '/pod/vocab/craft.ttl';
-    form.requestSubmit();
-  })()`);
-  await wait(`document.querySelector('[data-simply-list=solidPeoplePropertyDetails]').textContent.includes('Bookbinding')`);
-  await evaluate(`document.querySelector('.swb-open-book [data-simply-command=solidCloseDialog]').click()`);
-  await wait(`!document.querySelector('.swb-open-book').open`);
+  assert.equal(ontologyReads, 0, 'supported property edits need no ontology request');
+  await wait('document.activeElement?.matches(".swb-contact-details")');
+  await wait('document.querySelector(".swb-contact-details").getBoundingClientRect().right <= innerWidth + 1');
   await click('[data-simply-command=editProfile]');
   await wait('document.querySelector(".swb-profile-form").checkVisibility()');
   await wait('document.activeElement === document.querySelector(".swb-profile-form").elements.name');
+  assert.equal(await evaluate(`document.querySelector('.solid-people-property-inputs input').value`), 'Bookbinding');
   await click('[data-simply-command=cancelProfile]');
   await wait('!document.querySelector(".swb-profile-form").checkVisibility()');
   await click('[data-simply-command=solidPeopleIndex]');
   await wait('document.activeElement.matches(".solid-people-jump")');
-  await wait('!muzeSolidContactsApp.runtime.solidPeopleLetterTransition');
-  await click('.swb-contacts-list .solid-people-jump:not(:disabled)');
+  await wait('!muzeSolidPeopleApp.runtime.solidPeopleLetterTransition');
+  await click('.swb-people-list .solid-people-jump:not(:disabled)');
   await wait('document.activeElement.matches(".swb-letter")');
-  await wait('!muzeSolidContactsApp.runtime.solidPeopleLetterTransition');
+  await wait('!muzeSolidPeopleApp.runtime.solidPeopleLetterTransition');
   await click('.swb-contact-select');
   await wait('document.activeElement.matches(".swb-contact-details")');
   await click('[aria-controls=solid-people-search]');
@@ -461,13 +421,12 @@ try {
   await capture('contacts-desktop');
   await checkPeopleMenus();
   await evaluate(`(async () => {
-    const app = muzeSolidContactsApp;
+    const app = muzeSolidPeopleApp;
     await app.actions.saveContact(app.runtime.selected, {
       photos: location.origin + '/portrait.png'
     });
   })()`);
-  assert.equal(portraitReads, 0, 'listing and opening contacts do not fetch photos');
-  await click('[data-simply-command=swb_viewPhotos]');
+  await wait('document.querySelector(".solid-people-card-picture img")?.naturalWidth === 1');
   await wait(`['.solid-people-initials img', '.solid-people-card-picture img']
     .every(selector => document.querySelector(selector)?.naturalWidth === 1)`);
   assert.equal(portraitReads, 1, 'the row and contact card share the requested photo');

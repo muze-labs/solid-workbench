@@ -6,7 +6,7 @@ import terser from '@rollup/plugin-terser';
 
 const appNames = [
   'launcher',
-  'contacts',
+  'people',
   'files',
   'profile',
   'preferences',
@@ -45,7 +45,7 @@ function sharedChunk(id, { getModuleInfo }) {
     return 'inspector/host';
   }
   if (id.includes('/node_modules/ical.js/')) {
-    return 'contacts/vcard-parser';
+    return 'people/vcard-parser';
   }
   if (id.includes('/node_modules/pdfjs-dist/')) {
     return 'documents/pdf-engine';

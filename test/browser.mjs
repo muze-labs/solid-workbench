@@ -369,7 +369,7 @@ try {
     );
     assert.equal(
       await evaluate('return document.querySelector("h1").textContent;'),
-      ({ launcher: 'Solid Workbench', contacts: 'People' })[name] ??
+      ({ launcher: 'Solid Workbench', people: 'People' })[name] ??
         (name[0].toUpperCase() + name.slice(1))
     );
     if (name === 'launcher') {
@@ -378,7 +378,7 @@ try {
     if (name !== 'launcher') {
       assert.deepEqual(
         await evaluate(
-          'return [...document.querySelectorAll("a[href]:not(.swb-account-name)")].map(link=>link.getAttribute("href")).filter(href=>/^(?:\\.\\.\\/|\\/)(?:workbench|launcher|contacts|profile|files)(?:\\/|$)/.test(href));'
+          'return [...document.querySelectorAll("a[href]:not(.swb-account-name)")].map(link=>link.getAttribute("href")).filter(href=>/^(?:\\.\\.\\/|\\/)(?:workbench|launcher|people|profile|files)(?:\\/|$)/.test(href));'
         ),
         []
       );
@@ -405,7 +405,7 @@ try {
   }
   async function closePreferences() {
     await evaluate(
-      'await (window.solidLauncher || window.solidContacts).host.view.actions.muzeSolidUiCheckCapabilityClose();'
+      'await (window.solidLauncher || window.solidPeople).host.view.actions.muzeSolidUiCheckCapabilityClose();'
     );
     await wait(
       '!document.querySelector(".muze-solid-ui-capability-dialog").open'
@@ -716,8 +716,8 @@ try {
     !calls.some((call) => call.method === 'PUT' || call.method === 'DELETE')
   );
 
-  await visit('contacts/');
-  await wait('window.solidContacts?.store');
+  await visit('people/');
+  await wait('window.solidPeople?.store');
   await click('.swb-account-button');
   await wait(
     'document.querySelector("#muze-solid-ui-account-menu").matches(":popover-open")'
@@ -843,7 +843,7 @@ try {
   await evaluate(
     'document.querySelector("[data-simply-command=newContact]").click();'
   );
-  await submit('.swb-contacts-list form', { name: 'Sparse person' });
+  await submit('.swb-people-list form', { name: 'Sparse person' });
   await wait(
     'document.querySelector(".swb-profile-card h2")?.textContent==="Sparse person"'
   );
@@ -854,10 +854,12 @@ try {
     'const input=document.querySelector(".swb-profile-card [name=notes]");' +
       'input.value="Unsaved workspace draft";' +
       'input.dispatchEvent(new Event("input",{bubbles:true}));' +
-      'const managed=window.solidContacts.host.managed;' +
+      'const managed=window.solidPeople.host.managed;' +
       'const state=await managed.getState();' +
       'document.querySelector(".swb-profile-card [data-simply-command=cancelProfile]").click();' +
-      'await managed.restoreState(state);'
+      'await managed.restoreState(state);' +
+      'window.solidPeople.ui.actions.solidPeopleRememberDraft();' +
+      'await window.solidPeople.ui.actions.solidPeopleFlushSaves();'
   );
   await wait(
     '!document.querySelector(".swb-profile-card form").hidden && ' +
@@ -865,9 +867,9 @@ try {
       '"Unsaved workspace draft"'
   );
   assert(
-    !(
+    (
       await evaluate(
-        'return await window.solidContacts.store.service' +
+        'return await window.solidPeople.store.service' +
           '.workspace.graph("contacts").write();'
       )
     ).includes('Unsaved workspace draft')
@@ -889,18 +891,18 @@ try {
     ),
     /second@example.org/
   );
-  await visit('contacts/');
-  await wait('window.solidContacts?.store');
+  await visit('people/');
+  await wait('window.solidPeople?.store');
   await capture('contacts-local');
   const localContactId = await evaluate(
-    'return window.solidContacts.store.collection.list()[0].id;'
+    'return window.solidPeople.store.collection.list()[0].id;'
   );
   await visit('profile/?contact=' + encodeURIComponent(localContactId));
   await wait(
     'document.querySelector(".swb-profile-card h2")?.textContent==="Edited contact"'
   );
-  await visit('contacts/');
-  await wait('window.solidContacts?.store');
+  await visit('people/');
+  await wait('window.solidPeople?.store');
   await account('connectDialog');
   assert.equal(
     await evaluate(
@@ -910,14 +912,14 @@ try {
   );
   await submit('.connect-dialog form', { webId });
   await wait(
-    'window.solidContacts.host.session && !document.querySelector(".connect-dialog").open'
+    'window.solidPeople.host.session && !document.querySelector(".connect-dialog").open'
   );
   await wait(
     'document.querySelector(".swb-account-name").textContent.trim()==="Remote Person"'
   );
   assert.equal(
     await evaluate(
-      'return document.querySelector("#muze-solid-ui-account-menu").textContent.includes(window.solidContacts.host.session.webId);'
+      'return document.querySelector("#muze-solid-ui-account-menu").textContent.includes(window.solidPeople.host.session.webId);'
     ),
     false
   );
@@ -1766,7 +1768,7 @@ try {
       'window.solidLauncher.host.preferences.launchTarget==="window"'
   );
   const contactsWindow = await openApp(
-    '.swb-app-grid a[href*=contacts]',
+    '.swb-app-grid a[href*=people]',
     'window'
   );
   contactsWindow.page.close();
@@ -2075,19 +2077,19 @@ try {
     [0, 255, 7, 128]
   );
   await capture('files-desktop');
-  await visit('contacts/');
-  await wait('window.solidContacts?.store');
+  await visit('people/');
+  await wait('window.solidPeople?.store');
   await wait('document.querySelector(".swb-contact-select")');
   await evaluate('document.querySelector(".swb-contact-select").click();');
   await wait(`document.querySelector('[aria-label="Contact actions"]').checkVisibility()`);
   await evaluate(`document.querySelector('[aria-label="Contact actions"] [data-simply-command="remove"]').click();`);
   await wait(
-    'document.querySelector(".swb-contacts-list .swb-empty").textContent.includes("No contacts")'
+    'document.querySelector(".swb-people-list .swb-empty").textContent.includes("No contacts")'
   );
   await evaluate(
     'document.querySelector("[data-simply-command=newContact]").click();'
   );
-  await submit('.swb-contacts-list form', {
+  await submit('.swb-people-list form', {
     name: '<img src=x onerror="window.injected=true">'
   });
   await wait(
@@ -2126,14 +2128,14 @@ try {
   );
   await wait('!document.querySelector("dialog:modal")');
   await evaluate(
-    `window.solidContacts.host.view.actions.solidHideToast();`
+    `window.solidPeople.host.view.actions.solidHideToast();`
   );
   await wait('document.querySelector(".solid-toast").hidden');
   await click('[aria-controls=solid-people-search]');
   await wait('document.activeElement.matches("#solid-people-search input")');
   await evaluate(`
-    window.solidContacts.host.message('Persistent recovery guidance');
-    window.solidContacts.host.notify('Contact changes saved.');
+    window.solidPeople.host.message('Persistent recovery guidance');
+    window.solidPeople.host.notify('Contact changes saved.');
   `);
   await wait(
     'document.querySelector(".solid-toast").hidden===false'
@@ -2200,23 +2202,23 @@ try {
     y: 100
   });
   await evaluate(
-    `window.solidContacts.host.notify('Nonessential confirmation');`
+    `window.solidPeople.host.notify('Nonessential confirmation');`
   );
   await wait(
     'document.querySelector(".solid-toast").hidden===false'
   );
   await new Promise((resolve) => setTimeout(resolve, 8200));
   await wait('document.querySelector(".solid-toast").hidden');
-  await evaluate(`window.solidContacts.host.notify('First notification');`);
+  await evaluate(`window.solidPeople.host.notify('First notification');`);
   await wait('!document.querySelector(".solid-toast").hidden');
   await evaluate(
-    `window.solidContacts.host.view.actions.solidHideToast();`
+    `window.solidPeople.host.view.actions.solidHideToast();`
   );
   await wait(
     'document.querySelector(".solid-toast").hasAttribute("data-solid-toast-closing")'
   );
   await evaluate(
-    `window.solidContacts.host.notify('Replacement notification');`
+    `window.solidPeople.host.notify('Replacement notification');`
   );
   await new Promise((resolve) => setTimeout(resolve, 400));
   assert.equal(
@@ -2232,11 +2234,11 @@ try {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
   });
   await evaluate(
-    `window.solidContacts.host.view.actions.solidHideToast();`
+    `window.solidPeople.host.view.actions.solidHideToast();`
   );
   await wait('document.querySelector(".solid-toast").hidden');
   await evaluate(
-    `window.solidContacts.host.notify('Reduced motion notification');`
+    `window.solidPeople.host.notify('Reduced motion notification');`
   );
   await wait('!document.querySelector(".solid-toast").hidden');
   assert.equal(
@@ -2247,11 +2249,11 @@ try {
     'Reduced motion skips toast animation'
   );
   await evaluate(
-    `window.solidContacts.host.view.actions.solidHideToast();`
+    `window.solidPeople.host.view.actions.solidHideToast();`
   );
   await wait('document.querySelector(".solid-toast").hidden');
   await page.send('Emulation.setEmulatedMedia', { features: [] });
-  await evaluate(`window.solidContacts.host.message('');`);
+  await evaluate(`window.solidPeople.host.message('');`);
   await click('.swb-account-button');
   await wait(
     'document.querySelector("#muze-solid-ui-account-menu").matches(":popover-open")'
@@ -2398,7 +2400,7 @@ try {
   );
   assert.equal(
     await evaluate(
-      'const pane=document.querySelector(".swb-contacts-list");const layout=document.querySelector(".swb-split-view");return pane.clientWidth<=layout.clientWidth && [...document.querySelectorAll(".swb-contacts-toolbar > button")].every(button=>button.getBoundingClientRect().right<=innerWidth);'
+      'const pane=document.querySelector(".swb-people-list");const layout=document.querySelector(".swb-split-view");return pane.clientWidth<=layout.clientWidth && [...document.querySelectorAll(".swb-people-toolbar > button")].every(button=>button.getBoundingClientRect().right<=innerWidth);'
     ),
     true,
     'All mobile Contacts toolbar actions must fit in the visible pane'
@@ -2461,26 +2463,26 @@ try {
   });
   await capture('contacts-desktop-light');
   const tombstone = await evaluate(
-    'return await window.solidContacts.store.service.workspace.graph("contacts").write();'
+    'return await window.solidPeople.store.service.workspace.graph("contacts").write();'
   );
   assert.match(tombstone, /deleted/);
   const contactsBeforeDisconnect = await evaluate(
-    'return solidContacts.ui.runtime.collectionKey;'
+    'return solidPeople.ui.runtime.collectionKey;'
   );
   await account('connectDialog');
   await click('[data-simply-command=swb_accountDisconnect]');
-  await wait('solidContacts.host.session.disconnected');
+  await wait('solidPeople.host.session.disconnected');
   const beforeDisconnectedReload = calls.length;
-  await visit('contacts/');
-  await wait('window.solidContacts?.store');
-  assert.equal(await evaluate('return solidContacts.ui.runtime.collectionKey;'),
+  await visit('people/');
+  await wait('window.solidPeople?.store');
+  assert.equal(await evaluate('return solidPeople.ui.runtime.collectionKey;'),
     contactsBeforeDisconnect, 'Disconnected reload reopens the same native local collection.');
-  assert.equal(await evaluate('return solidContacts.host.session;'), null);
-  assert.equal(await evaluate('return solidContacts.host.view.data.muzeSolidUiAccountStatus;'),
+  assert.equal(await evaluate('return solidPeople.host.session;'), null);
+  assert.equal(await evaluate('return solidPeople.host.view.data.muzeSolidUiAccountStatus;'),
     'Disconnected');
   const reloadedContacts = await evaluate(`
-    return solidContacts.store.collection.list().map(node =>
-      solidContacts.ui.api.readProfile(node).name);
+    return solidPeople.store.collection.list().map(node =>
+      solidPeople.ui.api.readProfile(node).name);
   `);
   assert(reloadedContacts.includes('Robin de Vries'),
     'Disconnected native collection: ' + JSON.stringify(reloadedContacts));
@@ -2489,7 +2491,7 @@ try {
     'Disconnected reload performs no Pod discovery or reads.');
   await account('connectDialog');
   await submit('.connect-dialog form', { webId });
-  await wait('solidContacts.host.session && !document.querySelector(".connect-dialog").open');
+  await wait('solidPeople.host.session && !document.querySelector(".connect-dialog").open');
   const otherTarget = await page.send('Target.createTarget', {
     url: appBase + 'workbench/'
   });
@@ -2512,7 +2514,7 @@ try {
   await account('connectDialog');
   await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-logout-section").hidden');
   await evaluate(
-    'await solidContacts.host.view.actions.swb_refreshPreferences();'
+    'await solidPeople.host.view.actions.swb_refreshPreferences();'
   );
   const beforeLogout = calls.length;
   await click('[data-simply-command=swb_accountLogout]');
@@ -2530,7 +2532,7 @@ try {
     'Other open apps clear authorization without reloading.'
   );
   await wait(
-    'window.solidContacts?.store && !window.solidContacts.host.session'
+    'window.solidPeople?.store && !window.solidPeople.host.session'
   );
   assert.equal(
     await otherPage.evaluate(() => window.solidLauncher.host.session),

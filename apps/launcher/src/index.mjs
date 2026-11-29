@@ -133,7 +133,7 @@ const definition = {
     conflictReview: { hidden: '' },
     localVersion: '',
     podVersion: '',
-    contactsLink: { href: '../contacts/' },
+    contactsLink: { href: '../people/' },
     filesLink: { href: '../files/' },
     presenterLink: { href: '../presenter/' },
     notebookLink: { href: '../notebook/' },

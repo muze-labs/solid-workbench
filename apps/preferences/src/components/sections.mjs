@@ -1,7 +1,7 @@
 import styles from './sections.css' with { type: 'text' };
 import template from '../sections.html?template' with { type: 'text' };
 import { settingsSections as workbench } from '../../../launcher/src/settings-sections.mjs';
-import { settingsSections as contacts } from '../../../contacts/src/settings-sections.mjs';
+import { settingsSections as people } from '../../../people/src/settings-sections.mjs';
 import { settingsSections as files } from '../../../files/src/settings-sections.mjs';
 import { settingsSections as profile } from '../../../profile/src/settings-sections.mjs';
 
@@ -13,7 +13,7 @@ const common = [
 ];
 const contributions = {
   workbench,
-  contacts,
+  people,
   files,
   profile,
   presenter: [],

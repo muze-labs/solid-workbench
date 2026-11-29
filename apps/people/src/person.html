@@ -1,0 +1,603 @@
+<div style="display: contents">
+  <p
+    class="swb-empty solid-empty-text"
+    data-simply-field="profile.empty"
+    data-simply-transform="escape_html"
+  >
+    No profile selected.
+  </p>
+  <article
+    class="swb-profile-card contact-card"
+    hidden
+    data-simply-field="profile.visibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    {{include:../../../packages/solid-profile/src/person-details.html}}
+    <p
+      class="solid-caption"
+      data-simply-field="profile.sourceLabel"
+      data-simply-transform="escape_html"
+    ></p>
+    <div>
+      <section
+        hidden
+        data-simply-field="solidPeopleMemberSection"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+      >
+        <h3 class="contact-heading">people</h3>
+        <p
+          class="solid-status"
+          role="status"
+          data-simply-field="solidPeopleMemberStatus"
+          data-simply-transform="escape_html"
+        ></p>
+        <ul class="solid-list" data-simply-list="solidPeopleMembers">
+          <template
+            ><li>
+              <a
+                class="solid-row swb-contact-select"
+                data-simply-field="link"
+                data-simply-transform="attributes"
+                data-simply-attributes="href data-person-id"
+              >
+                <span
+                  data-simply-field="label"
+                  data-simply-transform="escape_html"
+                ></span>
+                <small
+                  class="solid-row-note"
+                  data-simply-field="role"
+                  data-simply-transform="escape_html"
+                ></small>
+              </a></li
+          ></template>
+        </ul>
+      </section>
+    </div>
+    <form
+      class="swb-profile-form solid-people-editor"
+      hidden
+      data-simply-field="profile.formVisibility"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+      data-simply-command="saveProfile"
+      data-simply-behavior="solidPeopleEditKeys"
+    >
+      <header class="contact-head">
+        {{include:../../../packages/solid-profile/src/person-picture.html}}
+        <div class="contact-names">
+          <p class="solid-context">
+            editing
+            <span
+              data-simply-field="profile.contactKind"
+              data-simply-transform="escape_html"
+            ></span>
+          </p>
+          <h2
+            class="solid-section-title"
+            data-simply-field="profile.name"
+            data-simply-transform="escape_html"
+          ></h2>
+          <p class="contact-edit-picture-actions">
+            <button
+              type="button"
+              class="contact-edit-add"
+              data-simply-command="solidPeopleEditPhoto"
+            >
+              <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+                <use href="../assets/feather-icons.svg#image"></use>
+              </svg>
+              <span
+                data-simply-field="solidPeoplePhotoLabel"
+                data-simply-transform="escape_html"
+              ></span>
+            </button>
+            <button
+              type="button"
+              class="contact-edit-add"
+              data-simply-command="solidPeopleRemovePhoto"
+            >
+              remove photo
+            </button>
+          </p>
+        </div>
+      </header>
+      <div class="contact-edit">
+        <section class="contact-edit-group">
+          <label class="contact-edit-line solid-label"
+            ><span class="contact-edit-prop">given name</span>
+            <input
+              class="contact-edit-value solid-control"
+              name="givenName"
+              data-simply-field="profile.givenName"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.givenName"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+          <label class="contact-edit-line solid-label"
+            ><span class="contact-edit-prop">family name</span>
+            <input
+              class="contact-edit-value solid-control"
+              name="familyName"
+              data-simply-field="profile.familyName"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.familyName"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">name</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="name"
+              data-simply-field="profile.name"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.name"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">role</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="role"
+              data-simply-field="profile.role"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.role"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">organisation</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="organization"
+              data-simply-behavior="solidPeopleOrganizationInput"
+              data-simply-field="profile.organization"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.organization"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+          <button
+            type="button"
+            class="contact-edit-add"
+            data-simply-command="solidPeopleOfferOrganization"
+          >
+            choose organisation
+          </button>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">subject pronoun</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="subjectPronoun"
+              data-simply-field="profile.subjectPronoun"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.subjectPronoun"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">object pronoun</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="objectPronoun"
+              data-simply-field="profile.objectPronoun"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.objectPronoun"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">relative pronoun</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="relativePronoun"
+              data-simply-field="profile.relativePronoun"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.relativePronoun"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+        </section>
+        <textarea
+          hidden
+          name="phone"
+          data-simply-field="profile.phone"
+        ></textarea>
+        <textarea
+          hidden
+          name="email"
+          data-simply-field="profile.email"
+        ></textarea>
+        <textarea
+          hidden
+          name="website"
+          data-simply-field="profile.website"
+        ></textarea>
+        <div data-simply-list="solidPeopleContactGroups">
+          <template>
+            <section class="contact-edit-group">
+              <h3
+                class="contact-heading"
+                data-simply-field="label"
+                data-simply-transform="escape_html"
+              ></h3>
+              <div data-simply-list="rows">
+                <template>
+                  <div class="contact-edit-line">
+                    <label
+                      class="contact-edit-prop solid-select-wrap"
+                      data-simply-field="kindControl"
+                      data-simply-transform="attributes"
+                      data-simply-attributes="hidden"
+                    >
+                      <span class="swb-visually-hidden">Contact type</span>
+                      <select
+                        class="solid-control solid-people-text-select"
+                        data-simply-field="kind"
+                        data-simply-command="solidPeopleContactKind"
+                        data-simply-value=":value.id"
+                      >
+                        <option value="">type</option>
+                        <option value="Work">work</option>
+                        <option value="Home">home</option>
+                        <option value="Cell">mobile</option>
+                      </select>
+                      <span class="solid-chevron" aria-hidden="true"></span>
+                    </label>
+                    <label class="solid-people-value-label">
+                      <span
+                        class="swb-visually-hidden"
+                        data-simply-field="label"
+                        data-simply-transform="escape_html"
+                      ></span>
+                      <input
+                        class="contact-edit-value solid-people-contact-value"
+                        data-simply-field="input"
+                        data-simply-transform="attributes"
+                        data-simply-attributes="value type inputmode"
+                        data-simply-command="solidPeopleContactValue"
+                        data-simply-immediate="true"
+                        data-simply-value=":value.id"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="solid-row-action contact-edit-remove"
+                      data-simply-field="remove"
+                      data-simply-transform="attributes"
+                      data-simply-attributes="aria-label"
+                      data-simply-value=":value.id"
+                      data-simply-command="solidPeopleRemoveValue"
+                    >
+                      <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+                        <use href="../assets/feather-icons.svg#x"></use>
+                      </svg>
+                    </button>
+                  </div>
+                </template>
+              </div>
+              <p
+                class="contact-edit-from solid-people-other-values"
+                data-simply-field="otherValues"
+                data-simply-transform="escape_html"
+              ></p>
+              <button
+                type="button"
+                class="contact-edit-add"
+                data-simply-command="solidPeopleAddValue"
+                data-simply-value=":value.id"
+              >
+                <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+                  <use href="../assets/feather-icons.svg#plus"></use>
+                </svg>
+                <span
+                  data-simply-field="add"
+                  data-simply-transform="escape_html"
+                ></span>
+              </button>
+            </section>
+          </template>
+        </div>
+        <section class="contact-edit-group">
+          <h3 class="contact-heading">address</h3>
+          <div data-simply-list="profile.addresses">
+            <template
+              ><fieldset class="solid-people-address">
+                <legend
+                  data-simply-field="label"
+                  data-simply-transform="escape_html"
+                ></legend>
+                <label class="contact-edit-line"
+                  ><span class="contact-edit-prop">Street address</span>
+                  <input
+                    class="contact-edit-value"
+                    name="street"
+                    data-simply-field="street"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="contact-edit-line"
+                  ><span class="contact-edit-prop">City or town</span>
+                  <input
+                    class="contact-edit-value"
+                    name="city"
+                    data-simply-field="city"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="contact-edit-line"
+                  ><span class="contact-edit-prop">Region</span>
+                  <input
+                    class="contact-edit-value"
+                    name="region"
+                    data-simply-field="region"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="contact-edit-line"
+                  ><span class="contact-edit-prop">Postal code</span>
+                  <input
+                    class="contact-edit-value"
+                    name="postalCode"
+                    data-simply-field="postalCode"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="contact-edit-line"
+                  ><span class="contact-edit-prop">Country</span>
+                  <input
+                    class="contact-edit-value"
+                    name="country"
+                    data-simply-field="country"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <button
+                  type="button"
+                  class="contact-edit-add"
+                  data-simply-command="swb_removeAddress"
+                  data-simply-value=":value.key"
+                >
+                  Remove address
+                </button>
+              </fieldset></template
+            >
+          </div>
+          <button
+            type="button"
+            class="contact-edit-add"
+            data-simply-command="swb_addAddress"
+          >
+            <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+              <use href="../assets/feather-icons.svg#plus"></use>
+            </svg>
+            add address
+          </button>
+        </section>
+        <section class="contact-edit-group">
+          <h3 class="contact-heading">about</h3>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">birthday</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="birthday"
+              data-simply-field="profile.birthday"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.birthday"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">nickname</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="nickname"
+              data-simply-field="profile.nickname"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.nickname"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">note</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="notes"
+              data-simply-field="profile.notes"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.notes"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+        </section>
+        <section class="contact-edit-group">
+          <h3 class="contact-heading">links</h3>
+          <textarea
+            hidden
+            name="webId"
+            data-simply-field="profile.webId"
+          ></textarea>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">photo URLs</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="photos"
+              data-simply-field="profile.photos"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.photos"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+          <label class="contact-edit-line">
+            <span class="contact-edit-prop">public contact WebIDs</span>
+            <textarea
+              rows="1"
+              class="contact-edit-value"
+              name="publicContacts"
+              data-simply-field="profile.publicContacts"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            ></textarea>
+            <small
+              class="contact-edit-from solid-people-other-values"
+              data-simply-field="solidPeopleOtherValues.publicContacts"
+              data-simply-transform="escape_html"
+            ></small>
+          </label>
+        </section>
+        <button
+          type="button"
+          class="contact-edit-add"
+          hidden
+          data-simply-command="swb_chooseProfileLink"
+          data-simply-value="publicContacts"
+          data-simply-field="profile.linkActions"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          Choose from People…
+        </button>
+        <section class="contact-edit-group">
+          <h3 class="contact-heading">more</h3>
+          <div
+            class="solid-people-property-inputs"
+            data-simply-list="solidPeoplePropertyInputs"
+          >
+            <template
+              ><div class="contact-edit-line">
+                <span class="solid-select-wrap">
+                  <select
+                    class="contact-edit-prop solid-control solid-people-text-select"
+                    aria-label="Property"
+                    data-simply-command="solidPeoplePropertySelected"
+                    data-simply-value=":value.key"
+                    data-simply-field="choice"
+                  ></select>
+                  <span class="solid-chevron" aria-hidden="true"></span
+                ></span>
+                <input
+                  class="contact-edit-value"
+                  aria-label="Value"
+                  data-simply-field="value"
+                  data-simply-command="solidPeoplePropertyChanged"
+                  data-simply-immediate="true"
+                  data-simply-value=":value.key"
+                />
+                <button
+                  type="button"
+                  class="contact-edit-remove solid-row-action"
+                  aria-label="Remove property"
+                  data-simply-command="solidPeopleRemoveProperty"
+                  data-simply-value=":value.key"
+                >
+                  ×
+                </button>
+              </div></template
+            >
+          </div>
+          <button
+            type="button"
+            class="contact-edit-add"
+            data-simply-command="solidPeopleAddProperty"
+          >
+            + add property
+          </button>
+        </section>
+      </div>
+      <p
+        class="solid-caption"
+        data-simply-field="profile.sourceLabel"
+        data-simply-transform="escape_html"
+      ></p>
+      <p
+        class="solid-error"
+        role="alert"
+        data-simply-field="profile.error"
+        data-simply-transform="escape_html"
+      ></p>
+      <button
+        type="button"
+        class="solid-button"
+        data-simply-command="cancelProfile"
+        data-simply-field="profile.buttons"
+        data-simply-transform="attributes"
+        data-simply-attributes="disabled"
+      >
+        Discard draft
+      </button>
+    </form>
+  </article>
+</div>
