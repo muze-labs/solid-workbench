@@ -418,8 +418,12 @@ try {
     await page.ready();
   }
   async function click(selector) {
-    if (['[data-simply-command=swb_accountLogout]',
-      '[data-simply-command=swb_accountDisconnect]'].includes(selector)) {
+    if (selector === '[data-simply-command=swb_accountLogout]') {
+      // Log out first says what stays on this device, then logs out.
+      await clickAccount(page, '[data-simply-command=swb_accountLogoutReview]');
+      return clickAccount(page, selector);
+    }
+    if (selector === '[data-simply-command=swb_accountDisconnect]') {
       return clickAccount(page, selector);
     }
     const toolState = await evaluate(
@@ -681,13 +685,13 @@ try {
   const beforeMismatch = calls.length;
   await visit('profile/#' + launchFragment);
   await wait(
-    'window.solidProfile && document.querySelector(".swb-suite-status").textContent.includes("WebID / connection")'
+    'window.solidProfile && document.querySelector(".swb-suite-status").textContent.includes("Open account to connect")'
   );
   assert.match(
     await evaluate(
       'return document.querySelector(".swb-suite-status").textContent;'
     ),
-    /WebID \/ connection/
+    /Open account to connect/
   );
   assert.equal(calls.length, beforeMismatch);
   assert.equal(
@@ -906,7 +910,7 @@ try {
   await account('connectDialog');
   assert.equal(
     await evaluate(
-      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-logout-section").hidden;'
+      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden;'
     ),
     true
   );
@@ -924,7 +928,7 @@ try {
     false
   );
   await account('connectDialog');
-  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-logout-section").hidden');
+  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden');
   assert.equal(
     await evaluate(
       'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector("[name=webId]").value;'
@@ -2512,7 +2516,7 @@ try {
     })
   );
   await account('connectDialog');
-  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-logout-section").hidden');
+  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden');
   await evaluate(
     'await solidPeople.host.view.actions.swb_refreshPreferences();'
   );
@@ -2554,7 +2558,7 @@ try {
   await account('connectDialog');
   assert.equal(
     await evaluate(
-      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-logout-section").hidden;'
+      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden;'
     ),
     true
   );

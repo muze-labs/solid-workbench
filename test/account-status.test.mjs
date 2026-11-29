@@ -157,7 +157,7 @@ test('disconnection takes priority over credentials and recovery notices', (t) =
   assert.equal(view.data.muzeSolidUiAccountStatus, 'Disconnected');
   assert.match(
     view.data.muzeSolidUiStatusButton['aria-label'],
-    /account controls/
+    /Open account$/
   );
   view.runtime.session.disconnected = false;
   view.actions.muzeSolidUiAccountStatus();
@@ -373,6 +373,61 @@ test('Account snapshots contain cloneable display data and retain a WebID draft'
     ['theme', 'textScale', 'density', 'language']);
   assert.equal(state.controls.hidden, null);
   assert(!('session' in state));
+});
+
+test('Account snapshots carry the profile name, colours and connection as plain data', (t) => {
+  const view = accountHost(t);
+  view.data.muzeSolidUiRecoveryVisibility = { hidden: '' };
+  view.api = {
+    readProfile: () => ({
+      name: 'Sam Jansen', backgroundColor: '#f4efe6',
+      highlightColor: '#9a3412'
+    })
+  };
+  view.data.accountName = 'Sam Jansen';
+  view.runtime.session = { profile: {}, hasUsableAccessToken: true };
+  view.actions.muzeSolidUiAccountStatus();
+  let state = structuredClone(view.actions.muzeSolidUiAccountSnapshot());
+  assert.equal(state.connection, 'connected');
+  assert.equal(state.name, 'Sam Jansen');
+  assert.equal(state.backgroundColor, '#f4efe6');
+  assert.equal(state.highlightColor, '#9a3412');
+  view.runtime.session = { profile: {}, disconnected: true };
+  view.actions.muzeSolidUiAccountStatus();
+  state = view.actions.muzeSolidUiAccountSnapshot();
+  assert.equal(state.connection, 'disconnected');
+  view.runtime.session = { profile: {}, hasUsableAccessToken: false };
+  view.actions.muzeSolidUiAccountStatus();
+  assert.equal(view.actions.muzeSolidUiAccountSnapshot().connection,
+    'not-authorized');
+  view.runtime.session = null;
+  view.runtime.accountSignedOut = true;
+  view.actions.muzeSolidUiAccountStatus();
+  state = view.actions.muzeSolidUiAccountSnapshot();
+  assert.equal(state.connection, 'signed-out');
+  assert.equal(state.backgroundColor, '');
+});
+
+test('Account can open the own profile task for the current owner only', async (t) => {
+  const view = accountHost(t);
+  const calls = [];
+  view.commands = { call: (name) => calls.push(name) };
+  view.actions.muzeSolidUiInProfile = () => false;
+  await view.actions.muzeSolidUiAccountRequest(
+    view.runtime.accountPeer, 'profile', { owner: view.runtime.host.selectedWebId }
+  );
+  assert.deepEqual(calls, ['muzeSolidUiOwnProfile']);
+  await assert.rejects(view.actions.muzeSolidUiAccountRequest(
+    view.runtime.accountPeer, 'profile', { owner: 'https://other.example/#me' }
+  ), /Account changed/);
+  assert.equal(calls.length, 1);
+  // In Profile itself, the profile is the page behind Account.
+  view.actions.muzeSolidUiInProfile = () => true;
+  await view.actions.muzeSolidUiAccountRequest(
+    view.runtime.accountPeer, 'profile', { owner: view.runtime.host.selectedWebId }
+  );
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(calls, ['muzeSolidUiOwnProfile', 'closeConnect']);
 });
 
 test('Account switches in a managed child request Workbench without replacing its session', async (t) => {

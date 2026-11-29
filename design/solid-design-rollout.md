@@ -1,5 +1,18 @@
 # Solid Workbench UI overhaul
 
+## Account and the account corner, 29 November 2026
+
+[CYC350](../.spiral/cycles/CYC-20261129-QG24H-350.md) refreshes the upstream
+CSS to `solid-design` `81d4968`. It moves **Account** onto the solid-design
+Account pattern: a connection step with a record head and action rows, a
+log-out step that says what stays on the device, sign in, switch account and
+a waiting step while the provider's window is open. The account corner menu
+now lists **profile**, **account** and **preferences**. In Profile itself, the
+name opens Account. Removing an account's local data, the welcome and
+**get a pod** steps, signing in with a pod or provider address, and the frame
+dialog for Profile and Preferences are deferred. The cycle record gives the
+reasons.
+
 ## Solid-design refresh, Profile and Preferences, 29 November 2026
 
 [CYC345](../.spiral/cycles/CYC-20261129-QG24H-345.md) refreshed

@@ -55,10 +55,18 @@ export const muzeSolidUiAccountPresenter = {
         frame.src === this.runtime.accountUrl;
     },
     muzeSolidUiAccountSnapshot() {
+      const session = this.runtime.session;
+      const profile = session?.profile
+        ? this.api.readProfile(session.profile) : {};
       return {
         owner: this.runtime.host.selectedWebId,
         webId: this.runtime.accountDraft ?? this.data.webId,
         status: this.data.muzeSolidUiAccountStatus,
+        connection: this.runtime.accountConnection || 'signed-out',
+        // Plain profile values, so Account draws the record head itself.
+        name: this.data.accountName || '',
+        backgroundColor: profile.backgroundColor || '',
+        highlightColor: profile.highlightColor || '',
         controls: { hidden: this.data.logoutVisibility.hidden },
         message: this.data.message,
         settings: {
@@ -194,6 +202,20 @@ export const muzeSolidUiAccountPresenter = {
         finally {
           popup.close();
           this.runtime.accountActivePopup = null;
+        }
+      }
+      else if (method === 'profile') {
+        if (this.actions.muzeSolidUiInProfile?.()) {
+          // Profile is the page behind Account: closing Account shows it.
+          setTimeout(() => {
+            if (peer === this.runtime.accountPeer) {
+              this.commands.call('closeConnect');
+            }
+          }, 0);
+        }
+        else {
+          // Profile opens over Account; closing it returns here.
+          this.commands.call('muzeSolidUiOwnProfile');
         }
       }
       else if (method === 'disconnect') {

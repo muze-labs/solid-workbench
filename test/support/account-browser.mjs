@@ -28,7 +28,9 @@ export async function clickAccount(page, selector) {
   const point = await page.evaluate(`() => {
     const selector = ${JSON.stringify(selector)};
     const frame = document.querySelector('.muze-solid-ui-account-frame');
-    const element = frame.contentDocument.querySelector(selector);
+    // Account shows one step at a time: use the visible match.
+    const element = [...frame.contentDocument.querySelectorAll(selector)]
+      .find((item) => item.checkVisibility());
     element.scrollIntoView({ block: 'center' });
     const bounds = element.getBoundingClientRect();
     const offset = frame.getBoundingClientRect();
