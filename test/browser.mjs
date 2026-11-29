@@ -418,8 +418,12 @@ try {
     await page.ready();
   }
   async function click(selector) {
-    if (['[data-simply-command=swb_accountLogout]',
-      '[data-simply-command=swb_accountDisconnect]'].includes(selector)) {
+    if (selector === '[data-simply-command=swb_accountLogout]') {
+      // Log out first says what stays on this device, then logs out.
+      await clickAccount(page, '[data-simply-command=swb_accountLogoutReview]');
+      return clickAccount(page, selector);
+    }
+    if (selector === '[data-simply-command=swb_accountDisconnect]') {
       return clickAccount(page, selector);
     }
     const toolState = await evaluate(
@@ -681,13 +685,13 @@ try {
   const beforeMismatch = calls.length;
   await visit('profile/#' + launchFragment);
   await wait(
-    'window.solidProfile && document.querySelector(".swb-suite-status").textContent.includes("WebID / connection")'
+    'window.solidProfile && document.querySelector(".swb-suite-status").textContent.includes("Open account to connect")'
   );
   assert.match(
     await evaluate(
       'return document.querySelector(".swb-suite-status").textContent;'
     ),
-    /WebID \/ connection/
+    /Open account to connect/
   );
   assert.equal(calls.length, beforeMismatch);
   assert.equal(
@@ -906,7 +910,7 @@ try {
   await account('connectDialog');
   assert.equal(
     await evaluate(
-      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-logout-section").hidden;'
+      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden;'
     ),
     true
   );
@@ -924,7 +928,7 @@ try {
     false
   );
   await account('connectDialog');
-  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-logout-section").hidden');
+  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden');
   assert.equal(
     await evaluate(
       'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector("[name=webId]").value;'
@@ -1054,32 +1058,23 @@ try {
     code: 'Space',
     windowsVirtualKeyCode: 32
   });
-  await wait(
-    '!document.querySelector(".muze-solid-ui-capability-dialog a").hidden'
-  );
+  // Profile already shows the profile, so its name opens Account instead.
+  await wait('document.querySelector(".connect-dialog").open');
   assert.equal(
     await evaluate(
-      'return new URL(document.querySelector(".muze-solid-ui-capability-dialog a").href).hash.includes("resource=");'
-    ),
-    true
-  );
-  await click('[data-simply-command=muzeSolidUiCloseCapability]');
-  await wait(
-    '!document.querySelector(".muze-solid-ui-capability-dialog").open'
-  );
-  assert.equal(
-    await evaluate(
-      'return /Selection cancelled|Task cancelled/.test(document.querySelector(".swb-suite-status").textContent);'
+      'return document.querySelector(".muze-solid-ui-capability-dialog").open;'
     ),
     false,
-    'Normal capability cancellation does not produce an error notice'
+    'The name in Profile does not open a second Profile'
   );
+  await click('[data-simply-command=closeConnect]');
+  await wait('!document.querySelector(".connect-dialog").open');
   assert.equal(
     await evaluate(
       'return document.activeElement.matches(".swb-account-name");'
     ),
     true,
-    'Closing the profile dialog returns keyboard focus to its name button'
+    'Closing Account returns keyboard focus to the name button'
   );
   await visit('workbench/');
   await page.send('Page.navigate', { url: appBase });
@@ -2284,6 +2279,11 @@ try {
   await menuArrow('ArrowDown');
   assert.equal(
     await evaluate('return document.activeElement.dataset.simplyCommand;'),
+    'muzeSolidUiOwnProfile'
+  );
+  await menuArrow('ArrowDown');
+  assert.equal(
+    await evaluate('return document.activeElement.dataset.simplyCommand;'),
     'connectDialog'
   );
   await menuArrow('ArrowDown');
@@ -2299,7 +2299,7 @@ try {
   await menuArrow('ArrowDown');
   assert.equal(
     await evaluate('return document.activeElement.dataset.simplyCommand;'),
-    'connectDialog',
+    'muzeSolidUiOwnProfile',
     'Arrow Down wraps to the first row'
   );
   await menuArrow('ArrowUp');
@@ -2424,14 +2424,19 @@ try {
     const frame = dialog.querySelector('iframe');
     const editor = frame.contentDocument;
     editor.documentElement.style.fontSize = '200%';
-    const input = editor.querySelector('[name=webId]');
+    // Account shows one step: its first control must stay reachable.
+    const content = [...editor.querySelectorAll('[data-swb-account-view]')]
+      .find((view) => !view.hidden);
+    const input = [...content.querySelectorAll('input, button')]
+      .find((control) => control.checkVisibility());
     input.focus();
+    // solid-app-scroll scrolls smoothly unless motion is reduced.
+    await new Promise((resolve) => setTimeout(resolve, 800));
     const bounds = input.getBoundingClientRect();
-    const content = editor.querySelector('form');
     return content.clientHeight > 0 && bounds.height > 0 &&
       bounds.top >= 0 && bounds.bottom <= frame.clientHeight &&
       editor.documentElement.scrollWidth <= frame.clientWidth;
-  `), true, 'Phone WebID controls remain reachable at 200% text.');
+  `), true, 'Phone Account controls remain reachable at 200% text.');
   await capture('account-phone-200');
   await evaluate('document.documentElement.style.fontSize=' +
     JSON.stringify(accountTextSize) + ';');
@@ -2512,7 +2517,7 @@ try {
     })
   );
   await account('connectDialog');
-  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-logout-section").hidden');
+  await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden');
   await evaluate(
     'await solidPeople.host.view.actions.swb_refreshPreferences();'
   );
@@ -2554,7 +2559,7 @@ try {
   await account('connectDialog');
   assert.equal(
     await evaluate(
-      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-logout-section").hidden;'
+      'return document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector(".swb-account-connection").hidden;'
     ),
     true
   );

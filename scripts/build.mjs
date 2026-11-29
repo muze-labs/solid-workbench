@@ -61,7 +61,8 @@ const designAppExamples = {
   people: 'people-example',
   launcher: 'launcher-example',
   profile: 'profile-example',
-  preferences: 'preferences-example'
+  preferences: 'preferences-example',
+  account: 'account-example'
 };
 const designLicense = await readFile(path.join(designSources, 'LICENSE'), 'utf8');
 function hoistAtProperty(source) {

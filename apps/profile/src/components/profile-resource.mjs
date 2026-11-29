@@ -206,7 +206,7 @@ export const profileResource = {
         this.runtime.host.session?.webId !== this.runtime.host.launch.webId
       ) {
         throw new Error(
-          'profile: Use WebID / connection to connect as the WebID in this link.'
+          'profile: Open account to connect as the WebID in this link.'
         );
       }
       await this.actions.showRemote(this.runtime.host.launch.resource);

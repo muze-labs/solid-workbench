@@ -67,7 +67,7 @@ export const accountLifecycle = {
       this.runtime.host.ready = Promise.resolve();
       if (different) {
         this.actions.message(
-          'This link names a different WebID. Use WebID / connection to connect before opening it.'
+          'This link names a different WebID. Open account to connect before opening it.'
         );
       }
       else if (webId && !this.runtime.host.launchError) {

@@ -15,6 +15,11 @@ export const account = {
       );
     },
     muzeSolidUiOwnProfile() {
+      this.runtime.menu?.hidePopover();
+      if (this.actions.muzeSolidUiInProfile()) {
+        // Profile already shows the profile, so its name opens Account.
+        return this.actions.muzeSolidUiOpenAccount();
+      }
       return this.actions.run(async () => {
         const session = this.actions.requireSession();
         const provider = this.api.launchUrl(
@@ -122,6 +127,10 @@ export const account = {
     }
   },
   actions: {
+    muzeSolidUiInProfile() {
+      // Only Profile provides this, while it shows the signed-in profile.
+      return this.runtime.host.showsOwnProfile?.() === true;
+    },
     muzeSolidUiSignedOut() {
       this.runtime.accountDraft = undefined;
       this.runtime.accountSignedOut = true;
@@ -142,6 +151,8 @@ export const account = {
       const session = this.runtime.session;
       let status = 'Not connected';
       let icon = 'cloud-off';
+      // Account shows its actions from this code, not from the words.
+      let connection = 'signed-out';
       if (this.runtime.accountSignedOut && !session) {
         status = 'Not connected';
       }
@@ -153,18 +164,23 @@ export const account = {
           ) === 'true')
       ) {
         status = 'Disconnected';
+        connection = 'disconnected';
       }
       else if (this.runtime.connecting) {
         status = 'Connecting';
+        connection = 'connecting';
       }
       else if (this.data.muzeSolidUiRecoveryVisibility.hidden === null) {
         status = 'Sign in again';
         icon = 'alert-circle';
+        connection = 'sign-in-again';
       }
       else if (session) {
         status = 'Public access';
+        connection = 'not-authorized';
         if (session.hasUsableAccessToken) {
           status = 'Signed in';
+          connection = 'connected';
         }
         else if (session.hasStoredAuthorization) {
           status = 'Session available';
@@ -175,8 +191,9 @@ export const account = {
         status += ' · Offline';
       }
       this.data.muzeSolidUiAccountStatus = status;
+      this.runtime.accountConnection = connection;
       this.data.muzeSolidUiStatusButton = {
-        'aria-label': status + '. Open account controls',
+        'aria-label': status + '. Open account',
         title: status
       };
       this.data.muzeSolidUiStatusIcon = {
