@@ -1058,32 +1058,23 @@ try {
     code: 'Space',
     windowsVirtualKeyCode: 32
   });
-  await wait(
-    '!document.querySelector(".muze-solid-ui-capability-dialog a").hidden'
-  );
+  // Profile already shows the profile, so its name opens Account instead.
+  await wait('document.querySelector(".connect-dialog").open');
   assert.equal(
     await evaluate(
-      'return new URL(document.querySelector(".muze-solid-ui-capability-dialog a").href).hash.includes("resource=");'
-    ),
-    true
-  );
-  await click('[data-simply-command=muzeSolidUiCloseCapability]');
-  await wait(
-    '!document.querySelector(".muze-solid-ui-capability-dialog").open'
-  );
-  assert.equal(
-    await evaluate(
-      'return /Selection cancelled|Task cancelled/.test(document.querySelector(".swb-suite-status").textContent);'
+      'return document.querySelector(".muze-solid-ui-capability-dialog").open;'
     ),
     false,
-    'Normal capability cancellation does not produce an error notice'
+    'The name in Profile does not open a second Profile'
   );
+  await click('[data-simply-command=closeConnect]');
+  await wait('!document.querySelector(".connect-dialog").open');
   assert.equal(
     await evaluate(
       'return document.activeElement.matches(".swb-account-name");'
     ),
     true,
-    'Closing the profile dialog returns keyboard focus to its name button'
+    'Closing Account returns keyboard focus to the name button'
   );
   await visit('workbench/');
   await page.send('Page.navigate', { url: appBase });
