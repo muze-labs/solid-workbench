@@ -8,4 +8,7 @@ project:EVD-20261129-QG24H-353 a sd:VerificationEvidence ;
     sd:status sd:Active ;
     sd:verifies [ a sd:ArtifactReference ;
         sd:artifact project:IMP-20261129-QG24H-352 ;
-        sd:gitCommit "a022a8d4bc68dddb5085c7f407512908a0b77454" ] .
+        sd:gitCommit "92251176429ec9d4b29a24cce37f704710b62424" ] ;
+    sd:transforms [ a sd:ArtifactReference ;
+        sd:artifact project:EVD-20261129-QG24H-353 ;
+        sd:gitCommit "e0ac305779ea9768820ed949d71d22d05684667f" ] .
