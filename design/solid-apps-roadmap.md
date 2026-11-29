@@ -344,6 +344,68 @@ imply write access or lose local edits when a remote source changes or becomes
 unreachable. This is an investigation item; inclusion semantics and UI remain
 to be designed, not a commitment to a particular implementation.
 
+### Web office integration trial
+
+Trial requested on 2026-11-21. Use Webdesq Office to test whether an
+independently hosted office suite can edit files in a user-owned Solid Pod
+and use Workbench's existing capability broker. Start with Write and one
+target Pod implementation. Use a native Write file with an embedded image
+to verify that content and attachments survive the round trip.
+
+1. Add a Solid storage provider at Office's shared open/save boundary. Use an
+   Office-owned Solid session and the existing native file formats. Retain
+   IndexedDB as the working copy and bind the Office document ID to the full
+   Pod URL, account and revision validator. Create with `If-None-Match: *`
+   and update with `If-Match` when the Pod exposes a strong ETag. Preserve
+   the local draft when a write conflicts or sign-in expires, and check the
+   behavior when the browser cannot read a usable validator.
+2. Launch Office from Workbench as a managed cross-origin app. Use the
+   existing private-port broker and preferred Files picker for Open and Save
+   As. The picker returns a resource URL. Office reads and writes using its
+   own Solid authorization. Verify that the managed tab keeps its connection
+   during document navigation and that workspace restoration can reopen the
+   resource and recover a local draft.
+3. Demonstrate open, offline edit and reload, reconnect and explicit save,
+   then reopen from a fresh browser. Exercise picker cancellation, a denied
+   read or write, expired sign-in and a competing edit to the same resource.
+   Record whether a user can recover the draft or save a separate copy, and
+   check the workflow by keyboard and on a phone. Review results before
+   expanding to Calc, Present or Plan. Assess Files-to-Office **Open With**,
+   background sync and live co-editing as follow-up options.
+
+Planning estimate from the Office and Workbench source review
+(`fe033d6` and `3c4dfc1`): 2–4 engineer-days for the standalone Write storage
+proof, and 8–14 engineer-days in total for a tested four-editor integration
+with explicit saves and Workbench picker support. The complete browser-to-Pod
+round trip is part of the trial. See the
+[Webdesq Office source](https://git.webdesq.net/webdesq/office) and
+[resource-picker contract](solid-resource-picker.md).
+
+#### Compare web office suites
+
+Run a documented comparison alongside the trial. Use the same representative
+DOCX, XLSX and PPTX fixtures for each candidate, and include ODF equivalents
+where supported. Record import/edit/export fidelity and the smallest viable
+Workbench integration. These are candidate integration paths to evaluate.
+
+| Candidate | Integration path to evaluate |
+| --- | --- |
+| Webdesq Office | Browser-side Solid provider and managed broker client. Measure native and office-format round trips, offline draft recovery and the cost of adding the shared provider interface. [Office source](https://git.webdesq.net/webdesq/office) |
+| Collabora Online | A WOPI host backed by a Pod. Assess hosting, file access and locks, and compare ODF and OOXML fidelity on the same fixtures. [Collabora integration examples](https://github.com/CollaboraOnline/collabora-online-sdk-examples/tree/master/webapp) |
+| ONLYOFFICE Docs | Compare its Docs API and WOPI integration for Pod-backed editing. Check callbacks or locks, document server access to protected bytes, and OOXML fidelity. [ONLYOFFICE integration comparison](https://api.onlyoffice.com/docs/docs-api/using-wopi/api-vs-wopi) |
+| Euro-Office | Evaluate its Document Server with a Pod-backed storage host. Check which connector operations are available in the tested release and what can be shared with an ONLYOFFICE integration. [Euro-Office Document Server](https://github.com/Euro-Office/DocumentServer#install) |
+| CryptPad | Compare encrypted collaboration and document portability through CryptDrive. Check where the authoritative editable document lives and whether a Pod can support direct write-back or serves as an import/export destination. [CryptPad](https://github.com/cryptpad/cryptpad) · [CryptDrive](https://docs.cryptpad.org/en/user_guide/drive.html) |
+
+For each candidate, document where files and drafts live, which components
+can read plaintext and write to the Pod, how access is scoped and revoked, and
+whether an extra service is required. Compare offline and conflict recovery,
+co-editing, keyboard and mobile access, deployment and maintenance effort,
+and current license or edition constraints. Identify the supported level of
+Workbench integration (launch link, managed capability participant or
+hosted editor) and mark evidence as documented, demonstrated or unknown.
+Use the comparison and trial results to decide whether to extend the Webdesq
+integration, prototype another suite, or retain launch links.
+
 ## Collection-based document management
 
 Added at the maintainer's request on 2026-11-14 from the

@@ -404,6 +404,15 @@ Optional AI and composition retain their separate
 [deferred roadmap section](solid-apps-roadmap.md#deferred-optional-ai-and-composable-interfaces)
 and existing implementation deferral; they do not advance ahead of Phase 4.
 
+### Web office integration trial
+
+The [suite roadmap trial](solid-apps-roadmap.md#web-office-integration-trial)
+uses Webdesq Office as an independently hosted managed client. It exercises
+the existing preferred picker for Open and Save As, cross-origin
+registration and workspace restoration. The Office storage provider owns
+Solid authentication and document writes. The trial also compares other
+web office suites and the integrations each would require.
+
 ### Local-first search
 
 The [suite roadmap](solid-apps-roadmap.md#local-first-search-across-apps) retains
