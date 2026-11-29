@@ -1,0 +1,71 @@
+/* The line height of the heading around an editable title, as a length. */
+@property --solid-title-line {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+/* The field's fill while pointed at or focused, so it can fade. */
+@property --solid-title-fill {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@layer component {
+  /* An editable title. More in docs/title-edit.md. */
+  .solid-title-input {
+    box-sizing: content-box;
+    display: inline-block;
+    field-sizing: content;
+    inline-size: auto;
+    min-inline-size: 3ch;
+    max-inline-size: calc(100% - 0.5rem);
+    /* A title's tight leading would clip descenders, as a field clips its
+     * text to its own line. More in docs/title-edit.md. */
+    block-size: 1lh;
+    margin-block: calc((var(--solid-title-line) - 1lh) / 2) 0;
+    margin-inline: -0.25rem;
+    padding: 0 0.25rem;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: linear-gradient(var(--solid-title-fill), var(--solid-title-fill))
+      bottom / 100% calc(100% - (1lh - var(--solid-title-line)) / 2) no-repeat;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    vertical-align: baseline;
+    transition: --solid-title-fill var(--solid-duration) var(--solid-ease);
+  }
+  :has(> .solid-title-input) {
+    --solid-title-line: 1lh;
+  }
+  /* Without field-sizing, the field takes the heading's width. */
+  @supports not (field-sizing: content) {
+    .solid-title-input {
+      inline-size: calc(100% - 0.5rem);
+    }
+  }
+  .solid-title-input::placeholder {
+    color: var(--solid-muted);
+    opacity: 1;
+  }
+  .solid-title-input:hover {
+    --solid-title-fill: var(--solid-selected);
+  }
+  /* A text field always counts as keyboard focused, so the background and
+   * the accent line mark focus here, without an outline as well. */
+  .solid-title-input:focus {
+    --solid-title-fill: var(--solid-selected);
+    box-shadow: inset 0 -3px var(--solid-accent-text);
+  }
+  .solid-title-input:read-only {
+    --solid-title-fill: transparent;
+    box-shadow: none;
+    cursor: default;
+  }
+  @media (forced-colors: active) {
+    .solid-title-input:focus { outline: 2px solid Highlight; }
+  }
+}

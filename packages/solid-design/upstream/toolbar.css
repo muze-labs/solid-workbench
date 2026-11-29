@@ -1,0 +1,63 @@
+@layer component {
+  /* A floating toolbar for commands on a selection, such as text formatting.
+   * More in docs/toolbar.md. */
+  .solid-floating-bar {
+    --solid-bar-edge: 4px;
+    /* Commands stack a short label below their icon, as in the application bar. */
+    --solid-command-flow: column;
+    --solid-command-size: 0.75rem;
+    position: fixed;
+    inset: auto;
+    inline-size: max-content;
+    max-inline-size: calc(100vw - 1rem);
+    margin: 0;
+    padding: 0 0.25rem;
+    border: 0;
+    border-block-start: var(--solid-bar-edge) solid var(--solid-accent);
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    box-shadow: var(--solid-popup-elevation);
+    overflow: visible;
+    transition-property: opacity;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+    opacity: 0;
+  }
+  .solid-floating-bar[data-solid-side='above'] {
+    border-block-start: 0;
+    border-block-end: var(--solid-bar-edge) solid var(--solid-accent);
+  }
+  /* The arrow, in the accent colour, on the edge facing the selection. */
+  .solid-floating-bar::before {
+    content: "";
+    position: absolute;
+    inset-block-end: 100%;
+    left: calc(var(--solid-arrow-x, 50%) - 7px);
+    inline-size: 14px;
+    block-size: 7px;
+    margin-block-end: var(--solid-bar-edge);
+    background: var(--solid-accent);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  .solid-floating-bar[data-solid-side='above']::before {
+    inset-block: 100% auto;
+    margin-block: var(--solid-bar-edge) 0;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .solid-floating-bar:popover-open {
+    display: flex;
+    align-items: center;
+    opacity: 1;
+    transition-duration: var(--solid-duration);
+    transition-timing-function: var(--solid-ease);
+  }
+  @starting-style {
+    .solid-floating-bar:popover-open {
+      opacity: 0;
+    }
+  }
+  @media (forced-colors: active) {
+    .solid-floating-bar { border: 1px solid CanvasText; }
+    .solid-floating-bar::before { background: CanvasText; }
+  }
+}

@@ -14,8 +14,35 @@ import {
   validateProvider,
   providerCapabilities
 } from './providers.mjs';
+export const accentPalette = Object.freeze([
+  ['blue', '#0050ef'],
+  ['lime', '#a4c400'],
+  ['green', '#60a917'],
+  ['emerald', '#008a00'],
+  ['teal', '#00aba9'],
+  ['cyan', '#1ba1e2'],
+  ['cobalt', '#0050ef'],
+  ['indigo', '#6a00ff'],
+  ['violet', '#aa00ff'],
+  ['pink', '#f472d0'],
+  ['magenta', '#d80073'],
+  ['crimson', '#a20025'],
+  ['red', '#e51400'],
+  ['orange', '#fa6800'],
+  ['amber', '#f0a30a'],
+  ['yellow', '#e3c800'],
+  ['brown', '#825a2c'],
+  ['olive', '#6d8764'],
+  ['steel', '#647687'],
+  ['mauve', '#76608a'],
+  ['taupe', '#87794e']
+]);
+const accentNames = new Set(accentPalette.map(([name]) => name));
+const hexColour = /^#[0-9a-f]{6}$/i;
+
 export const defaults = Object.freeze({
   theme: 'system',
+  accent: 'blue',
   noteBodyProvider: null,
   pdfViewProvider: null,
   browseProvider: null,
@@ -116,6 +143,10 @@ export function validatePreferences(settings) {
   }
   if (!['system', 'light', 'dark'].includes(settings.theme)) {
     throw new Error('solid-preferences: Choose a supported theme.');
+  }
+  const accent = settings.accent ?? defaults.accent;
+  if (!accentNames.has(accent) && !hexColour.test(String(accent))) {
+    throw new Error('solid-preferences: Choose a supported accent colour.');
   }
   if (!['90', '100', '110', '120'].includes(settings.textScale)) {
     throw new Error('solid-preferences: Choose a supported text size.');
@@ -233,6 +264,21 @@ export function applyPreferences(settings, root = document.documentElement) {
   root.lang = settings.language;
   root.style.fontSize = settings.textScale + '%';
   root.dataset.density = settings.density;
+  root.classList.toggle('solid-density-compact', settings.density === 'compact');
+  for (const name of [...root.classList]) {
+    if (name.startsWith('solid-accent-')) {
+      root.classList.remove(name);
+    }
+  }
+  root.style.removeProperty('--solid-custom-accent');
+  const accent = settings.accent || defaults.accent;
+  if (hexColour.test(String(accent))) {
+    root.classList.add('solid-accent-custom');
+    root.style.setProperty('--solid-custom-accent', String(accent).toLowerCase());
+  }
+  else if (accentNames.has(accent)) {
+    root.classList.add('solid-accent-' + accent);
+  }
   const body = root.ownerDocument.body;
   body.classList.remove('ds-darkmode-auto', 'ds-lightmode', 'ds-darkmode');
   body.classList.add(

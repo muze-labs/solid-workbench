@@ -2,6 +2,13 @@ import '@muze-labs/solid-app-data/simply-runtime.mjs';
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import styles from './profile-details.css' with { type: 'text' };
 import editorTemplate from '../editor.html?template' with { type: 'text' };
+import {
+  pictureColorStyle,
+  profileInitials,
+  colourTiles,
+  normalizeHex,
+  defaultProfileActions
+} from '../colours.mjs';
 
 export const profileDetails = {
   styles: { 'swb-profile-details': styles },
@@ -84,6 +91,10 @@ export const profileDetails = {
       const addresses = subject
         ? this.api.profile.readAddresses?.(subject) || []
         : [];
+      const colorStyle = pictureColorStyle(
+        values.backgroundColor,
+        values.highlightColor
+      );
       if (this.api.contactActions) {
         this.data.profile.contactActions = subject
           ? this.api.contactActions(
@@ -96,22 +107,75 @@ export const profileDetails = {
         const row = subject ? this.actions.contactRow(subject) : null;
         this.data.profile.initials = row?.initials || '';
         this.data.profile.contactKind = row?.kind || '';
-        this.data.profile.pictureClass = {
+        this.data.profile.pictureAttributes = {
           class:
-            'solid-people-card-picture contact-picture' +
-            (row?.kind === 'organisation' ? ' contact-picture-plain' : '')
+            'solid-people-card-picture contact-picture solid-record-picture' +
+            (row?.kind === 'organisation'
+              ? ' contact-picture-plain solid-record-picture-plain'
+              : ''),
+          style: colorStyle
         };
-        this.data.profile.pronouns = [
-          values.subjectPronoun,
-          values.objectPronoun
-        ]
-          .filter(Boolean)
-          .join('/');
-        this.data.profile.contactByline = [values.role, values.organization]
-          .filter(Boolean)
-          .join(' · ');
         this.data.profile.portrait = row?.portrait || { src: null, hidden: '' };
       }
+      else {
+        const label = subject ? this.api.profile.profileLabel(subject) : '';
+        this.data.profile.contactActions = subject
+          ? defaultProfileActions(values, addresses, subject)
+          : [];
+        this.data.profile.initials = subject ? profileInitials(label) : '';
+        this.data.profile.contactKind = settings.kind || '';
+        this.data.profile.pictureAttributes = {
+          class:
+            'solid-people-card-picture contact-picture solid-record-picture',
+          style: colorStyle
+        };
+        this.data.profile.portrait = { src: null, hidden: '' };
+      }
+      this.data.profile.pronouns = [
+        values.subjectPronoun,
+        values.objectPronoun
+      ]
+        .filter(Boolean)
+        .join('/');
+      this.data.profile.contactByline = [values.role, values.organization]
+        .filter(Boolean)
+        .join(' · ');
+      this.data.profile.backgroundTiles = colourTiles(
+        'backgroundColor',
+        values.backgroundColor
+      );
+      this.data.profile.highlightTiles = colourTiles(
+        'highlightColor',
+        values.highlightColor
+      );
+      this.data.profile.backgroundColorPicker =
+        normalizeHex(values.backgroundColor) || '#0050ef';
+      this.data.profile.highlightColorPicker =
+        normalizeHex(values.highlightColor) || '#0050ef';
+      const syncState = settings.syncState || null;
+      this.data.profile.syncVisibility = {
+        hidden: subject && syncState ? null : ''
+      };
+      if (syncState) {
+        this.data.profile.syncAttributes = {
+          class: 'solid-sync solid-sync-' + syncState.kind
+        };
+        this.data.profile.syncIcon = {
+          href: '../assets/feather-icons.svg#' + syncState.icon
+        };
+        this.data.profile.syncText = syncState.text;
+        this.data.profile.discardVisibility = {
+          hidden: syncState.discardable ? null : ''
+        };
+      }
+      else {
+        this.data.profile.syncText = '';
+        this.data.profile.discardVisibility = { hidden: '' };
+      }
+      this.data.profile.publicNotice = settings.publicNotice || '';
+      this.data.profile.publicVisibility = {
+        hidden: subject && settings.publicNotice ? null : ''
+      };
       this.runtime.profile.originalAddresses = addresses;
       this.runtime.profile.draftAddresses = addresses.map((row) => ({
         ...row

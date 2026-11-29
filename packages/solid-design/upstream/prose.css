@@ -1,0 +1,169 @@
+@layer component {
+  /* Long-form text. More in docs/prose.md. */
+  .solid-prose {
+    max-inline-size: 68ch;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+  }
+  .solid-prose :where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote, pre, figure, table, hr, .solid-prose-scroll) {
+    margin-block: 0;
+  }
+  .solid-prose > * + *,
+  .solid-prose :where(li, dd) > * + * {
+    margin-block-start: 1em;
+  }
+
+  /* Headings: light and large at the top, semibold from the third level down,
+   * with more space above than below. */
+  .solid-prose :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--solid-font);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .solid-prose > :is(h1, h2, h3, h4, h5, h6):not(:first-child) {
+    margin-block-start: 1.75em;
+  }
+  .solid-prose > :is(h1, h2, h3, h4, h5, h6) + * {
+    margin-block-start: 0.5em;
+  }
+  .solid-prose h1 {
+    font-size: 2.25rem;
+    font-weight: var(--solid-light);
+    letter-spacing: -0.01em;
+  }
+  .solid-prose h2 {
+    font-size: 1.75rem;
+    font-weight: var(--solid-light);
+  }
+  .solid-prose h3 {
+    font-size: 1.25rem;
+    font-weight: var(--solid-semibold);
+  }
+  .solid-prose :is(h4, h5, h6) {
+    font-size: 1rem;
+    font-weight: var(--solid-semibold);
+  }
+
+  .solid-prose a:is(:link, :visited) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+  }
+  .solid-prose a:is(:link, :visited):hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .solid-prose :is(ul, ol) {
+    padding-inline-start: 1.5em;
+  }
+  .solid-prose li {
+    margin: 0;
+    padding-inline-start: 0.25em;
+  }
+  .solid-prose li + li,
+  .solid-prose li > :is(ul, ol) {
+    margin-block-start: 0.25em;
+  }
+  .solid-prose ul > li::marker {
+    color: var(--solid-accent-text);
+  }
+  .solid-prose dt {
+    font-weight: var(--solid-semibold);
+  }
+  .solid-prose dd {
+    margin-inline-start: 1.5em;
+  }
+  .solid-prose dd + dt {
+    margin-block-start: 0.75em;
+  }
+
+  /* A quotation: larger light type beside an accent line. */
+  .solid-prose blockquote {
+    margin-inline: 0;
+    padding-inline-start: 1em;
+    border-inline-start: 4px solid var(--solid-accent);
+    font-size: 1.25rem;
+    font-weight: var(--solid-light);
+    line-height: 1.45;
+  }
+
+  .solid-prose :is(code, kbd, samp) {
+    padding: 0.1em 0.3em;
+    background: var(--solid-chrome);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 0.875em;
+  }
+  .solid-prose kbd {
+    box-shadow: inset 0 -2px var(--solid-divider);
+  }
+  .solid-prose pre {
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+    background: var(--solid-chrome);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    tab-size: 2;
+  }
+  .solid-prose pre code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+  }
+
+  .solid-prose table {
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .solid-prose :is(th, td) {
+    padding: 0.5em 1em 0.5em 0;
+    border-block-end: 1px solid var(--solid-divider);
+    text-align: start;
+    vertical-align: top;
+  }
+  .solid-prose th {
+    border-block-end: 2px solid var(--solid-text);
+    font-weight: var(--solid-semibold);
+  }
+  .solid-prose caption {
+    padding-block-end: 0.5em;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+    text-align: start;
+  }
+  .solid-prose-scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+  .solid-prose-scroll:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+
+  .solid-prose :is(img, video, svg, canvas) {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+  .solid-prose figure {
+    margin-inline: 0;
+  }
+  .solid-prose figcaption {
+    margin-block-start: 0.5em;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+  .solid-prose hr {
+    block-size: 0;
+    margin-block: 2em;
+    border: 0;
+    border-block-start: 1px solid var(--solid-divider);
+  }
+  .solid-prose mark {
+    background: color-mix(in srgb, var(--solid-accent) 35%, transparent);
+    color: inherit;
+  }
+  .solid-prose small {
+    font-size: 0.875em;
+  }
+}

@@ -24,6 +24,15 @@ export const preferences = {
     swb_changeSetting(input) {
       return this.actions.swb_applySetting(input.name, input.value);
     },
+    swb_pickTheme(input) {
+      return this.actions.swb_applySetting('theme', input.value);
+    },
+    swb_pickAccent(input) {
+      const value = String(input.value || '').trim().toLowerCase();
+      if (value) {
+        return this.actions.swb_applySetting('accent', value);
+      }
+    },
     async swb_retrySync() {
       await this.actions.swb_synchronize({ interactive: true });
       if (this.runtime.directory) {
@@ -105,6 +114,63 @@ export const preferences = {
       this.actions.swb_selectSection('appearance');
       this.eventBindings.start();
     },
+    swb_refreshAppearanceControls() {
+      const theme = this.data.theme || 'system';
+      const accent = String(this.data.accent || 'blue').toLowerCase();
+      this.data.swb_themeCards = [
+        { value: 'system', label: 'Browser default', swatch: 'system' },
+        { value: 'light', label: 'Light', swatch: 'light' },
+        { value: 'dark', label: 'Dark', swatch: 'dark' }
+      ].map((card) => ({
+        label: card.label,
+        swatchAttributes: {
+          class: 'prefs-theme-swatch prefs-theme-swatch-' + card.swatch
+        },
+        inputAttributes: {
+          value: card.value,
+          checked: theme === card.value ? '' : null
+        }
+      }));
+      const palette = this.api.accentPalette || [];
+      const tiles = palette.map(([name, hex]) => ({
+        tileAttributes: {
+          class: 'solid-colour',
+          style: '--solid-colour: ' + hex,
+          title: name === 'blue' ? 'blue (default)' : name
+        },
+        inputAttributes: {
+          value: name,
+          'aria-label': name === 'blue' ? 'blue (default)' : name,
+          checked: accent === name ? '' : null
+        }
+      }));
+      const isHex = /^#[0-9a-f]{6}$/i.test(accent);
+      if (isHex) {
+        tiles.push({
+          tileAttributes: {
+            class: 'solid-colour solid-colour-added',
+            style: '--solid-colour: ' + accent,
+            title: accent
+          },
+          inputAttributes: {
+            value: accent,
+            'aria-label': 'Custom colour ' + accent,
+            checked: ''
+          }
+        });
+      }
+      this.data.swb_accentTiles = tiles;
+      const found = palette.find(([name]) => name === accent);
+      this.data.swb_accentCustomPicker = isHex
+        ? accent
+        : found?.[1] || '#0050ef';
+      this.data.swb_accentLabel = isHex
+        ? 'Custom (' + accent + ')'
+        : accent === 'blue'
+          ? 'blue (default)'
+          : accent;
+      this.actions.swb_refreshSectionSummaries?.();
+    },
     async swb_receiveSharedSettings() {
       const state = this.runtime.settings;
       if (!state || state.owner !== this.runtime.host.selectedWebId) {
@@ -120,6 +186,7 @@ export const preferences = {
           }
         }
         this.api.applyPreferences(values);
+        this.actions.swb_refreshAppearanceControls();
         this.actions.swb_renderProvider();
       }
       catch (error) {
@@ -168,6 +235,8 @@ export const preferences = {
       await this.actions.swb_loadSettings();
       await this.actions.swb_loadWorkspace();
       this.data.swb_applicationChoice = { hidden: '' };
+      this.data.swb_pivotAppsTab = { 'aria-selected': 'false', hidden: '' };
+      this.actions.swb_setPivot?.('system');
       this.actions.swb_selectSection('appearance');
       host.managed.presentationReady();
     },
@@ -188,6 +257,7 @@ export const preferences = {
         this.runtime.settings.drafts()
       );
       this.api.applyPreferences(this.runtime.settings.settings());
+      this.actions.swb_refreshAppearanceControls();
       await this.actions.swb_synchronize();
       this.actions.swb_renderProvider();
     },
@@ -250,6 +320,7 @@ export const preferences = {
         const values = await this.runtime.settings.change(key, text);
         this.data[key] = text;
         this.api.applyPreferences(values);
+        this.actions.swb_refreshAppearanceControls();
         this.api.announcePreferences(this.runtime.host.selectedWebId || '');
         this.data.swb_status = 'Saved on this device. Synchronizing…';
         clearTimeout(this.runtime.syncTimer);
@@ -289,6 +360,7 @@ export const preferences = {
           this.runtime.settings.drafts()
         );
         this.api.applyPreferences(this.runtime.settings.settings());
+        this.actions.swb_refreshAppearanceControls();
         this.actions.swb_renderProvider();
         this.api.announcePreferences(session.webId);
         this.data.swb_status = 'Preferences synchronized with your Pod.';
@@ -338,6 +410,7 @@ export const preferences = {
           this.runtime.settings.drafts()
         );
         this.api.applyPreferences(this.runtime.settings.settings());
+        this.actions.swb_refreshAppearanceControls();
         this.actions.swb_renderProvider();
         this.api.announcePreferences(this.runtime.host.selectedWebId || '');
       }

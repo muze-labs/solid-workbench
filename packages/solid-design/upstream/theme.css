@@ -1,8 +1,7 @@
 @layer reset, setup, theme, base, component, page, utility;
 
-/* Registered colours resolve light-dark() on the theme element. Text boxes use
- * a light color-scheme in both modes and still receive the dark-mode values,
- * and the accent text can be derived from the chosen accent. */
+/* Registered colours resolve light-dark() on the theme element. More in
+ * docs/theme.md. */
 @property --solid-control-surface { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
 @property --solid-border { syntax: '<color>'; inherits: true; initial-value: #767676; }
 @property --solid-accent { syntax: '<color>'; inherits: true; initial-value: #0050ef; }
@@ -11,15 +10,8 @@
 @property --solid-error { syntax: '<color>'; inherits: true; initial-value: #c50f00; }
 
 @layer theme {
-  /* THE DS ADAPTER. Keep all --ds-* references in this section.
-   * Reapply .solid-theme at an independently themed boundary to resolve aliases
-   * against that boundary's host tokens. Override on the same element.
-   *
-   * The remaining values give the look: black or
-   * white surfaces, one accent colour, flat chrome, Segoe type in light weights
-   * for display sizes, and short exponential motion. Values that fall short of
-   * WCAG AA contrast in the original (subtle text, white on cyan) are adjusted.
-   */
+  /* The DS adapter: keep all --ds-* references in this section. More in
+   * docs/theme.md. */
   .solid-theme {
     --solid-space: var(--ds-space, 1.6rem);
 
@@ -35,8 +27,7 @@
     --solid-divider: light-dark(#cccccc, #333333);
     --solid-close-surface: light-dark(#d4d4d4, #333333);
     /* The accent as a fill (buttons, tiles) with readable text on it, and as
-     * text or thin lines on the page. The text shade follows the fill: darker on
-     * a light page, lighter on a dark one, keeping at least 4.5:1. */
+     * text or thin lines on the page. More in docs/theme.md. */
     --solid-accent: light-dark(#0050ef, #1ba1e2);
     --solid-on-accent: light-dark(#ffffff, #000000);
     --solid-accent-text: light-dark(
@@ -90,6 +81,22 @@
       --solid-duration: 0s;
       --solid-press: 1;
     }
+  }
+  /* Explicit preference overrides: density, reduced motion and high contrast. */
+  .solid-theme.solid-density-compact,
+  :where(.solid-density-compact) .solid-theme {
+    --solid-space: 1.15rem;
+  }
+  .solid-theme.solid-reduce-motion,
+  :where(.solid-reduce-motion) .solid-theme {
+    --solid-duration: 0s;
+    --solid-press: 1;
+  }
+  .solid-theme.solid-high-contrast,
+  :where(.solid-high-contrast) .solid-theme {
+    --solid-muted: var(--solid-text);
+    --solid-divider: var(--solid-text);
+    --solid-border: var(--solid-text);
   }
 }
 

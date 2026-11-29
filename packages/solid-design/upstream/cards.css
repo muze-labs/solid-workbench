@@ -1,0 +1,83 @@
+@layer component {
+  /* Cards. More in docs/cards.md. */
+  .solid-cards {
+    --solid-card-height: clamp(7rem, 20vw, 11rem);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Absorb the free space of the last row, so its cards keep their height. */
+  .solid-cards::after {
+    content: '';
+    flex-grow: 1000;
+  }
+  .solid-cards > * {
+    flex: var(--solid-card-ratio, 1) 1 calc(var(--solid-card-ratio, 1) * var(--solid-card-height));
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .solid-card-portrait { --solid-card-ratio: 0.7071; }
+  .solid-card-landscape { --solid-card-ratio: 1.7778; }
+  .solid-card-square { --solid-card-ratio: 1; }
+
+  .solid-card {
+    box-sizing: border-box;
+    display: grid;
+    align-content: start;
+    gap: 0.125rem;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+  .solid-card:hover {
+    color: var(--solid-accent-text);
+  }
+  .solid-card:active {
+    scale: var(--solid-press);
+  }
+  .solid-card[aria-current='true'],
+  .solid-card[aria-selected='true'] {
+    color: var(--solid-accent-text);
+  }
+  /* An image, or an empty element for an item without one. */
+  .solid-card-preview {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    aspect-ratio: var(--solid-card-ratio, 1);
+    margin-block-end: 0.375rem;
+    /* An edge for white pages on a white page. */
+    border: 1px solid var(--solid-divider);
+    object-fit: cover;
+    background: var(--solid-chrome);
+  }
+  .solid-card[aria-current='true'] > .solid-card-preview,
+  .solid-card[aria-selected='true'] > .solid-card-preview {
+    outline: 3px solid var(--solid-accent-text);
+    outline-offset: -3px;
+  }
+  .solid-card-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+  .solid-card-note {
+    font-size: 0.875rem;
+    color: var(--solid-muted);
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,6 +1,6 @@
-<div class="solid-people-card-head contact-head">
+<div class="solid-people-card-head contact-head solid-record-head">
   {{include:./person-picture.html}}
-  <div class="contact-names">
+  <div class="contact-names solid-record-titles">
     <p
       class="solid-context"
       data-simply-field="profile.contactKind"
@@ -12,7 +12,7 @@
       data-simply-transform="escape_html"
     ></h2>
     <p
-      class="contact-role"
+      class="contact-role solid-record-subtitle"
       data-simply-field="profile.contactByline"
       data-simply-transform="escape_html"
     ></p>
@@ -36,9 +36,51 @@
       ></template>
     </ul>
     <p
-      class="contact-pronouns"
+      class="contact-pronouns solid-record-aside"
       data-simply-field="profile.pronouns"
       data-simply-transform="escape_html"
     ></p>
+    <p
+      class="solid-record-aside profile-sync"
+      hidden
+      data-simply-field="profile.syncVisibility"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <span
+        class="solid-sync solid-sync-synced"
+        role="status"
+        data-simply-field="profile.syncAttributes"
+        data-simply-transform="attributes"
+        data-simply-attributes="class"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-sync-icon"
+          aria-hidden="true"
+        >
+          <use
+            data-simply-field="profile.syncIcon"
+            data-simply-transform="attributes"
+            data-simply-attributes="href"
+          ></use>
+        </svg>
+        <span
+          class="solid-sync-text"
+          data-simply-field="profile.syncText"
+          data-simply-transform="escape_html"
+        ></span>
+      </span>
+      <button
+        type="button"
+        class="solid-button solid-button-quiet profile-discard"
+        hidden
+        data-simply-command="swb_discardProfileDraft"
+        data-simply-field="profile.discardVisibility"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+      >
+        discard changes
+      </button>
+    </p>
   </div>
 </div>

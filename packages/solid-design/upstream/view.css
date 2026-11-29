@@ -1,0 +1,60 @@
+@layer component {
+  /* An embedded view. More in docs/view.md. */
+  .solid-view {
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-block-size: 12rem;
+    background: var(--solid-surface);
+  }
+  .solid-view > * {
+    grid-area: 1 / 1;
+  }
+  .solid-view:focus {
+    outline: none;
+  }
+  .solid-view-frame {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+    transition:
+      opacity var(--solid-duration) var(--solid-ease),
+      visibility var(--solid-duration);
+  }
+  .solid-view:is([data-solid-view='loading'], [data-solid-view='failed'], [data-solid-view='blocked']) > .solid-view-frame {
+    opacity: 0;
+    visibility: hidden;
+    transition: none;
+  }
+
+  /* Loading: the dots along the top edge, the status below them. */
+  .solid-view-loading {
+    align-self: start;
+    display: grid;
+    gap: 0.75rem;
+    pointer-events: none;
+    transition:
+      opacity var(--solid-duration-exit) var(--solid-ease-exit),
+      visibility var(--solid-duration-exit);
+  }
+  .solid-view-loading > :not(.solid-progress) {
+    margin: 0;
+    padding-inline: var(--solid-inset);
+  }
+  .solid-view:not([data-solid-view='loading']) > .solid-view-loading {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* Failed (with try again) and blocked (not shared with you) take the
+   * frame's place. */
+  .solid-view > :is(.solid-view-failed, .solid-view-blocked) {
+    align-self: start;
+    margin: var(--solid-inset);
+  }
+  .solid-view:not([data-solid-view='failed']) > .solid-view-failed,
+  .solid-view:not([data-solid-view='blocked']) > .solid-view-blocked {
+    display: none;
+  }
+}

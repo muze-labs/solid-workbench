@@ -1,2 +1,108 @@
 {{view:profile-resource:./resource.html}}
-<div class="swb-profile-content">{{profile}}</div>
+<div class="swb-profile-content profile">{{profile}}</div>
+<nav
+  class="solid-command-bar solid-app-bar swb-profile-bar"
+  aria-label="Profile"
+>
+  <button
+    type="button"
+    class="solid-command"
+    data-simply-command="swb_toggleProfileEdit"
+    data-simply-field="profileBarEdit"
+    data-simply-transform="attributes"
+    data-simply-attributes="disabled aria-pressed"
+    disabled
+    aria-pressed="false"
+  >
+    <svg
+      class="ds-icon ds-icon-feather solid-command-icon"
+      aria-hidden="true"
+    >
+      <use href="../assets/feather-icons.svg#edit-2"></use></svg
+    >edit
+  </button>
+  <button
+    type="button"
+    class="solid-command"
+    data-simply-command="mine"
+  >
+    <svg
+      class="ds-icon ds-icon-feather solid-command-icon"
+      aria-hidden="true"
+    >
+      <use href="../assets/feather-icons.svg#user"></use></svg
+    >my profile
+  </button>
+  <button
+    type="button"
+    class="solid-command"
+    data-simply-command="swb_openProfileShare"
+    data-simply-field="profileBarShare"
+    data-simply-transform="attributes"
+    data-simply-attributes="disabled"
+    disabled
+  >
+    <svg
+      class="ds-icon ds-icon-feather solid-command-icon"
+      aria-hidden="true"
+    >
+      <use href="../assets/feather-icons.svg#share-2"></use></svg
+    >share
+  </button>
+</nav>
+<dialog
+  class="ds-dialog solid-dialog solid-form-dialog solid-frame-dialog swb-profile-share-dialog"
+  data-simply-behavior="solidDialog"
+  aria-labelledby="swb-profile-share-title"
+>
+  <form method="dialog" class="solid-app solid-app-fit">
+    <div class="solid-app-corner">
+      <button
+        type="button"
+        class="solid-corner-button solid-dialog-close"
+        data-simply-command="solidCloseDialog"
+        aria-label="Close share"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-close-icon"
+          aria-hidden="true"
+        >
+          <use href="../assets/feather-icons.svg#x"></use>
+        </svg>
+      </button>
+    </div>
+    <div class="solid-app-scroll">
+      <header class="solid-app-header">
+        <p class="solid-context">Profile</p>
+        <h2 class="solid-title" id="swb-profile-share-title">share</h2>
+      </header>
+      <div class="solid-app-content">
+        <p>
+          Anyone with this WebID address can read your public profile and add
+          you to their address book.
+        </p>
+        <p class="solid-caption">
+          WebID<br /><span
+            class="swb-resource-url"
+            data-simply-field="profile.id"
+            data-simply-transform="escape_html"
+          ></span>
+        </p>
+      </div>
+    </div>
+    <nav class="solid-command-bar solid-app-bar" aria-label="Share">
+      <button
+        type="button"
+        class="solid-command"
+        data-simply-command="swb_copyProfileWebId"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-command-icon"
+          aria-hidden="true"
+        >
+          <use href="../assets/feather-icons.svg#link"></use></svg
+        >copy address
+      </button>
+    </nav>
+  </form>
+</dialog>

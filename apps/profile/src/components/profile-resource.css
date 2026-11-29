@@ -1,20 +1,210 @@
 @layer page {
-  .swb-profile-layout {
+  .swb-profile .swb-suite-main {
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+  }
+  .swb-profile-layout {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
   .swb-profile:has(.muze-solid-ui-embedded:not([hidden])) {
     --swb-profile-content-size: 100%;
     --swb-profile-controls-display: none;
+    --swb-profile-bar-display: none;
+  }
+  .swb-profile-controls {
+    flex: none;
+    display: var(--swb-profile-controls-display, flex);
+    padding: 0.75rem var(--solid-inset, 1.5rem) 0.5rem;
+    margin: 0;
+    border-block-end: 1px solid var(--solid-divider);
+  }
+  .swb-profile-toolbar {
+    inline-size: 100%;
+    max-inline-size: 44rem;
+    align-items: end;
   }
   .swb-profile-content {
     flex: 1;
     min-height: 0;
     overflow: auto;
     block-size: var(--swb-profile-content-size, auto);
+    padding: 1rem var(--solid-inset, 1.5rem) 0.5rem;
+    max-inline-size: none;
   }
-  .swb-profile-controls {
+  .swb-profile-content > .swb-profile-card {
+    max-inline-size: 44rem;
+    height: 100%;
+    min-height: 0;
+  }
+  .swb-profile:has(.muze-solid-ui-embedded:not([hidden])) .swb-profile-content {
+    padding: 0.75rem var(--solid-inset, 1rem) 0;
+  }
+  /* Show solid-design record head, action rows and headings in Profile. */
+  .swb-profile .solid-people-card-head {
+    display: grid;
+  }
+  .swb-profile .solid-people-card-picture {
+    position: relative;
+    overflow: hidden;
+  }
+  .swb-profile .solid-people-card-picture > img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .swb-profile .solid-people-card-actions:has(li) {
+    display: block;
+    margin-block-end: 1rem;
+  }
+  .swb-profile .solid-people-property-section:has(.swb-profile-field)
+    > .solid-record-heading {
+    display: block;
+  }
+  .swb-profile .swb-profile-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+    overflow: visible;
+  }
+  .swb-profile .swb-profile-field {
+    display: block;
+  }
+  .swb-profile .swb-profile-label {
+    font-weight: 400;
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+    text-transform: lowercase;
+  }
+  .swb-profile .swb-profile-value {
+    font-size: 1.0625rem;
+  }
+  .swb-profile .swb-profile-group {
+    border: 0;
+    padding: 0;
+    margin: 0 0 1.5rem;
+  }
+  .swb-profile .swb-profile-group > legend {
+    padding: 0;
+    margin-block-end: 0.5rem;
+    font-weight: 400;
+    color: var(--solid-muted);
+    text-transform: lowercase;
+  }
+  .swb-profile .swb-profile-form {
+    max-inline-size: 44rem;
+    height: 100%;
+    min-height: 0;
+  }
+  .swb-profile .swb-profile-details {
+    height: auto;
+    padding-block-end: 1.5rem;
+  }
+  .swb-profile .solid-people-editor-head {
+    display: block;
+  }
+  .swb-profile .swb-profile-form-title {
+    display: none;
+  }
+  .swb-profile .swb-profile-bar {
     flex: none;
-    display: var(--swb-profile-controls-display, flex);
+    display: var(--swb-profile-bar-display, flex);
+  }
+  .swb-profile .profile-colours {
+    margin-block: 0.5rem 0.75rem;
+    padding-inline-start: 0;
+  }
+  .swb-profile .profile-colours > legend {
+    float: none;
+    margin-block-end: 0.375rem;
+  }
+  .swb-profile .swb-suite-header:not([data-muze-solid-ui-content-view]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    background: var(--swb-header-background, var(--solid-surface));
+    padding: 3.5rem var(--solid-inset)
+      calc(var(--solid-title-size) * 0.11 + 2px);
+  }
+  .swb-profile
+    .swb-suite-header:not([data-muze-solid-ui-content-view]):has(
+      .solid-app-context:not(:empty)
+    ) {
+    padding-block-start: 1.25rem;
+  }
+  .swb-profile .swb-suite-header:has(> .muze-solid-ui-embedded:not([hidden])) {
+    padding: 0;
+    min-block-size: 0;
+  }
+  .swb-profile .solid-app-context {
+    grid-column: 1;
+    padding-inline-end: min(35vw, 12rem);
+  }
+  .swb-profile .swb-header-title {
+    grid-column: 1 / -1;
+    padding: 0;
+    text-transform: lowercase;
+  }
+  .swb-profile .swb-suite-status {
+    grid-column: 1 / -1;
+  }
+  .swb-profile .swb-account-button {
+    block-size: 100%;
+    min-block-size: 100%;
+  }
+  .swb-profile .swb-account-button::before {
+    content: none;
+  }
+  .swb-profile .swb-account-link {
+    justify-content: start;
+  }
+  .swb-profile
+    :is(.muze-solid-ui-account-dialog, .muze-solid-ui-capability-dialog) {
+    --solid-title-size: 1.25rem;
+  }
+  .swb-profile .solid-panel-header {
+    padding-inline-end: 0;
+  }
+  .swb-profile .solid-panel-header > .solid-close {
+    block-size: auto;
+  }
+  .swb-profile .solid-toast {
+    transform: none;
+  }
+  @media (max-width: 40rem) {
+    .swb-profile
+      .swb-suite-header:has(.swb-account-name span:not(:empty))
+      .solid-app-context {
+      padding-inline-end: min(58vw, 18rem);
+    }
+    .swb-profile
+      .swb-suite-header:has(.swb-account-name span:not(:empty))
+      .swb-header-title {
+      margin-block-start: 1rem;
+    }
+  }
+  @media (max-width: 720px) {
+    .swb-profile-controls {
+      padding: 0.5rem 1rem;
+    }
+    .swb-profile-content {
+      padding: 0.75rem 1rem 1.5rem;
+    }
+  }
+  @media (max-height: 420px) {
+    .swb-profile .swb-suite-main {
+      overflow: auto;
+    }
+    .swb-profile-layout,
+    .swb-profile-content {
+      overflow: visible;
+      flex: none;
+    }
   }
 }

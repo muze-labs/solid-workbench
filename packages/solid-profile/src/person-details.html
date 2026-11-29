@@ -5,8 +5,23 @@
   data-simply-attributes="hidden"
 >
   {{include:./person-heading.html}}
+  <p
+    class="profile-public"
+    hidden
+    data-simply-field="profile.publicVisibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+      <use href="../assets/feather-icons.svg#globe"></use>
+    </svg>
+    <span
+      data-simply-field="profile.publicNotice"
+      data-simply-transform="escape_html"
+    ></span>
+  </p>
   <ul
-    class="solid-people-card-actions contact-actions solid-list"
+    class="solid-people-card-actions contact-actions solid-action-rows solid-list"
     data-simply-list="profile.contactActions"
   >
     <template
@@ -58,8 +73,8 @@
     data-simply-field="profile.photoStatus"
     data-simply-transform="escape_html"
   ></p>
-  <section class="contact-section solid-people-property-section">
-    <h3 class="contact-heading">about</h3>
+  <section class="contact-section solid-record-group solid-people-property-section">
+    <h3 class="contact-heading solid-record-heading">about</h3>
     <dl
       class="swb-profile-fields solid-properties"
       data-simply-list="profile.details"
@@ -79,8 +94,8 @@
       ></template>
     </dl>
   </section>
-  <section class="contact-section solid-people-property-section">
-    <h3 class="contact-heading">more</h3>
+  <section class="contact-section solid-record-group solid-people-property-section">
+    <h3 class="contact-heading solid-record-heading">more</h3>
     <dl
       class="swb-profile-fields solid-properties"
       data-simply-list="solidPeoplePropertyDetails"
@@ -118,7 +133,7 @@
     ></p>
   </details>
   <button
-    class="solid-tool muze-solid-profile-edit"
+    class="solid-tool solid-button muze-solid-profile-edit"
     data-simply-command="editProfile"
     hidden
     data-simply-field="profile.editVisibility"

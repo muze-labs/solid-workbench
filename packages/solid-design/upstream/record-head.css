@@ -1,0 +1,54 @@
+@layer component {
+  /* A record's head: its picture, square as a tile, beside its title.
+   * Markup and use: docs/record-head.md. */
+  .solid-record-head {
+    --solid-record-picture: 6.5rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 1rem;
+    margin-block: 0.5rem 1rem;
+  }
+  .solid-record-picture {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    inline-size: var(--solid-record-picture);
+    block-size: var(--solid-record-picture);
+    object-fit: cover;
+    background: var(--solid-picture-background, var(--solid-chrome));
+    color: var(--solid-picture-text, var(--solid-text));
+    font-size: calc(var(--solid-record-picture) * 5 / 13);
+    font-weight: var(--solid-light);
+    line-height: 1;
+  }
+  /* Initials stay out of the text, as on rows. */
+  .solid-record-picture::before {
+    content: attr(data-initials);
+  }
+  .solid-record-picture-plain {
+    background: var(--solid-picture-background, var(--solid-close-surface));
+  }
+  .solid-record-titles {
+    min-inline-size: 0;
+  }
+  .solid-record-titles > .solid-section-title {
+    margin-block: 0;
+    overflow-wrap: anywhere;
+  }
+  .solid-record-subtitle,
+  .solid-record-aside {
+    margin: 0.25rem 0 0;
+  }
+  .solid-record-aside {
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+  }
+
+  @media (forced-colors: active) {
+    .solid-record-picture {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+  }
+}

@@ -1,27 +1,5 @@
 @layer component {
-  /* App shell. The title sits at the top,
-   * the view's commands in an application bar at the bottom, and global
-   * controls (account, connection, theme) in a corner at the top right.
-   *
-   *   <body class="solid-theme solid-app">
-   *     <div class="solid-app-corner">…corner buttons…</div>
-   *     <div class="solid-app-scroll">
-   *       <header class="solid-app-header">…context and title…</header>
-   *       …content…
-   *     </div>
-   *     <div class="solid-search-bar">…search field…</div>
-   *     <nav class="solid-command-bar solid-app-bar">…commands…</nav>
-   *   </body>
-   *
-   * The content area scrolls as one page, the full width of the app. The
-   * header sticks to the top: its context line and top spacing scroll away, so
-   * only the title stays. Content that sticks below the header (group initials,
-   * a detail pane) uses --solid-sticky-top, which is the stuck header's height.
-   * Bars after the scrolling area stay at the bottom, however short the content.
-   *
-   * The same frame builds a dialog (see .solid-frame-dialog): the corner holds
-   * its close button, the header its title, the bars its commands. Its height
-   * comes from --solid-app-height; solid-app-fit sizes it to its content. */
+  /* App shell. More in docs/app.md. */
   .solid-app {
     --solid-app-header-start: 1.25rem;
     /* The title's descenders reach about 0.11em below its line box; 2px more
@@ -34,8 +12,12 @@
     margin: 0;
     overflow: hidden;
   }
-  .solid-app > :not(.solid-app-scroll) {
+  .solid-app > :not(.solid-app-scroll, .solid-view) {
     flex: none;
+  }
+  .solid-app > .solid-view {
+    flex: 1;
+    min-block-size: 0;
   }
   .solid-app-fit {
     block-size: auto;
@@ -48,8 +30,7 @@
   }
 
   /* One scroller for both axes, so sticky content works while scrolling down
-   * and while swiping a list-detail strip. Its height is available to content
-   * as 100cqb. */
+   * and while swiping a list-detail strip. More in docs/app.md. */
   .solid-app-scroll {
     container-type: size;
     /* --solid-sticky-top stays 0 unless an app header sticks in here. */
@@ -112,18 +93,7 @@
   }
 
   /* Global controls in the top-right corner, on the slanted surface of the
-   * dialog close button: for example the account name (solid-corner-name),
-   * the connection status and an account menu (solid-corner-button).
-   *
-   *   <div class="solid-app-corner">
-   *     <button class="solid-corner-name">Sam Jansen</button>
-   *     <button class="solid-corner-button" aria-label="Signed in">…cloud…</button>
-   *     <div class="solid-menu-scope">
-   *       <button class="solid-corner-button solid-corner-marker solid-menu-trigger"
-   *         popovertarget="account-menu" aria-label="Account and preferences">…user…</button>
-   *       <div class="solid-menu" id="account-menu" popover><ul role="list">…</ul></div>
-   *     </div>
-   *   </div> */
+   * dialog close button. More in docs/app.md. */
   .solid-app-corner {
     position: fixed;
     inset-block-start: 0;
@@ -144,9 +114,8 @@
   .solid-app-corner:dir(rtl) {
     clip-path: polygon(0 0, 0 100%, calc(100% - 15px) 100%, 100% 0);
   }
-  /* With a marker button (solid-corner-marker), usually the account menu, only
-   * that button sits on the slanted surface; the name and status stand beside
-   * it on the page. */
+  /* With a marker button (solid-corner-marker), usually the account menu,
+   * only that button sits on the slanted surface. More in docs/app.md. */
   .solid-app-corner:has(.solid-corner-marker) {
     padding: 0;
     background: transparent;
@@ -154,9 +123,7 @@
   }
   /* A lone button, such as a dialog's close button, is the slanted surface
    * itself, so pointing at it darkens the whole shape, as on the marker.
-   * In a dialog whose form has text fields, the close button has a form of
-   * its own (<form method="dialog">), so Enter in a field runs the form's own
-   * command, such as save, rather than closing; the form takes no space. */
+   * More in docs/app.md. */
   .solid-app-corner > form {
     display: contents;
   }
@@ -232,10 +199,7 @@
   @media (forced-colors: active) {
     .solid-app-corner { border: 1px solid CanvasText; }
   }
-  /* Embedded: the app runs inside another app's view (solid-embedded on the
-   * app frame or on <html>). The host shows the account and the place, so
-   * the corner goes and the header stays only for assistive technology,
-   * still naming the view. The application bar stays. */
+  /* Embedded. More in docs/app.md. */
   :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-corner {
     display: none;
   }
@@ -260,9 +224,7 @@
     }
   }
 
-  /* Low screens: a phone on its side, or a page zoomed in. The application
-   * bar moves to the end side so the content
-   * keeps its height, and the header and search bar take less of it. */
+  /* Low screens. More in docs/app.md. */
   @media (max-height: 30rem) and (min-aspect-ratio: 1/1) {
     .solid-app {
       --solid-title-size: 2rem;
