@@ -1,5 +1,15 @@
 # Solid Workbench project context
 
+## Shared dialogs and local account index, 29 November 2026
+
+[CYC350](cycles/CYC-20261129-QG24H-350.md) continues the solid-design rollout
+in the local follow-up to PR #7. It aligns Account, Profile and
+Preferences, routes Preferences to the caller's section, and indexes local
+data by WebID with signed-out data promotion. The cycle record contains the
+browser results and remaining verification limits. PR #7 was merged before
+the follow-up. The maintainer accepted the cycle on 29 November 2026.
+[ACC354](acceptance/ACC-20261129-QG24H-354.md) binds the implementation and evidence.
+
 ## Solid-design refresh, Profile and Preferences accepted, 29 November 2026
 
 The maintainer selected Option A ([SRC346](sources/SRC-20261129-QG24H-346.md))
