@@ -1,4 +1,9 @@
 import styles from './profile-editing.css' with { type: 'text' };
+import {
+  colourTiles,
+  normalizeHex,
+  pictureColorStyle
+} from '../colours.mjs';
 export const profileEditing = {
   styles: { 'swb-profile-editing': styles },
   commands: {
@@ -89,6 +94,22 @@ export const profileEditing = {
     profileChanged(element) {
       this.actions.profileUpdateDraft(element.name, element.value);
     },
+    swb_pickProfileColour(input, field) {
+      if (!['backgroundColor', 'highlightColor'].includes(field)) {
+        return;
+      }
+      const hex = normalizeHex(input.value);
+      if (hex) {
+        this.actions.profileUpdateDraft(field, hex);
+      }
+    },
+    swb_discardProfileDraft() {
+      const options = this.runtime.profile.options;
+      if (options.onDiscard) {
+        return options.onDiscard();
+      }
+      this.actions.profileCancelEdit();
+    },
     editProfile() {
       if (this.actions.profileBeginEdit()) {
         requestAnimationFrame(() =>
@@ -117,10 +138,34 @@ export const profileEditing = {
     }
   },
   actions: {
+    profileRefreshColours(values) {
+      this.data.profile.backgroundTiles = colourTiles(
+        'backgroundColor',
+        values.backgroundColor
+      );
+      this.data.profile.highlightTiles = colourTiles(
+        'highlightColor',
+        values.highlightColor
+      );
+      this.data.profile.backgroundColorPicker =
+        normalizeHex(values.backgroundColor) || '#0050ef';
+      this.data.profile.highlightColorPicker =
+        normalizeHex(values.highlightColor) || '#0050ef';
+      this.data.profile.pictureAttributes = {
+        ...this.data.profile.pictureAttributes,
+        style: pictureColorStyle(
+          values.backgroundColor,
+          values.highlightColor
+        )
+      };
+    },
     profileUpdateDraft(name, value) {
       if (this.api.profile.fields.some((field) => field.name === name)) {
         this.runtime.profile.draftValues[name] = value;
         this.data.profile[name] = value;
+        if (name === 'backgroundColor' || name === 'highlightColor') {
+          this.actions.profileRefreshColours(this.runtime.profile.draftValues);
+        }
       }
       this.api.profile.onChange();
     },
@@ -154,6 +199,7 @@ export const profileEditing = {
         formVisibility: { hidden: '' },
         detailsVisibility: { hidden: null }
       });
+      this.actions.profileRefreshColours(this.runtime.profile.values);
       this.api.profile.onChange();
     },
     async profileSaveEdits(edits) {
@@ -230,6 +276,7 @@ export const profileEditing = {
         formVisibility: { hidden: null },
         detailsVisibility: { hidden: '' }
       });
+      this.actions.profileRefreshColours(restored);
     }
   }
 };

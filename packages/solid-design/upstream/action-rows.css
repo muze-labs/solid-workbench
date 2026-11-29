@@ -1,0 +1,10 @@
+@layer component {
+  /* Rows that act: the verb, with what it uses below it, as on a phone.
+   * Markup and use: docs/action-rows.md. */
+  .solid-action-rows {
+    margin-block: 0 1rem;
+  }
+  .solid-action-rows .solid-row {
+    font-size: 1.25rem;
+  }
+}

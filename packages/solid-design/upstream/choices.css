@@ -1,14 +1,6 @@
 @layer component {
-  /* An on/off switch for a setting that takes effect at once: its label above,
-   * the current state ("on" or "off", from data-on and data-off so they can be
-   * translated) and the switch below. The input is a native checkbox with
-   * role="switch"; the drawing uses backgrounds only.
-   *
-   *   <label class="solid-switch-field">
-   *     <span class="solid-switch-label">Show section headings</span>
-   *     <span class="solid-switch-state" data-on="on" data-off="off" aria-hidden="true"></span>
-   *     <input class="solid-switch" type="checkbox" role="switch" checked>
-   *   </label> */
+  /* An on/off switch for a setting that takes effect at once. More in
+   * docs/choices.md. */
   .solid-switch-field {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -73,9 +65,8 @@
     .solid-switch { appearance: auto; }
   }
 
-  /* A slider for a value on a range where an approximate value is fine. Show
-   * the value next to it (an <output>); the finger hides the thumb. The script
-   * fills the track up to the thumb in browsers that do not do so themselves. */
+  /* A slider for a value on a range where an approximate value is fine. More
+   * in docs/choices.md. */
   .solid-slider {
     appearance: none;
     display: block;

@@ -27,7 +27,11 @@ import { editPreferencesCapability } from '@muze-labs/solid-app-data/capabilitie
 import { PreferenceDrafts } from '@muze-labs/solid-preferences/drafts.mjs';
 import { PreferenceState } from '@muze-labs/solid-preferences/state.mjs';
 import { announcePreferences } from '@muze-labs/solid-preferences/consumer.mjs';
-import { applyPreferences, defaults } from '@muze-labs/solid-preferences';
+import {
+  applyPreferences,
+  defaults,
+  accentPalette
+} from '@muze-labs/solid-preferences';
 import * as backgrounds from '../../launcher/src/backgrounds.mjs';
 import { preferences } from './components/preferences.mjs';
 import { muzeSolidPreferenceContributions } from './components/contributions.mjs';
@@ -62,6 +66,20 @@ const definition = {
   },
   data: {
     swb_applicationChoice: { hidden: null },
+    swb_pivot: 'system',
+    swb_pivotSystemTab: { 'aria-selected': 'true' },
+    swb_pivotAppsTab: { 'aria-selected': 'false', hidden: null },
+    swb_pivotSystemPanel: { hidden: null },
+    swb_pivotAppsPanel: { hidden: '' },
+    swb_appChoices: [],
+    swb_searchBar: { hidden: '' },
+    swb_searchButton: { 'aria-pressed': 'false' },
+    swb_searchQuery: '',
+    swb_searchEmpty: { hidden: '' },
+    swb_themeCards: [],
+    swb_accentTiles: [],
+    swb_accentCustomPicker: '#0050ef',
+    swb_accentLabel: 'blue',
     swb_sections: [],
     swb_sectionTitle: 'Appearance',
     swb_panels: {},
@@ -104,6 +122,7 @@ const definition = {
     announcePreferences,
     applyPreferences,
     defaults,
+    accentPalette,
     editPreferencesCapability,
     backgrounds
   },

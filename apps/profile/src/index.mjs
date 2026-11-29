@@ -46,7 +46,12 @@ const definition = {
     lifecycle,
     muzeSolidProfileCapability
   },
-  data: { profile: profileDefaults(), url: '' },
+  data: {
+    profile: profileDefaults(),
+    url: '',
+    profileBarEdit: { disabled: '', 'aria-pressed': 'false' },
+    profileBarShare: { disabled: '' }
+  },
   api: {
     editProfileCapability,
     writeDraft,

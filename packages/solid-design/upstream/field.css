@@ -83,9 +83,8 @@
   @media (forced-colors: active) {
     select.solid-control { appearance: auto; background-image: none; }
   }
-  /* A field with a button right after it, such as showing a password. The
-   * button sits outside the box: password managers and browsers put their own
-   * buttons inside its end. */
+  /* A field with a button right after it, such as showing a password. More
+   * in docs/field.md. */
   .solid-input-group {
     display: flex;
     align-items: stretch;

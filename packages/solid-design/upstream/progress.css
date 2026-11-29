@@ -1,0 +1,85 @@
+@layer component {
+  /* Progress. More in docs/progress.md. */
+  .solid-progress {
+    container-type: inline-size;
+    position: relative;
+    display: block;
+    block-size: 4px;
+    overflow: hidden;
+    color: var(--solid-accent-text);
+  }
+  .solid-progress:dir(rtl) {
+    scale: -1 1;
+  }
+  .solid-progress-dot {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: 4px;
+    block-size: 4px;
+    background: currentColor;
+    opacity: 0;
+    animation: solid-progress-dot 3.5s infinite;
+    animation-delay: calc(var(--solid-dot, 0) * 0.12s);
+  }
+  .solid-progress-dot:nth-child(2) { --solid-dot: 1; }
+  .solid-progress-dot:nth-child(3) { --solid-dot: 2; }
+  .solid-progress-dot:nth-child(4) { --solid-dot: 3; }
+  .solid-progress-dot:nth-child(5) { --solid-dot: 4; }
+  @keyframes solid-progress-dot {
+    0% { translate: 0; opacity: 1; animation-timing-function: var(--solid-ease); }
+    30% { translate: 40cqi; animation-timing-function: linear; }
+    55% { translate: 60cqi; animation-timing-function: var(--solid-ease-exit); }
+    85% { translate: 100cqi; opacity: 1; }
+    86%, 100% { translate: 100cqi; opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Hold the dots in the middle and let them pulse instead of run. */
+    .solid-progress-dot {
+      translate: calc(50cqi + (var(--solid-dot, 0) - 2) * 12px);
+      animation: solid-progress-pulse 2s infinite alternate;
+      animation-delay: calc(var(--solid-dot, 0) * 0.2s);
+    }
+  }
+  @keyframes solid-progress-pulse {
+    from { opacity: 0.25; }
+    to { opacity: 1; }
+  }
+
+  .solid-progress-bar {
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    block-size: 4px;
+    margin: 0;
+    border: 0;
+    background: var(--solid-chrome);
+    color: var(--solid-accent-text);
+  }
+  .solid-progress-bar::-webkit-progress-bar {
+    background: var(--solid-chrome);
+  }
+  .solid-progress-bar::-webkit-progress-value {
+    background: var(--solid-accent-text);
+    transition: inline-size var(--solid-duration) var(--solid-ease);
+  }
+  .solid-progress-bar::-moz-progress-bar {
+    background: var(--solid-accent-text);
+  }
+  /* How far one item has come, such as a file being sent, under its row's
+   * note. A row that is not a link or button yet doesn't react to the
+   * pointer. More in docs/progress.md. */
+  .solid-row > .solid-row-progress {
+    grid-column: -2;
+    max-inline-size: 20rem;
+    margin-block: 0.375rem 0.125rem;
+  }
+  .solid-row:not(a, button):has(> .solid-row-progress, > .solid-row-note > .solid-sync-failed) {
+    background: transparent;
+    cursor: default;
+    scale: none;
+  }
+  @media (forced-colors: active) {
+    .solid-progress-dot { background: CanvasText; }
+    .solid-progress-bar { border: 1px solid CanvasText; }
+  }
+}

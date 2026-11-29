@@ -1,0 +1,76 @@
+@layer component {
+  /* Reordering a list, strip or grid. More in docs/reorder.md. */
+  [data-solid-reorder] {
+    position: relative;
+  }
+  .solid-reorder-item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .solid-reorder-item > :first-child {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .solid-reorder-controls {
+    display: none;
+    flex: none;
+    align-items: center;
+  }
+  [data-solid-reordering] .solid-reorder-controls {
+    display: flex;
+  }
+  .solid-reorder-controls > .solid-row-action:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .solid-drag-handle {
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--solid-target);
+    min-block-size: var(--solid-target);
+    color: var(--solid-muted);
+    cursor: grab;
+    /* The handle takes the drag, not the page's scrolling. */
+    touch-action: none;
+  }
+  .solid-reorder-item[data-solid-dragging] {
+    opacity: 0.4;
+  }
+  [data-solid-reorder][data-solid-dragging-active],
+  [data-solid-reorder][data-solid-dragging-active] .solid-drag-handle {
+    cursor: grabbing;
+  }
+  /* Where the dragged item will go. */
+  .solid-reorder-marker {
+    position: absolute;
+    z-index: 2;
+    background: var(--solid-accent-text);
+    box-shadow: 0 0 0 1px var(--solid-surface);
+    pointer-events: none;
+  }
+
+  /* SimplyFlow drag and drop. More in docs/reorder.md. */
+  [data-simply-sort='vertical'] > [data-simply-drop-before] {
+    box-shadow: inset 0 4px var(--solid-accent-text);
+  }
+  [data-simply-sort='vertical'][data-simply-drop-end] {
+    box-shadow: inset 0 -4px var(--solid-accent-text);
+  }
+  [data-simply-sort='horizontal'] > [data-simply-drop-before] {
+    box-shadow: inset 4px 0 var(--solid-accent-text);
+  }
+  [data-simply-sort='horizontal'] > [data-simply-drop-before]:dir(rtl) {
+    box-shadow: inset -4px 0 var(--solid-accent-text);
+  }
+  [data-simply-sort='horizontal'][data-simply-drop-end] {
+    box-shadow: inset -4px 0 var(--solid-accent-text);
+  }
+  [data-simply-sort='horizontal'][data-simply-drop-end]:dir(rtl) {
+    box-shadow: inset 4px 0 var(--solid-accent-text);
+  }
+  [data-simply-drop]:not([data-simply-sort])[data-simply-drag-over] {
+    outline: 2px dashed var(--solid-accent-text);
+    outline-offset: -2px;
+  }
+}

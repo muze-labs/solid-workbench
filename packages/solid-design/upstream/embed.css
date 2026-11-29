@@ -1,0 +1,243 @@
+@layer component {
+  /* Another app's embed, the host's side: the frame and its loading, failed
+   * and blocked states. Markup and use: docs/embed.md. */
+  .solid-embed-frame {
+    container: solid-embed-frame / size;
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    background: var(--solid-embed-fill, var(--solid-accent));
+    color: var(--solid-embed-on-fill, var(--solid-on-accent));
+  }
+  .solid-embed-iframe {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+    transition: opacity var(--solid-duration) var(--solid-ease);
+  }
+  .solid-embed-frame:not([data-state='ready']) > .solid-embed-iframe {
+    opacity: 0;
+    visibility: hidden;
+    transition: none;
+  }
+  .solid-embed-frame[data-state='ready'] > .solid-embed-state {
+    display: none;
+  }
+
+  .solid-embed-state {
+    box-sizing: border-box;
+    position: relative;
+    display: grid;
+    grid-template: 'icon' minmax(0, 1fr) 'text' auto 'actions' auto 'label' auto / minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.75rem;
+    overflow: hidden;
+  }
+  .solid-embed-state > .solid-progress {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+  .solid-embed-state-icon {
+    grid-area: icon;
+    display: grid;
+    place-items: center;
+    min-block-size: 0;
+  }
+  .solid-embed-state-icon > svg {
+    inline-size: min(3rem, 40cqmin);
+    block-size: min(3rem, 40cqmin);
+    opacity: 0.85;
+  }
+  /* What went wrong leads; the icon moves to the start. */
+  .solid-embed-frame:is([data-state='failed'], [data-state='blocked']) .solid-embed-state-icon {
+    place-items: start;
+  }
+  .solid-embed-frame:is([data-state='failed'], [data-state='blocked']) .solid-embed-state-icon > svg {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+  .solid-embed-state-text {
+    grid-area: text;
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+  }
+  .solid-embed-state-title {
+    font-size: 1.125rem;
+    line-height: 1.2;
+  }
+  .solid-embed-state-note {
+    font-size: 0.875rem;
+    opacity: 0.85;
+  }
+  .solid-embed-state-actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+  .solid-embed-state-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: var(--solid-target);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9375rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .solid-embed-state-action > svg {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+  .solid-embed-state-action:hover > span {
+    text-decoration: underline;
+  }
+  .solid-embed-state-action:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .solid-embed-state-label {
+    grid-area: label;
+    overflow: hidden;
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Tight boxes: the label goes first, then opening the app and why it
+   * failed. Where a file is and whom to ask stays while it fits. */
+  @container solid-embed-frame (max-height: 12rem) {
+    .solid-embed-frame:is([data-state='failed'], [data-state='blocked']) .solid-embed-state-label {
+      display: none;
+    }
+  }
+  @container solid-embed-frame (max-width: 16rem) {
+    .solid-embed-frame[data-state='failed'] .solid-embed-state-note,
+    .solid-embed-state-open {
+      display: none;
+    }
+    .solid-embed-state-title {
+      font-size: 1rem;
+    }
+  }
+
+  /* One cell: the icon only; failed is a single try again button. */
+  @container solid-embed-frame (max-width: 7.5rem) {
+    .solid-embed-state {
+      grid-template: 'icon' minmax(0, 1fr) / minmax(0, 1fr);
+      padding: 0.5rem;
+    }
+    .solid-embed-state :is(.solid-embed-state-text, .solid-embed-state-label) {
+      display: none;
+    }
+    .solid-embed-frame:is([data-state='failed'], [data-state='blocked']) .solid-embed-state-icon {
+      place-items: center;
+    }
+    .solid-embed-frame[data-state='failed'] .solid-embed-state-icon {
+      display: none;
+    }
+    .solid-embed-state-actions {
+      grid-area: icon;
+      justify-content: center;
+      align-items: center;
+    }
+    .solid-embed-state-action > span {
+      display: none;
+    }
+    .solid-embed-state-action > svg {
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+    }
+  }
+
+  /* Low and wide: one line, the label at the end. */
+  @container solid-embed-frame (min-width: 7.5rem) and (max-height: 7.5rem) {
+    .solid-embed-state {
+      grid-template: 'icon text actions label' minmax(0, 1fr) / auto minmax(0, 1fr) auto auto;
+      align-items: center;
+      column-gap: 1rem;
+    }
+    .solid-embed-frame .solid-embed-state-icon {
+      place-items: center;
+    }
+    .solid-embed-state-icon > svg {
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+    }
+    .solid-embed-state-label {
+      align-self: end;
+    }
+    .solid-embed-frame:not([data-state='loading']) .solid-embed-state-label {
+      display: none;
+    }
+  }
+
+  /* Sizes: as high as one, two or four rows of the launcher's square cells. */
+  .solid-embed-box {
+    --solid-embed-cell: 5.5rem;
+    --solid-embed-gap: 0.75rem;
+    display: grid;
+    block-size: var(--solid-embed-cell);
+  }
+  .solid-embed-box:is([data-size='medium'], [data-size='wide']) {
+    block-size: calc(2 * var(--solid-embed-cell) + var(--solid-embed-gap));
+  }
+  .solid-embed-box[data-size='large'] {
+    block-size: calc(4 * var(--solid-embed-cell) + 3 * var(--solid-embed-gap));
+  }
+
+  /* A slot under a value, with a choice of app where several fit. */
+  .solid-embed-slot {
+    display: grid;
+    gap: 0.375rem;
+    max-inline-size: 36rem;
+    margin-block: 0.5rem 0.25rem;
+  }
+  .solid-embed-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+  }
+  .solid-embed-choice {
+    min-block-size: 1.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--solid-muted);
+    font: inherit;
+    font-size: 0.9375rem;
+    text-transform: lowercase;
+    cursor: pointer;
+  }
+  .solid-embed-choice:hover {
+    color: var(--solid-text);
+  }
+  .solid-embed-choice[aria-pressed='true'] {
+    color: var(--solid-text);
+    box-shadow: inset 0 -2px var(--solid-accent-text);
+  }
+  .solid-embed-choice:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  @media (pointer: coarse) {
+    .solid-embed-choice {
+      min-block-size: var(--solid-target);
+    }
+  }
+  @media (forced-colors: active) {
+    .solid-embed-choice[aria-pressed='true'] {
+      box-shadow: none;
+      text-decoration: underline 2px;
+      text-underline-offset: 0.25em;
+    }
+  }
+}

@@ -1,21 +1,5 @@
 @layer component {
-  /* An alert: a message kept where the problem or the task is, for as long as
-   * it matters. A stripe and an icon in its colour mark the kind: an error, a
-   * warning (such as working offline), a success, or information, which may
-   * hold progress dots while work runs. The title says the same without colour.
-   *
-   *   <div class="solid-alert solid-alert-error" role="alert">
-   *     <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">…</svg>
-   *     <div class="solid-alert-body">
-   *       <p class="solid-alert-title">Contacts not saved</p>
-   *       <p class="solid-alert-text">Your pod could not be reached.</p>
-   *     </div>
-   *     <div class="solid-alert-actions">…buttons…</div>
-   *   </div>
-   *
-   * Announce an alert that appears or changes: role="alert" for an error that
-   * needs attention now, role="status" otherwise, on an element that exists
-   * before its content changes. */
+  /* An alert. More in docs/alert.md. */
   .solid-alert {
     --solid-alert-color: var(--solid-accent-text);
     box-sizing: border-box;
@@ -66,9 +50,7 @@
     outline: none;
   }
 
-  /* An error summary: an error alert at the top of a form, listing the fields
-   * that need attention as links to them. The optional script fills it after a
-   * failed save and moves focus to it. */
+  /* An error summary. More in docs/alert.md. */
   .solid-error-summary-list {
     margin: 0.25rem 0 0;
     padding-inline-start: 1.25rem;

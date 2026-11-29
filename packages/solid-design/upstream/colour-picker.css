@@ -1,0 +1,84 @@
+@layer component {
+  /* Colour picker: the palette's colours as tiles, any other colour after
+   * them, and a last tile that opens the device's own colour dialog.
+   * Markup and use: docs/colour-picker.md. */
+  .solid-colour-picker {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .solid-colours {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, var(--solid-target));
+    gap: 0.25rem;
+    max-inline-size: calc(7 * var(--solid-target) + 6 * 0.25rem);
+  }
+  .solid-colour {
+    position: relative;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    inline-size: var(--solid-target);
+    block-size: var(--solid-target);
+    background: var(--solid-colour);
+    /* The check on a tile: black or white, whichever reads better. */
+    color: oklch(from var(--solid-colour) clamp(0, (0.565 - l) * 1000, 1) 0 0);
+    cursor: pointer;
+  }
+  .solid-colour > input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .solid-colour:has(> input:checked) {
+    outline: 2px solid var(--solid-text);
+    outline-offset: 2px;
+  }
+  .solid-colour:has(> input:checked)::after {
+    content: '';
+    inline-size: 0.5rem;
+    block-size: 1rem;
+    border-block-end: 3px solid currentColor;
+    border-inline-end: 3px solid currentColor;
+    rotate: 45deg;
+    translate: 0 -0.125rem;
+  }
+  .solid-colour:has(> input:focus-visible) {
+    outline: 3px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  /* A colour from outside the palette shows its edge on a page of the same
+   * colour. */
+  .solid-colour-added {
+    box-shadow: inset 0 0 0 1px var(--solid-divider);
+  }
+  .solid-colour-other {
+    --solid-colour: transparent;
+    color: var(--solid-text);
+    box-shadow: inset 0 0 0 1px var(--solid-divider);
+  }
+  .solid-colour-other:hover {
+    background: var(--solid-selected);
+  }
+  .solid-colour-other > svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+
+  @media (forced-colors: active) {
+    .solid-colour {
+      forced-color-adjust: none;
+      outline: 1px solid CanvasText;
+    }
+    .solid-colour:has(> input:checked) {
+      outline: 3px solid Highlight;
+    }
+  }
+}

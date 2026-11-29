@@ -15,6 +15,13 @@ import {
   selectionUrl
 } from '@muze-labs/solid-app-data/capabilities.mjs';
 import { fields, readProfile, readAddresses, profileLabel } from './index.mjs';
+import {
+  pictureColorStyle,
+  profileInitials,
+  colourTiles,
+  normalizeHex,
+  defaultProfileActions
+} from './colours.mjs';
 import { profileDetails, profileEditing } from './features.mjs';
 import sources from './features.mjs?entries';
 
@@ -51,7 +58,12 @@ export const profileApi = {
   },
   readProfile,
   readAddresses,
-  profileLabel
+  profileLabel,
+  pictureColorStyle,
+  profileInitials,
+  colourTiles,
+  normalizeHex,
+  defaultProfileActions
 };
 export function profileDefaults(emptyText = 'No profile selected.') {
   return {
@@ -64,6 +76,26 @@ export function profileDefaults(emptyText = 'No profile selected.') {
     title: '',
     id: '',
     sourceLabel: '',
+    contactKind: '',
+    contactByline: '',
+    pronouns: '',
+    initials: '',
+    pictureAttributes: {
+      class: 'solid-people-card-picture contact-picture solid-record-picture',
+      style: null
+    },
+    publicVisibility: { hidden: '' },
+    publicNotice: '',
+    syncVisibility: { hidden: '' },
+    syncAttributes: { class: 'solid-sync solid-sync-synced' },
+    syncIcon: { href: '../assets/feather-icons.svg#check' },
+    syncText: '',
+    discardVisibility: { hidden: '' },
+    contactActions: [],
+    backgroundTiles: colourTiles('backgroundColor', ''),
+    highlightTiles: colourTiles('highlightColor', ''),
+    backgroundColorPicker: '#0050ef',
+    highlightColorPicker: '#0050ef',
     details: [],
     photoAction: { hidden: '' },
     linkActions: { hidden: '' },

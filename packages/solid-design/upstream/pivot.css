@@ -1,0 +1,79 @@
+@layer component {
+  /* Tabs. More in docs/pivot.md. */
+  .solid-pivot {
+    min-inline-size: 0;
+  }
+  .solid-pivot-headers {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 1.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-block: 0.25rem;
+  }
+  .solid-pivot-header {
+    flex: none;
+    min-block-size: var(--solid-target);
+    color: var(--solid-muted);
+    font-size: clamp(1.75rem, 5vw, 2.5rem);
+    font-weight: var(--solid-light);
+    line-height: 1.2;
+    text-decoration: none;
+    text-transform: lowercase;
+    transition: color var(--solid-duration) var(--solid-ease);
+  }
+  .solid-pivot-header:is(:hover, :link, :visited):not([aria-selected='true']) {
+    color: var(--solid-muted);
+  }
+  .solid-pivot-header:hover {
+    text-decoration: none;
+  }
+  .solid-pivot-header[aria-selected='true'],
+  .solid-pivot-header[aria-selected='true']:is(:link, :visited) {
+    color: var(--solid-text);
+  }
+  /* Before the script marks one, the first header is the current one. */
+  .solid-pivot:not(:has(> .solid-pivot-panel:target, > .solid-pivot-panel :target)) .solid-pivot-header:first-child:not([aria-selected]) {
+    color: var(--solid-text);
+  }
+  .solid-pivot-header:focus-visible {
+    outline-offset: 0;
+  }
+  .solid-pivot-panel {
+    padding-block-start: var(--solid-gap);
+    /* Sideways swipes switch tabs; vertical ones scroll. */
+    touch-action: pan-y;
+  }
+  .solid-pivot-panel:focus {
+    outline: none;
+  }
+  .solid-pivot-panel:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  /* Show the panel that is or holds the target, otherwise the first.
+   * Local pivots (data-solid-pivot-ready) switch panels with hidden instead. */
+  .solid-pivot:not([data-solid-pivot-ready]):has(> .solid-pivot-panel:target, > .solid-pivot-panel :target) > .solid-pivot-panel:not(:target, :has(:target)),
+  .solid-pivot:not([data-solid-pivot-ready]):not(:has(> .solid-pivot-panel:target, > .solid-pivot-panel :target)) > .solid-pivot-panel ~ .solid-pivot-panel {
+    display: none;
+  }
+}
+
+/* Switching panels with a view transition (set up by the script). More in
+ * docs/pivot.md. */
+@layer component {
+  @keyframes solid-pivot-out {
+    to { opacity: 0; translate: calc(-1 * var(--solid-pivot-shift, 3rem)) 0; }
+  }
+  @keyframes solid-pivot-in {
+    from { opacity: 0; translate: var(--solid-pivot-shift, 3rem) 0; }
+  }
+  :root[data-solid-pivot]::view-transition-old(solid-pivot-panel) {
+    animation: var(--solid-duration-exit, 0.175s) var(--solid-ease-exit, cubic-bezier(0.4, 0, 1, 1)) both solid-pivot-out;
+    mix-blend-mode: normal;
+  }
+  :root[data-solid-pivot]::view-transition-new(solid-pivot-panel) {
+    animation: var(--solid-duration, 0.25s) var(--solid-ease, cubic-bezier(0.1, 0.9, 0.2, 1)) both solid-pivot-in;
+    mix-blend-mode: normal;
+  }
+}

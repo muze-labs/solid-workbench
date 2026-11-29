@@ -383,7 +383,47 @@
           </details>
         </fieldset>
         <fieldset class="swb-profile-group solid-form-group contact-edit-group">
-          <legend class="contact-heading">Public profile colors</legend>
+          <legend class="contact-heading solid-record-heading">Public profile colors</legend>
+          <fieldset class="solid-colour-picker profile-colours">
+            <legend class="solid-record-prop">background</legend>
+            <div class="solid-colours">
+              <div
+                style="display: contents"
+                data-simply-list="profile.backgroundTiles"
+              >
+                <template
+                  ><label
+                    class="solid-colour"
+                    data-simply-field="tileAttributes"
+                    data-simply-transform="attributes"
+                    data-simply-attributes="class style title"
+                    ><input
+                      type="radio"
+                      data-simply-field="inputAttributes"
+                      data-simply-transform="attributes"
+                      data-simply-attributes="name value aria-label checked"
+                      data-simply-command="swb_pickProfileColour"
+                      data-simply-value="backgroundColor"
+                  /></label
+                ></template>
+              </div>
+              <label
+                class="solid-colour solid-colour-other"
+                title="Other background colour…"
+                ><input
+                  type="color"
+                  aria-label="Other background colour…"
+                  data-simply-field="profile.backgroundColorPicker"
+                  data-simply-command="swb_pickProfileColour"
+                  data-simply-value="backgroundColor"
+                /><svg
+                  class="ds-icon ds-icon-feather"
+                  aria-hidden="true"
+                >
+                  <use href="../assets/feather-icons.svg#plus"></use></svg
+              ></label>
+            </div>
+          </fieldset>
           <label class="solid-label contact-edit-line"
             ><span class="contact-edit-prop">Background color</span>
             <input
@@ -395,6 +435,46 @@
               data-simply-immediate="true"
             />
           </label>
+          <fieldset class="solid-colour-picker profile-colours">
+            <legend class="solid-record-prop">highlight</legend>
+            <div class="solid-colours">
+              <div
+                style="display: contents"
+                data-simply-list="profile.highlightTiles"
+              >
+                <template
+                  ><label
+                    class="solid-colour"
+                    data-simply-field="tileAttributes"
+                    data-simply-transform="attributes"
+                    data-simply-attributes="class style title"
+                    ><input
+                      type="radio"
+                      data-simply-field="inputAttributes"
+                      data-simply-transform="attributes"
+                      data-simply-attributes="name value aria-label checked"
+                      data-simply-command="swb_pickProfileColour"
+                      data-simply-value="highlightColor"
+                  /></label
+                ></template>
+              </div>
+              <label
+                class="solid-colour solid-colour-other"
+                title="Other highlight colour…"
+                ><input
+                  type="color"
+                  aria-label="Other highlight colour…"
+                  data-simply-field="profile.highlightColorPicker"
+                  data-simply-command="swb_pickProfileColour"
+                  data-simply-value="highlightColor"
+                /><svg
+                  class="ds-icon ds-icon-feather"
+                  aria-hidden="true"
+                >
+                  <use href="../assets/feather-icons.svg#plus"></use></svg
+              ></label>
+            </div>
+          </fieldset>
           <label class="solid-label contact-edit-line"
             ><span class="contact-edit-prop">Highlight color</span>
             <input

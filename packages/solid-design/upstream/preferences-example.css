@@ -1,0 +1,343 @@
+/* Preferences mockup styles: WP8 system/applications pivot inside a responsive
+ * list-detail layout, with Ubuntu-inspired visual theme/background pickers and
+ * scannable default-app rows. */
+@layer page {
+  .prefs-layout {
+    --solid-list-detail-height: auto;
+  }
+  .prefs-master {
+    padding-block-end: 0;
+  }
+  .prefs-detail {
+    padding-block-end: var(--solid-inset);
+  }
+  .prefs-detail-body {
+    display: grid;
+    gap: calc(var(--solid-gap) * 1.35);
+    max-inline-size: 42rem;
+    padding-block-start: 0.25rem;
+  }
+  .prefs-detail-head {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .prefs-detail-head .solid-section-title {
+    text-transform: lowercase;
+  }
+  .prefs-detail-head .solid-section-title[data-preserve-case] {
+    text-transform: none;
+  }
+
+  /* Back link in the detail pane shows only when the layout collapses to one pane. */
+  .prefs-back-bar {
+    display: flex;
+    align-items: center;
+  }
+  @container solid-list-detail (min-width: 40rem) {
+    .prefs-back-bar {
+      display: none;
+    }
+  }
+
+  /* Sidebar pivot headers sized to sit cleanly inside the master pane. */
+  .prefs-pivot > .solid-pivot-headers {
+    gap: 1rem;
+    padding-block: 0 0.25rem;
+  }
+  .prefs-pivot > .solid-pivot-headers > .solid-pivot-header {
+    font-size: 1.5rem;
+  }
+  .prefs-pivot > .solid-pivot-panel {
+    padding-block-start: 0.5rem;
+  }
+
+  /* Search results panel replaces the pivot while searching across all sections. */
+  .prefs-search-panel {
+    padding-block-start: 0.25rem;
+  }
+  .prefs-search-count {
+    margin: 0 0 0.5rem;
+  }
+
+  /* Visual theme cards: flat Metro rectangles, zero rounding, crisp 2px border. */
+  .prefs-theme-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.75rem;
+  }
+  .prefs-theme-card {
+    position: relative;
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.625rem;
+    border: var(--solid-stroke) solid var(--solid-divider);
+    background: var(--solid-surface);
+    color: var(--solid-text);
+    cursor: pointer;
+    transition: border-color var(--solid-duration) var(--solid-ease);
+  }
+  .prefs-theme-card:hover {
+    background: var(--solid-selected);
+  }
+  .prefs-theme-card > input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .prefs-theme-card:has(> input:checked) {
+    border-color: var(--solid-accent-text);
+  }
+  .prefs-theme-card:has(> input:checked) .prefs-theme-name {
+    color: var(--solid-accent-text);
+    font-weight: var(--solid-semibold);
+  }
+  .prefs-theme-card:has(> input:focus-visible) {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  .prefs-theme-swatch {
+    position: relative;
+    block-size: 4rem;
+    border: 1px solid var(--solid-divider);
+    overflow: hidden;
+  }
+  .prefs-theme-swatch-light {
+    background: #ffffff;
+  }
+  .prefs-theme-swatch-dark {
+    background: #000000;
+  }
+  .prefs-theme-swatch-system {
+    background: linear-gradient(135deg, #ffffff 50%, #000000 50%);
+  }
+  /* Miniature flat title bar + accent bar inside each preview card. */
+  .prefs-theme-swatch::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0.625rem;
+    inset-inline-start: 0.625rem;
+    inline-size: 42%;
+    block-size: 0.5rem;
+    background: var(--solid-accent);
+  }
+  .prefs-theme-swatch::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    block-size: 0.875rem;
+    background: #e6e6e6;
+  }
+  .prefs-theme-swatch-dark::after {
+    background: #1f1f1f;
+  }
+  .prefs-theme-swatch-system::after {
+    background: linear-gradient(90deg, #e6e6e6 50%, #1f1f1f 50%);
+  }
+  .prefs-theme-name {
+    font-size: 0.9375rem;
+  }
+
+  /* Live highlight colour preview bar under the colour picker. */
+  .prefs-accent-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--solid-divider);
+    background: var(--solid-chrome);
+  }
+  .prefs-accent-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    background: var(--solid-accent);
+    color: var(--solid-on-accent);
+    font-size: 0.9375rem;
+    font-weight: var(--solid-semibold);
+  }
+  .prefs-accent-sample {
+    font-size: 0.9375rem;
+    color: var(--solid-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  /* Default adaptive blue tile in the colour picker splits cobalt (light) and cyan (dark). */
+  .prefs-colour-default {
+    background: linear-gradient(135deg, #0050ef 50%, #1ba1e2 50%);
+    color: #ffffff;
+  }
+
+  /* Visual workspace background presets. */
+  .prefs-bg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: 0.5rem;
+  }
+  .prefs-bg-option {
+    position: relative;
+    display: grid;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0.375rem;
+    border: var(--solid-stroke) solid var(--solid-divider);
+    cursor: pointer;
+  }
+  .prefs-bg-option:hover {
+    background: var(--solid-selected);
+  }
+  .prefs-bg-option > input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .prefs-bg-option:has(> input:checked) {
+    border-color: var(--solid-accent-text);
+  }
+  .prefs-bg-option:has(> input:checked) .prefs-bg-label {
+    color: var(--solid-accent-text);
+    font-weight: var(--solid-semibold);
+  }
+  .prefs-bg-option:has(> input:focus-visible) {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  .prefs-bg-thumb {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    inline-size: 100%;
+    object-fit: cover;
+    border: 1px solid var(--solid-divider);
+    background: var(--solid-chrome);
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+  .prefs-bg-thumb-slate {
+    background: linear-gradient(135deg, #1b2838 0%, #2a475e 100%);
+  }
+  .prefs-bg-thumb-horizon {
+    background: linear-gradient(135deg, #0b3954 0%, #087e8b 100%);
+  }
+  .prefs-bg-thumb-dusk {
+    background: linear-gradient(135deg, #3c1642 0%, #086375 100%);
+  }
+  .prefs-bg-label {
+    font-size: 0.875rem;
+  }
+
+  /* Workspace context bar inside workspace-scoped sections. */
+  .prefs-workspace-bar {
+    display: grid;
+    gap: 0.625rem;
+    padding: 0.875rem 1rem;
+    border-inline-start: 3px solid var(--solid-accent-text);
+    background: var(--solid-chrome);
+  }
+  .prefs-workspace-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+  }
+  .prefs-workspace-controls > .solid-field {
+    flex: 1 1 12rem;
+  }
+
+  /* Scannable default-apps task rows. */
+  .prefs-tasks {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .prefs-task {
+    border-block-end: 1px solid var(--solid-divider);
+  }
+  .prefs-task > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    min-block-size: var(--solid-target);
+    padding: 0.625rem 0.25rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .prefs-task > summary::-webkit-details-marker {
+    display: none;
+  }
+  .prefs-task > summary:hover {
+    background: var(--solid-selected);
+  }
+  .prefs-task-name {
+    font-size: 1.125rem;
+    font-weight: var(--solid-light);
+    color: var(--solid-text);
+  }
+  .prefs-task-current {
+    font-size: 0.9375rem;
+    color: var(--solid-muted);
+  }
+  .prefs-task[data-custom] .prefs-task-current {
+    color: var(--solid-accent-text);
+  }
+  .prefs-task-body {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.5rem 0.25rem 1rem;
+  }
+
+  /* Text size live sample box in Accessibility. */
+  .prefs-text-sample {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--solid-divider);
+    background: var(--solid-chrome);
+    margin: 0;
+  }
+
+  /* Contributed external app settings view (solid-view). */
+  .prefs-contrib-view {
+    min-block-size: 20rem;
+    border: 1px solid var(--solid-divider);
+  }
+  .prefs-contrib-inner {
+    display: grid;
+    gap: var(--solid-gap);
+    padding: 1rem;
+    align-content: start;
+  }
+  .prefs-grant-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .prefs-grant-item {
+    display: grid;
+    gap: 0.375rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--solid-divider);
+  }
+
+  /* Sync simulator bar (mockup helper inside More/Sync menu). */
+  .prefs-sync-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  /* Embedded preferences (inside a wide dialog): fill dialog height cleanly. */
+  .solid-embedded .prefs-master {
+    padding-block-start: 0.5rem;
+  }
+}

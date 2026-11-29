@@ -1,0 +1,93 @@
+@layer component {
+  /* Where a change has got to: an icon and a few words, quiet unless it
+   * needs the reader. Markup, states and wording: docs/sync.md. */
+  .solid-sync {
+    --solid-sync-color: var(--solid-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .solid-sync > .solid-sync-icon {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  .solid-sync-icon {
+    color: var(--solid-sync-color);
+  }
+
+  /* Only the states that need the reader take a colour. */
+  .solid-sync-conflict,
+  .solid-sync-signin {
+    --solid-sync-color: var(--solid-warning);
+  }
+  .solid-sync-failed {
+    --solid-sync-color: var(--solid-error);
+  }
+  .solid-sync:is(.solid-sync-conflict, .solid-sync-signin, .solid-sync-failed) {
+    color: var(--solid-text);
+  }
+
+  /* A mark that opens its recovery is a quiet link or button. */
+  :is(a, button).solid-sync {
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  :is(a, button).solid-sync .solid-sync-text {
+    text-decoration: underline;
+    text-decoration-color: var(--solid-sync-color);
+    text-underline-offset: 0.2em;
+  }
+  :is(a, button).solid-sync:hover .solid-sync-text {
+    text-decoration-thickness: 2px;
+  }
+  :is(a, button).solid-sync:focus-visible {
+    outline: var(--solid-stroke) solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+
+  /* While a sync runs the icon fades in and out, by colour rather than
+   * opacity (AGENTS.md, Firefox in iframes). */
+  .solid-sync-busy .solid-sync-icon {
+    animation: solid-sync-busy 1.2s var(--solid-ease) infinite alternate;
+  }
+  @keyframes solid-sync-busy {
+    to { color: color-mix(in oklab, var(--solid-sync-color) 30%, transparent); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .solid-sync-busy .solid-sync-icon { animation: none; }
+  }
+
+  /* Icon only, for rows and lines; the words stay for screen readers. */
+  .solid-sync-compact .solid-sync-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A corner button keeps its own size; a state class colours its icon. */
+  .solid-corner-button:is(.solid-sync-conflict, .solid-sync-signin, .solid-sync-failed) > svg {
+    color: var(--solid-sync-color);
+  }
+
+  @media (forced-colors: active) {
+    .solid-sync-icon { color: CanvasText; }
+    .solid-sync:is(.solid-sync-conflict, .solid-sync-signin, .solid-sync-failed) .solid-sync-icon,
+    .solid-corner-button:is(.solid-sync-conflict, .solid-sync-signin, .solid-sync-failed) > svg {
+      color: Highlight;
+    }
+  }
+}

@@ -1,0 +1,83 @@
+@layer component {
+  /* Breadcrumbs. More in docs/breadcrumbs.md. */
+  .solid-breadcrumbs {
+    min-inline-size: 0;
+    font-family: var(--solid-font);
+    /* The context line's size, so the trail can replace it. */
+    font-size: 0.875rem;
+    font-weight: var(--solid-semibold);
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+  }
+  .solid-breadcrumbs > ol {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    white-space: nowrap;
+  }
+  /* A spacer after the trail keeps a short trail at the start; once the
+   * trail does not fit, it has no room and the start is cut off. */
+  .solid-breadcrumbs > ol::after {
+    content: "";
+    flex: 1 1 auto;
+    order: 99;
+  }
+  .solid-breadcrumbs > ol > li {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .solid-breadcrumbs > ol > li[hidden] {
+    display: none;
+  }
+  /* A slash after each visible place but the last. */
+  .solid-breadcrumbs > ol > li:not([hidden]) ~ li::before {
+    content: "/" / "";
+    padding-inline: 0.375rem;
+    color: var(--solid-muted);
+    font-weight: normal;
+  }
+  .solid-crumb,
+  .solid-crumb:is(:link, :visited, :hover, :active) {
+    display: block;
+    max-inline-size: 20ch;
+    /* A taller hit area that keeps the line's height. */
+    margin-block: -0.375rem;
+    padding: 0.375rem 0.125rem;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .solid-crumb:is(a[href], button):hover {
+    text-decoration: underline;
+  }
+  .solid-crumb[aria-current]:not([aria-current='false']) {
+    color: var(--solid-muted);
+    cursor: default;
+  }
+  /* The "…" button for the cut-off places, and its menu. */
+  .solid-crumbs-more .solid-crumb {
+    padding-inline: 0.375rem;
+    letter-spacing: 0.1em;
+  }
+  .solid-breadcrumbs .solid-menu {
+    font-weight: normal;
+    letter-spacing: normal;
+  }
+  .solid-breadcrumbs .solid-menu-item {
+    /* Deeper places step in, showing the hierarchy. */
+    padding-inline-start: calc(1rem + var(--solid-crumb-depth, 0) * 1rem);
+    text-transform: none;
+  }
+}

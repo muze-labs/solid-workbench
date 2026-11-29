@@ -45,28 +45,64 @@ await writeFile(
     }
   })
 );
-// The upstream package is private. Ship the selected, versioned CSS sources
-// per app, above shared legacy components and below app styles.
+// The upstream package is private. Ship one shared versioned solid-design base
+// stylesheet plus each opted-in app's small example sheet, above shared legacy
+// components and below app styles.
 const designSources = path.join(root, 'packages/solid-design/upstream');
-const peopleComponents = [
-  'theme', 'accents', 'heading', 'button', 'command-bar', 'menu', 'field',
-  'choices', 'form', 'grouped-list', 'row-actions', 'collections', 'jump-index',
-  'list-detail', 'app', 'toast', 'alert', 'empty', 'panel', 'people-example'
+const sharedDesignComponents = [
+  'theme', 'accents', 'heading', 'prose', 'title-edit', 'breadcrumbs',
+  'button', 'command-bar', 'menu', 'toolbar', 'field', 'choices',
+  'record-head', 'action-rows', 'record', 'colour-picker', 'form',
+  'grouped-list', 'pivot', 'collections', 'row-actions', 'cards', 'strip',
+  'reorder', 'jump-index', 'list-detail', 'side-panel', 'app', 'view',
+  'embed', 'progress', 'toast', 'sync', 'alert', 'empty', 'panel'
 ];
-const launcherComponents = [
-  'theme', 'accents', 'heading', 'button', 'menu', 'field', 'choices',
-  'form', 'panel', 'app', 'toast', 'launcher-example'
-];
+const designAppExamples = {
+  people: 'people-example',
+  launcher: 'launcher-example',
+  profile: 'profile-example',
+  preferences: 'preferences-example'
+};
 const designLicense = await readFile(path.join(designSources, 'LICENSE'), 'utf8');
-for (const [app, components] of Object.entries({
-  people: peopleComponents,
-  launcher: launcherComponents
-})) {
-  const sheets = await Promise.all(components.map(name =>
-    readFile(path.join(designSources, name + '.css'), 'utf8')));
-  await writeFile(path.join(root, 'www/assets', app + '-design.css'),
+function hoistAtProperty(source) {
+  const properties = [];
+  const stripped = source.replace(
+    /@property\s+--[a-zA-Z0-9_-]+\s*\{[^}]*\}/g,
+    (match) => {
+      properties.push(match);
+      return '';
+    }
+  );
+  return { properties, stripped };
+}
+const sharedSheets = await Promise.all(
+  sharedDesignComponents.map((name) =>
+    readFile(path.join(designSources, name + '.css'), 'utf8')
+  )
+);
+const hoistedProperties = [];
+const layeredSharedSheets = sharedSheets.map((sheet) => {
+  const { properties, stripped } = hoistAtProperty(sheet);
+  hoistedProperties.push(...properties);
+  return stripped;
+});
+await writeFile(
+  path.join(root, 'www/assets/solid-design.css'),
+  '/*! ' + designLicense + ' */\n' +
+    hoistedProperties.join('\n') + '\n' +
+    '@layer solid-design {\n' +
+    layeredSharedSheets.join('\n') + '\n}\n'
+);
+for (const [app, example] of Object.entries(designAppExamples)) {
+  const sheet = await readFile(
+    path.join(designSources, example + '.css'),
+    'utf8'
+  );
+  await writeFile(
+    path.join(root, 'www/assets', app + '-design.css'),
     '/*! ' + designLicense + ' */\n@layer solid-design {\n' +
-    sheets.join('\n') + '\n}\n');
+      sheet + '\n}\n'
+  );
 }
 const designExamples = path.join(root, 'www/design-examples');
 await mkdir(designExamples, { recursive: true });
@@ -150,10 +186,10 @@ for (const name of [
       path.join(root, `www/${route}/${asset}`)
     );
   }
-  const designName = { people: 'people', launcher: 'launcher' }[name];
+  const designName = designAppExamples[name] ? name : '';
   const designLayer = designName ? 'solid-design, ' : '';
   const designSheet = designName
-    ? `<link rel="stylesheet" href="../assets/${designName}-design.css">`
+    ? `<link rel="stylesheet" href="../assets/solid-design.css"><link rel="stylesheet" href="../assets/${designName}-design.css">`
     : '';
   await writeFile(
     path.join(root, `www/${route}/index.html`),

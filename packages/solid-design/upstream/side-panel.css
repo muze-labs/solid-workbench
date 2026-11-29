@@ -1,0 +1,226 @@
+@layer component {
+  /* Side panels beside the main content, such as an outline at the start and
+   * notes at the end. More in docs/side-panel.md. */
+  .solid-sides {
+    container-type: inline-size;
+    position: relative;
+    display: flex;
+    min-block-size: 0;
+  }
+  .solid-sides-main {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: auto;
+  }
+  .solid-side {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: var(--solid-side-size, 16rem);
+    max-inline-size: 60%;
+    min-block-size: 0;
+    background: var(--solid-surface);
+    color: var(--solid-text);
+  }
+  .solid-side[hidden] {
+    display: none;
+  }
+  .solid-side-start {
+    order: -1;
+    border-inline-end: 1px solid var(--solid-divider);
+  }
+  .solid-side-end {
+    order: 1;
+    border-inline-start: 1px solid var(--solid-divider);
+  }
+  .solid-side:focus {
+    outline: none;
+  }
+
+  /* A command that opens a panel shows it is open, like a pressed command. */
+  .solid-command[data-solid-side-toggle][aria-expanded='true'] {
+    color: var(--solid-accent-text);
+    box-shadow: inset 0 -3px var(--solid-accent-text);
+  }
+
+  .solid-side-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--solid-target);
+    padding-inline-start: 1rem;
+  }
+  .solid-side-title {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--solid-font);
+    font-size: 0.875rem;
+    font-weight: var(--solid-semibold);
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .solid-side-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--solid-target);
+    block-size: var(--solid-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .solid-side-close:hover {
+    background: var(--solid-selected);
+  }
+  .solid-side-close > svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .solid-side-content {
+    flex: 1;
+    min-block-size: 0;
+    padding: 0 1rem 1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* A list of links in a panel, such as an outline or sections; the current
+   * one (aria-current) is marked with an accent line. */
+  .solid-side-links {
+    margin: 0 -1rem;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-side-links li {
+    margin: 0;
+  }
+  .solid-side-links a,
+  .solid-side-links a:is(:link, :visited) {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--solid-target);
+    padding-inline: 1rem;
+    color: var(--solid-text);
+    text-decoration: none;
+  }
+  .solid-side-links a:hover {
+    background: var(--solid-selected);
+  }
+  .solid-side-links a:focus-visible {
+    outline-offset: -3px;
+  }
+  .solid-side-links a[aria-current]:not([aria-current='false']) {
+    box-shadow: inset 4px 0 var(--solid-accent);
+    font-weight: var(--solid-semibold);
+  }
+  .solid-side-links a[aria-current]:not([aria-current='false']):dir(rtl) {
+    box-shadow: inset -4px 0 var(--solid-accent);
+  }
+  /* Nested entries step in. */
+  .solid-side-links ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-side-links ul a {
+    padding-inline-start: 2rem;
+  }
+
+  /* The resize handle along the inner edge: a wide target with an accent line
+   * that shows on hover, keyboard focus and while dragging. */
+  .solid-side-handle {
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    inline-size: 12px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .solid-side-start > .solid-side-handle {
+    inset-inline-end: -7px;
+  }
+  .solid-side-end > .solid-side-handle {
+    inset-inline-start: -7px;
+  }
+  .solid-side-handle::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(50% - 2px);
+    inline-size: 4px;
+    background: var(--solid-accent);
+    opacity: 0;
+    transition: opacity var(--solid-duration) var(--solid-ease);
+  }
+  .solid-side-handle:is(:hover, :focus-visible, [data-solid-dragging])::after {
+    opacity: 1;
+  }
+  .solid-side-handle:focus-visible {
+    outline: none;
+  }
+  .solid-sides:has([data-solid-dragging]) {
+    cursor: col-resize;
+    user-select: none;
+  }
+
+  /* Narrow. More in docs/side-panel.md. */
+  @container (max-width: 40rem) {
+    .solid-side {
+      position: absolute;
+      inset-block: 0;
+      z-index: 2;
+      inline-size: min(20rem, 85%);
+      max-inline-size: none;
+      animation: solid-side-in var(--solid-duration) var(--solid-ease);
+    }
+    .solid-side-start {
+      --solid-side-from: -2rem;
+      inset-inline-start: 0;
+    }
+    .solid-side-end {
+      --solid-side-from: 2rem;
+      inset-inline-end: 0;
+    }
+    .solid-side:dir(rtl) {
+      --solid-side-flip: -1;
+    }
+    .solid-side-handle {
+      display: none;
+    }
+  }
+  .solid-sides::before {
+    content: none;
+  }
+  @container (max-width: 40rem) {
+    .solid-sides:has(> .solid-side:not([hidden]))::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: light-dark(rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.6));
+      animation: solid-side-dim var(--solid-duration) var(--solid-ease);
+    }
+  }
+  @keyframes solid-side-in {
+    from {
+      opacity: 0;
+      translate: calc(var(--solid-side-from, 0) * var(--solid-side-flip, 1)) 0;
+    }
+  }
+  @keyframes solid-side-dim {
+    from { opacity: 0; }
+  }
+  @media (forced-colors: active) {
+    .solid-side-handle::after { background: Highlight; }
+  }
+}

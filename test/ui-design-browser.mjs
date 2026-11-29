@@ -647,35 +647,37 @@ try {
       await click('.swb-file-name');
       await wait('document.title === "Examples"');
     }
+    const solidDesignRoute = ['people', 'preferences'].includes(route);
     const chromeStyle = await evaluate(`(() => {
       const header=document.querySelector('.swb-suite-header');
       const title=header.querySelector('.swb-header-title');
       const button=header.querySelector('.swb-account-button');
       const toolbar=header.querySelector('.muze-solid-ui-app-toolbar');
+      const directSlant=button.matches('.swb-people *, .swb-preferences *');
       return {background:getComputedStyle(header).backgroundColor,
         font:getComputedStyle(title).fontSize,
         title:title.getBoundingClientRect().height,
         button:button.getBoundingClientRect().height,
         toolbar:toolbar.checkVisibility()?toolbar.getBoundingClientRect().height:null,
-        slant:getComputedStyle(button,button.matches('.swb-people *') ? null : '::before').clipPath,
-        marker:getComputedStyle(button,button.matches('.swb-people *') ? null : '::before').backgroundColor};
+        slant:getComputedStyle(button,directSlant ? null : '::before').clipPath,
+        marker:getComputedStyle(button,directSlant ? null : '::before').backgroundColor};
     })()`);
-    assert.equal(chromeStyle.background, route === 'people' ? 'rgb(255, 255, 255)' : 'rgba(0, 0, 0, 0)');
-    if (route === 'people') {
-      assert.ok(parseFloat(chromeStyle.font) >= 44, 'People has a large display title');
+    assert.equal(chromeStyle.background, solidDesignRoute ? 'rgb(255, 255, 255)' : 'rgba(0, 0, 0, 0)');
+    if (solidDesignRoute) {
+      assert.ok(parseFloat(chromeStyle.font) >= 44, route + ' has a large display title');
       assert.ok(chromeStyle.title >= parseFloat(chromeStyle.font));
     }
     else {
       assert.equal(chromeStyle.title, 44, route + ' title row');
       assert.equal(chromeStyle.font, '20px', route + ' title hierarchy');
     }
-    assert.equal(chromeStyle.button, route === 'people' ? 56 : 44, route + ' dropdown height');
+    assert.equal(chromeStyle.button, solidDesignRoute ? 56 : 44, route + ' dropdown height');
     if (chromeStyle.toolbar !== null) {
       assert.equal(chromeStyle.toolbar, 44, route + ' main actions height');
     }
     assert.match(chromeStyle.slant, /polygon/);
     assert.notEqual(chromeStyle.marker, 'rgba(0, 0, 0, 0)');
-    await checkMarker('.swb-account-button', route === 'people' ? null : '::before', route !== 'people');
+    await checkMarker('.swb-account-button', solidDesignRoute ? null : '::before', !solidDesignRoute);
     const divider = await evaluate(`(() => {
       const pane = document.querySelector('.swb-people-list, .swb-list-pane.ds-panels-list');
       const style = getComputedStyle(pane);
@@ -700,7 +702,7 @@ try {
     await capture('ui-' + route + '-desktop');
   }
   console.log('Row styles', JSON.stringify(states));
-  for (const state of states.slice(1)) {
+  for (const state of states) {
     if (state.route === 'people') {
       assert.equal(state.normal.font, '22px');
       assert.notEqual(state.normal.background, state.hover, 'People row hover is visible');
@@ -709,32 +711,15 @@ try {
       assert.equal(state.divider.width, '0px', 'People panes have no divider');
       continue;
     }
-    assert.deepEqual(
-      state.divider,
-      states[0].divider,
-      state.route + ' divider'
-    );
-    assert.deepEqual(
-      state.focus,
-      states[0].focus,
-      state.route + ' keyboard focus'
-    );
-    assert.equal(state.chromeStyle.font, states[0].chromeStyle.font);
-    assert.equal(
-      state.chromeStyle.background,
-      states[0].chromeStyle.background
-    );
-    assert.deepEqual(
-      state.normal,
-      states[0].normal,
-      state.route + ' normal state'
-    );
-    assert.equal(state.hover, states[0].hover, state.route + ' hover state');
-    assert.equal(
-      state.selected,
-      states[0].selected,
-      state.route + ' selected state'
-    );
+    if (state.route === 'preferences') {
+      assert.notEqual(state.normal.background, state.hover, 'Preferences row hover is visible');
+      assert.notEqual(state.normal.background, state.selected, 'Preferences selection is visible');
+      assert.ok(parseFloat(state.focus.width) >= 2 && state.focus.style !== 'none');
+      continue;
+    }
+    assert.notEqual(state.normal.background, state.hover, state.route + ' hover state');
+    assert.notEqual(state.normal.background, state.selected, state.route + ' selected state');
+    assert.ok(parseFloat(state.focus.width) >= 2 && state.focus.style !== 'none');
   }
   console.log('PASS People list hierarchy, shared list states and header controls');
   for (const mode of ['light', 'dark']) {

@@ -20,9 +20,49 @@ export const profileResource = {
           ),
         { network: false }
       );
+    },
+    swb_toggleProfileEdit() {
+      if (this.data.profile.formVisibility?.hidden === null) {
+        this.actions.profileCancelEdit();
+      }
+      else {
+        this.commands.call('editProfile');
+      }
+      this.actions.swb_updateProfileBar();
+    },
+    swb_openProfileShare() {
+      const dialog = this.container.querySelector('.swb-profile-share-dialog');
+      if (dialog && this.data.profile.id) {
+        this.actions.solidOpenDialog(dialog);
+      }
+    },
+    async swb_copyProfileWebId() {
+      const id = this.data.profile.id;
+      if (!id) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(id);
+        this.runtime.host.notify('WebID copied to clipboard.');
+      }
+      catch {
+        this.runtime.host.notify(id);
+      }
     }
   },
   actions: {
+    swb_updateProfileBar() {
+      const hasProfile = Boolean(this.runtime.profile?.subject);
+      const editable = Boolean(this.runtime.profile?.options?.editable);
+      const editing = this.data.profile.formVisibility?.hidden === null;
+      this.data.profileBarEdit = {
+        disabled: hasProfile && editable ? null : '',
+        'aria-pressed': String(editing)
+      };
+      this.data.profileBarShare = {
+        disabled: hasProfile && this.data.profile.id ? null : ''
+      };
+    },
     showRemote: async function (url, { cache } = {}) {
       url = this.api.httpUrl(url);
       this.data.url = url;
@@ -60,11 +100,52 @@ export const profileResource = {
       if (!this.runtime.host.task && webId === owner) {
         localStorage.setItem('solid-profile.last-own-profile', webId);
       }
+      const isOwn = webId === owner;
+      const syncState = offline
+        ? {
+            kind: 'offline',
+            icon: 'cloud-off',
+            text: draft ? 'offline · waiting to sync' : 'offline · saved copy',
+            discardable: Boolean(draft && isOwn)
+          }
+        : draft && isOwn
+          ? {
+              kind: 'pending',
+              icon: 'upload-cloud',
+              text: 'draft kept on this device',
+              discardable: true
+            }
+          : {
+              kind: 'synced',
+              icon: 'check',
+              text: 'saved to your pod',
+              discardable: false
+            };
+      const bareUrl = webId.replace(/^https?:\/\//, '');
       this.runtime.widget.show(node, {
         editable: Boolean(
-          webId === owner &&
-            (offline || webId === this.runtime.host.session?.webId)
+          isOwn && (offline || webId === this.runtime.host.session?.webId)
         ),
+        kind: isOwn ? 'your public profile' : 'public profile',
+        publicNotice:
+          'Public: anyone with your WebID can read this, at ' + bareUrl + '.',
+        syncState,
+        onDiscard: async () => {
+          this.actions.profileCancelEdit();
+          if (this.runtime.publicProfileCopies) {
+            await this.runtime.publicProfileCopies.remember(null);
+          }
+          this.data.profile.discardVisibility = { hidden: '' };
+          this.data.profile.syncAttributes = {
+            class: 'solid-sync solid-sync-synced'
+          };
+          this.data.profile.syncIcon = {
+            href: '../assets/feather-icons.svg#check'
+          };
+          this.data.profile.syncText = 'saved to your pod';
+          this.actions.swb_updateProfileBar();
+          this.runtime.host.notify('Draft changes discarded.');
+        },
         sourceLabel:
           (offline
             ? 'Device copy of public profile · '
@@ -102,6 +183,7 @@ export const profileResource = {
       if (draft && webId === owner) {
         this.runtime.widget.restoreDraft(draft);
       }
+      this.actions.swb_updateProfileBar();
       if (url === owner && webId !== owner) {
         this.runtime.host.message('To edit this profile, connect with ' + webId);
       }
@@ -144,9 +226,18 @@ export const profileResource = {
       }
       this.runtime.widget.show(node, {
         editable: true,
+        kind: 'address book contact',
+        publicNotice: 'Private contact in your address book.',
+        syncState: {
+          kind: 'local',
+          icon: 'hard-drive',
+          text: 'saved on this device',
+          discardable: false
+        },
         sourceLabel: 'Your private address book',
         onSave: (...args) => this.actions.saveLocalContact(...args)
       });
+      this.actions.swb_updateProfileBar();
       document.title =
         (this.data.profile.title || 'Profile') +
         (this.data.profile.title ? ' · Profile' : '');

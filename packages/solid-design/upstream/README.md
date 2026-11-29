@@ -1,11 +1,18 @@
 # Solid Workbench Design CSS
 
 These styles are copied verbatim from `muze-labs/solid-design` at
-`3f99575fe707d081dda1e302e9dd9f60f16e8676`. The component files come from
-`src/`. The People card and editor styles in `people-example.css` come
-from `examples/contacts.css`. The Launcher grid, navigation, shortcut and
-wallpaper treatments in `launcher-example.css` come from `examples/launcher.css`. See LICENSE. The source package is private.
+`53ec15b9dedff4c81778158d50a940e25194943b`. All 36 component files come from
+`src/`. The Launcher grid, navigation, shortcut and wallpaper treatments in
+`launcher-example.css` come from `examples/launcher.css`, Profile styles in
+`profile-example.css` from `examples/profile.css`, and Preferences styles in
+`preferences-example.css` from `examples/preferences-app.css`.
 
-The Workbench build combines the sheets into one local stylesheet per opted-in app.
-When updating, compare the corresponding HTML patterns, the themed
-standalone app and the embedded picker. People owns its data and commands.
+`people-example.css` is retained from `3f99575fe707d081dda1e302e9dd9f60f16e8676`
+(`examples/contacts.css`) while People continues to use its `.contact-*` class
+names alongside the shared `solid-design` components. See LICENSE. The source
+package is private.
+
+The Workbench build emits one shared `www/assets/solid-design.css` from the
+component sheets (hoisting `@property` declarations outside `@layer solid-design`)
+plus each opted-in app's small example stylesheet. When updating, compare the
+corresponding HTML patterns, the themed standalone app and embedded views.

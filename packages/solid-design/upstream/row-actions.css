@@ -1,17 +1,5 @@
 @layer component {
-  /* A row with its own actions: the row's link, then a button for a direct
-   * action (such as download), a "more" button with a menu of the row's
-   * actions, or both. With the script, a long press or right click on the row
-   * opens the same menu.
-   *
-   *   <li class="solid-row-item">
-   *     <a class="solid-row" href="…">Annual report</a>
-   *     <div class="solid-menu-scope solid-row-actions">
-   *       <button class="solid-row-action solid-menu-trigger" popovertarget="report-actions"
-   *               aria-label="More for Annual report">…icon…</button>
-   *       <div class="solid-menu" id="report-actions" popover><ul role="list">…</ul></div>
-   *     </div>
-   *   </li> */
+  /* A row with its own actions. More in docs/row-actions.md. */
   .solid-row-item {
     display: flex;
     align-items: stretch;

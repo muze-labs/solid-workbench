@@ -15,6 +15,24 @@ export const lifecycle = {
             !this.runtime.profile.saving
           ) {
             const draft = this.runtime.widget.draft();
+            if (draft) {
+              this.data.profile.syncVisibility = { hidden: null };
+              this.data.profile.syncAttributes = {
+                class:
+                  'solid-sync solid-sync-' +
+                  (navigator.onLine ? 'pending' : 'offline')
+              };
+              this.data.profile.syncIcon = {
+                href:
+                  '../assets/feather-icons.svg#' +
+                  (navigator.onLine ? 'upload-cloud' : 'cloud-off')
+              };
+              this.data.profile.syncText = navigator.onLine
+                ? 'draft kept on this device'
+                : 'offline · waiting to sync';
+              this.data.profile.discardVisibility = { hidden: null };
+            }
+            this.actions.swb_updateProfileBar?.();
             this.runtime.profileDraftWrite = Promise.resolve(
               this.runtime.profileDraftWrite
             )
