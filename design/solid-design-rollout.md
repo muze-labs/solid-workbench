@@ -1,5 +1,20 @@
 # Solid Workbench UI overhaul
 
+## Files detail vertical space, 30 November 2026
+
+[CYC360](../.spiral/cycles/CYC-20261130-QG24H-360.md) refreshes `app.css`,
+`list-detail.css`, `files-example.css`, and `viewer-example.css` to
+`solid-design` `4d9d4d7` (`3801b2c`). Files now heads the list pane with its
+folder header (sticky on list scroll, aligned with People), giving details and
+previews the full viewport height beside the account corner. `.solid-detail-head`
+reserves the context band for future sharing info, uses a plain-text ellipsis
+filename sharing one line with actions, folds tight actions into `⋮` More,
+hides Back on wide screens until focus, and fills previews edge-to-edge in
+Files and standalone Viewer. Accepted on 30 November 2026
+([ACC364](../.spiral/acceptance/ACC-20261130-QG24H-364.md)). Text-viewer
+Wrap/Copy controls, Files sharing, and Notebook/Documents/Presenter remain
+future cycles.
+
 ## Account and the account corner, 29 November 2026
 
 [CYC350](../.spiral/cycles/CYC-20261129-QG24H-350.md) refreshes the upstream

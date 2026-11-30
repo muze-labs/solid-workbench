@@ -1,5 +1,28 @@
 # Solid Workbench project context
 
+## Files detail space and Solid Design 4d9d4d7 accepted, 30 November 2026
+
+The maintainer deliberately prioritized updating Files and Viewer with
+`muze-labs/solid-design` `4d9d4d7` (`3801b2c`, *"Files: more room for a file's
+contents"*) ahead of the URL fragment migration so it could be evaluated in a
+real setting. [CYC360](cycles/CYC-20261130-QG24H-360.md) ran on verified
+`spiral/CYC-20261130-QG24H-360-files-detail-space` from `main` `f109fa6`.
+[SRC361](sources/SRC-20261130-QG24H-361.md) records the confirmed scope and
+live-review refinements. [IMP362](implementations/IMP-20261130-QG24H-362.md)
+syncs `app.css`, `list-detail.css`, `files-example.css` and `viewer-example.css`
+to `4d9d4d7`, extracts `account-corner.html` with `--solid-corner-inline-size`
+measurement, moves Files' folder header into `.solid-master` using People's
+sticky header offset, adopts `.solid-detail-head` with a reserved sharing
+context band, plain-text ellipsis title, focus-only wide Back and `⋮` More
+action folding, and applies full-bleed preview sizing to Files and standalone
+Viewer. [EVD363](evidence/EVD-20261130-QG24H-363.md) records passing
+`npm run check` (433/433 tests + build; Files 157,108 B, Viewer 160,991 B),
+final Chrome (`views`, `demo-styling`, `ui-design`) and Firefox 157.0.1 phone
+and desktop verification, plus remaining limits. The maintainer accepted CYC360
+on 30 November 2026 ([ACC364](acceptance/ACC-20261130-QG24H-364.md)). High-priority
+[URL fragment routing](../design/solid-apps-roadmap.md#high-priority--keep-app-route-state-in-url-fragments),
+Files sharing, and text-viewer Wrap/Copy controls remain follow-ups.
+
 ## Files, picker and Resource Viewer rollout, 30 November 2026
 
 The maintainer confirms the Files design cycle after clarifying that a
