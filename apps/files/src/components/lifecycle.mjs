@@ -3,7 +3,6 @@ export const lifecycle = {
   actions: {
     async initialize() {
       this.actions.initializeFiles();
-      this.actions.muzeSolidFilesInitializeTools();
       this.runtime.container =
         this.runtime.host.main.querySelector('.swb-file-controls');
       this.runtime.current = '';
@@ -21,18 +20,10 @@ export const lifecycle = {
         onRequest: (...args) => this.actions.receiveBrowseRequest(...args),
         onCancel: (...args) => this.actions.cancelBrowseRequest(...args)
       };
-      this.runtime.host.onConnect = async () => {
-        const url = this.runtime.restoredFolder || this.actions.locationValue();
-        if (url) {
-          await this.actions.browse(url);
-        }
-      };
-      this.runtime.host.onContext = async () => {
-        const url = this.runtime.restoredFolder || this.actions.locationValue();
-        if (this.runtime.host.session && url && this.runtime.current !== url) {
-          await this.actions.browse(url);
-        }
-      };
+      this.runtime.host.onConnect = () =>
+        this.actions.muzeSolidFilesRestoreLocation({ refresh: true });
+      this.runtime.host.onContext = () =>
+        this.actions.muzeSolidFilesRestoreLocation();
       this.runtime.appState = new this.api.AppState();
       this.runtime.host.manage({
         ...this.runtime.managedOptions,
@@ -42,7 +33,28 @@ export const lifecycle = {
     },
     cleanup() {
       simply.destroy(this.runtime.listEffect);
+      simply.destroy(this.runtime.filesWriteEffect);
       this.runtime.files.destroy();
+    },
+    async muzeSolidFilesRestoreLocation({ refresh = false } = {}) {
+      if (!this.runtime.host.session) {
+        return;
+      }
+      const route = this.runtime.host.task
+        ? new URLSearchParams() : new URL(location.href).searchParams;
+      const folder = route.get('folder') || this.runtime.restoredFolder ||
+        this.actions.locationValue();
+      if (!folder) {
+        return;
+      }
+      const openFolder = refresh || folder !== this.runtime.current;
+      if (openFolder && !(await this.actions.browse(folder))) {
+        return;
+      }
+      const file = route.get('file');
+      if (openFolder || (file && file !== this.runtime.detailsResource)) {
+        await this.actions.muzeSolidFilesOpenRouteFile();
+      }
     },
     captureState() {
       this.runtime.appState.set(
@@ -84,6 +96,7 @@ export const lifecycle = {
           ),
           label: this.runtime.appState.read(this.api.apps + 'shareLabel')
         };
+        // A saved WebID-only choice remains readable after that action retired.
         if (
           this.runtime.appState.read(this.api.apps + 'shareSelectionMode') ===
           'webid'
@@ -92,16 +105,15 @@ export const lifecycle = {
           this.runtime.shareSelection.webId = shareId;
         }
         this.actions.swb_renderShare();
-        this.data.swb_shareStatus =
-          'Selection restored. Choose again to load current details. Permissions unchanged.';
+        this.runtime.host.notify(
+          'Selection restored. Choose again to load current details. Permissions unchanged.'
+        );
       }
       this.runtime.restoredFolder = this.runtime.appState.read(
         this.api.apps + 'folder',
         'iri'
       );
-      if (this.runtime.host.session && this.runtime.restoredFolder) {
-        await this.actions.browse(this.runtime.restoredFolder);
-      }
+      await this.actions.muzeSolidFilesRestoreLocation();
     }
   }
 };

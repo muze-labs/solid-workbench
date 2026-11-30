@@ -21,6 +21,8 @@ import {
   editTextCapability,
   textDraft
 } from '@muze-labs/solid-app-data/text-capabilities.mjs';
+import { launchUrl } from '@muze-labs/solid-app-data/launch.mjs';
+import { parentContainer } from '@muze-labs/solid-app-data/link-metadata.mjs';
 import { shell } from '@muze-labs/solid-app-ui';
 import {
   createSolidMetroClient,
@@ -46,6 +48,7 @@ import sources from './features.mjs?entries';
 const host = shell({
   acceptLaunch: true,
   embeddedContentOnly: true,
+  toastMessages: true,
   templates: { account: accountTemplate }
 });
 const definition = {
@@ -66,7 +69,21 @@ const definition = {
     muzeSolidTextDraft: '',
     muzeSolidTextStatus: '',
     muzeSolidViewerResource: host.launch?.resource || '',
-    muzeSolidViewerStatus: 'Choose a text or image resource.',
+    muzeSolidViewerStatus: '',
+    muzeSolidViewerLoadingStatus: '',
+    muzeSolidViewerAlert: { hidden: '' },
+    muzeSolidViewerAlertTitle: '',
+    muzeSolidViewerAlertIcon: {},
+    muzeSolidViewerActions: { hidden: '' },
+    muzeSolidViewerOpenLink: { hidden: '' },
+    muzeSolidViewerDownloadButton: {},
+    muzeSolidViewerOpenLabel: '',
+    muzeSolidViewerFolder: { hidden: '' },
+    muzeSolidViewerMissing: { hidden: '' },
+    muzeSolidViewerSignIn: { hidden: '' },
+    muzeSolidViewerCopyAction: { hidden: '' },
+    muzeSolidViewerStatusStyle: { 'data-muze-solid-viewer-state': 'empty' },
+    muzeSolidViewerRetry: { hidden: '' },
     muzeSolidViewerText: '',
     muzeSolidViewerAppearance: { style: '' },
     muzeSolidViewerImage: { hidden: '' },
@@ -92,6 +109,8 @@ const definition = {
     createSolidMetroClient,
     requireOk,
     httpUrl,
+    launchUrl,
+    parentContainer,
     viewResourceCapability,
     viewAppearance,
     viewPresentation

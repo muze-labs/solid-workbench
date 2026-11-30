@@ -13,6 +13,7 @@ export const resourcePicker = {
     swb_pickUpload() {
       const request = this.runtime.pending;
       if (
+        this.data.muzeSolidFilesWriteTools.disabled !== null ||
         !request ||
         request.selection.mode === 'save' ||
         this.runtime.uploadingSelection
@@ -38,7 +39,7 @@ export const resourcePicker = {
       try {
         const session = this.runtime.host.requireSession();
         const url = this.actions.child(file.name);
-        this.data.muzeSolidFilesPickerStatus = 'Uploading ' + file.name + '…';
+        this.runtime.host.notify('Uploading ' + file.name + '…');
         await session.perform(() =>
           this.api.uploadFiles(session, [file], () => url)
         );
@@ -48,7 +49,7 @@ export const resourcePicker = {
       }
       catch (error) {
         if (this.actions.swb_currentUpload(choice)) {
-          this.data.muzeSolidFilesPickerStatus = error.message;
+          this.runtime.host.notify(error.message, { persistent: true });
         }
       }
       finally {
@@ -58,6 +59,9 @@ export const resourcePicker = {
     muzeSolidFilesChooseNewFile(form) {
       let url;
       try {
+        if (this.data.muzeSolidFilesWriteTools.disabled !== null) {
+          throw new Error('files: This folder is unavailable for saving.');
+        }
         if (this.runtime.pending?.selection?.mode !== 'save') {
           throw new Error('files: A save destination was not requested.');
         }
@@ -71,7 +75,7 @@ export const resourcePicker = {
         }
       }
       catch (error) {
-        this.data.muzeSolidFilesPickerStatus = error.message;
+        this.runtime.host.notify(error.message);
         return;
       }
       return this.runtime.host.run(() =>
@@ -81,10 +85,14 @@ export const resourcePicker = {
       );
     },
     selectResource(_element, url) {
+      if (this.actions.resourceKind(url) === 'folder') {
+        return this.actions.muzeSolidFilesNavigateFolder(url);
+      }
       return this.runtime.host.run(() => this.actions.selectFile(url));
     },
     selectFolder() {
-      if (this.runtime.pending?.selection?.mode !== 'resource') {
+      if (!this.runtime.current ||
+        this.runtime.pending?.selection?.mode !== 'resource') {
         return;
       }
       this.runtime.host.run(() =>
@@ -116,9 +124,6 @@ export const resourcePicker = {
     renderPicker() {
       const pending = this.runtime.pending;
       this.data.picker = { hidden: pending ? null : '' };
-      this.runtime.host.view.data.muzeSolidUiAppToolbar = {
-        hidden: pending || this.runtime.host.task ? '' : null
-      };
       this.data.editing = {
         hidden: pending || this.runtime.host?.task ? '' : null
       };
@@ -212,7 +217,7 @@ export const resourcePicker = {
         }
       }
       if (error) {
-        this.runtime.host.message(error);
+        this.runtime.host.notify(error.message, { persistent: true });
         this.runtime.host.run(() =>
           this.runtime.host.managed.respond(event.id, { error })
         );
@@ -220,7 +225,6 @@ export const resourcePicker = {
       }
       this.runtime.pending = { ...event, selection };
       this.data.muzeSolidFilesPickerName = { value: selection.suggestedName };
-      this.data.muzeSolidFilesPickerStatus = '';
       this.actions.renderPicker();
       this.runtime.host.message(
         this.runtime.host.task
@@ -244,6 +248,9 @@ export const resourcePicker = {
       const selected = jaqt.from(this.data.entries).where({ url }).toArray()[0];
       if (!selected) {
         throw new Error('files: Select a resource from the current folder.');
+      }
+      if (this.runtime.pending?.selection?.mode === 'save') {
+        throw new Error('files: Choose a folder to save a new file.');
       }
       if (
         selected.type === 'folder' &&

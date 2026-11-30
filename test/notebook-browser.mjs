@@ -320,7 +320,7 @@ async function documentOperation(page, operation, path) {
     );
     await pickerClick(
       page,
-      '.swb-resource-choice [data-simply-command=open]',
+      '.swb-resource-choice [data-simply-command=selectResource]',
       index
     );
     await until(
@@ -355,7 +355,7 @@ async function documentOperation(page, operation, path) {
     }
     await pickerRun(
       page,
-      'document.querySelector(".muze-solid-files-picker-name").focus()'
+      'document.querySelector("#muze-solid-files-save input[name=name]").focus()'
     );
     await key(page, 'a', 'KeyA', 65, 2);
     await page.send('Input.insertText', {
@@ -365,7 +365,7 @@ async function documentOperation(page, operation, path) {
       '/tmp/notebook-picker-save-phone.png',
       Buffer.from((await page.send('Page.captureScreenshot')).data, 'base64')
     );
-    await pickerClick(page, '.muze-solid-files-picker-save button');
+    await pickerClick(page, 'button[form=muze-solid-files-save]');
   }
   await until(
     page,
@@ -396,15 +396,15 @@ async function verifyPickerPreservation(page) {
   ]) {
     await pickerRun(
       page,
-      'document.querySelector(".muze-solid-files-picker-name").focus()'
+      'document.querySelector("#muze-solid-files-save input[name=name]").focus()'
     );
     await key(page, 'a', 'KeyA', 65, 2);
     await page.send('Input.insertText', { text: name });
-    await pickerClick(page, '.muze-solid-files-picker-save button');
+    await pickerClick(page, 'button[form=muze-solid-files-save]');
     assert.match(
       await pickerRun(
         page,
-        'return solidFiles.ui.data.muzeSolidFilesPickerStatus'
+        'return solidFiles.host.view.data.solidNotice.text'
       ),
       new RegExp(message)
     );
@@ -455,11 +455,11 @@ async function verifySaveDestinationRace(page) {
   pods.set('/storage/raced.ttl', { text: remote, etag: '"raced"' });
   await pickerRun(
     page,
-    'document.querySelector(".muze-solid-files-picker-name").focus()'
+    'document.querySelector("#muze-solid-files-save input[name=name]").focus()'
   );
   await key(page, 'a', 'KeyA', 65, 2);
   await page.send('Input.insertText', { text: 'raced.ttl' });
-  await pickerClick(page, '.muze-solid-files-picker-save button');
+  await pickerClick(page, 'button[form=muze-solid-files-save]');
   await until(
     page,
     `!${app}.runtime.busy && !${app}.runtime.host.view.runtime.muzeSolidUiCall`
@@ -1878,11 +1878,11 @@ async function collectionSaveChoice(page, command, name) {
   );
   await pickerRun(
     page,
-    'document.querySelector(".muze-solid-files-picker-name").focus()'
+    'document.querySelector("#muze-solid-files-save input[name=name]").focus()'
   );
   await key(page, 'a', 'KeyA', 65, 2);
   await page.send('Input.insertText', { text: name });
-  await pickerClick(page, '.muze-solid-files-picker-save button');
+  await pickerClick(page, 'button[form=muze-solid-files-save]');
   await until(
     page,
     `!${app}.runtime.host.view.runtime.muzeSolidUiCall && !${app}.runtime.busy`

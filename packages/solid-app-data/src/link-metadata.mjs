@@ -42,7 +42,7 @@ export function descriptionLink(header, base, { strict = false } = {}) {
 }
 export async function loadContainerMetadata(client, container, options = {}) {
   const response = requireOk(
-    await client.head(container, {
+    options.response ?? await client.head(container, {
       ...(options.redirect ? { redirect: options.redirect } : {})
     })
   );

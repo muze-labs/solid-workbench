@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
+import { recordVisualStyles } from './support/visual-styles.mjs';
 import { startChrome } from './support/chrome.mjs';
 import { independentViewPeer } from './support/independent-view-peer.mjs';
 let origin, other;
 let authoringRequests = 0;
 let textReads = 0;
 const turtleAccepts = [];
+const longFolder = 'Folder-with-a-name-long-enough-to-be-truncated-in-Viewer';
 const longName =
   'A long filename that should remain readable through its tooltip while the list and the complete available details heading width stay inside the viewport '.repeat(
     3
@@ -18,7 +20,15 @@ textContent += Array.from(
   (_, index) => String.fromCharCode(10) + 'A longer document line ' + index
 ).join('');
 let unavailable = false;
+let blocked = false;
+let readOnly = false;
 const writes = [];
+let deletionMetadata = null;
+let deletionValidator = false;
+let deletionFileExists = true;
+const deletionFolder = '/storage/delete-check/';
+const deletionFile = deletionFolder + 'record.txt';
+const deletionWrites = [];
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, origin);
   if (url.pathname.startsWith('/assets/authoring/')) {
@@ -36,19 +46,76 @@ const server = createServer(async (request, response) => {
       <http://www.w3.org/ns/pim/space#storage> <${origin}/storage/>.`);
     return;
   }
+  if (url.pathname === deletionFolder) {
+    response.setHeader('Content-Type', 'text/turtle');
+    if (deletionMetadata !== null) {
+      response.setHeader('Link', '<.meta>; rel="describes"');
+    }
+    const contained = deletionFileExists
+      ? `<${url.href}> <http://www.w3.org/ns/ldp#contains> <${origin}${deletionFile}>.`
+      : '';
+    response.end(`<${url.href}> a <http://www.w3.org/ns/ldp#BasicContainer>.
+      ${contained}`);
+    return;
+  }
+  if (url.pathname === deletionFolder + '.meta') {
+    response.setHeader('Content-Type', 'text/turtle');
+    if (deletionValidator) {
+      response.setHeader('ETag', '"meta"');
+    }
+    if (request.method === 'PUT') {
+      assert.equal(request.headers['if-match'], '"meta"');
+      let data = '';
+      for await (const chunk of request) {
+        data += chunk;
+      }
+      deletionMetadata = data;
+      deletionWrites.push(request.method);
+    }
+    response.end(deletionMetadata);
+    return;
+  }
+  if (url.pathname === deletionFile && deletionFileExists) {
+    if (request.method === 'DELETE') {
+      assert.equal(request.headers['if-match'], '"record"');
+      deletionWrites.push(request.method);
+      deletionFileExists = false;
+      response.writeHead(204).end();
+      return;
+    }
+    response.setHeader('ETag', '"record"');
+    response.end('Fixture file');
+    return;
+  }
   if (url.pathname === '/storage/') {
     response.setHeader('Content-Type', 'text/turtle');
+    if (readOnly) {
+      response.setHeader('WAC-Allow', 'user="read", public="read"');
+    }
     response.end(`<${origin}/storage/> a <http://www.w3.org/ns/ldp#BasicContainer>;
       <http://www.w3.org/ns/ldp#contains> <${origin}/storage/note.txt>,
       <${origin}/storage/image.png>, <${origin}/storage/unsupported.bin>,
       <${origin}/storage/${encodeURIComponent(longName)}>.`);
     return;
   }
+  if (url.pathname === '/storage/private/') {
+    response.writeHead(403).end('Forbidden');
+    return;
+  }
+  if (url.pathname === '/storage/sign-in.txt') {
+    response.writeHead(401).end('Sign in required');
+    return;
+  }
   if (
     url.pathname === '/storage/note.txt' ||
+    url.pathname === '/storage/' + longFolder + '/note.txt' ||
     url.pathname === '/storage/' + encodeURIComponent(longName)
   ) {
     textReads += 1;
+    if (blocked) {
+      response.writeHead(403).end('Forbidden');
+      return;
+    }
     if (unavailable) {
       response.writeHead(503).end('Unavailable');
       return;
@@ -120,6 +187,14 @@ let chrome, page;
 async function run(page, source) {
   return page.evaluate('async()=>{' + source + '}');
 }
+async function navigate(page, url) {
+  const loaded = page.once('Page.loadEventFired');
+  const navigation = await page.send('Page.navigate', { url });
+  assert.equal(navigation.errorText, undefined, url);
+  if (navigation.loaderId) {
+    await loaded;
+  }
+}
 async function until(page, expression) {
   for (let attempt = 0; attempt < 800; attempt++) {
     if (await run(page, 'return Boolean(' + expression + ')')) {
@@ -168,6 +243,100 @@ async function nativeClick(page, selector) {
     clickCount: 1
   });
 }
+async function verifyCopyToast(page, selector, address) {
+  await run(page, `Object.defineProperty(navigator.clipboard, 'writeText', {
+    configurable: true,
+    value: async value => { window.copiedAddress = value; }
+  });`);
+  await nativeClick(page, selector);
+  await until(page, `document.querySelector(
+    '.solid-toast:not([hidden]) .solid-toast-title'
+  )?.textContent === 'Address copied'`);
+  const result = await run(page, `return {
+    copied: window.copiedAddress,
+    shown: document.querySelector('.solid-toast-text').textContent,
+    fits: document.querySelector('.solid-toast-text').scrollWidth <=
+      document.querySelector('.solid-toast-text').clientWidth
+  };`);
+  assert.deepEqual(result, { copied: address, shown: address, fits: true });
+  await until(page, `(() => {
+    const dismiss = document.querySelector('.solid-toast-dismiss');
+    const box = dismiss.getBoundingClientRect();
+    return dismiss.contains(document.elementFromPoint(
+      box.x + box.width / 2, box.y + box.height / 2
+    ));
+  })()`);
+  await nativeClick(page, '.solid-toast-dismiss');
+  await until(page, 'document.querySelector(".solid-toast").hidden');
+}
+async function reviewStandaloneViewer(page) {
+  for (const width of [390, 1280]) {
+    await page.send('Emulation.setDeviceMetricsOverride', {
+      width, height: 844, deviceScaleFactor: 1, mobile: width === 390
+    });
+    for (const [state, resource, selector] of [
+      ['ready', longFolder + '/note.txt', '[data-simply-command=muzeSolidViewerDownload].solid-button-primary'],
+      ['blocked', longFolder + '/note.txt', '.solid-alert-warning [data-simply-command=muzeSolidViewerCopy]'],
+      ['missing', 'missing.txt', '.solid-empty a'],
+      ['sign-in', 'sign-in.txt', '[data-simply-command=muzeSolidViewerSignIn]'],
+      ['unavailable', 'note.txt', '[data-simply-command=muzeSolidViewerTryAgain]']
+    ]) {
+      blocked = state === 'blocked';
+      unavailable = state === 'unavailable';
+      const viewerUrl = new URL('/viewer/', origin);
+      viewerUrl.searchParams.set('review', state);
+      viewerUrl.hash = 'resource=' + encodeURIComponent(origin + '/storage/' + resource);
+      await navigate(page, viewerUrl.href);
+      await until(page, `document.querySelector('.muze-solid-viewer-message')
+        ?.dataset.muzeSolidViewerState === ${JSON.stringify(state)} &&
+        document.querySelector(${JSON.stringify(selector)})?.checkVisibility()`);
+      assert.equal(await run(page, `
+        return document.querySelector('.swb-suite-status').textContent.trim() === '' &&
+          document.querySelector('.solid-toast').hidden;
+      `), true, 'Expected Viewer states use their own recovery surface');
+      if (state === 'ready') {
+        for (const theme of ['light', 'dark']) {
+          const layout = await run(page, `
+            const root = document.body;
+            root.classList.remove('ds-lightmode','ds-darkmode','ds-darkmode-auto');
+            root.classList.add('ds-${theme}mode');
+            const location = document.querySelector('.muze-solid-viewer-location');
+            const title = document.querySelector('.swb-header-title');
+            const actions = document.querySelector('.muze-solid-viewer-actions');
+            const surface = document.querySelector('.muze-solid-viewer-surface');
+            const crumb = location.querySelector('[aria-current="location"]');
+            const pod = location.querySelector('.muze-solid-viewer-pod');
+            const background = element => getComputedStyle(element).backgroundColor;
+            let painted = actions;
+            while (painted && background(painted) === 'rgba(0, 0, 0, 0)') {
+              painted = painted.parentElement;
+            }
+            return location.getBoundingClientRect().bottom <= title.getBoundingClientRect().top &&
+              painted && background(painted) === background(document.querySelector('.swb-suite-header')) &&
+              !surface.contains(actions) &&
+              surface.getBoundingClientRect().top > actions.getBoundingClientRect().bottom &&
+              pod.getBoundingClientRect().left >= location.getBoundingClientRect().left &&
+              ('${theme}' !== 'dark' || background(surface) !== background(painted)) &&
+              crumb.scrollWidth > crumb.clientWidth &&
+              getComputedStyle(crumb).textOverflow === 'ellipsis' &&
+              !getComputedStyle(crumb.parentElement, '::before').content.includes('/');
+          `);
+          assert.equal(layout, true, 'Viewer stacks its header and keeps actions on the page surface');
+        }
+      }
+      if (process.env.SWB_VISUAL_DIR) {
+        const screenshot = await page.send('Page.captureScreenshot', { format: 'png' });
+        await recordVisualStyles(page, `viewer-${state}-${width}`, screenshot.data);
+      }
+      if (state === 'blocked') {
+        await verifyCopyToast(page, selector, origin + '/storage/' + resource);
+      }
+    }
+  }
+  console.log('PASS: standalone Viewer ready, blocked, missing, sign-in and unavailable at 390px and 1280px.');
+  blocked = false;
+  unavailable = false;
+}
 const viewer =
   'document.querySelector(".muze-solid-files-frame").contentWindow.muzeSolidViewerApp';
 try {
@@ -182,8 +351,9 @@ try {
   });
   await run(
     page,
-    'localStorage.setItem("solid-apps.webId",location.origin+"/profile#me");location.href="/files/"'
+    'localStorage.setItem("solid-apps.webId",location.origin+"/profile#me")'
   );
+  await navigate(page, origin + '/files/');
   await until(page, 'window.solidFiles?.ui.data.entries.length===4');
   await until(page, 'document.querySelector(".swb-file-name")');
   await page.send('Network.enable');
@@ -221,7 +391,7 @@ try {
   });
   await until(
     page,
-    'document.querySelector(".muze-solid-files-details .muze-solid-ui-capability-loading").checkVisibility()'
+    'document.querySelector(".muze-solid-files-details .solid-view-loading").checkVisibility()'
   );
   assert.equal(
     await run(
@@ -241,6 +411,20 @@ try {
   );
   await until(page, 'solidFiles.ui.runtime.resourceView?.support?.ready');
   const readyMilliseconds = Date.now() - started;
+  const actionsMenu = '[popovertarget="muze-solid-files-detail-menu"]';
+  await nativeClick(page, actionsMenu);
+  assert.equal(await run(page, `
+    const menu = document.querySelector('#muze-solid-files-detail-menu');
+    const open = document.querySelector(
+      '.muze-solid-files-detail-actions .solid-button-primary'
+    );
+    return open.textContent.trim() === 'Open in Viewer' &&
+      !open.hasAttribute('aria-label') &&
+      ![...menu.querySelectorAll('a')].some(link => link.checkVisibility()) &&
+      !menu.querySelector('[data-simply-command=remove]').disabled;
+  `), true, 'More offers deletion and has no duplicate Viewer link');
+  await nativeClick(page, actionsMenu);
+  await until(page, '!document.querySelector("#muze-solid-files-detail-menu").checkVisibility()');
   const locationAfter = await run(
     page,
     `const bar=document.querySelector('.muze-solid-files-location');
@@ -271,6 +455,10 @@ try {
     page,
     'document.querySelector(".muze-solid-files-frame").getAttribute("aria-busy")==="false"'
   );
+  assert.equal(await run(page, `
+    return ${viewer}.container.querySelector('.muze-solid-viewer-progress')
+      .checkVisibility();
+  `), false, 'Loading dots disappear when Viewer confirms readiness');
   assert.equal(
     await run(page, 'return solidFiles.ui.data.muzeSolidFilesViewStatus'),
     ''
@@ -316,10 +504,16 @@ try {
     await run(
       page,
       `return [...document.querySelectorAll('.muze-solid-files-details button')]
-    .filter(button=>button.checkVisibility()).map(button=>button.textContent.trim());`
+    .filter(button=>button.checkVisibility()).map(button=>button.getAttribute('aria-label'));`
     ),
-    []
+    ['Back to files', null]
   );
+  assert.equal(await run(page, `
+    const actions=document.querySelector('.muze-solid-files-detail-actions');
+    const buttons=[...actions.querySelectorAll('.solid-button')]
+      .filter(button=>button.checkVisibility());
+    return new Set(buttons.map(button=>button.getBoundingClientRect().top)).size;
+  `), 1, 'The primary preview actions fit in one row on the phone');
   assert.equal(
     await run(
       page,
@@ -364,12 +558,13 @@ try {
   await until(
     page,
     viewer +
-      `.runtime.host.view.container.querySelector('.swb-suite-status').checkVisibility()`
+      `.runtime.host.view.container.querySelector('.solid-toast:not([hidden])')
+        ?.textContent.includes('Fixture: this resource needs attention.')`
   );
   await run(
     page,
     `const account=${viewer}.runtime.host.view;
-    account.actions.message('');
+    account.actions.solidHideToast();
     const dialog=account.container.querySelector('.muze-solid-ui-recovery-dialog');
     await account.actions.solidOpenDialog(dialog);`
   );
@@ -420,7 +615,7 @@ try {
   await nativeClick(page, '[aria-label="Back to files"]');
   await until(
     page,
-    `document.activeElement.matches('.swb-file-name[aria-current="page"]')`
+    `document.activeElement.matches('.swb-file-name[aria-current="true"]')`
   );
   assert.equal(
     await run(
@@ -430,7 +625,7 @@ try {
     locationBefore
   );
   const previousGeneration = await run(page, 'return solidFiles.ui.runtime.resourceView.generation');
-  await nativeClick(page, '.swb-file-name[aria-current="page"]');
+  await nativeClick(page, '.swb-file-name[aria-current="true"]');
   await until(page, `solidFiles.ui.runtime.resourceView?.generation !== ${JSON.stringify(previousGeneration)} && solidFiles.ui.runtime.resourceView?.support?.ready && ${viewer}`);
   assert.equal(
     await run(
@@ -526,16 +721,18 @@ try {
   assert.equal(
     await run(
       page,
-      `const list=document.querySelector('.ds-panels-list').getBoundingClientRect();
+      `const list=document.querySelector('.solid-master').getBoundingClientRect();
     const details=document.querySelector('.muze-solid-files-details').getBoundingClientRect();
-    return details.left >= list.right;`
+    const empty=document.querySelector('.solid-detail-empty');
+    return details.left >= list.right && !empty.checkVisibility() &&
+      Math.abs(list.width / details.width - 2 / 3) < 0.01;`
     ),
     true
   );
   assert.equal(
     await run(
       page,
-      `return [...document.querySelectorAll('[aria-label="Edit folder address"]')].some(button=>button.checkVisibility())`
+      `return document.querySelector('[aria-label="Folder actions"]').checkVisibility()`
     ),
     true
   );
@@ -584,6 +781,9 @@ try {
     link.scrollIntoView({block:'center'});
     const rect=link.getBoundingClientRect();return {href:link.href,x:rect.x+10,y:rect.y+10};`
   );
+  assert.equal(await run(page, `
+    return document.querySelector('.muze-solid-files-detail-actions a.solid-button-primary').href;
+  `), link.href, 'Open in Viewer opens the same standalone presentation as the filename');
   await page.send('Input.dispatchMouseEvent', {
     type: 'mousePressed',
     x: link.x,
@@ -620,6 +820,20 @@ try {
     linkedPage,
     'window.muzeSolidViewerApp?.data.muzeSolidViewerText.includes("Hello")'
   );
+  assert.equal(await run(linkedPage, `
+    const managed = muzeSolidViewerApp.runtime.host.managed;
+    await managed.restoreState({ turtle: '<> a <urn:test:Viewer>.' });
+    return await managed.getState();
+  `), null, 'A stateless Viewer can join and checkpoint in a workspace');
+  await run(linkedPage, `
+    const managed = muzeSolidViewerApp.runtime.host.managed;
+    managed.onState('Unexpected Viewer failure', new Error('Unexpected Viewer failure'));
+  `);
+  await until(linkedPage, `document.querySelector('.solid-toast:not([hidden])')
+    ?.textContent.includes('Unexpected Viewer failure')`);
+  assert.equal(await run(linkedPage, `
+    return document.querySelector('.swb-suite-status').textContent.trim();
+  `), '', 'Unexpected Viewer failures use a toast');
   await page.send('Target.closeTarget', { targetId: linkedTarget.targetId });
   await page.send('Page.bringToFront');
   await page.send('Emulation.setDeviceMetricsOverride', {
@@ -648,7 +862,7 @@ try {
   await click(page, 'muzeSolidFilesBack');
   await until(
     page,
-    'document.activeElement.getAttribute("aria-current")==="page"'
+    'document.activeElement.getAttribute("aria-current")==="true"'
   );
   await run(
     page,
@@ -730,18 +944,17 @@ try {
       const rowText=row.querySelector('.muze-solid-files-entry-name');
       const bounds=title.getBoundingClientRect();
       return {title:title.title,row:row.title,titleText:title.textContent.trim(),
-        titleEllipsis:getComputedStyle(title).textOverflow,rowEllipsis:getComputedStyle(rowText).textOverflow,
-        titleClipped:title.scrollWidth>title.clientWidth,rowClipped:!row.checkVisibility() || rowText.scrollWidth>rowText.clientWidth,
-        inside:bounds.width<=pane.width && bounds.right<=innerWidth+1,
-        fullWidth:bounds.width>40};`
+        titleWraps:title.getClientRects().length > 1,
+        rowWraps:!row.checkVisibility() ||
+          (getComputedStyle(rowText).whiteSpace === 'normal' &&
+            rowText.scrollWidth <= rowText.clientWidth + 1),
+        inside:bounds.width<=pane.width && bounds.right<=innerWidth+1};`
     );
     assert.equal(names.title, longName);
     assert.equal(names.row, longName);
     assert.equal(names.titleText, longName);
-    assert.equal(names.titleEllipsis, 'ellipsis');
-    assert.equal(names.rowEllipsis, 'ellipsis');
     assert(
-      names.titleClipped && names.rowClipped && names.inside && names.fullWidth,
+      names.titleWraps && names.rowWraps && names.inside,
       JSON.stringify({ width, ...names })
     );
   }
@@ -763,7 +976,7 @@ try {
     mobile: true
   });
   console.log(
-    'PASS: automatic viewing, native Ctrl-click title link, no toolbar/border/Ready, shared loading UI and bounded filenames with full tooltips'
+    'PASS: automatic viewing, native Ctrl-click title link, pane-local actions, shared loading UI and wrapping filenames'
   );
   // An independent origin owns its draft and refuses transition without host DOM access.
   await run(
@@ -776,6 +989,8 @@ try {
   );
   await until(page, 'solidFiles.ui.runtime.resourceView?.support?.ready');
   await until(page, 'fixtureEvents.some(value=>value.delegation==="denied")');
+  await until(page, `document.querySelector('.muze-solid-files-frame')
+    .checkVisibility({ visibilityProperty: true })`);
   await run(
     page,
     'await solidFiles.ui.actions.muzeSolidFilesSelectDetails(location.origin+"/storage/image.png")'
@@ -788,6 +1003,17 @@ try {
     await run(page, 'return solidFiles.ui.data.muzeSolidFilesViewStatus'),
     /Finish the draft/
   );
+  const guardedFrame = await run(page, `
+    const frame = document.querySelector('.muze-solid-files-frame');
+    return {
+      showing: frame.checkVisibility({ visibilityProperty: true }),
+      inert: frame.inert,
+      stage: frame.parentElement.dataset.solidView,
+      hidden: frame.hidden
+    };
+  `);
+  assert.ok(guardedFrame.showing && !guardedFrame.inert,
+    'A provider that keeps a draft open remains usable ' + JSON.stringify(guardedFrame));
   await run(
     page,
     'await solidFiles.ui.runtime.resourceView.update({font:"serif"},solidFiles.ui.actions.muzeSolidFilesPresentation())'
@@ -833,10 +1059,8 @@ try {
   await click(page, 'muzeSolidFilesDiscardView');
   await until(page, '!solidFiles.ui.runtime.resourceView');
   // The provider URL is also a useful app without a Workbench or parent.
-  await run(
-    page,
-    'location.href="/viewer/#resource="+encodeURIComponent(location.origin+"/storage/note.txt")'
-  );
+  await navigate(page, origin + '/viewer/#resource=' +
+    encodeURIComponent(origin + '/storage/note.txt'));
   await until(
     page,
     'window.muzeSolidViewerApp?.data.muzeSolidViewerText.includes("Updated")'
@@ -850,7 +1074,7 @@ try {
       page,
       'return document.querySelector(".muze-solid-viewer-open").checkVisibility()'
     ),
-    true
+    false
   );
   await run(page, 'document.querySelector(".swb-account-button").click()');
   await until(
@@ -865,7 +1089,78 @@ try {
   console.log(
     'PASS: embedded viewer has only view-specific content; standalone account/preferences and request recovery remain available'
   );
-  await run(page, 'location.href="/workbench/"');
+  await reviewStandaloneViewer(page);
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+  });
+  await navigate(page, origin + '/files/');
+  await until(page, 'window.solidFiles?.ui.data.entries.length === 4');
+  await nativeClick(page, '[data-simply-command=muzeSolidFilesToggleSearch]');
+  await until(page, 'document.activeElement.matches(".solid-search-input")');
+  await page.send('Input.insertText', { text: 'note' });
+  await until(page, 'document.querySelectorAll(".swb-file-name").length === 1');
+  const rowLink = await run(
+    page, 'return document.querySelector(".swb-file-name").href;'
+  );
+  assert.equal(new URL(rowLink).searchParams.get('file'), origin + '/storage/note.txt');
+  await nativeClick(page, '.swb-file-name');
+  await until(page, `solidFiles.ui.runtime.resourceView?.support?.ready &&
+    new URLSearchParams(location.search).has('file')`);
+  await run(page, 'history.back();');
+  await until(page, 'document.activeElement.matches(".swb-file-name")');
+  assert.equal(
+    await run(page, 'return document.querySelector(".solid-search-input").value;'),
+    'note'
+  );
+  await run(page, 'history.forward();');
+  await until(page, 'document.querySelector(".muze-solid-files-title") === document.activeElement');
+  await until(page, 'solidFiles.ui.runtime.resourceView?.support?.ready');
+  blocked = true;
+  await page.send('Page.reload');
+  await until(page, 'document.querySelector(".muze-solid-files-view-stage")?.dataset.solidView === "blocked"');
+  assert.equal(await run(page, `
+    return document.querySelector('[data-simply-command=muzeSolidFilesRetryView]').hidden &&
+      document.querySelector('.muze-solid-files-detail-actions .solid-button-primary').checkVisibility() &&
+      document.querySelector('.muze-solid-files-frame').inert;
+  `), true);
+  blocked = false;
+  console.log(
+    'PASS: folder search, native file links, browser history and focus return, deep-link reload and a distinct blocked preview.'
+  );
+  readOnly = true;
+  await navigate(page, origin + '/files/');
+  await until(page, 'document.querySelector(".swb-file-name")?.href');
+  const writeControls = '[aria-label="Folder actions"] [data-simply-command=muzeSolidFilesUpload]';
+  assert.equal(await run(page,
+    'return document.querySelector(' + JSON.stringify(writeControls) + ').disabled'
+  ), true);
+  readOnly = false;
+  await run(page, 'await solidFiles.ui.actions.browse(location.origin + "/storage/")');
+  await until(page, '!(document.querySelector(' + JSON.stringify(writeControls) + ').disabled)');
+  await run(page, 'await solidFiles.ui.actions.browse(location.origin + "/storage/private/")');
+  await until(page, 'document.querySelector(".muze-solid-files-folder-status").checkVisibility()');
+  assert.match(await run(page,
+    'return document.querySelector(".muze-solid-files-folder-status").innerText'
+  ), /private is not shared with you/i);
+  assert.equal(await run(page, 'return solidFiles.ui.runtime.current'), origin + '/storage/');
+  assert.equal(await run(page, 'return document.querySelector(".swb-file-list").textContent.includes("note.txt")'), true);
+  await verifyCopyToast(page, '.muze-solid-files-folder-status button',
+    origin + '/storage/private/');
+  await run(page, `
+    window.prompt = (_message, value) => { window.fallbackAddress = value; };
+    Object.defineProperty(navigator.clipboard, 'writeText', {
+      value: () => Promise.reject(new Error('Clipboard denied'))
+    });
+    document.querySelector('.muze-solid-files-folder-status button').click();
+  `);
+  await until(page, 'window.fallbackAddress');
+  assert.equal(await run(page, 'return window.fallbackAddress'), origin + '/storage/private/');
+  await click(page, 'muzeSolidFilesDismissFolderNotice');
+  assert.equal(await run(page,
+    'return document.querySelector(' + JSON.stringify(writeControls) + ').disabled'
+  ), false);
+  console.log('PASS: a read-only folder disables writes and denial retains the last usable folder.');
+  await navigate(page, origin + '/workbench/');
   await until(
     page,
     'window.solidLauncher?.workspace && solidLauncher.host.session'
@@ -887,7 +1182,7 @@ try {
     managedFiles,
     'window.solidFiles?.host.managed?.ready && solidFiles.ui.data.entries.length===4'
   );
-  await click(managedFiles, 'open');
+  await run(managedFiles, 'document.querySelector(".swb-file-name").click()');
   await until(managedFiles, 'solidFiles.ui.runtime.detailsResource');
   await until(
     managedFiles,
@@ -923,7 +1218,50 @@ try {
   console.log(
     'PASS: managed Files routes views through Workbench and safely closes owned views'
   );
-  assert.equal(writes.length, 0, 'Viewing does not write Pod resources');
+  assert.deepEqual(writes, [], 'Viewing does not write Pod resources');
+  const folderUrl = origin + deletionFolder;
+  await navigate(page, origin + '/files/?folder=' + encodeURIComponent(folderUrl));
+  const rowDelete = '.muze-solid-files-entry-menu [data-simply-command=remove]';
+  await until(page, `document.querySelector(${JSON.stringify(rowDelete)})?.disabled === false`);
+  async function answerDelete(expected, accept) {
+    const prompt = page.once('Page.javascriptDialogOpening');
+    const click = run(page, `document.querySelector('.muze-solid-files-entry-more').click();
+      document.querySelector(${JSON.stringify(rowDelete)}).click();`);
+    assert.match((await prompt).message, expected);
+    await page.send('Page.handleJavaScriptDialog', { accept });
+    await click;
+    await until(page, '!solidFiles.ui.runtime.busy');
+  }
+  await answerDelete(/Permanently delete.*record\.txt/, false);
+  assert.deepEqual(deletionWrites, []);
+  deletionMetadata = '<urn:sibling> <urn:value> "preserve".';
+  await answerDelete(/Permanently delete/, true);
+  await until(page, `document.querySelector('.solid-toast:not([hidden])')
+    ?.textContent.includes('Link metadata is now advertised')`);
+  assert.deepEqual(deletionWrites, []);
+  await run(page, `await solidFiles.ui.actions.browse(${JSON.stringify(folderUrl)});`);
+  await answerDelete(/contents will be retained/, true);
+  await until(page, `document.querySelector('.solid-toast:not([hidden])')
+    ?.textContent.includes('version information needed for a safe save')`);
+  assert.equal(await run(page, `return solidFiles.host.view.runtime.solidToastPersistent &&
+    document.querySelector('.swb-suite-status').textContent === '';`), true);
+  assert.deepEqual(deletionWrites, []);
+  await run(page, "document.querySelector('.solid-toast-dismiss').click();");
+  await until(page, 'document.querySelector(".solid-toast").hidden');
+  deletionValidator = true;
+  await answerDelete(/contents will be retained/, true);
+  await until(page, '!document.querySelector(".swb-file-name")');
+  assert.deepEqual(deletionWrites, ['PUT']);
+  assert.match(deletionMetadata, /preserve/);
+  assert.match(deletionMetadata, /deleted/);
+  assert.equal(deletionFileExists, true);
+  deletionMetadata = null;
+  await run(page, `await solidFiles.ui.actions.browse(${JSON.stringify(folderUrl)});`);
+  await answerDelete(/Permanently delete/, true);
+  await until(page, '!document.querySelector(".swb-file-name")');
+  assert.deepEqual(deletionWrites, ['PUT', 'DELETE']);
+  assert.equal(deletionFileExists, false);
+  console.log('PASS: confirmed permanent file deletion, conditional tombstones and persistent failure feedback.');
   assert.equal(authoringRequests, 0, 'Normal workflows never request authoring sources');
   console.log(
     'PASS: Files phone view, finite ready, text/image rendering, unsupported refusal, refresh preservation, appearance reset, independent guarded transition, rapid selection, scoped denial, disconnect/discard and standalone viewing.'

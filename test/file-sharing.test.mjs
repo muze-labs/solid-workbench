@@ -18,6 +18,7 @@ function fixture(t) {
     runtime: { current: 'https://pod.example/files/',
       files: { state: { data: [{ url: resource, name: 'report.pdf' }] } },
       host: { selectedWebId: 'https://person.example/#me',
+        notify() {},
         workspaceContext: { id: 'workspace' },
         managed: { ready: true, publish: async () => calls.push('checkpoint') },
         muzeSolidUiInvoke: async (...args) => { calls.push(args); return recipient; } } },
@@ -58,7 +59,6 @@ test('a legacy browse request cannot interrupt a Files recipient choice', async 
   const { view } = fixture(t);
   const replies = [];
   view.runtime.sharing = true;
-  view.runtime.host.message = () => {};
   view.runtime.host.run = (operation) => operation();
   view.runtime.host.managed.respond = async (...args) => replies.push(args);
   resourcePicker.actions.receiveBrowseRequest.call(view, {

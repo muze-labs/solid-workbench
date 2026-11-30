@@ -61,8 +61,11 @@ const designAppExamples = {
   launcher: 'launcher-example',
   profile: 'profile-example',
   preferences: 'preferences-example',
-  account: 'account-example'
+  account: 'account-example',
+  files: 'files-example',
+  viewer: 'viewer-example'
 };
+const migratedDesignApps = Object.keys(designAppExamples);
 const designLicense = await readFile(path.join(designSources, 'LICENSE'), 'utf8');
 function hoistAtProperty(source) {
   const properties = [];
@@ -196,13 +199,13 @@ for (const name of [
       path.join(root, `www/${route}/${asset}`)
     );
   }
-  const migrated = Boolean(designAppExamples[name]);
+  const migrated = migratedDesignApps.includes(name);
   const designOrder = migrated
     ? 'component, solid-design'
     : 'solid-design, component, solid-design-frame';
   const designFile = migrated ? 'solid-design.css' : 'solid-design-legacy.css';
   const designSheet = `<link rel="stylesheet" href="../assets/${designFile}">`;
-  const exampleSheet = migrated
+  const exampleSheet = designAppExamples[name]
     ? `<link rel="stylesheet" href="../assets/${name}-design.css">`
     : '';
   await writeFile(
@@ -216,7 +219,7 @@ const settingsContent = await composeTemplate(
 );
 const settingsShell = await composeTemplate(
   path.join(root, 'packages/solid-app-ui/src/shell.html'),
-  { appName: 'files' }
+  { appName: 'files', useAppContext: false }
 );
 await writeFile(
   path.join(root, 'www/files/settings.html'),

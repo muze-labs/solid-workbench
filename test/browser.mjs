@@ -369,7 +369,7 @@ try {
     );
     assert.equal(
       await evaluate('return document.querySelector("h1").textContent;'),
-      ({ launcher: 'Solid Workbench', people: 'People' })[name] ??
+      ({ launcher: 'Solid Workbench', people: 'People', files: 'storage' })[name] ??
         (name[0].toUpperCase() + name.slice(1))
     );
     if (name === 'launcher') {

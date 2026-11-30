@@ -1,124 +1,54 @@
-<nav class="muze-solid-files-location" aria-label="Folder location">
-  <button
-    type="button"
-    class="solid-tool"
-    data-simply-command="up"
-    aria-label="Parent folder"
-    title="Parent folder"
-    data-simply-field="muzeSolidFilesParent"
-    data-simply-transform="attributes"
-    data-simply-attributes="disabled"
-  >
-    <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-      <use href="../assets/feather-icons.svg#arrow-up"></use>
-    </svg>
-  </button>
-  <div class="muze-solid-files-path">
-    <span
-      class="muze-solid-files-ancestor-path"
-      data-simply-list="muzeSolidFilesAncestors"
-    >
-      <template
-        ><span class="muze-solid-files-crumb-part">
-          <button
-            type="button"
-            class="solid-tool muze-solid-files-crumb"
-            data-simply-command="muzeSolidFilesBrowseFolder"
-            data-simply-value=":value.url"
-          >
-            <span
-              class="muze-solid-files-crumb-text"
-              data-simply-field="label"
-              data-simply-transform="escape_html"
-            ></span></button
-          ><span aria-hidden="true">/</span>
-        </span></template
-      >
-    </span>
-    <button
-      type="button"
-      class="solid-tool muze-solid-files-ancestors"
-      popovertarget="muze-solid-files-location-sheet"
-      aria-label="Show full folder path"
-      title="Show full folder path"
+<div
+  class="files-location muze-solid-files-location"
+  data-simply-field="muzeSolidFilesHeaderLocation"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden"
+  hidden
+>
+  <div class="files-pod">
+    <a
+      class="files-pod-name solid-crumb"
+      data-muze-solid-files-row
+      data-simply-field="muzeSolidFilesPodLink"
+      data-simply-transform="attributes"
+      data-simply-attributes="href aria-current"
     >
       <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-        <use href="../assets/feather-icons.svg#more-horizontal"></use>
+        <use href="../assets/feather-icons.svg#hard-drive"></use>
       </svg>
-    </button>
-    <button
-      type="button"
-      class="solid-tool muze-solid-files-current-folder"
-      popovertarget="muze-solid-files-location-sheet"
-    >
       <span
-        class="muze-solid-files-crumb-text"
-        data-simply-field="muzeSolidFilesFolderName"
+        class="muze-solid-files-pod-name"
+        data-simply-field="muzeSolidFilesPodName"
         data-simply-transform="escape_html"
-      ></span
-      ><svg class="ds-icon ds-icon-feather" aria-hidden="true">
-        <use href="../assets/feather-icons.svg#chevron-down"></use>
-      </svg>
-    </button>
+      ></span>
+    </a>
   </div>
-  <button
-    type="button"
-    class="solid-tool muze-solid-files-location-edit"
-    popovertarget="muze-solid-files-location-sheet"
-    aria-label="Edit folder address"
-    title="Edit folder address"
-    data-muze-solid-files-edit-location
-  >
-    <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-      <use href="../assets/feather-icons.svg#edit-2"></use>
-    </svg>
-  </button>
-  <div
-    id="muze-solid-files-location-sheet"
-    class="solid-popup muze-solid-files-location-sheet"
-    popover
-    data-simply-field="muzeSolidFilesLocationPlacement"
+  <nav
+    class="solid-breadcrumbs solid-scrollable-breadcrumbs"
+    aria-label="Folder location"
+    data-simply-field="muzeSolidFilesTrail"
     data-simply-transform="attributes"
-    data-simply-attributes="style"
+    data-simply-attributes="hidden"
+    hidden
   >
-    <p class="muze-solid-files-caption">Folder location</p>
-    <ul
-      class="muze-solid-files-folder-options"
+    <ol
+      class="muze-solid-files-breadcrumbs"
       data-simply-list="muzeSolidFilesFolders"
     >
-      <template
-        ><li>
-          <button
-            type="button"
-            class="solid-tool muze-solid-files-folder-option"
-            data-simply-command="muzeSolidFilesBrowseFolder"
-            data-simply-value=":value.url"
-            data-simply-field="attributes"
+      <template>
+        <li>
+          <a
+            class="solid-crumb"
+            data-muze-solid-files-row
+            data-simply-field="link"
             data-simply-transform="attributes"
-            data-simply-attributes="style"
-          >
-            <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-              <use href="../assets/feather-icons.svg#folder"></use></svg
-            ><span
-              data-simply-field="label"
-              data-simply-transform="escape_html"
-            ></span>
-          </button></li
-      ></template>
-    </ul>
-    <form class="muze-solid-files-location-form" data-simply-command="browse">
-      <label class="solid-label muze-solid-files-url-label"
-        >Folder URL
-        <input
-          class="solid-control swb-control swb-labeled-control"
-          name="url"
-          type="url"
-          required
-          data-simply-field="url"
-          aria-label="Folder URL"
-        />
-      </label>
-      <button class="solid-tool">Open folder</button>
-    </form>
-  </div>
-</nav>
+            data-simply-attributes="href aria-current"
+          ><span
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></span></a>
+        </li>
+      </template>
+    </ol>
+  </nav>
+</div>

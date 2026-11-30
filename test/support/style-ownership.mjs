@@ -112,7 +112,7 @@ export async function checkStyleOwnership(page) {
         'swb-profile-details',
         'swb-profile-editing'
       ],
-      files: ['swb-file-list', 'swb-file-editing', 'swb-resource-picker'],
+      files: ['swb-file-list', 'swb-files-sharing', 'swb-resource-picker'],
       launcher: [
         'swb-workbench-shortcuts',
         'swb-workspace',

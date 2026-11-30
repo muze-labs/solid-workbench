@@ -468,7 +468,17 @@ try {
   await wait(
     'window.solidFiles?.host.session && solidFiles.ui.runtime.current'
   );
-  await click('[aria-label="New folder"]');
+  await click('[data-simply-command="muzeSolidFilesNewFolder"]');
+  assert.equal(await evaluate(`(() => {
+    const dialog = document.querySelector('.muze-solid-files-create-dialog');
+    const bar = dialog.querySelector('.solid-command-bar.solid-app-bar');
+    const buttons = [...bar.querySelectorAll('.solid-command')];
+    const box = bar.getBoundingClientRect();
+    return buttons.length === 2 &&
+      buttons.every(button => button.querySelector('.solid-command-icon')) &&
+      buttons[0].form === dialog.querySelector('form') &&
+      box.top >= 0 && box.bottom <= innerHeight + 1;
+  })()`), true, 'New folder uses a reachable Create and Cancel command bar');
   await click('.muze-solid-files-create-form [name=name]');
   assert.equal(
     await evaluate('document.activeElement.name'),
@@ -478,8 +488,17 @@ try {
   await page.send('Input.insertText', { text: 'Unavailable' });
   await key('Enter', 'Enter', 13, String.fromCharCode(13));
   await wait(
-    'document.querySelector("#muze-solid-files-create-status").textContent.includes("503")'
+    `document.querySelector('.muze-solid-files-create-dialog .solid-toast:not([hidden])')
+      ?.textContent.includes('503') && solidFiles.ui.runtime.solidToastPersistent`
   );
+  await wait(`(() => {
+    const dismiss = document.querySelector('.muze-solid-files-create-dialog .solid-toast-dismiss');
+    const box = dismiss.getBoundingClientRect();
+    return dismiss.contains(document.elementFromPoint(
+      box.x + box.width / 2, box.y + box.height / 2
+    ));
+  })()`);
+  assert.equal(await evaluate('document.querySelector(".swb-suite-status").textContent'), '');
   assert.equal(
     await evaluate(
       'document.querySelector(".muze-solid-files-create-form [name=name]").value'
@@ -520,83 +539,83 @@ try {
     ),
     false
   );
-  assert.equal(
-    await evaluate('solidFiles.ui.data.muzeSolidFilesAncestors.length'),
-    0
-  );
-  assert.equal(
-    await evaluate('solidFiles.ui.data.muzeSolidFilesFolders.length'),
-    1
-  );
+  assert.equal(await evaluate('solidFiles.host.view.data.muzeSolidFilesFolders.length'), 0);
   await evaluate(
     `solidFiles.ui.actions.browse(location.origin + '/storage/Parent/Child/')`
   );
   await wait('solidFiles.ui.data.muzeSolidFilesFolderName === "Child"');
-  await click('.muze-solid-files-current-folder');
-  await wait(
-    'document.querySelector(".muze-solid-files-location-sheet").matches(":popover-open")'
-  );
-  const indents = await evaluate(`Array.from(document.querySelectorAll(
-    '.muze-solid-files-folder-options .muze-solid-files-folder-option'), button => ({
-      label: button.textContent.trim(),
-      padding: parseFloat(getComputedStyle(button).paddingInlineStart)
+  const crumbs = await evaluate(`Array.from(
+    document.querySelectorAll('.muze-solid-files-location a'), link => ({
+      label: link.textContent.trim(), href: link.href, current: link.getAttribute('aria-current')
     }))`);
-  assert.deepEqual(
-    indents.map((item) => item.label),
-    ['storage', 'Parent', 'Child']
-  );
-  assert.ok(indents[1].padding > indents[0].padding);
-  assert.ok(indents[2].padding > indents[1].padding);
+  assert.deepEqual(crumbs.slice(1).map((item) => item.label), ['Parent', 'Child']);
+  assert.ok(crumbs.every((item) => new URL(item.href).searchParams.has('folder')));
+  assert.equal(crumbs.at(-1).current, 'location');
+  assert.equal(await evaluate(`(() => {
+    const header = document.querySelector('.swb-suite-header');
+    const trail = header.querySelector('.muze-solid-files-location');
+    const title = header.querySelector('h1');
+    return trail.getBoundingClientRect().bottom <= title.getBoundingClientRect().top;
+  })()`), true, 'Files breadcrumbs sit above the folder title in the header');
   await capture('files-phone-nested-location');
-  await key('Escape', 'Escape', 27);
-  await evaluate(`solidFiles.ui.actions.browse(location.origin + '/storage/')`);
-  await wait('solidFiles.ui.data.muzeSolidFilesAncestors.length === 0');
-  await capture('files-phone');
-  await click('[aria-label="Edit folder address"]');
-  await wait(
-    'document.querySelector(".muze-solid-files-location-sheet").matches(":popover-open") && document.activeElement.name === "url"'
+  await click('.muze-solid-files-breadcrumbs a:not([aria-current])');
+  await wait(`document.activeElement.matches('.muze-solid-files-breadcrumbs a[aria-current]') &&
+    document.activeElement.textContent.trim() === 'Parent' &&
+    new URL(location.href).searchParams.get('folder').endsWith('/Parent/')`);
+  const longFolder = 'Current-folder-with-a-name-long-enough-to-be-truncated';
+  await evaluate(`solidFiles.ui.actions.muzeSolidFilesNavigateFolder(
+    location.origin + '/storage/Grandparent-folder/Another-ancestor/Parent-directory/${longFolder}/'
+  )`);
+  await wait(`document.activeElement.textContent.trim() === "${longFolder}"`);
+  assert.equal(
+    await evaluate('document.activeElement.getBoundingClientRect().right <= innerWidth'),
+    true,
+    'A long trail initially reveals the current location'
   );
+  assert.equal(await evaluate(`(() => {
+    const crumb = document.activeElement;
+    const separator = getComputedStyle(crumb.parentElement, '::before');
+    const firstSeparator = getComputedStyle(crumb.closest('nav'), '::before');
+    return crumb.scrollWidth > crumb.clientWidth &&
+      getComputedStyle(crumb).textOverflow === 'ellipsis' &&
+      separator.content.includes('/') && firstSeparator.content.includes('/');
+  })()`), true, 'Long names use ellipses and slashes separate Files breadcrumbs');
+  await evaluate('document.querySelector(".solid-breadcrumbs a").focus()');
+  await wait(`(() => {
+    const trail = document.querySelector('.solid-breadcrumbs > ol').getBoundingClientRect();
+    const crumb = document.activeElement.getBoundingClientRect();
+    return crumb.right > trail.left && crumb.left < trail.right;
+  })()`);
+  await evaluate(`solidFiles.ui.actions.browse(location.origin + '/storage/')`);
+  await wait('solidFiles.host.view.data.muzeSolidFilesFolders.length === 0');
+  await capture('files-phone');
+  assert.deepEqual(await evaluate(`Array.from(
+    document.querySelectorAll('[aria-label="Folder actions"] .solid-command'),
+    command => command.textContent.trim()
+  )`), ['Up', 'New folder', 'Upload', 'Search']);
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 320,
     height: 480,
     deviceScaleFactor: 1,
     mobile: true
   });
-  await wait(
-    `(() => { const box=document.querySelector('.muze-solid-files-location-sheet').getBoundingClientRect(); return box.left>=0 && box.right<=innerWidth+1 && box.bottom<=innerHeight+1; })()`
-  );
+  const newFolder = '[aria-label="Folder actions"] [data-simply-command="muzeSolidFilesNewFolder"]';
+  await click(newFolder);
+  await wait(`(() => {
+    const dialog = document.querySelector('.muze-solid-files-create-dialog');
+    const bar = dialog.querySelector('.solid-command-bar').getBoundingClientRect();
+    return dialog.open && document.activeElement.name === 'name' &&
+      bar.left >= 0 && bar.right <= innerWidth + 1 && bar.bottom <= innerHeight + 1;
+  })()`);
   await key('Escape', 'Escape', 27);
-  await wait(
-    '!document.querySelector(".muze-solid-files-location-sheet").matches(":popover-open")'
-  );
+  await wait('!document.querySelector(".muze-solid-files-create-dialog").open');
+  await wait(`document.activeElement.matches(${JSON.stringify(newFolder)})`);
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 390,
     height: 844,
     deviceScaleFactor: 1,
     mobile: true
   });
-  await click('[aria-label="More file actions"]');
-  await wait(
-    'document.querySelector(".muze-solid-files-more-menu").matches(":popover-open")'
-  );
-  await click('[aria-label="More file actions"]');
-  await wait(
-    '!document.querySelector(".muze-solid-files-more-menu").matches(":popover-open")'
-  );
-  await click('[aria-label="More file actions"]');
-  await wait(
-    'document.querySelector(".muze-solid-files-more-menu").matches(":popover-open")'
-  );
-  await key('Escape', 'Escape', 27);
-  await wait(
-    'document.activeElement.getAttribute("aria-label") === "More file actions"'
-  );
-  await click('[aria-label="More file actions"]');
-  await click('[data-simply-command=muzeSolidFilesRefresh]');
-  await wait(
-    '!document.querySelector(".muze-solid-files-more-menu").matches(":popover-open")'
-  );
-  await wait('!solidFiles.ui.runtime.busy');
   await wait('!document.getAnimations().some(a => a.playState === "running")');
   await click('.muze-solid-files-entry-more');
   await wait(

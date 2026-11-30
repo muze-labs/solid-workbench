@@ -1,7 +1,7 @@
 export const sessionServices = {
   actions: {
-    notify(text) {
-      this.actions.solidNotify(text);
+    notify(text, options) {
+      this.actions.solidNotify(text, options);
     },
     message(text) {
       // Account state is already exposed by the toolbar. Keep unrelated errors.
@@ -14,9 +14,16 @@ export const sessionServices = {
       this.data.message = this.runtime.messageError
         ? text.message
         : text;
-      if (this.runtime.errorToasts && this.runtime.messageError) {
+      if (
+        this.runtime.toastMessages ||
+        (this.runtime.errorToasts && this.runtime.messageError)
+      ) {
         this.data.headerMessage = '';
-        this.actions.solidNotify(text.message, { persistent: true });
+        if (this.data.message) {
+          this.actions.solidNotify(this.data.message, {
+            persistent: Boolean(this.runtime.messageError)
+          });
+        }
       }
       else {
         this.data.headerMessage = this.data.message;
@@ -109,12 +116,12 @@ export const sessionServices = {
         },
         getState: async () => {
           await host.ready;
-          return options.getState();
+          return options.getState?.() ?? null;
         },
         restoreState: async (state) => {
           await host.ready;
           if (state !== null) {
-            return options.restoreState(state);
+            return options.restoreState?.(state);
           }
         },
         onState: (message, error) => this.actions.message(error ?? message)

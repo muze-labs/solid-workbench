@@ -1,13 +1,14 @@
 @layer theme {
   .muze-solid-viewer {
     --muze-viewer-foreground: var(--ds-color);
+  }
+  .muze-solid-viewer-surface {
     --muze-viewer-background: var(--ds-color-background);
   }
 }
 @layer component {
   .muze-solid-viewer {
     color: var(--muze-viewer-foreground, CanvasText);
-    background: var(--muze-viewer-background, Canvas);
     min-width: 0;
   }
   .muze-solid-viewer-text {
@@ -25,7 +26,17 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+    align-items: end;
+    margin-block-end: 1rem;
   }
+  .muze-solid-viewer-status {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .muze-solid-viewer-message[data-muze-solid-viewer-state='loading'] {
+    margin-block: 0.75rem;
+  }
+
 }
 
 @layer component {
@@ -35,7 +46,7 @@
   }
   .muze-solid-viewer-surface {
     color: var(--muze-viewer-hint-foreground, inherit);
-    background: var(--muze-viewer-hint-background, transparent);
+    background: var(--muze-viewer-hint-background, var(--muze-viewer-background));
   }
   .muze-solid-viewer-surface[data-muze-solid-viewer-bounded] {
     height: 100%;
@@ -77,4 +88,56 @@
 
 @layer component {
   .muze-solid-viewer-surface[data-muze-solid-viewer-fit="cover"] > .muze-solid-viewer-image { object-fit: cover; }
+}
+
+@layer page {
+  .swb-viewer .swb-suite-header {
+    background: var(--swb-header-background, var(--solid-surface));
+  }
+  .muze-solid-viewer-location {
+    display: flex;
+    align-items: center;
+    flex-basis: 100%;
+    min-inline-size: 0;
+  }
+  .muze-solid-viewer-location:has(.muze-solid-viewer-pod > :empty),
+  .muze-solid-viewer-trail:not(:has(li)) {
+    display: none;
+  }
+  .muze-solid-viewer-pod {
+    flex: none;
+    max-inline-size: min(20ch, 40vw);
+    white-space: nowrap;
+  }
+  .muze-solid-viewer-trail {
+    display: flex;
+    flex: 1;
+    align-items: center;
+  }
+  .muze-solid-viewer-trail > ol {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .muze-solid-viewer-actions {
+    margin-block-end: var(--solid-gap);
+  }
+  .swb-viewer .swb-header-title {
+    overflow-wrap: anywhere;
+    padding-inline: 0;
+  }
+  @media (max-width: 720px) {
+    .swb-viewer .swb-suite-header {
+      padding-block-start: 3.5rem;
+      padding-inline-end: var(--solid-inset);
+    }
+  }
+  .muze-solid-viewer-message:not([data-muze-solid-viewer-state='loading'])
+    > .muze-solid-viewer-progress {
+    display: none;
+  }
+  .muze-solid-viewer-surface:not([data-muze-solid-viewer-bounded])
+    > .muze-solid-viewer-text {
+    margin: 0;
+    padding: 0.75rem;
+  }
 }

@@ -5,6 +5,7 @@ import {
   applyPersonIdentity
 } from './people-records.mjs';
 import { registeredResourceLabel } from '@muze-labs/solid-app-data/registered-resources.mjs';
+import { reportedWriteAccess } from '@muze-labs/solid-app-data/wac-allow.mjs';
 import { local } from '@muze-labs/solid-workspace';
 import {
   documentUrl,
@@ -31,28 +32,6 @@ import {
 } from '@muze-labs/solid-profile';
 
 const vcard = prefixes.vcard;
-
-// WAC §6.1. A missing user group or malformed header gives no answer.
-export function reportedWriteAccess(header) {
-  if (!header) {
-    return null;
-  }
-  let user = null;
-  for (const part of header
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean)) {
-    const match = /^([a-z]+)\s*=\s*"([a-z\t -]*)"$/i.exec(part);
-    if (!match) {
-      return null;
-    }
-    if (match[1].toLowerCase() === 'user') {
-      const modes = match[2].trim().toLowerCase().split(/\s+/);
-      user = Boolean(user || modes.includes('write'));
-    }
-  }
-  return user;
-}
 
 // A Settings URL can point at a SolidOS book or its people index. Detect it
 // before the single-document collection synchronizer takes ownership.
@@ -132,7 +111,7 @@ export class LinkedAddressBook {
   }
 
   async rememberAccess(url, header) {
-    const writable = reportedWriteAccess(header);
+    const writable = reportedWriteAccess(header, 'replace');
     const graph = new StateGraph('', url);
     if (writable !== null) {
       graph.add(

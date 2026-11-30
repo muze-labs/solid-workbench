@@ -1,83 +1,17 @@
-/* DS adapter: request and action bar are separate component roots. */
-@layer theme {
-  .swb-picker-request,
-  .swb-picker-actions {
-    --swb-picker-space-small: var(--ds-space-d2);
-    --swb-picker-space-tiny: var(--ds-space-d4);
-    --swb-picker-surface: var(--ds-color-background);
-    --swb-picker-border: var(--ds-grey-low);
-  }
-}
-@layer component {
-  .muze-solid-files-picker-save {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 8px;
-    max-inline-size: 100%;
-    min-inline-size: 0;
-  }
-  .muze-solid-files-picker-name-label {
-    flex: 1 1 10rem;
-    min-inline-size: 0;
-  }
-  .muze-solid-files-picker-name {
-    font: inherit;
-    max-inline-size: 100%;
-    inline-size: 100%;
-    min-inline-size: 0;
-    min-block-size: 44px;
-    box-sizing: border-box;
-  }
-  .swb-resource-choices {
-    list-style: none;
-    padding: 0;
-  }
-  .swb-resource-choice {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-}
 @layer page {
-  /* The Files page owns its embedded presentation, not shared header markup. */
-  .swb-files:has(.muze-solid-ui-embedded:not([hidden])) {
-    --swb-picker-title-display: none;
-    --swb-picker-description-size: 0.85rem;
-  }
-  .swb-file-controls {
-    display: flex;
-    flex-direction: column;
-    min-block-size: 0;
+  .swb-files:has(.muze-solid-ui-embedded:not([hidden])) .swb-picker-title {
+    display: none;
   }
   .swb-picker-request {
     flex: 1;
     min-block-size: 0;
     overflow: auto;
-    padding: var(--swb-picker-space-small);
+    padding: var(--solid-gap) var(--solid-inset);
   }
-  .swb-picker-title {
-    display: var(--swb-picker-title-display, block);
-  }
-  .swb-picker-description {
-    font-size: var(--swb-picker-description-size, inherit);
-    margin-block: var(--swb-picker-space-tiny);
-  }
-  /* Normal flow reserves the bar's actual height when labels wrap or zoom.
-     Sticky positioning keeps it reachable in the existing scrolling pane. */
   .swb-picker-actions {
-    position: sticky;
-    inset-block-end: 0;
     flex: none;
-    margin-block: auto 0;
-    padding: var(--swb-picker-space-small);
-    background: var(--swb-picker-surface);
-    border-block-start: 1px solid var(--swb-picker-border);
-    z-index: 5;
   }
-  .swb-picker-button {
-    max-inline-size: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
+  .muze-solid-files-picker-save {
+    padding: var(--solid-gap) var(--solid-inset);
   }
 }

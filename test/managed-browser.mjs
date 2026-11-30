@@ -18,6 +18,7 @@ import {
 
 const records = new Map();
 const puts = [];
+let rootListings = 0;
 let base;
 let workspaceETag = '"one"';
 let delayPut = 0;
@@ -80,6 +81,9 @@ const pod = http.createServer(async (req, res) => {
   }
   let body = records.get(path);
   if (path === '/storage/' || path === '/storage/notes/') {
+    if (path === '/storage/' && req.method === 'GET') {
+      rootListings += 1;
+    }
     const child =
       path === '/storage/'
         ? base + '/storage/notes/'
@@ -130,6 +134,7 @@ records.set(
     '"retired pre-release snapshot". <#other> <https://example.org/unknown> ' +
     '[<https://example.org/label> "preserve me"].'
 );
+records.set('/storage/notes/note.ttl', '<#note> <urn:text> "Fixture note".');
 const appPort = await freePort();
 const appBase = 'http://127.0.0.1:' + appPort + '/';
 const filesBase = 'http://localhost:' + appPort + '/files/';
@@ -361,9 +366,7 @@ try {
     files,
     'document.querySelector(".swb-file-list").textContent.includes("notes")'
   );
-  await submit(files, '.swb-file-controls form[data-simply-command=browse]', {
-    url: base + '/storage/notes/'
-  });
+  await click(files, '.swb-file-name[href*="notes"]');
   await wait(
     files,
     'document.querySelector(".swb-file-list").textContent.includes("note.ttl")'
@@ -419,11 +422,9 @@ try {
   );
   await evaluate(
     launcher,
-    'const form=' +
-      pickerWindow +
-      '.document.querySelector(".swb-file-controls form[data-simply-command=browse]");form.elements.url.value=' +
-      JSON.stringify(base + '/storage/notes/') +
-      ';form.requestSubmit();'
+    `const picker = ${pickerWindow}.document;
+    [...picker.querySelectorAll('.swb-picker-request [data-simply-command=selectResource]')]
+      .find(button => button.textContent.includes('notes')).click();`
   );
   await wait(
     launcher,
@@ -582,13 +583,20 @@ try {
     1,
     'Launcher reload must reconnect without duplicate apps.'
   );
+  const note = base + '/storage/notes/note.ttl';
+  await click(files, '.swb-file-name[href*="note.ttl"]');
+  await wait(files, `new URLSearchParams(location.search).get('file') === ${JSON.stringify(note)}`);
+  const listingsBeforeReload = rootListings;
   await reload(files);
   await wait(
     files,
     'window.solidFiles?.host.managed?.ready && ' +
-      'document.querySelector("[name=url]").value===' +
-      JSON.stringify(base + '/storage/notes/')
+      'document.querySelector(".swb-file-list")?.textContent.includes("note.ttl") && ' +
+      `solidFiles.ui.runtime.detailsResource === ${JSON.stringify(note)}`
   );
+  assert.equal(rootListings, listingsBeforeReload,
+    'Workspace restoration must keep the URL folder and preview.');
+  console.log('PASS: managed Files reload keeps the URL folder and preview.');
   await authorizeWorkspace(launcher);
   const second = await openFiles();
   await wait(second.page, 'window.solidFiles?.host.session');
@@ -816,9 +824,10 @@ try {
     'document.querySelector(".swb-file-list").textContent.includes("notes") || ' +
       'document.querySelector(".swb-file-list").textContent.includes("note.ttl")'
   );
-  await submit(files, '.swb-file-controls form[data-simply-command=browse]', {
-    url: base + '/storage/notes/'
-  });
+  await evaluate(
+    files,
+    `document.querySelector('.swb-file-name[href*="notes"]')?.click();`
+  );
   await wait(
     files,
     'document.querySelector(".swb-file-list").textContent.includes("note.ttl")'

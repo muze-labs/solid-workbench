@@ -12,11 +12,18 @@
     data-simply-transform="attributes"
     data-simply-attributes="hidden inert data-solid-closing data-solid-toast-closing"
   >
-    <p
-      class="swb-toast-text solid-toast-body solid-toast-text"
-      data-simply-field="solidNotice.text"
-      data-simply-transform="escape_html"
-    ></p>
+    <div class="solid-toast-body">
+      <p
+        class="solid-toast-title"
+        data-simply-field="solidNotice.title"
+        data-simply-transform="escape_html"
+      ></p>
+      <p
+        class="swb-toast-text solid-toast-text"
+        data-simply-field="solidNotice.text"
+        data-simply-transform="escape_html"
+      ></p>
+    </div>
     <button
       type="button"
       class="ds-button ds-button-naked swb-toast-dismiss solid-toast-dismiss"

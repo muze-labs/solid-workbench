@@ -1,59 +1,60 @@
-<div style="display: contents">
-  <section
-    class="swb-picker-request"
-    hidden
-    data-simply-field="picker"
-    data-simply-transform="attributes"
-    data-simply-attributes="hidden"
-  >
-    <h2
-      class="swb-picker-title"
-      data-simply-field="muzeSolidFilesPickerTitle"
+<section
+  class="swb-picker-request"
+  hidden
+  data-simply-field="picker"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden"
+>
+  <h2
+    class="solid-section-title swb-picker-title"
+    data-simply-field="muzeSolidFilesPickerTitle"
+    data-simply-transform="escape_html"
+  ></h2>
+  <p class="solid-caption">
+    Requested by
+    <span
+      data-simply-field="requester"
       data-simply-transform="escape_html"
-    ></h2>
-    <p class="swb-picker-description">
-      Requested by
-      <span
-        data-simply-field="requester"
-        data-simply-transform="escape_html"
-      ></span>
-    </p>
-    <p
-      class="swb-picker-description"
-      data-simply-field="muzeSolidFilesPickerDescription"
-      data-simply-transform="escape_html"
-    ></p>
-    <ul class="swb-resource-choices" data-simply-list="pickerEntries">
-      <template
-        ><li class="swb-resource-choice">
-          <button
-            type="button"
-            class="solid-button ds-button swb-picker-button"
-            data-simply-command="open"
-            data-simply-value=":value.url"
+    ></span>
+  </p>
+  <p
+    class="solid-caption"
+    data-simply-field="muzeSolidFilesPickerDescription"
+    data-simply-transform="escape_html"
+  ></p>
+  <ul class="swb-resource-choices solid-list" data-simply-list="pickerEntries">
+    <template>
+      <li class="swb-resource-choice">
+        <button
+          type="button"
+          class="solid-row"
+          data-simply-command="selectResource"
+          data-simply-value=":value.url"
+          data-simply-field="pickerChoice"
+          data-simply-transform="attributes"
+          data-simply-attributes="disabled"
+        >
+          <svg
+            class="ds-icon ds-icon-feather solid-row-icon"
+            aria-hidden="true"
           >
-            <span
-              data-simply-field="name"
-              data-simply-transform="escape_html"
-            ></span>
-            <span
-              data-simply-field="type"
-              data-simply-transform="escape_html"
-            ></span>
-          </button>
-          <button
-            type="button"
-            class="solid-button ds-button swb-picker-button"
-            data-simply-command="selectResource"
-            data-simply-value=":value.url"
-            data-simply-field="pickerSelect"
-            data-simply-transform="attributes"
-            data-simply-attributes="hidden"
-          >
-            Select
-          </button>
-        </li></template
-      >
-    </ul>
-  </section>
-</div>
+            <use
+              data-simply-field="icon"
+              data-simply-transform="attributes"
+              data-simply-attributes="href"
+            ></use>
+          </svg>
+          <span
+            data-simply-field="name"
+            data-simply-transform="escape_html"
+          ></span>
+          <span
+            class="solid-row-note"
+            data-simply-field="note"
+            data-simply-transform="escape_html"
+          ></span>
+        </button>
+      </li>
+    </template>
+  </ul>
+</section>

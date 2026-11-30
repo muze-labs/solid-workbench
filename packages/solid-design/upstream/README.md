@@ -1,8 +1,9 @@
 # Solid Workbench Design CSS
 
 These styles are copied verbatim from `muze-labs/solid-design` at
-`81d4968` (`src/` and `examples/account.css`). All 36 component files come
-from `src/`; only `side-panel.css` changed since `53ec15b`. Account styles in
+`50d9a3f` (`src/`, `examples/files.css`, and `examples/viewer.css`).
+The shared source refresh from `81d4968` updates list-detail pane bars and
+pivot sizing. Account styles are retained at `81d4968`. Account styles in
 `account-example.css` come from `examples/account.css`.
 `launcher-example.css` stays at `53ec15b9dedff4c81778158d50a940e25194943b`
 until the Launcher adopts the newer shortcut icons. The Launcher grid, navigation, shortcut and wallpaper treatments in

@@ -1,0 +1,30 @@
+@layer page {
+  .solid-scrollable-breadcrumbs {
+    container-type: inline-size;
+  }
+  .solid-scrollable-breadcrumbs > ol {
+    justify-content: start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .solid-scrollable-breadcrumbs .solid-crumb {
+    max-inline-size: min(20ch, calc(100cqi - 1.25rem));
+    white-space: nowrap;
+  }
+  .solid-chevron-breadcrumbs > ol > li:not([hidden]) ~ li::before,
+  .solid-chevron-breadcrumbs.solid-crumbs-after-pod::before {
+    content: "";
+    flex: none;
+    inline-size: 0.375rem;
+    block-size: 0.375rem;
+    margin-inline: 0.375rem 0.5rem;
+    padding: 0;
+    border-inline-end: 1px solid var(--solid-muted);
+    border-block-start: 1px solid var(--solid-muted);
+    rotate: 45deg;
+  }
+  .solid-chevron-breadcrumbs:dir(rtl) > ol > li::before,
+  .solid-chevron-breadcrumbs.solid-crumbs-after-pod:dir(rtl)::before {
+    rotate: -45deg;
+  }
+}

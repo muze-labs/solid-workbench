@@ -1,7 +1,10 @@
 @layer component {
   /* Tabs. More in docs/pivot.md. */
+  /* Headers size to the pivot's own width, not the screen's: a pivot in a
+   * list pane beside its detail is as narrow as one on a phone. */
   .solid-pivot {
     min-inline-size: 0;
+    container-type: inline-size;
   }
   .solid-pivot-headers {
     display: flex;
@@ -15,7 +18,7 @@
     flex: none;
     min-block-size: var(--solid-target);
     color: var(--solid-muted);
-    font-size: clamp(1.75rem, 5vw, 2.5rem);
+    font-size: clamp(1.25rem, 6.5cqi, 2.5rem);
     font-weight: var(--solid-light);
     line-height: 1.2;
     text-decoration: none;

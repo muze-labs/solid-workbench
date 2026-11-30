@@ -1,0 +1,98 @@
+<div class="solid-pane-end muze-solid-files-folder-bar">
+  <search
+    id="muze-solid-files-search"
+    class="solid-search-bar"
+    hidden
+    data-simply-field="muzeSolidFilesSearchPanel"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <label class="solid-search">
+      <svg class="ds-icon ds-icon-feather solid-search-icon" aria-hidden="true">
+        <use href="../assets/feather-icons.svg#search"></use>
+      </svg>
+      <input
+        class="solid-control solid-search-input"
+        type="search"
+        aria-label="Search this folder"
+        aria-controls="muze-solid-files-rows"
+        autocomplete="off"
+        data-simply-field="muzeSolidFilesSearchQuery"
+        data-simply-command="muzeSolidFilesSearch"
+        data-simply-immediate="true"
+      />
+    </label>
+    <p
+      class="solid-status"
+      role="status"
+      data-simply-field="muzeSolidFilesSearchResults"
+      data-simply-transform="escape_html"
+    ></p>
+  </search>
+  <nav class="solid-command-bar solid-app-bar muze-solid-files-command-bar" aria-label="Folder actions">
+    <a
+      class="solid-command"
+      data-muze-solid-files-row
+      data-simply-field="muzeSolidFilesParent"
+      data-simply-transform="attributes"
+      data-simply-attributes="href aria-disabled"
+      aria-disabled="true"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#arrow-up"></use></svg
+      >Up
+    </a>
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="muzeSolidFilesNewFolder"
+      data-simply-field="muzeSolidFilesWriteTools"
+      data-simply-transform="attributes"
+      data-simply-attributes="disabled"
+      disabled
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#folder-plus"></use></svg
+      >New folder
+    </button>
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="muzeSolidFilesUpload"
+      data-simply-field="muzeSolidFilesWriteTools"
+      data-simply-transform="attributes"
+      data-simply-attributes="disabled"
+      disabled
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#upload"></use></svg
+      >Upload
+    </button>
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="muzeSolidFilesToggleSearch"
+      aria-controls="muze-solid-files-search"
+      aria-expanded="false"
+      data-simply-field="muzeSolidFilesSearchButton"
+      data-simply-transform="attributes"
+      data-simply-attributes="aria-expanded"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#search"></use></svg
+      >Search
+    </button>
+  </nav>
+</div>

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as http from 'node:http';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 export { startChrome, freePort, waitForExit, formatBrowserException };
 async function startChrome(
@@ -9,7 +10,7 @@ async function startChrome(
 ) {
   const debugPort = await freePort();
   const userDataDir = path.join(
-    '/tmp',
+    tmpdir(),
     `solid-apps-chrome-${process.pid}-${Date.now()}`
   );
   const chrome = spawn(
@@ -29,7 +30,7 @@ async function startChrome(
       '--no-first-run',
       '--no-default-browser-check',
       ...(allowPopups ? ['--disable-popup-blocking'] : []),
-      url
+      'about:blank'
     ],
     {
       stdio: ['ignore', 'ignore', 'ignore']
@@ -43,18 +44,45 @@ async function startChrome(
 
   await waitForEndpoint({ debugPort, isClosed: () => closed });
 
+  let initialPage = true;
   return {
     async page(targetId) {
-      const targets = await fetchJson(
-        `http://127.0.0.1:${debugPort}/json/list`
-      );
-      const target = targets.find((item) =>
-        targetId ? item.id === targetId : item.type === 'page'
-      );
-      if (!target?.webSocketDebuggerUrl) {
-        throw new Error('No Chrome page target found');
+      let target;
+      for (let attempt = 0; attempt < 100 && !target; attempt++) {
+        const targets = await fetchJson(
+          `http://127.0.0.1:${debugPort}/json/list`
+        );
+        target = targets.find((item) => targetId
+          ? item.id === targetId
+          : item.type === 'page'
+        );
+        if (!target) {
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
       }
-      return connectPage(target.webSocketDebuggerUrl);
+      if (!target?.webSocketDebuggerUrl) {
+        throw new Error('No Chrome page target found for ' + (targetId || url));
+      }
+      const page = await connectPage(target.webSocketDebuggerUrl);
+      if (initialPage && url !== 'about:blank') {
+        await page.send('Page.enable');
+        const navigation = await page.send('Page.navigate', { url });
+        if (navigation.errorText) {
+          throw new Error('Chrome could not open ' + url + ': ' + navigation.errorText);
+        }
+        const documentOrigin = new URL(url).origin;
+        for (let attempt = 0; attempt < 100; attempt++) {
+          // Target URLs can be advertised before the new document commits.
+          if (await page.evaluate(() => self.origin) === documentOrigin) {
+            initialPage = false;
+            return page;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        throw new Error('Chrome did not commit the fixture document at ' + url);
+      }
+      initialPage = false;
+      return page;
     },
 
     async close() {

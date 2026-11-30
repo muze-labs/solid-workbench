@@ -1,119 +1,69 @@
 @layer page {
+  /* The suite fixes the header in place. Each pane owns its content scroll. */
   .muze-solid-files-browser-body {
     flex: 1;
     min-block-size: 0;
-    min-inline-size: 0;
   }
   .muze-solid-files-layout {
+    block-size: 100%;
     overflow: hidden;
   }
-  .muze-solid-files-list-pane,
-  .muze-solid-files-details {
+  .muze-solid-files-list-pane {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+  .muze-solid-files-list-scroll {
+    flex: 1;
     min-block-size: 0;
-    min-inline-size: 0;
-    block-size: 100%;
+    padding-inline: var(--solid-inset);
     overflow: auto;
   }
+  .muze-solid-files-folder-bar {
+    flex: none;
+  }
+  .muze-solid-files-unselected,
   .muze-solid-files-details {
-    background: var(--muze-files-content, Canvas);
-    overflow-wrap: anywhere;
+    padding: 0;
   }
   .muze-solid-files-detail-body {
     display: flex;
     flex-direction: column;
-    block-size: 100%;
-    min-block-size: 0;
+    min-block-size: 100%;
   }
   .muze-solid-files-resource {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    min-inline-size: 0;
-    padding-inline-end: 4px;
+    padding: var(--solid-gap) var(--solid-inset);
   }
-  .muze-solid-files-heading {
-    flex: 1;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    min-inline-size: 0;
-    margin: 0;
-    padding-inline: 8px;
+  .muze-solid-files-detail-actions {
+    margin-block-end: var(--solid-gap);
   }
   .muze-solid-files-title {
-    display: block;
-    min-block-size: 44px;
-    line-height: 44px;
-    max-inline-size: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     color: inherit;
     text-decoration: none;
-  }
-  .muze-solid-files-title:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
   }
   .muze-solid-files-title:hover {
     text-decoration: underline;
   }
-  .muze-solid-files-resource-edit {
-    display: none;
-  }
-  .muze-solid-files-back {
-    display: none;
-  }
   .muze-solid-files-view-stage {
     flex: 1;
-    min-block-size: 0;
   }
-  .muze-solid-files-frame {
-    border: 0;
+  .muze-solid-files-view-notice:empty {
+    display: none;
   }
-  .muze-solid-files-recovery {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  @media (min-width: 720px) {
-    .muze-solid-files-resource-edit {
-      display: inline-flex;
-    }
-    .swb-file-controls[data-muze-solid-files-detail]
-      .muze-solid-files-location-edit {
+
+  /* Keep query-string navigation and its history on the single-pane layout. */
+  @container solid-list-detail (width < 40rem) {
+    .swb-file-controls[data-muze-solid-files-detail] .muze-solid-files-list-pane,
+    .swb-file-controls:not([data-muze-solid-files-detail]) .muze-solid-files-details,
+    .muze-solid-files-unselected {
       display: none;
     }
-    .swb-file-controls[data-muze-solid-files-detail] {
-      --muze-files-location-max: 55%;
+    .muze-solid-files-detail-actions {
+      gap: 0.375rem;
     }
-  }
-  @media (max-width: 719px) {
-    .muze-solid-files-location {
-      flex-basis: 100%;
-    }
-    .muze-solid-files-resource {
-      display: var(--muze-files-resource-display, none);
-      flex-basis: 100%;
-    }
-    .muze-solid-files-layout {
-      display: block;
-    }
-    .muze-solid-files-filename-slash {
-      display: none;
-    }
-    .muze-solid-files-back {
-      display: inline-flex;
-    }
-    .muze-solid-files-list-pane {
-      display: var(--muze-files-list-display, block);
-    }
-    .muze-solid-files-details {
-      display: var(--muze-files-detail-display, none);
-    }
-    .swb-file-controls[data-muze-solid-files-detail] {
-      --muze-files-resource-display: flex;
-      --muze-files-list-display: none;
-      --muze-files-detail-display: block;
+    .muze-solid-files-detail-actions .solid-button {
+      padding-inline: 0.625rem;
     }
   }
 }

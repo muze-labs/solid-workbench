@@ -5,10 +5,4 @@ export { fileEditing } from './components/file-editing.mjs';
 export { resourcePicker } from './components/resource-picker.mjs';
 export { lifecycle } from './components/lifecycle.mjs';
 
-export {
-  solidDialog,
-  solidDropdown,
-  solidListDetails
-} from '../../../packages/solid-design/src/features.mjs';
-
-export { solidToolbar } from '../../../packages/solid-design/src/features.mjs';
+export { solidDialog } from '../../../packages/solid-design/src/features.mjs';
