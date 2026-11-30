@@ -1,5 +1,31 @@
 # Solid Workbench project context
 
+## Files, picker and Resource Viewer rollout, 30 November 2026
+
+The maintainer confirms the Files design cycle after clarifying that a
+future device upload queue can retry ordinary conditional PUT and byte-level
+resume requires server support. [CYC355](cycles/CYC-20261130-QG24H-355.md)
+ran on verified `spiral/CYC-20261130-QG24H-355-files-viewer-design`.
+[SRC356](sources/SRC-20261130-QG24H-356.md) records the scope.
+[IMP357](implementations/IMP-20261130-QG24H-357.md) uses the shared Solid
+Design stylesheet, phone list commands, folder search, native file links,
+pane-local preview controls and picker rows. Existing conditional upload,
+tombstone and capability operations serve the new UI.
+[EVD358](evidence/EVD-20261130-QG24H-358.md) records verification and limits.
+
+The maintainer requested follow-up on the nineteen-point review. Files now
+uses the folder title, native breadcrumbs, grouped rows, pane-local actions,
+one-button picker rows and truthful write availability. Viewer uses the
+file title, standalone actions and the reference recovery states. Firefox
+phone history and dialog focus pass. EVD358 records baseline replays and
+the scope of direct Chrome coverage.
+
+The maintainer accepted CYC355 on 30 November 2026.
+[ACC359](acceptance/ACC-20261130-QG24H-359.md) binds the implementation
+and verification evidence. Files sharing remains a follow-up, and the
+[suite-wide URL fragment migration](../design/solid-apps-roadmap.md#high-priority--keep-app-route-state-in-url-fragments)
+has high priority.
+
 ## Shared dialogs and local account index, 29 November 2026
 
 [CYC350](cycles/CYC-20261129-QG24H-350.md) continues the solid-design rollout
