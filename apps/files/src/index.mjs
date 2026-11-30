@@ -46,7 +46,6 @@ const host = shell({
   toastMessages: true,
   templates: { account: accountTemplate }
 });
-host.view.data.muzeSolidFilesHeaderLocation = { hidden: '' };
 host.preferenceSections = [
   {
     id: 'files-storage',
@@ -70,7 +69,12 @@ const definition = {
   },
   data: {
     solidNotice: { title: '', text: '', visibility: { hidden: '' } },
-    muzeSolidFilesFolderName: 'Folder',
+    muzeSolidFilesHeaderLocation: { hidden: '' },
+    muzeSolidFilesPodName: '',
+    muzeSolidFilesPodLink: {},
+    muzeSolidFilesTrail: { hidden: '' },
+    muzeSolidFilesFolders: [],
+    muzeSolidFilesFolderName: 'Files',
     muzeSolidFilesFolderState: { hidden: '' },
     muzeSolidFilesBlockedFolder: '',
     muzeSolidFilesFolderNotice: '',
@@ -85,7 +89,9 @@ const definition = {
     muzeSolidFilesLocation: { 'data-muze-solid-files-detail': null },
     muzeSolidFilesDetails: { 'data-solid-current': null },
     muzeSolidFilesDetailName: '',
-    muzeSolidFilesDetailKind: '',
+    muzeSolidFilesTitle: {},
+    muzeSolidFilesDetailContext: '',
+    muzeSolidFilesDetailContextState: { 'aria-hidden': 'true' },
     muzeSolidFilesDeleteTool: { disabled: '' },
     muzeSolidFilesDeleteMode: null,
     muzeSolidFilesDeleteNote: '',

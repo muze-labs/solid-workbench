@@ -1,6 +1,7 @@
 /* DS adapter: resolve host values at this component boundary. */
 @layer theme {
-  .swb-suite-header {
+  .swb-suite-header,
+  .swb-suite-account-chrome {
     --swb-header-space-small: var(--ds-space-d2);
     --swb-header-space: var(--ds-space);
     --swb-header-surface: var(--ds-color-background);
@@ -14,6 +15,9 @@
 
 @layer component {
   .solid-app-context:empty { display: none; }
+  .swb-suite-account-chrome {
+    display: contents;
+  }
   .swb-suite-header {
     position: sticky;
     top: 0;

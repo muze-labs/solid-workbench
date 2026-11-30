@@ -45,11 +45,20 @@
     data-simply-transform="attributes"
     data-simply-attributes="hidden"
   >
-    <div class="solid-list-detail muze-solid-files-layout">
+    <div class="solid-list-detail solid-list-detail-page muze-solid-files-layout">
       <section class="solid-master muze-solid-files-list-pane" aria-label="Files in this folder">
-        <div class="muze-solid-files-list-scroll">
-          {{view:files-navigation:./navigation.html}}
-        </div>
+        <header class="solid-app-header swb-suite-header muze-solid-files-header">
+          {{include:./location.html}}
+          <h1
+            class="ds-panels-title swb-header-title solid-title"
+            tabindex="-1"
+            data-simply-field="muzeSolidFilesFolderName"
+            data-simply-transform="escape_html"
+          >
+            Files
+          </h1>
+        </header>
+        {{view:files-navigation:./navigation.html}}
         {{view:files-folder-bar:./folder-bar.html}}
       </section>
       <section

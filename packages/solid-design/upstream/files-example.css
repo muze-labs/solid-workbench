@@ -85,7 +85,6 @@
     gap: 1.25rem;
     overflow-x: auto;
     scrollbar-width: none;
-    margin-block-start: 0.5rem;
   }
   .files-views > .solid-pivot-header {
     padding: 0;
@@ -131,19 +130,13 @@
   .files-page-current {
     outline-color: var(--solid-accent-text);
   }
-  .files-pdf > .solid-search-bar,
-  .files-pdf > .solid-command-bar {
-    margin-inline: calc(-1 * var(--solid-inset));
-  }
   .files-page-status {
     margin: 0 auto 0 0.75rem;
     color: var(--solid-muted);
     font-size: 0.875rem;
   }
-  /* Who can open a file, under its name; it opens the share dialog. */
-  .files-shared {
-    margin-block: 0 0.75rem;
-  }
+  /* Who can open a file, the context line above its name; it opens the
+   * share dialog. */
   .files-shared-button {
     display: inline-flex;
     align-items: center;
@@ -167,7 +160,7 @@
     block-size: 1rem;
   }
   .files-annotated {
-    margin-block: 0.25rem 0;
+    margin-block: 0 var(--solid-gap);
   }
 
   /* Where to search: this folder or the whole storage. */
@@ -189,24 +182,25 @@
   /* A preview that fills the rest of the details pane (files-fill): a view
    * of its own (a document, People) or the text view. Its bars are fixed at
    * the bottom of the screen, level with the list's, rather than below it;
-   * what it shows scrolls inside it. */
+   * what it shows scrolls inside it. The header heads the list, so the
+   * details are as tall as the screen. */
   .solid-list-detail-page > .solid-detail:target:has(> .files-fill) {
     display: flex;
     flex-direction: column;
-    /* Below the header as far as it has collapsed (--files-collapsed, set
-     * by files.js while the page scrolls): its context line scrolls away. */
-    block-size: calc(100cqb - var(--solid-sticky-top) - var(--solid-app-header-start, 1.25rem) - 0.875rem * 1.5 + var(--files-collapsed, 0px));
+    block-size: calc(100cqb - var(--solid-sticky-top));
   }
-  /* Only the preview gives way; the actions, title and views keep their size. */
+  /* Only the preview gives way; the head and views keep their size. */
   .solid-detail:target:has(> .files-fill) > :not(.files-fill) {
     flex: none;
   }
+  /* It spans the pane, toolbars included: a view keeps its own margins, so
+   * the pane adds none of its own. */
   .solid-detail > .files-fill {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     min-block-size: 18rem;
-    margin-block-end: 0;
+    margin: 0 calc(-1 * var(--solid-inset));
   }
   .files-fill > .solid-view {
     flex: 1 1 auto;
@@ -221,9 +215,6 @@
   .files-text[data-wrap] > pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-  }
-  .files-text > .solid-command-bar {
-    margin-inline: calc(-1 * var(--solid-inset));
   }
   .files-preview > pre {
     margin: 0;

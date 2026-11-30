@@ -23,13 +23,6 @@ export const fileNavigation = {
       type: 'click',
       action: 'muzeSolidFilesFollowRow'
     },
-    muzeSolidFilesBreadcrumbClick: {
-      target() {
-        return this.runtime.host.view.container;
-      },
-      type: 'click',
-      action: 'muzeSolidFilesFollowRow'
-    },
     muzeSolidFilesHistory: {
       target: 'window',
       type: 'popstate',
@@ -79,7 +72,8 @@ export const fileNavigation = {
         this.api.parentContainer(this.runtime.current)
       );
     },
-    downloadResource(_element, url) {
+    downloadResource(button, url) {
+      button?.closest?.('[popover]')?.hidePopover();
       return this.actions.operation(async () => {
         const blob = await this.api.readDownload(
           this.runtime.host.requireSession(),
@@ -165,9 +159,12 @@ export const fileNavigation = {
       return this.actions.operation(async () => {
         if (await this.actions.browse(url)) {
           this.actions.muzeSolidFilesRecordRoute(this.runtime.current);
-          this.runtime.host.view.container.querySelector(
-            '.muze-solid-files-location [aria-current="location"]'
-          )?.focus({ preventScroll: true });
+          const current = [
+            ...this.container.querySelectorAll(
+              '.muze-solid-files-location [aria-current="location"]'
+            )
+          ].find((link) => link.checkVisibility());
+          current?.focus({ preventScroll: true });
         }
       });
     },
@@ -263,20 +260,19 @@ export const fileNavigation = {
       const root = new URL(this.runtime.root);
       const segments = folder.pathname.slice(root.pathname.length)
         .split('/').filter(Boolean);
-      const header = this.runtime.host.view.data;
-      header.muzeSolidFilesPodName = root.host;
-      header.muzeSolidFilesPodLink = {
+      this.data.muzeSolidFilesPodName = root.host;
+      this.data.muzeSolidFilesPodLink = {
         href: this.actions.muzeSolidFilesRouteUrl(root.href).href,
         'aria-current': root.href === url ? 'location' : null
       };
-      header.muzeSolidFilesTrail = { hidden: segments.length ? null : '' };
+      this.data.muzeSolidFilesTrail = { hidden: segments.length ? null : '' };
       const folders = [];
       let current = root.href;
       for (const segment of segments) {
         current = new URL(segment + '/', current).href;
         folders.push({ label: this.actions.decodeName(current), url: current });
       }
-      header.muzeSolidFilesFolders = folders.map((item) => ({
+      this.data.muzeSolidFilesFolders = folders.map((item) => ({
         label: item.label,
         link: {
           href: this.actions.muzeSolidFilesRouteUrl(item.url).href,
@@ -285,8 +281,8 @@ export const fileNavigation = {
       }));
       const name = this.actions.decodeName(url) || folder.host;
       this.data.muzeSolidFilesFolderName = name;
-      header.muzeSolidUiTitle = name;
-      header.muzeSolidFilesHeaderLocation = { hidden: null };
+      this.runtime.host.view.data.muzeSolidUiTitle = name;
+      this.data.muzeSolidFilesHeaderLocation = { hidden: null };
       this.data.muzeSolidFilesParent = {
         href: url === root.href
           ? null
@@ -382,11 +378,14 @@ export const fileNavigation = {
         })
         .toArray();
       this.actions.renderPicker();
-      const header = this.runtime.host.view;
-      await Promise.all([this.binding.whenIdle(), header.binding.whenIdle()]);
-      header.container.querySelector(
+      await this.binding.whenIdle();
+      for (const crumb of this.container.querySelectorAll(
         '.muze-solid-files-breadcrumbs [aria-current="location"]'
-      )?.scrollIntoView({ block: 'nearest', inline: 'end' });
+      )) {
+        if (crumb.checkVisibility()) {
+          crumb.scrollIntoView({ block: 'nearest', inline: 'end' });
+        }
+      }
       this.runtime.host.managed
         ?.publish()
         .catch((error) => this.runtime.host.message(error));

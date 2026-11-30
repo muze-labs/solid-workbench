@@ -7,19 +7,14 @@
     --swb-content-min-height: 0;
     --swb-content-overflow: hidden;
   }
-  .swb-files .swb-suite-header {
+  .swb-files .muze-solid-files-header {
+    flex: none;
     background: var(--swb-header-background, var(--solid-surface));
   }
   .swb-files .swb-header-title {
     overflow-wrap: anywhere;
     padding-inline: 0;
     text-transform: lowercase;
-  }
-  @media (max-width: 720px) {
-    .swb-files .swb-suite-header {
-      padding-block-start: 3.5rem;
-      padding-inline-end: var(--solid-inset);
-    }
   }
   .swb-file-controls {
     display: flex;

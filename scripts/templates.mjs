@@ -75,7 +75,7 @@ export async function composeTemplate(filename, options = {}) {
   }
   if (source.includes('{{appContext}}')) {
     const context =
-      useAppContext && ['files', 'viewer'].includes(appName)
+      useAppContext && appName === 'viewer'
         ? `../apps/${appName}/src/location.html`
         : '../packages/solid-app-ui/src/account-context.html';
     source = source.replace(

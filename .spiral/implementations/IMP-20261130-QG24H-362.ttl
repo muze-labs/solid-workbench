@@ -1,0 +1,11 @@
+@prefix sd: <https://muze.nl/ns/spiral-developer#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix project: <urn:muze-labs:solid-apps:spiral:> .
+
+project:IMP-20261130-QG24H-362 a sd:Implementation ;
+    dcterms:identifier "IMP-20261130-QG24H-362" ;
+    sd:repositoryPath ".spiral/implementations/IMP-20261130-QG24H-362.md" ;
+    sd:status sd:Active ;
+    sd:derivedFrom [ a sd:ArtifactReference ;
+        sd:artifact project:SRC-20261130-QG24H-361 ;
+        sd:gitCommit "d745979116e51199a79a20939c88bea6c6728eed" ] .

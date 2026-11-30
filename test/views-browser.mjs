@@ -414,41 +414,54 @@ try {
   const actionsMenu = '[popovertarget="muze-solid-files-detail-menu"]';
   await nativeClick(page, actionsMenu);
   assert.equal(await run(page, `
+    const head = document.querySelector('.muze-solid-files-resource');
     const menu = document.querySelector('#muze-solid-files-detail-menu');
+    const folded = head.hasAttribute('data-solid-folded');
     const open = document.querySelector(
       '.muze-solid-files-detail-actions .solid-button-primary'
     );
+    const visibleLinks = [...menu.querySelectorAll('a')].filter(link => link.checkVisibility());
     return open.textContent.trim() === 'Open in Viewer' &&
       !open.hasAttribute('aria-label') &&
-      ![...menu.querySelectorAll('a')].some(link => link.checkVisibility()) &&
+      visibleLinks.length === (folded ? 1 : 0) &&
+      (!folded || visibleLinks[0].textContent.trim() === 'Open in Viewer') &&
       !menu.querySelector('[data-simply-command=remove]').disabled;
   `), true, 'More offers deletion and has no duplicate Viewer link');
   await nativeClick(page, actionsMenu);
   await until(page, '!document.querySelector("#muze-solid-files-detail-menu").checkVisibility()');
-  const locationAfter = await run(
+  const phoneLayout = await run(
     page,
-    `const bar=document.querySelector('.muze-solid-files-location');
-    return { visible:bar.checkVisibility(), top:bar.getBoundingClientRect().top,
-      mainScroll:document.querySelector('.swb-suite-main').scrollTop };`
+    `const list = document.querySelector('.muze-solid-files-list-pane');
+    const details = document.querySelector('.muze-solid-files-details').getBoundingClientRect();
+    const corner = document.querySelector('.solid-app-corner').getBoundingClientRect();
+    const title = document.querySelector('.muze-solid-files-title').getBoundingClientRect();
+    return { listVisible: list.checkVisibility(), detailsTop: details.top,
+      titleClearsCorner: title.top >= corner.bottom - 1,
+      mainScroll: document.querySelector('.swb-suite-main').scrollTop };`
   );
   assert.equal(
-    locationAfter.visible,
+    phoneLayout.listVisible,
+    false,
+    'Folder header and list hide on phone while viewing a file'
+  );
+  assert.equal(
+    phoneLayout.detailsTop,
+    0,
+    'Open file details start at the top of the phone viewport'
+  );
+  assert.equal(
+    phoneLayout.titleClearsCorner,
     true,
-    'Location remains visible after phone view selection'
+    'Phone file title clears the account corner'
   );
   assert.equal(
-    locationAfter.top,
-    locationBefore,
-    'Selection does not scroll the location row'
-  );
-  assert.equal(
-    locationAfter.mainScroll,
+    phoneLayout.mainScroll,
     0,
     'Only file/view content owns scrolling'
   );
   await writeFile(
     '/tmp/files-location-after.json',
-    JSON.stringify(locationAfter)
+    JSON.stringify(phoneLayout)
   );
 
   await until(
@@ -481,10 +494,10 @@ try {
   assert.equal(
     await run(
       page,
-      `return document.querySelector('.muze-solid-files-location').getBoundingClientRect().top;`
+      `return document.querySelector('.muze-solid-files-details').getBoundingClientRect().top;`
     ),
-    locationBefore,
-    'Scrolling the viewed file leaves location controls in place'
+    0,
+    'Scrolling the viewed file leaves the detail pane pinned at the top'
   );
   assert.equal(
     await run(
@@ -500,27 +513,20 @@ try {
     ),
     '0px'
   );
-  assert.deepEqual(
-    await run(
-      page,
-      `return [...document.querySelectorAll('.muze-solid-files-details button')]
-    .filter(button=>button.checkVisibility()).map(button=>button.getAttribute('aria-label'));`
-    ),
-    ['Back to files', null]
-  );
   assert.equal(await run(page, `
-    const actions=document.querySelector('.muze-solid-files-detail-actions');
-    const buttons=[...actions.querySelectorAll('.solid-button')]
-      .filter(button=>button.checkVisibility());
-    return new Set(buttons.map(button=>button.getBoundingClientRect().top)).size;
-  `), 1, 'The primary preview actions fit in one row on the phone');
-  assert.equal(
-    await run(
-      page,
-      'return document.querySelector(".muze-solid-files-title").title'
-    ),
-    'note.txt'
-  );
+    const head = document.querySelector('.muze-solid-files-resource');
+    const title = head.querySelector('.muze-solid-files-title');
+    const actions = head.querySelector('.muze-solid-files-detail-actions');
+    const buttons = [...actions.querySelectorAll('.solid-button')]
+      .filter(button => button.checkVisibility());
+    const trigger = head.querySelector('.solid-fold-trigger');
+    return title.tagName === 'H2' && !title.querySelector('a') &&
+      title.title === 'note.txt' &&
+      head.hasAttribute('data-solid-folded') &&
+      buttons.length === 1 && buttons[0] === trigger &&
+      Math.abs(trigger.getBoundingClientRect().top - title.getBoundingClientRect().top) <
+        title.getBoundingClientRect().height;
+  `), true, 'Phone detail head shows plain-text filename with folded More action on one line');
 
   assert.equal(
     await run(page, 'return ' + viewer + '.runtime.host.selectedWebId'),
@@ -612,7 +618,9 @@ try {
   assert.equal(turtleAccepts.at(-1), 'text/turtle');
   await run(page, `await ${viewer}.actions.muzeSolidViewerLoad(
     location.origin + '/storage/note.txt');`);
-  await nativeClick(page, '[aria-label="Back to files"]');
+  await nativeClick(page, actionsMenu);
+  await until(page, 'document.querySelector("#muze-solid-files-detail-menu").checkVisibility()');
+  await nativeClick(page, '#muze-solid-files-detail-menu [data-simply-command="muzeSolidFilesBack"]');
   await until(
     page,
     `document.activeElement.matches('.swb-file-name[aria-current="true"]')`
@@ -627,13 +635,17 @@ try {
   const previousGeneration = await run(page, 'return solidFiles.ui.runtime.resourceView.generation');
   await nativeClick(page, '.swb-file-name[aria-current="true"]');
   await until(page, `solidFiles.ui.runtime.resourceView?.generation !== ${JSON.stringify(previousGeneration)} && solidFiles.ui.runtime.resourceView?.support?.ready && ${viewer}`);
+  await until(
+    page,
+    `document.querySelector('.muze-solid-files-details').getAnimations().length === 0`
+  );
   assert.equal(
     await run(
       page,
-      `return document.querySelector('.muze-solid-files-location').getBoundingClientRect().top;`
+      `return Math.round(document.querySelector('.muze-solid-files-details').getBoundingClientRect().top);`
     ),
-    locationBefore,
-    'A native file click also retains the location row'
+    0,
+    'A native file click opens the full-height detail pane'
   );
   await writeFile(
     '/tmp/files-design-phone-view.png',
@@ -718,16 +730,83 @@ try {
     deviceScaleFactor: 1,
     mobile: false
   });
-  assert.equal(
-    await run(
-      page,
-      `const list=document.querySelector('.solid-master').getBoundingClientRect();
-    const details=document.querySelector('.muze-solid-files-details').getBoundingClientRect();
+  await until(
+    page,
+    `!document.querySelector(".muze-solid-files-resource").hasAttribute("data-solid-folded") &&
+      document.querySelector(".muze-solid-files-resource .solid-detail-context").getBoundingClientRect().height >= 55.5`
+  );
+  const desktopDetail = await run(
+    page,
+    `const listEl=document.querySelector('.solid-master');
+    const detailsEl=document.querySelector('.muze-solid-files-details');
+    const list=listEl.getBoundingClientRect();
+    const details=detailsEl.getBoundingClientRect();
+    const inner = (el, rect) => {
+      const style = getComputedStyle(el);
+      return rect.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    };
     const empty=document.querySelector('.solid-detail-empty');
-    return details.left >= list.right && !empty.checkVisibility() &&
-      Math.abs(list.width / details.width - 2 / 3) < 0.01;`
-    ),
-    true
+    const head=document.querySelector('.muze-solid-files-resource');
+    const locationBox=document.querySelector('.muze-solid-files-header .muze-solid-files-location').getBoundingClientRect();
+    const cornerBox=document.querySelector('.solid-app-corner').getBoundingClientRect();
+    const folderTitle=document.querySelector('.muze-solid-files-header h1');
+    const context=head.querySelector('.solid-detail-context').getBoundingClientRect();
+    const title=head.querySelector('.muze-solid-files-title').getBoundingClientRect();
+    const open=head.querySelector('.solid-button-primary').getBoundingClientRect();
+    const back=head.querySelector('.solid-detail-back').getBoundingClientRect();
+    const stage=document.querySelector('.muze-solid-files-fill').getBoundingClientRect();
+    const previousScroll = listEl.scrollTop;
+    const previousHeight = listEl.style.maxBlockSize;
+    listEl.style.maxBlockSize = '420px';
+    listEl.scrollTop = 120;
+    const scrolled = listEl.scrollTop >= 80;
+    const stuckTitleTop = Math.round(folderTitle.getBoundingClientRect().top);
+    const scrolledLocationBottom = Math.round(
+      document.querySelector('.muze-solid-files-header .muze-solid-files-location')
+        .getBoundingClientRect().bottom
+    );
+    listEl.scrollTop = previousScroll;
+    listEl.style.maxBlockSize = previousHeight;
+    return {
+      detailsTop: Math.round(details.top),
+      beside: details.left >= list.right,
+      emptyHidden: !empty.checkVisibility(),
+      listWidth: Math.round(list.width),
+      detailsWidth: Math.round(details.width),
+      ratio: Math.abs(inner(listEl, list) / inner(detailsEl, details) - 2 / 3) < 0.01,
+      unfolded: !head.hasAttribute('data-solid-folded'),
+      contextHeight: Math.round(context.height),
+      locationAligned:
+        Math.round(locationBox.top) === 20 &&
+        Math.abs((locationBox.top + locationBox.bottom) - (cornerBox.top + cornerBox.bottom)) <= 6,
+      stickyTitleSticks: scrolled && stuckTitleTop === 0 && scrolledLocationBottom <= 0,
+      sameLine: Math.abs(open.top - title.top) < title.height,
+      backHidden: back.width <= 2,
+      fullBleedLeft: Math.abs(stage.left - details.left) < 1,
+      fullBleedRight: Math.abs(stage.right - details.right) < 1,
+      fullBleedBottom: Math.abs(stage.bottom - details.bottom) < 2
+    };`
+  );
+  assert.deepEqual(
+    { ...desktopDetail, listWidth: undefined, detailsWidth: undefined },
+    {
+      detailsTop: 0,
+      beside: true,
+      emptyHidden: true,
+      listWidth: undefined,
+      detailsWidth: undefined,
+      ratio: true,
+      unfolded: true,
+      contextHeight: 56,
+      locationAligned: true,
+      stickyTitleSticks: true,
+      sameLine: true,
+      backHidden: true,
+      fullBleedLeft: true,
+      fullBleedRight: true,
+      fullBleedBottom: true
+    },
+    'Desktop detail layout: ' + JSON.stringify(desktopDetail)
   );
   assert.equal(
     await run(
@@ -775,15 +854,17 @@ try {
     deviceScaleFactor: 1,
     mobile: false
   });
+  await until(
+    page,
+    `document.querySelector(".muze-solid-files-detail-actions a.solid-button-primary").checkVisibility() &&
+      document.querySelector(".muze-solid-files-resource .solid-detail-context").getBoundingClientRect().height >= 55.5`
+  );
   const link = await run(
     page,
-    `const link=document.querySelector('.muze-solid-files-title');
+    `const link=document.querySelector('.muze-solid-files-detail-actions a.solid-button-primary');
     link.scrollIntoView({block:'center'});
     const rect=link.getBoundingClientRect();return {href:link.href,x:rect.x+10,y:rect.y+10};`
   );
-  assert.equal(await run(page, `
-    return document.querySelector('.muze-solid-files-detail-actions a.solid-button-primary').href;
-  `), link.href, 'Open in Viewer opens the same standalone presentation as the filename');
   await page.send('Input.dispatchMouseEvent', {
     type: 'mousePressed',
     x: link.x,
@@ -938,13 +1019,18 @@ try {
     });
     const names = await run(
       page,
-      `const title=document.querySelector('.muze-solid-files-title');
+      `const head=document.querySelector('.muze-solid-files-resource');
+      const title=head.querySelector('.muze-solid-files-title');
       const row=[...document.querySelectorAll('.swb-file-name')].find(button=>button.title===${JSON.stringify(longName)});
-      const pane=document.querySelector('.muze-solid-files-resource').getBoundingClientRect();
+      const pane=head.getBoundingClientRect();
       const rowText=row.querySelector('.muze-solid-files-entry-name');
       const bounds=title.getBoundingClientRect();
+      const titleStyle=getComputedStyle(title);
       return {title:title.title,row:row.title,titleText:title.textContent.trim(),
-        titleWraps:title.getClientRects().length > 1,
+        folded:head.hasAttribute('data-solid-folded'),
+        titleEllipsis:titleStyle.whiteSpace === 'nowrap' &&
+          titleStyle.textOverflow === 'ellipsis' &&
+          title.scrollWidth > title.clientWidth,
         rowWraps:!row.checkVisibility() ||
           (getComputedStyle(rowText).whiteSpace === 'normal' &&
             rowText.scrollWidth <= rowText.clientWidth + 1),
@@ -954,7 +1040,7 @@ try {
     assert.equal(names.row, longName);
     assert.equal(names.titleText, longName);
     assert(
-      names.titleWraps && names.rowWraps && names.inside,
+      names.folded && names.titleEllipsis && names.rowWraps && names.inside,
       JSON.stringify({ width, ...names })
     );
   }
@@ -1120,7 +1206,7 @@ try {
   await until(page, 'document.querySelector(".muze-solid-files-view-stage")?.dataset.solidView === "blocked"');
   assert.equal(await run(page, `
     return document.querySelector('[data-simply-command=muzeSolidFilesRetryView]').hidden &&
-      document.querySelector('.muze-solid-files-detail-actions .solid-button-primary').checkVisibility() &&
+      document.querySelector('.muze-solid-files-detail-actions .solid-fold-trigger').checkVisibility() &&
       document.querySelector('.muze-solid-files-frame').inert;
   `), true);
   blocked = false;

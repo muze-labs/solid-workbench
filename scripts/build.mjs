@@ -166,8 +166,14 @@ for (const name of [
     { appName: name }
   );
   const shell = await composeTemplate(
-    path.join(root, name === 'people' ? 'apps/people/src/shell.html'
-      : 'packages/solid-app-ui/src/shell.html'),
+    path.join(
+      root,
+      name === 'people'
+        ? 'apps/people/src/shell.html'
+        : name === 'files'
+          ? 'apps/files/src/shell.html'
+          : 'packages/solid-app-ui/src/shell.html'
+    ),
     { appName: name }
   );
   const body =

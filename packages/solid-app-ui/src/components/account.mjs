@@ -212,6 +212,9 @@ export const account = {
       this.data.muzeSolidUiStatusIcon = {
         href: '../assets/feather-icons.svg#' + icon
       };
+      if (typeof this.actions.muzeSolidUiMeasureCorner === 'function') {
+        this.actions.muzeSolidUiMeasureCorner();
+      }
       this.actions.muzeSolidUiPublishAccount?.();
     },
     muzeSolidUiShowAccount(session) {

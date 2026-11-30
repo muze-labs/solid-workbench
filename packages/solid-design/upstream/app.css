@@ -5,6 +5,9 @@
     /* The title's descenders reach about 0.11em below its line box; 2px more
      * keeps them clear of what scrolls under the stuck header. */
     --solid-app-header-end: calc(var(--solid-title-size) * 0.11 + 2px);
+    /* The corner's width, for what sits beside it rather than below it. The
+     * script measures it; this leaves room for a marker alone. */
+    --solid-corner-inline-size: 5rem;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -114,6 +117,11 @@
   .solid-app-corner:dir(rtl) {
     clip-path: polygon(0 0, 0 100%, calc(100% - 15px) 100%, 100% 0);
   }
+  /* Without the script: room for the longest name, status and marker. An
+   * embedded app hides its corner (below). */
+  :not(.solid-embedded) > .solid-app:not(.solid-embedded):has(> .solid-app-corner > .solid-corner-name) {
+    --solid-corner-inline-size: calc(min(12rem, 30vw) + 9rem);
+  }
   /* With a marker button (solid-corner-marker), usually the account menu,
    * only that button sits on the slanted surface. More in docs/app.md. */
   .solid-app-corner:has(.solid-corner-marker) {
@@ -200,10 +208,14 @@
     .solid-app-corner { border: 1px solid CanvasText; }
   }
   /* Embedded. More in docs/app.md. */
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) {
+    --solid-corner-inline-size: 0px;
+  }
   :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-corner {
     display: none;
   }
-  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll > .solid-app-header {
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll > .solid-app-header,
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll > .solid-list-detail-page > .solid-master > .solid-app-header {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;

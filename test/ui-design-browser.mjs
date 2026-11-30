@@ -656,14 +656,14 @@ try {
     const chromeStyle = await evaluate(`(() => {
       const header=document.querySelector('.swb-suite-header');
       const title=header.querySelector('.swb-header-title');
-      const button=header.querySelector('.swb-account-button');
+      const button=document.querySelector('.swb-account-button');
       const toolbar=header.querySelector('.muze-solid-ui-app-toolbar');
       const directSlant=${solidDesignRoute};
       return {background:getComputedStyle(header).backgroundColor,
         font:getComputedStyle(title).fontSize,
         title:title.getBoundingClientRect().height,
         button:button.getBoundingClientRect().height,
-        toolbar:toolbar.checkVisibility()?toolbar.getBoundingClientRect().height:null,
+        toolbar:toolbar?.checkVisibility()?toolbar.getBoundingClientRect().height:null,
         slant:getComputedStyle(button,directSlant ? null : '::before').clipPath,
         marker:getComputedStyle(button,directSlant ? null : '::before').backgroundColor};
     })()`);
@@ -753,7 +753,7 @@ try {
       mobile: width < 640
     });
     const widths = await evaluate(`[
-      '.swb-suite-header', '.swb-app-content',
+      '.swb-app-content',
       '.solid-list-detail'
     ].map(selector => {
       const rect = document.querySelector(selector).getBoundingClientRect();
@@ -764,23 +764,40 @@ try {
       assert.equal(box.width, width, box.selector + ' fills viewport');
     }
     const panes = await evaluate(`(() => {
+      const header = document.querySelector('.swb-suite-header').getBoundingClientRect();
       const master = document.querySelector('.solid-master');
       const other = document.querySelector('.solid-detail-empty');
       const bar = master.querySelector('.solid-command-bar');
       const commands = [...bar.querySelectorAll('.solid-command')];
+      const inner = (el) => {
+        const style = getComputedStyle(el);
+        return el.getBoundingClientRect().width -
+          parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      };
       return {
+        headerLeft: header.left,
+        headerWidth: header.width,
+        otherTop: other.getBoundingClientRect().top,
         master: master.getBoundingClientRect().width,
         other: other.getBoundingClientRect().width,
+        masterInner: inner(master),
+        otherInner: inner(other),
         oneRow: new Set(commands.map(command =>
           command.getBoundingClientRect().top)).size === 1
       };
     })()`);
+    assert.equal(panes.headerLeft, 0, 'Files header starts at list edge');
+    assert.ok(
+      Math.abs(panes.headerWidth - panes.master) < 1,
+      'Files header spans the list pane at ' + width
+    );
     if (width === 390) {
       assert.equal(panes.master, width);
       assert.equal(panes.other, 0);
     }
     else {
-      assert.ok(Math.abs(panes.master / panes.other - 2 / 3) < 0.01);
+      assert.equal(panes.otherTop, 0, 'Detail pane starts at top at ' + width);
+      assert.ok(Math.abs(panes.masterInner / panes.otherInner - 2 / 3) < 0.01);
     }
     assert.equal(panes.oneRow, true, 'Folder actions fit on one line at ' + width);
     await capture('ui-files-width-' + width);
