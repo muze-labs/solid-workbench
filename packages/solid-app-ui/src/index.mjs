@@ -44,6 +44,7 @@ export function shell({
   acceptLaunch = false,
   embeddedContentOnly = false,
   errorToasts = false,
+  toastMessages = false,
   overrides = {},
   templates = {},
   accountOptions = {},
@@ -74,6 +75,7 @@ export function shell({
   const runtime = {
     root,
     errorToasts,
+    toastMessages,
     acceptLaunch: acceptLaunch || task,
     addressLaunch,
     session: null,
@@ -90,6 +92,9 @@ export function shell({
     launchError,
     get session() {
       return runtime.session;
+    },
+    get connection() {
+      return host.view.data.muzeSolidUiConnection;
     },
     get preferences() {
       return runtime.settings;
@@ -131,9 +136,10 @@ export function shell({
     data: {
       muzeSolidUiAppTools: [],
       muzeSolidUiAppToolbar: { hidden: '' },
+      muzeSolidUiConnection: { permitsPodRequests: false },
       // Capture the app heading before its tab follows the active content.
       muzeSolidUiTitle: document.title,
-      solidNotice: { text: '', visibility: { hidden: '' } },
+      solidNotice: { title: '', text: '', visibility: { hidden: '' } },
       muzeSolidUiEmbedded: { hidden: host.embedded ? null : '' },
       muzeSolidUiHeader: {
         'data-muze-solid-ui-content-view':
@@ -165,7 +171,7 @@ export function shell({
       webId: launch.webId,
       logoutVisibility: { hidden: '' },
       message: launchError,
-      headerMessage: errorToasts ? '' : launchError,
+      headerMessage: errorToasts || toastMessages ? '' : launchError,
       connectButton: { disabled: null }
     },
     api: {
@@ -223,7 +229,7 @@ export function shell({
   view.actions.muzeSolidUiInitializeCapability();
   host.muzeSolidUiInvoke = (...args) =>
     view.actions.muzeSolidUiInvokeCapability(...args);
-  if (launchError && errorToasts) {
+  if (launchError && (errorToasts || toastMessages)) {
     view.actions.message(new Error(launchError));
   }
   view.actions.initialize();

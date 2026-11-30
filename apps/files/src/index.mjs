@@ -8,13 +8,11 @@ import { WorkspaceBroker } from '@muze-labs/solid-app-data/workspace-broker.mjs'
 import { readRecipient } from '@muze-labs/solid-app-data/recipient.mjs';
 import { readProfile } from '@muze-labs/solid-profile';
 import { launchUrl } from '@muze-labs/solid-app-data/launch.mjs';
-import {
-  solidDialog,
-  solidListDetails,
-  solidToolbar
-} from '@muze-labs/solid-design';
+import { solidDialog, solidToast } from '@muze-labs/solid-design';
 import fileDataSource from './data.mjs?source';
-import { listFolder, readDownload, uploadFiles } from './data.mjs';
+import {
+  describeEntry, listFolder, permanentlyDeleteFile, readDownload, uploadFiles
+} from './data.mjs';
 import accountTemplate from './account-view.html?template' with { type: 'text' };
 import { AppState } from '@muze-labs/solid-app-data/app-state.mjs';
 import { apps } from '@muze-labs/solid-app-data/state-rdf.mjs';
@@ -22,7 +20,6 @@ import { shell } from '@muze-labs/solid-app-ui';
 import {
   browseCapability,
   browseRequest,
-  selectionUrl,
   selectRecipientCapability
 } from '@muze-labs/solid-app-data/capabilities.mjs';
 import { httpUrl } from '@muze-labs/solid-app-data';
@@ -46,8 +43,10 @@ import {
 import sources from './features.mjs?entries';
 const host = shell({
   acceptLaunch: true,
+  toastMessages: true,
   templates: { account: accountTemplate }
 });
+host.view.data.muzeSolidFilesHeaderLocation = { hidden: '' };
 host.preferenceSections = [
   {
     id: 'files-storage',
@@ -61,8 +60,7 @@ const definition = {
   container: host.main,
   components: {
     solidDialog,
-    solidListDetails,
-    solidToolbar,
+    solidToast,
     muzeSolidFileDetails,
     swbFileSharing,
     fileNavigation,
@@ -71,25 +69,48 @@ const definition = {
     lifecycle
   },
   data: {
-    muzeSolidFilesCreateStatus: '',
+    solidNotice: { title: '', text: '', visibility: { hidden: '' } },
     muzeSolidFilesFolderName: 'Folder',
-    muzeSolidFilesAncestors: [],
-    muzeSolidFilesFolders: [],
+    muzeSolidFilesFolderState: { hidden: '' },
+    muzeSolidFilesBlockedFolder: '',
+    muzeSolidFilesFolderNotice: '',
+    muzeSolidFilesFolderNoticeTitle: '',
+    muzeSolidFilesGroups: [],
     muzeSolidFilesParent: { disabled: '' },
-    muzeSolidFilesLocationPlacement: {},
+    muzeSolidFilesSearchPanel: { hidden: '' },
+    muzeSolidFilesSearchButton: { 'aria-expanded': 'false' },
+    muzeSolidFilesSearchQuery: '',
+    muzeSolidFilesSearchResults: '',
+    muzeSolidFilesWriteTools: { disabled: '' },
     muzeSolidFilesLocation: { 'data-muze-solid-files-detail': null },
-    muzeSolidFilesDetails: { hidden: '' },
+    muzeSolidFilesDetails: { 'data-solid-current': null },
     muzeSolidFilesDetailName: '',
+    muzeSolidFilesDetailKind: '',
+    muzeSolidFilesDeleteTool: { disabled: '' },
+    muzeSolidFilesDeleteMode: null,
+    muzeSolidFilesDeleteNote: '',
+    muzeSolidFilesLoadingText: '',
+    muzeSolidFilesOpenLabel: 'Open in app',
+    muzeSolidFilesViewerLink: {},
+    muzeSolidFilesViewerAlternative: { hidden: '' },
+    muzeSolidFilesViewTitle: '',
+    muzeSolidFilesViewIcon: {},
     muzeSolidFilesDetailResource: '',
     muzeSolidFilesProvider: '',
     muzeSolidFilesViewStatus: '',
+    muzeSolidFilesViewNotice: '',
     muzeSolidFilesRecovery: { hidden: '' },
+    muzeSolidFilesRetry: { hidden: '' },
+    muzeSolidFilesBlocked: { hidden: '' },
+    muzeSolidFilesViewState: {},
     muzeSolidFilesLoading: { hidden: '' },
     muzeSolidFilesStandalone: {},
     muzeSolidFilesDiscard: { hidden: '' },
-    muzeSolidFilesFrame: { src: 'about:blank', hidden: '' },
+    muzeSolidFilesFrame: { hidden: '' },
     entries: [],
-    url: '',
+    muzeSolidFilesEmpty: {},
+    muzeSolidFilesEmptyTitle: '',
+    muzeSolidFilesEmptyText: '',
     empty: '',
     picker: { hidden: '' },
     editing: { hidden: host.task ? '' : null },
@@ -99,7 +120,6 @@ const definition = {
     muzeSolidFilesPickerSave: { hidden: '' },
     muzeSolidFilesPickerFolder: { hidden: '' },
     muzeSolidFilesPickerName: { value: '' },
-    muzeSolidFilesPickerStatus: '',
     swb_pickerUpload: { hidden: '' },
     pickerEntries: [],
     swb_shareVisible: { hidden: '' },
@@ -109,14 +129,15 @@ const definition = {
     swb_shareDocument: '',
     swb_shareEmail: '',
     swb_sharePhone: '',
-    swb_shareWebId: '',
-    swb_shareStatus: ''
+    swb_shareWebId: ''
   },
   api: {
     EmbeddedView,
     WorkspaceBroker,
     viewResourceCapability,
     listFolder,
+    permanentlyDeleteFile,
+    describeEntry,
     readDownload,
     uploadFiles,
     AppState,
@@ -124,7 +145,6 @@ const definition = {
     shell,
     browseCapability,
     browseRequest,
-    selectionUrl,
     selectRecipientCapability,
     readRecipient,
     readProfile,

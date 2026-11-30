@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { startChrome } from './support/chrome.mjs';
+import { checkZoomLayout } from './support/style-contracts.mjs';
 
 let origin;
 let authoringRequests = 0;
@@ -196,7 +197,8 @@ try {
         mode: '', anonymous: false });
     }
   })()`);
-  await wait('document.querySelectorAll(".swb-shortcut-link").length >= 3');
+  await wait(`[...document.querySelectorAll('.launcher-shortcut-label')]
+    .some(label => label.textContent.includes('deliberately long'))`);
   for (const width of [390, 1280]) {
     await page.send('Emulation.setDeviceMetricsOverride', {
       width, height: 900, deviceScaleFactor: 1, mobile: width < 720
@@ -580,8 +582,10 @@ try {
       await key('Enter', 'Enter', 13, '\r');
       await wait('!document.querySelector(".new-contact-dialog").open');
     }
-    const solidDesignRoute = ['people', 'preferences'].includes(route);
-    const row = solidDesignRoute ? '.solid-master .solid-row' : '.solid-list-row';
+    const solidDesignRoute = ['people', 'preferences', 'files'].includes(route);
+    const row = route === 'files' ? '.swb-file-name'
+      : solidDesignRoute ? '.solid-master .solid-row' : '.solid-list-row';
+    const current = solidDesignRoute ? 'true' : 'page';
     await wait(`document.querySelector('${row}')`);
     await evaluate(
       `document.body.classList.remove('ds-darkmode','ds-darkmode-auto'); document.body.classList.add('ds-lightmode')`
@@ -610,8 +614,9 @@ try {
       `getComputedStyle(document.querySelector('${row}')).backgroundColor`
     );
     const selected = await evaluate(`(() => {
-      const row=document.querySelector('${row}');row.setAttribute('aria-current','${solidDesignRoute ? 'true' : 'page'}');
-      return getComputedStyle(row).backgroundColor;
+      const row=document.querySelector('${row}');row.setAttribute('aria-current','${current}');
+      const style = getComputedStyle(row);
+      return { background:style.backgroundColor, marker:style.boxShadow };
     })()`);
     await key('Tab', 'Tab', 9);
     const focus = await evaluate(`(() => {
@@ -653,7 +658,7 @@ try {
       const title=header.querySelector('.swb-header-title');
       const button=header.querySelector('.swb-account-button');
       const toolbar=header.querySelector('.muze-solid-ui-app-toolbar');
-      const directSlant=button.matches('.swb-people *, .swb-preferences *');
+      const directSlant=${solidDesignRoute};
       return {background:getComputedStyle(header).backgroundColor,
         font:getComputedStyle(title).fontSize,
         title:title.getBoundingClientRect().height,
@@ -671,7 +676,8 @@ try {
       assert.equal(chromeStyle.title, 44, route + ' title row');
       assert.equal(chromeStyle.font, '20px', route + ' title hierarchy');
     }
-    assert.equal(chromeStyle.button, solidDesignRoute ? 56 : 44, route + ' dropdown height');
+    const cornerHeight = solidDesignRoute ? 56 : 44;
+    assert.equal(chromeStyle.button, cornerHeight, route + ' dropdown height');
     if (chromeStyle.toolbar !== null) {
       assert.equal(chromeStyle.toolbar, 44, route + ' main actions height');
     }
@@ -706,7 +712,7 @@ try {
     if (state.route === 'people') {
       assert.equal(state.normal.font, '22px');
       assert.notEqual(state.normal.background, state.hover, 'People row hover is visible');
-      assert.notEqual(state.normal.background, state.selected, 'People selection is visible');
+      assert.notEqual(state.normal.background, state.selected.background, 'People selection is visible');
       assert.ok(parseFloat(state.focus.width) >= 2 && state.focus.style !== 'none');
       assert.equal(state.divider.width, '0px', 'People panes have no divider');
       continue;
@@ -714,12 +720,18 @@ try {
     if (state.route === 'preferences') {
       assert.equal(state.divider.width, '0px', 'Preferences panes have no divider');
       assert.notEqual(state.normal.background, state.hover, 'Preferences row hover is visible');
-      assert.notEqual(state.normal.background, state.selected, 'Preferences selection is visible');
+      assert.notEqual(state.normal.background, state.selected.background, 'Preferences selection is visible');
       assert.ok(parseFloat(state.focus.width) >= 2 && state.focus.style !== 'none');
       continue;
     }
     assert.notEqual(state.normal.background, state.hover, state.route + ' hover state');
-    assert.notEqual(state.normal.background, state.selected, state.route + ' selected state');
+    if (state.route === 'files') {
+      assert.notEqual(state.selected.marker, 'none', 'Files uses the Solid Design selection marker');
+      assert.equal(state.divider.width, '0px', 'Files panes have no divider');
+    }
+    else {
+      assert.notEqual(state.normal.background, state.selected.background, state.route + ' selected state');
+    }
     assert.ok(parseFloat(state.focus.width) >= 2 && state.focus.style !== 'none');
   }
   console.log('PASS People list hierarchy, shared list states and header controls');
@@ -733,16 +745,16 @@ try {
     assert.equal(surfaces[0], surfaces[1], mode + ' Files status surface');
     assert.equal(surfaces[0], 'rgba(0, 0, 0, 0)');
   }
-  for (const width of [390, 1920]) {
+  for (const width of [390, 680, 1920]) {
     await page.send('Emulation.setDeviceMetricsOverride', {
       width,
       height: 900,
       deviceScaleFactor: 1,
-      mobile: width < 720
+      mobile: width < 640
     });
     const widths = await evaluate(`[
       '.swb-suite-header', '.swb-app-content',
-      '.muze-solid-files-context', '.solid-list-details'
+      '.solid-list-detail'
     ].map(selector => {
       const rect = document.querySelector(selector).getBoundingClientRect();
       return {selector, left:rect.left, width:rect.width};
@@ -751,8 +763,53 @@ try {
       assert.equal(box.left, 0, box.selector + ' starts at viewport edge');
       assert.equal(box.width, width, box.selector + ' fills viewport');
     }
+    const panes = await evaluate(`(() => {
+      const master = document.querySelector('.solid-master');
+      const other = document.querySelector('.solid-detail-empty');
+      const bar = master.querySelector('.solid-command-bar');
+      const commands = [...bar.querySelectorAll('.solid-command')];
+      return {
+        master: master.getBoundingClientRect().width,
+        other: other.getBoundingClientRect().width,
+        oneRow: new Set(commands.map(command =>
+          command.getBoundingClientRect().top)).size === 1
+      };
+    })()`);
+    if (width === 390) {
+      assert.equal(panes.master, width);
+      assert.equal(panes.other, 0);
+    }
+    else {
+      assert.ok(Math.abs(panes.master / panes.other - 2 / 3) < 0.01);
+    }
+    assert.equal(panes.oneRow, true, 'Folder actions fit on one line at ' + width);
     await capture('ui-files-width-' + width);
   }
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 320, height: 844, deviceScaleFactor: 1, mobile: true
+  });
+  const barFits = (fontSize) => evaluate(`(() => {
+    const root = document.documentElement;
+    const original = root.style.fontSize;
+    try {
+      root.style.fontSize = ${JSON.stringify(fontSize)};
+      const commands = document.querySelectorAll(
+        '.muze-solid-files-folder-bar .solid-command'
+      );
+      const bounds = [...commands].map(command => command.getBoundingClientRect());
+      return {
+        fits: bounds.length === 4 && bounds.every(box =>
+          box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1 &&
+          box.top >= 0 && box.bottom <= innerHeight + 1),
+        oneRow: new Set(bounds.map(box => box.top)).size === 1
+      };
+    }
+    finally {
+      root.style.fontSize = original;
+    }
+  })()`);
+  assert.deepEqual(await barFits('100%'), { fits: true, oneRow: true });
+  assert.equal((await barFits('200%')).fits, true);
   console.log('PASS Files fills phone and wide desktop viewport');
   await page.send('Page.navigate', {
     url:
@@ -800,6 +857,9 @@ try {
     await wait(
       'document.querySelector(".swb-suite-main,.swb-account-controls")'
     );
+    if (route === 'files' || route === 'viewer') {
+      await checkZoomLayout(page, route);
+    }
     const dock = 'document.querySelector("[data-swb-inspector-dock]")';
     const inspect = '[data-simply-command="swbInspectApp"]';
     assert.equal(await evaluate(dock + '.open'), false, route);
@@ -865,6 +925,12 @@ try {
         route + ' fills main within fractional pixel rounding'
       );
       assert.equal(layout.fits, true, route + ' fits viewport');
+      if (['workbench', 'people', 'files', 'profile', 'preferences', 'viewer'].includes(route)) {
+        const height = await evaluate(
+          'document.querySelector(".swb-account-button").getBoundingClientRect().height'
+        );
+        assert.equal(height, 56, route + ' uses the shared account corner');
+      }
       if (route === 'notebook') {
         const collection = await evaluate(`(() => {
           const overview = document.querySelector('.muze-solid-notebook-collections-overview');

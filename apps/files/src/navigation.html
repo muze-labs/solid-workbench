@@ -1,91 +1,140 @@
 <div style="display: contents">
-  <ul
+  <div
+    id="muze-solid-files-rows"
     class="swb-file-list"
-    aria-label="Files in this folder"
-    data-simply-list="entries"
+    data-simply-list="muzeSolidFilesGroups"
   >
-    <template
-      ><li class="muze-solid-files-entry">
-        <button
-          type="button"
-          class="swb-file-name solid-list-row solid-list-state"
-          data-simply-command="open"
-          data-simply-value=":value.url"
-          data-simply-field="selected"
-          data-simply-transform="attributes"
-          data-simply-attributes="aria-current title"
-        >
-          <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-            <use
-              data-simply-field="icon"
-              data-simply-transform="attributes"
-              data-simply-attributes="href"
-            ></use>
-          </svg>
-          <span
-            class="muze-solid-files-entry-name"
-            data-simply-field="name"
-            data-simply-transform="escape_html"
-          ></span>
-        </button>
-        <button
-          type="button"
-          class="solid-tool muze-solid-files-entry-more"
-          data-simply-field="menuButton"
-          data-simply-transform="attributes"
-          data-simply-attributes="popovertarget aria-label"
-        >
-          <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-            <use href="../assets/feather-icons.svg#more-horizontal"></use>
-          </svg>
-        </button>
-        <div
-          class="solid-popup muze-solid-files-entry-menu"
-          popover
-          data-simply-field="menu"
-          data-simply-transform="attributes"
-          data-simply-attributes="id"
-        >
-          <p
-            class="muze-solid-files-caption"
-            data-simply-field="name"
-            data-simply-transform="escape_html"
-          ></p>
-          <button
-            type="button"
-            class="solid-tool muze-solid-files-folder-option swb-share-button"
-            data-simply-command="swb_shareResource"
-            data-simply-value=":value.url"
-          >
-            <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-              <use href="../assets/feather-icons.svg#share-2"></use></svg
-            >Share…
-          </button>
-          <button
-            type="button"
-            class="solid-tool muze-solid-files-folder-option"
-            data-simply-command="swb_chooseWebId"
-            data-simply-value=":value.url"
-          >
-            Choose recipient by WebID…
-          </button>
-          <button
-            type="button"
-            class="solid-tool muze-solid-files-folder-option"
-            data-simply-command="remove"
-            data-simply-value=":value.url"
-          >
-            <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-              <use href="../assets/feather-icons.svg#trash-2"></use></svg
-            >Delete
-          </button>
-        </div>
-      </li></template
-    >
-  </ul>
-  <p
-    class="swb-empty"
-    data-simply-field="empty"
-    data-simply-transform="escape_html"
-  ></p>
+    <template>
+      <section>
+        <h2
+          class="solid-group-title"
+          data-simply-field="title"
+          data-simply-transform="escape_html"
+        ></h2>
+        <ul class="solid-list" data-simply-list="rows">
+          <template>
+            <li class="muze-solid-files-entry solid-row-item">
+              <a
+                class="swb-file-name solid-row"
+                data-muze-solid-files-row
+                data-simply-field="selected"
+                data-simply-transform="attributes"
+                data-simply-attributes="href aria-current title"
+              >
+                <svg
+                  class="ds-icon ds-icon-feather solid-row-icon"
+                  aria-hidden="true"
+                >
+                  <use
+                    data-simply-field="icon"
+                    data-simply-transform="attributes"
+                    data-simply-attributes="href"
+                  ></use>
+                </svg>
+                <span
+                  class="muze-solid-files-entry-name"
+                  data-simply-field="name"
+                  data-simply-transform="escape_html"
+                ></span>
+                <span
+                  class="solid-row-note"
+                  data-simply-field="note"
+                  data-simply-transform="escape_html"
+                ></span>
+              </a>
+              <div class="solid-menu-scope solid-row-actions">
+                <button
+                  type="button"
+                  class="solid-row-action solid-menu-trigger muze-solid-files-entry-more"
+                  data-simply-field="menuButton"
+                  data-simply-transform="attributes"
+                  data-simply-attributes="popovertarget aria-label"
+                >
+                  <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+                    <use href="../assets/feather-icons.svg#more-vertical"></use>
+                  </svg>
+                </button>
+                <div
+                  class="solid-menu muze-solid-files-entry-menu"
+                  popover
+                  data-simply-field="menu"
+                  data-simply-transform="attributes"
+                  data-simply-attributes="id"
+                >
+                  <ul role="list">
+                    <li>
+                      <a
+                        class="solid-menu-item"
+                        data-muze-solid-files-row
+                        data-simply-field="selected"
+                        data-simply-transform="attributes"
+                        data-simply-attributes="href"
+                        >Open</a
+                      >
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        class="solid-menu-item"
+                        data-simply-command="swb_shareResource"
+                        data-simply-value=":value.url"
+                      >
+                        Share…
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        class="solid-menu-item"
+                        data-simply-command="muzeSolidFilesCopyAddress"
+                        data-simply-value=":value.url"
+                      >
+                        Copy address
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        class="solid-menu-item"
+                        data-simply-command="remove"
+                        data-simply-value=":value.url"
+                        data-simply-field="deleteTool"
+                        data-simply-transform="attributes"
+                        data-simply-attributes="disabled"
+                      >
+                        Delete
+                      </button>
+                      <p
+                        class="solid-menu-heading solid-row-note muze-solid-files-delete-note"
+                        data-simply-field="deleteNote"
+                        data-simply-transform="escape_html"
+                      ></p>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </li>
+          </template>
+        </ul>
+      </section>
+    </template>
+  </div>
+  <div
+    class="solid-empty"
+    hidden
+    data-simply-field="muzeSolidFilesEmpty"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <p
+      class="solid-empty-title"
+      data-simply-field="muzeSolidFilesEmptyTitle"
+      data-simply-transform="escape_html"
+    ></p>
+    <p
+      class="solid-empty-text"
+      data-simply-field="muzeSolidFilesEmptyText"
+      data-simply-transform="escape_html"
+    ></p>
+  </div>
 </div>

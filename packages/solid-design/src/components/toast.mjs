@@ -25,7 +25,7 @@ export const solidToast = {
     }
   },
   actions: {
-    solidNotify(text, { persistent = false } = {}) {
+    solidNotify(text, { persistent = false, title = '' } = {}) {
       // Keep a failure available while background work reports success.
       if (this.runtime.solidToastPersistent && !persistent && text) {
         return;
@@ -36,6 +36,7 @@ export const solidToast = {
         this.actions.solidHideToast();
         return;
       }
+      this.data.solidNotice.title = title;
       this.data.solidNotice.text = text;
       this.data.solidNotice.visibility = {
         hidden: null,
@@ -94,6 +95,7 @@ export const solidToast = {
         'data-solid-closing': null,
         'data-solid-toast-closing': null
       };
+      this.data.solidNotice.title = '';
       this.data.solidNotice.text = '';
     }
   }

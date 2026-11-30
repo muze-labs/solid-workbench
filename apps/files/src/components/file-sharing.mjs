@@ -15,15 +15,8 @@ export const swbFileSharing = {
     swb_changeShareRecipient() {
       return this.runtime.host.run(() =>
         this.actions.swb_chooseShareRecipient(
-          this.runtime.shareSelection?.resource,
-          this.runtime.shareSelection?.mode
+          this.runtime.shareSelection?.resource
         )
-      );
-    },
-    swb_chooseWebId(button, url) {
-      button.closest('[popover]')?.hidePopover();
-      return this.runtime.host.run(() =>
-        this.actions.swb_chooseShareRecipient(url, 'webid')
       );
     }
   },
@@ -42,7 +35,7 @@ export const swbFileSharing = {
       this.data.swb_sharePhone = choice?.phone || '';
       this.data.swb_shareWebId = choice?.webId || '';
     },
-    async swb_chooseShareRecipient(url, mode = 'card') {
+    async swb_chooseShareRecipient(url) {
       if (
         this.runtime.sharing ||
         this.runtime.pending ||
@@ -75,9 +68,8 @@ export const swbFileSharing = {
         const result = await host.muzeSolidUiInvoke(
           this.api.selectRecipientCapability,
           provider,
-          mode === 'webid' ? { mode } : {},
-          (mode === 'webid' ? 'Choose a WebID for ' : 'Choose someone for ') +
-            entry.name
+          {},
+          'Choose someone for ' + entry.name
         );
         if (
           owner !== host.selectedWebId ||
@@ -85,48 +77,30 @@ export const swbFileSharing = {
         ) {
           return;
         }
-        let selection;
-        if (mode === 'webid') {
-          if (
-            !result ||
-            Object.keys(result).length !== 1 ||
-            typeof result['@id'] !== 'string'
-          ) {
-            throw new Error('files: Expected only the selected WebID.');
-          }
-          this.api.selectionUrl(result);
-          const webId = result['@id'];
-          selection = { resource, mode, id: webId, label: webId, webId };
-        }
-        else {
-          const contact = await this.api.readRecipient(result, host.session);
-          const profile = this.api.readProfile(contact.node);
-          selection = {
-            resource,
-            id: contact.id,
-            document: contact.document,
-            label: profile.name || contact.id,
-            email: profile.email,
-            phone: profile.phone,
-            webId: profile.webId
-          };
-        }
+        const contact = await this.api.readRecipient(result, host.session);
+        const profile = this.api.readProfile(contact.node);
         if (
           owner !== host.selectedWebId ||
           workspace !== host.workspaceContext?.id
         ) {
           return;
         }
-        this.runtime.shareSelection = selection;
+        this.runtime.shareSelection = {
+          resource,
+          id: contact.id,
+          document: contact.document,
+          label: profile.name || contact.id,
+          email: profile.email,
+          phone: profile.phone,
+          webId: profile.webId
+        };
         this.actions.swb_renderShare();
-        this.data.swb_shareStatus =
-          'Recipient selected. Permissions unchanged.';
+        host.notify('Recipient selected. Permissions unchanged.');
         await host.managed.publish();
       }
       catch (error) {
         if (error.code === 'cancelled') {
-          this.data.swb_shareStatus =
-            'Selection cancelled. Previous choice retained.';
+          host.notify('Selection cancelled. Previous choice retained.');
           return;
         }
         throw error;

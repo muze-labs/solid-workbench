@@ -83,8 +83,9 @@ test('Contacts retains filtering across source refresh without changing RDF', as
 
 test('Files model updates picker visibility and source replacements without mutation', () => {
   const view = actionContext([fileNavigation, resourcePicker], {
-    runtime: { pending: null, host: { view: { data: {} } } }
+    runtime: { pending: null, host: { connection: { permitsPodRequests: false } } }
   });
+  view.actions.muzeSolidFilesRouteUrl = (folder, file) => new URL(file || folder);
   view.actions.initializeFiles();
   try {
     assert.equal(view.data.empty, '');
@@ -109,13 +110,16 @@ test('Files model updates picker visibility and source replacements without muta
       ['A']
     );
     assert.equal(view.data.entries[0].pick.hidden, '');
+    view.actions.muzeSolidFilesSetSearch('no match');
+    assert.equal(view.data.entries.length, 0);
+    assert.equal(view.data.empty, 'No files or folders match your search.');
     view.runtime.pending = {
       requester: { application: 'Launcher', origin: 'https://app.test' }
     };
     view.actions.renderPicker();
     assert.equal(view.data.entries[0].pick.hidden, null);
     assert.equal(view.data.entries[0].edit.hidden, '');
-    assert.equal(view.runtime.host.view.data.muzeSolidUiAppToolbar.hidden, '');
+    assert.equal(view.data.editing.hidden, '');
     assert.equal(source[0].pick, undefined);
     assert.equal(source[1].deleted, true);
     view.runtime.files.state.data = [];
@@ -123,6 +127,7 @@ test('Files model updates picker visibility and source replacements without muta
     assert.equal(view.data.empty, 'This folder is empty.');
   }
   finally {
+    destroy(view.runtime.filesWriteEffect);
     stopList(view.runtime.files, view.runtime.listEffect);
   }
 });
@@ -218,8 +223,13 @@ test('Files upload API retains conditional writes and reports partial failure', 
 test('picker upload returns only the created URL to its original request and retains failures for retry', async () => {
   const responses = [];
   let failure = true, release;
-  const host = { selectedWebId: 'urn:owner', requireSession: () => ({ perform: (fn) => fn() }) };
-  const view = actionContext([resourcePicker], { data: {}, runtime: { host, current: 'https://pod.test/files/',
+  const notices = [];
+  const host = {
+    selectedWebId: 'urn:owner',
+    requireSession: () => ({ perform: (fn) => fn() }),
+    notify: (text, options) => notices.push({ text, options })
+  };
+  const view = actionContext([resourcePicker], { data: { muzeSolidFilesWriteTools: { disabled: null } }, runtime: { host, current: 'https://pod.test/files/',
     pending: { id: 'one', selection: { mode: 'open' } } }, api: {
     uploadFiles: async () => {
       if (failure) { throw new Error('Already exists'); }
@@ -233,7 +243,9 @@ test('picker upload returns only the created URL to its original request and ret
   const submit = () => resourcePicker.commands.swb_uploadSelection.call(view, { files: [{ name: 'one.pdf' }] });
   choose();
   await submit();
-  assert.match(view.data.muzeSolidFilesPickerStatus, /Already exists/);
+  assert.deepEqual(notices.at(-1), {
+    text: 'Already exists', options: { persistent: true }
+  });
   assert.deepEqual(responses, []);
   failure = false;
   choose();

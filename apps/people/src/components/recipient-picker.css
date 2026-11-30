@@ -2,7 +2,6 @@
   .swb-recipient-picker {
     padding: var(--swb-recipient-space, 1rem);
     min-inline-size: 0;
-    overflow: auto;
   }
   .swb-recipient-control {
     max-inline-size: 100%;
@@ -20,15 +19,24 @@
 }
 
 @layer page {
+  .solid-people-page-scroll:has(.swb-recipient-picker:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
   .swb-recipient-picker {
     display: flex;
     flex-direction: column;
-    box-sizing: border-box;
-    block-size: 100%;
+    flex: 1;
+    min-block-size: 0;
     padding: 0;
+  }
+  .swb-recipient-picker > :not(.solid-people-picker-scroll) {
+    flex: none;
   }
   .solid-people-picker-scroll {
     flex: 1;
+    min-block-size: 0;
     overflow: auto;
     padding: var(--solid-inset);
   }

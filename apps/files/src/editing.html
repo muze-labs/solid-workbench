@@ -1,19 +1,4 @@
 <div style="display: contents">
-  <div
-    id="muze-solid-files-more-menu"
-    class="solid-popup muze-solid-files-more-menu"
-    popover
-  >
-    <button
-      type="button"
-      class="solid-tool muze-solid-files-folder-option"
-      data-simply-command="muzeSolidFilesRefresh"
-    >
-      <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-        <use href="../assets/feather-icons.svg#refresh-cw"></use></svg
-      >Refresh
-    </button>
-  </div>
   <input
     class="swb-file-upload-input"
     type="file"
@@ -23,59 +8,66 @@
     data-simply-command="upload"
   />
   <dialog
-    class="ds-dialog solid-dialog muze-solid-files-create-dialog"
+    class="solid-form-dialog solid-frame-dialog muze-solid-files-create-dialog"
     data-simply-behavior="solidDialog"
     aria-labelledby="muze-solid-files-create-title"
   >
-    <form
-      class="swb-dialog-form muze-solid-files-create-form"
-      data-simply-command="mkdir"
-    >
-      <header class="solid-dialog-header">
-        <h2 id="muze-solid-files-create-title" class="swb-dialog-title">
-          New folder
-        </h2>
+    <div class="solid-app solid-app-fit">
+      <div class="solid-app-corner">
         <button
           type="button"
-          class="ds-button solid-marker-button solid-dialog-close"
+          class="solid-corner-button"
           data-simply-command="solidCloseDialog"
           aria-label="Close new folder dialog"
         >
-          <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
             <use href="../assets/feather-icons.svg#x"></use>
           </svg>
         </button>
-      </header>
-      <div class="solid-dialog-content">
-        <label class="solid-label"
-          >New folder name<input
-            class="solid-control swb-control swb-labeled-control"
-            name="name"
-            aria-describedby="muze-solid-files-create-status"
-            required
-            autofocus
-        /></label>
-        <p
-          id="muze-solid-files-create-status"
-          role="status"
-          data-simply-field="muzeSolidFilesCreateStatus"
-          data-simply-transform="escape_html"
-        ></p>
       </div>
-      <footer class="solid-dialog-footer">
-        <button type="submit" class="solid-tool">
-          <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-            <use href="../assets/feather-icons.svg#check"></use></svg
-          >Create folder
+      <form
+        id="muze-solid-files-create-form"
+        class="solid-app-scroll muze-solid-files-create-form"
+        data-simply-command="mkdir"
+      >
+        <header class="solid-app-header">
+          <p class="solid-context">Files</p>
+          <h2 id="muze-solid-files-create-title" class="solid-title">
+            new folder
+          </h2>
+        </header>
+        <div class="solid-app-content solid-fields">
+          <label class="solid-field">
+            <span class="solid-label">Folder name</span>
+            <input
+              class="solid-control"
+              name="name"
+              autocomplete="off"
+              required
+              autofocus
+            />
+          </label>
+        </div>
+      </form>
+      <nav class="solid-command-bar solid-app-bar" aria-label="Folder name">
+        <button type="submit" class="solid-command" form="muze-solid-files-create-form">
+          <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#check"></use>
+          </svg>
+          Create
         </button>
         <button
           type="button"
-          class="solid-tool"
+          class="solid-command"
           data-simply-command="solidCloseDialog"
         >
+          <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
           Cancel
         </button>
-      </footer>
-    </form>
+      </nav>
+      {{include:../../../packages/solid-design/src/toast.html}}
+    </div>
   </dialog>
 </div>

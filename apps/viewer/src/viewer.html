@@ -1,18 +1,13 @@
-<div
-  class="muze-solid-viewer-surface"
-  data-simply-field="muzeSolidViewerAppearance"
-  data-simply-transform="attributes"
-  data-simply-attributes="style data-muze-solid-viewer-bounded data-muze-solid-viewer-fit"
->
+<div style="display: contents">
   <form
-    class="ds-form muze-solid-viewer-open"
+    class="muze-solid-viewer-open"
     data-simply-command="muzeSolidViewerOpen"
     data-simply-field="muzeSolidViewerStandalone"
     data-simply-transform="attributes"
     data-simply-attributes="hidden"
   >
-    <label class="solid-label"
-      >Resource URL
+    <label class="solid-field">
+      <span class="solid-label">Resource URL</span>
       <input
         class="solid-control"
         type="url"
@@ -20,34 +15,220 @@
         required
         data-simply-field="muzeSolidViewerResource"
         data-simply-transform="escape_html"
-    /></label>
-    <button class="solid-button ds-button" type="submit">
+      />
+    </label>
+    <button class="solid-button solid-button-primary" type="submit">
       View resource
     </button>
     <button
-      class="solid-button ds-button"
+      class="solid-button"
       type="button"
       data-simply-command="muzeSolidTextNew"
     >
       Write text
     </button>
   </form>
-  <p
-    class="muze-solid-viewer-status"
-    role="status"
-    data-simply-field="muzeSolidViewerStatus"
-    data-simply-transform="escape_html"
-  ></p>
-  <pre
-    class="muze-solid-viewer-text"
-    data-simply-field="muzeSolidViewerText"
-    data-simply-transform="escape_html"
-  ></pre>
-  <img
-    class="muze-solid-viewer-image"
-    data-simply-field="muzeSolidViewerImage"
-    data-simply-transform="attributes"
-    data-simply-attributes="src alt hidden"
+  <div
+    class="solid-actions solid-actions-start muze-solid-viewer-actions"
     hidden
-  />
+    data-simply-field="muzeSolidViewerActions"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <a
+      class="solid-button solid-button-primary"
+      target="_blank"
+      rel="noopener"
+      hidden
+      data-simply-field="muzeSolidViewerOpenLink"
+      data-simply-transform="attributes"
+      data-simply-attributes="href hidden"
+    >
+      <span
+        data-simply-field="muzeSolidViewerOpenLabel"
+        data-simply-transform="escape_html"
+      ></span>
+    </a>
+    <button
+      class="solid-button"
+      type="button"
+      data-simply-command="muzeSolidViewerDownload"
+      data-simply-field="muzeSolidViewerDownloadButton"
+      data-simply-transform="attributes"
+      data-simply-attributes="class"
+    >
+      Download
+    </button>
+    <div class="solid-menu-scope">
+      <button
+        class="solid-button solid-menu-trigger"
+        type="button"
+        popovertarget="muze-solid-viewer-more"
+      >
+        More
+      </button>
+      <div class="solid-menu" id="muze-solid-viewer-more" popover>
+        <ul role="list">
+          <li>
+            <a
+              class="solid-menu-item"
+              data-simply-field="muzeSolidViewerFolder"
+              data-simply-transform="attributes"
+              data-simply-attributes="href"
+              >Show folder</a
+            >
+          </li>
+          <li>
+            <button
+              class="solid-menu-item"
+              type="button"
+              data-simply-command="muzeSolidViewerCopy"
+            >
+              Copy address
+            </button>
+          </li>
+          <li>
+            <button
+              class="solid-menu-item"
+              type="button"
+              data-simply-command="muzeSolidViewerOpenAnother"
+            >
+              Open another file
+            </button>
+          </li>
+          <li>
+            <button
+              class="solid-menu-item"
+              type="button"
+              data-simply-command="muzeSolidTextNew"
+            >
+              Write text
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div
+    class="muze-solid-viewer-message"
+    data-simply-field="muzeSolidViewerStatusStyle"
+    data-simply-transform="attributes"
+    data-simply-attributes="data-muze-solid-viewer-state"
+  >
+    <div class="solid-progress muze-solid-viewer-progress" aria-hidden="true">
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+    </div>
+    <p
+      class="solid-status muze-solid-viewer-status"
+      data-simply-field="muzeSolidViewerLoadingStatus"
+      data-simply-transform="escape_html"
+      role="status"
+    ></p>
+    <div
+      hidden
+      data-simply-field="muzeSolidViewerAlert"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden class"
+    >
+      <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+        <use
+          data-simply-field="muzeSolidViewerAlertIcon"
+          data-simply-transform="attributes"
+          data-simply-attributes="href"
+        ></use>
+      </svg>
+      <div class="solid-alert-body" role="status">
+        <p
+          class="solid-alert-title"
+          data-simply-field="muzeSolidViewerAlertTitle"
+          data-simply-transform="escape_html"
+        ></p>
+        <p
+          class="solid-alert-text"
+          data-simply-field="muzeSolidViewerStatus"
+          data-simply-transform="escape_html"
+        ></p>
+      </div>
+      <div class="solid-alert-actions">
+        <button
+          type="button"
+          class="solid-button"
+          data-simply-command="muzeSolidViewerSignIn"
+          data-simply-field="muzeSolidViewerSignIn"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+          hidden
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          class="solid-button"
+          data-simply-command="muzeSolidViewerTryAgain"
+          data-simply-field="muzeSolidViewerRetry"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+          hidden
+        >
+          Try again
+        </button>
+        <button
+          type="button"
+          class="solid-button solid-button-quiet"
+          data-simply-command="muzeSolidViewerCopy"
+          data-simply-field="muzeSolidViewerCopyAction"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+          hidden
+        >
+          Copy address
+        </button>
+      </div>
+    </div>
+    <div
+      class="solid-empty"
+      hidden
+      data-simply-field="muzeSolidViewerMissing"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <p class="solid-empty-title">nothing here</p>
+      <p
+        class="solid-empty-text"
+        role="status"
+        data-simply-field="muzeSolidViewerStatus"
+        data-simply-transform="escape_html"
+      ></p>
+      <a
+        class="solid-button"
+        data-simply-field="muzeSolidViewerFolder"
+        data-simply-transform="attributes"
+        data-simply-attributes="href hidden"
+        >Show folder</a
+      >
+    </div>
+  </div>
+  <div
+    class="muze-solid-viewer-surface"
+    data-simply-field="muzeSolidViewerAppearance"
+    data-simply-transform="attributes"
+    data-simply-attributes="style data-muze-solid-viewer-bounded data-muze-solid-viewer-fit"
+  >
+    <pre
+      class="muze-solid-viewer-text"
+      data-simply-field="muzeSolidViewerText"
+      data-simply-transform="escape_html"
+    ></pre>
+    <img
+      class="muze-solid-viewer-image"
+      data-simply-field="muzeSolidViewerImage"
+      data-simply-transform="attributes"
+      data-simply-attributes="src alt hidden"
+      hidden
+    />
+  </div>
 </div>

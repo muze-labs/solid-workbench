@@ -2,6 +2,27 @@
 
 The [open-web Launcher and reusable app components roadmap](workbench-component-roadmap.md) inventories existing app UI and proposes the next personal-app work on web shortcuts, author documentation, component extraction and large tables.
 
+## High priority — keep app route state in URL fragments
+
+Maintainer priority decision, 30 November 2026. Use hash parameters by
+default for client-side navigation and launch context across all Solid
+Workbench apps. Fragment values are kept out of HTTP request URLs and
+the corresponding server access logs. Files is the first known migration
+case. Its `folder` and `file` values currently use the query string,
+while `webid` and `resource` already use hash parameters.
+
+Audit links, launch helpers and route readers across the suite. Migrate
+app-owned route values to fragments, keep old deep links readable during
+the transition, and update the browser URL after reading a legacy route.
+Keep the query and fragment of an actual Pod resource URL intact when
+carrying it as a route value. Preserve protocol-required query parameters,
+including authorization callbacks.
+
+Verify deep links, reload, Back and Forward, managed restoration and
+cross-app launches. Check the HTTP requests for generated and migrated
+routes so filenames, folder names, WebIDs and resource identifiers are
+absent from app-page request URLs.
+
 ## Core apps release, 25 November 2026
 
 One four-phase cycle covers Contacts and contact selection, Files and shared

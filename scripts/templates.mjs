@@ -12,22 +12,23 @@ export function applicationTitle(appName) {
 }
 
 // Both View Source and the editable runtime entries use these authored files.
-export async function composeTemplate(filename, { appName = '' } = {}) {
+export async function composeTemplate(filename, options = {}) {
+  const { appName = '', useAppContext = true } = options;
   let source = await readFile(filename, 'utf8');
   const includes = [...source.matchAll(/\{\{include:([^}]+)\}\}/g)];
   for (const [token, relative] of includes) {
     source = source.replace(
       token,
-      await composeTemplate(path.resolve(path.dirname(filename), relative), {
-        appName
-      })
+      await composeTemplate(
+        path.resolve(path.dirname(filename), relative), options
+      )
     );
   }
   const views = [...source.matchAll(/\{\{view:([^:}]+):([^}]+)\}\}/g)];
   for (const [token, name, relative] of views) {
     const content = await composeTemplate(
       path.resolve(path.dirname(filename), relative),
-      { appName }
+      options
     );
     source = source.replace(
       token,
@@ -57,7 +58,7 @@ export async function composeTemplate(filename, { appName = '' } = {}) {
       await composeTemplate(
         new URL('../packages/solid-profile/src/profile.html', import.meta.url)
           .pathname,
-        { appName }
+        options
       )
     );
   }
@@ -67,10 +68,20 @@ export async function composeTemplate(filename, { appName = '' } = {}) {
         ? await composeTemplate(
             new URL('../apps/launcher/src/workspace-menu.html', import.meta.url)
               .pathname,
-            { appName }
+            options
           )
         : '';
     source = source.replace('{{appMenu}}', menu);
+  }
+  if (source.includes('{{appContext}}')) {
+    const context =
+      useAppContext && ['files', 'viewer'].includes(appName)
+        ? `../apps/${appName}/src/location.html`
+        : '../packages/solid-app-ui/src/account-context.html';
+    source = source.replace(
+      '{{appContext}}',
+      await composeTemplate(new URL(context, import.meta.url).pathname, options)
+    );
   }
   return source;
 }

@@ -358,9 +358,7 @@ try {
     width:390,height:844,deviceScaleFactor:1,mobile:true
   });
   await until(files,'window.solidFiles?.host.managed?.ready');
-  await run(files, `const form=document.querySelector('[data-simply-command=browse]');
-    form.elements.url.value=location.origin+'/storage/';
-    form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));`);
+  await run(files, 'await solidFiles.ui.actions.browse(location.origin + "/storage/");');
   await until(files,'solidFiles.ui.data.entries.length===1');
   await files.send('Emulation.setFocusEmulationEnabled',{enabled:true});
   await files.send('Page.bringToFront');
@@ -369,9 +367,15 @@ try {
   await run(files,'document.querySelector(".muze-solid-files-entry-more").focus();');
   await key(files,'Enter',13);
   await until(files,'document.querySelector(".muze-solid-files-entry-menu").matches(":popover-open")');
+  assert.equal(await run(files, `return document.querySelector(
+    '.muze-solid-files-entry-menu [data-simply-command=swb_chooseWebId]'
+  );`), null);
   await run(files, `document.querySelector(
-    ".muze-solid-files-entry-menu [data-simply-command=swb_chooseWebId]").click();`);
+    '.muze-solid-files-entry-menu [data-simply-command=swb_shareResource]'
+  ).focus();`);
+  await key(files, 'Enter', 13);
   await until(files, 'document.querySelector("iframe")?.contentWindow.muzeSolidPeopleApp?.runtime.recipientRequest');
+  await until(files,'document.querySelector("iframe").getAttribute("aria-busy")==="false"');
   await until(files, `Array.from(document.querySelector('iframe').contentDocument
     .querySelectorAll('.swb-recipient-picker .swb-letter')).length === 2`);
   await run(files, `const doc = document.querySelector('iframe').contentDocument;
@@ -387,25 +391,6 @@ try {
     ?.matches('.swb-recipient-picker .swb-letter:not(:disabled)') &&
     document.querySelector('iframe').contentDocument
       .querySelector('.swb-recipient-picker .swb-people-alphabet').dataset.index !== 'open'`);
-  await run(files, `const doc = document.querySelector('iframe').contentDocument;
-    Array.from(doc.querySelectorAll('.swb-recipient-picker [data-simply-command=swb_chooseRecipient]'))
-      .find(button => button.textContent.includes('Beta')).click();`);
-  await until(files, `document.querySelector('iframe').contentDocument
-    .querySelectorAll('[data-simply-command=swb_useWebId]').length === 2`);
-  await run(files, `const doc = document.querySelector('iframe').contentDocument;
-    Array.from(doc.querySelectorAll('[data-simply-command=swb_useWebId]'))
-      .find(button => button.textContent === 'https://work.example/#beta').focus();`);
-  await key(files, 'Enter', 13);
-  await until(files, 'solidFiles.ui.data.swb_shareWebId === "https://work.example/#beta" && !solidFiles.ui.runtime.sharing');
-  assert.equal(await run(files, 'return solidFiles.ui.data.swb_shareEmail;'), '');
-  assert.equal(await run(files, 'return solidFiles.ui.data.swb_shareDocument;'), '');
-  await run(files, 'document.querySelector(".muze-solid-files-entry-more").click();');
-  await until(files,'document.querySelector(".muze-solid-files-entry-menu [data-simply-command=swb_shareResource]")?.checkVisibility()');
-  await run(files,'document.querySelector(".muze-solid-files-entry-menu [data-simply-command=swb_shareResource]").focus();');
-  await until(files,'document.activeElement.dataset.simplyCommand==="swb_shareResource"');
-  await key(files,'Enter',13);
-  await until(files,'document.querySelector("iframe")?.contentWindow.muzeSolidPeopleApp?.runtime.recipientRequest');
-  await until(files,'document.querySelector("iframe").getAttribute("aria-busy")==="false"');
   const pickerDoc = 'document.querySelector("iframe").contentDocument';
   for (const filter of ['missing person', 'beta']) {
     await run(files, pickerDoc + '.querySelector("[aria-controls=solid-people-picker-search]").focus();');
@@ -424,6 +409,41 @@ try {
   await run(files, `const doc=document.querySelector('iframe').contentDocument;
     doc.querySelector('[data-simply-command=swb_chooseRecipient]').click();`);
   await until(files,'!document.querySelector("iframe").contentDocument.querySelector("[data-simply-command=swb_useRecipient]").disabled');
+  await files.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 510, deviceScaleFactor: 1, mobile: true
+  });
+  assert.equal(await run(files, `
+    const frame = document.querySelector('.muze-solid-ui-capability-frame');
+    const dialog = frame.closest('dialog');
+    const doc = frame.contentDocument;
+    const bar = doc.querySelector('[aria-label="Recipient actions"]');
+    const cancel = bar.querySelector('[data-simply-command=swb_cancelRecipient]');
+    const list = doc.querySelector('.solid-people-picker-scroll');
+    const fits = () => {
+      const panel = dialog.getBoundingClientRect();
+      const frameY = frame.getBoundingClientRect().top;
+      const actions = bar.getBoundingClientRect();
+      return frameY + actions.top >= panel.top &&
+        frameY + actions.bottom <= Math.min(panel.bottom, innerHeight) + 1;
+    };
+    list.scrollTop = 0;
+    const top = fits();
+    list.scrollTop = list.scrollHeight;
+    const bottom = fits() && list.scrollTop > 0;
+    list.scrollTop = 0;
+    return top && bottom && fits() && cancel.matches('.solid-command') &&
+      Boolean(cancel.querySelector('.solid-command-icon'));
+  `), true, 'Share actions and command-style Cancel stay visible across the scroll range');
+  if (process.env.SWB_VISUAL_DIR) {
+    const shot = await files.send('Page.captureScreenshot', { format: 'png' });
+    await writeFile(
+      process.env.SWB_VISUAL_DIR + '/share-footer-390.png',
+      Buffer.from(shot.data, 'base64')
+    );
+  }
+  await files.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+  });
   assert.equal(await run(files, `return document.querySelector('iframe').contentWindow.muzeSolidPeopleApp.data.swb_recipientDescription.includes('beta@example.org');`),true);
   assert.equal(await run(files, `return document.querySelector('iframe').contentWindow.muzeSolidPeopleApp.data.swb_recipientDescription.includes('Alpha long');`),false);
   await run(files, `document.querySelector('iframe').contentDocument.querySelector('[data-simply-command=swb_useRecipient]').focus();`);
@@ -432,7 +452,8 @@ try {
   assert.equal(await run(files,'return solidFiles.ui.data.swb_sharePerson;'),'Beta');
   assert.equal(await run(files,'return solidFiles.ui.data.swb_shareId;'),identity);
   assert.equal(await run(files,'return solidFiles.ui.data.swb_shareResource;'),origin+'/storage/report.pdf');
-  assert.match(await run(files,'return solidFiles.ui.data.swb_shareStatus;'),/Permissions unchanged/);
+  await until(files, `document.querySelector('.solid-toast:not([hidden])')
+    ?.textContent.includes('Permissions unchanged')`);
   await run(files,'document.querySelector(".swb-files-sharing").scrollIntoView();');
   await writeFile('/tmp/contacts139-files-share-phone.png',Buffer.from(
     (await files.send('Page.captureScreenshot',{format:'png'})).data,'base64'));

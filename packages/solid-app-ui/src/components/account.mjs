@@ -189,6 +189,10 @@ export const account = {
         icon = 'cloud-off';
       }
       this.runtime.accountConnection = connection;
+      this.data.muzeSolidUiConnection = {
+        permitsPodRequests: Boolean(session) && navigator.onLine &&
+          !['signed-out', 'disconnected', 'sign-in-again'].includes(connection)
+      };
       this.data.muzeSolidUiAccountStatus = status;
       const name = this.runtime.accountName || owner;
       this.data.accountName = signedOut ? '' : name;

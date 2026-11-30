@@ -46,6 +46,11 @@ let transferBytes = 0;
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, origin);
   requests.push(url.pathname);
+  if (url.pathname === '/seed') {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end('<!doctype html><title>Seed</title>');
+    return;
+  }
   if (url.pathname === '/nickname') {
     res.writeHead(200, { 'Content-Type': 'text/turtle' });
     res.end(

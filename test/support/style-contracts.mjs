@@ -230,8 +230,10 @@ export async function checkPickerReflow(page, mode = 'resource') {
       root.style.fontSize = originalScale;
     }
   });
-  assert.deepEqual(result.labels, mode === 'save' ? ['Create file', 'Cancel selection'] :
-    ['Upload and select…', 'Select current folder', 'Cancel selection']);
+  const actions = mode === 'save'
+    ? ['Up', 'New folder', 'Save', 'Cancel']
+    : ['Up', 'New folder', 'Upload', 'Choose folder', 'Cancel'];
+  assert.deepEqual(result.labels, actions);
   assert.equal(result.visible, true, 'Picker actions remain visible at 200%');
   assert.equal(result.contained, true, 'Picker action labels wrap at 320px');
   assert.equal(result.rowsClear, true, 'Final file rows clear the action bar');

@@ -170,9 +170,12 @@ snapshots or persistence baselines. This is an explicit interoperability test,
 not a preferred persistence pattern: the maintainer considers JSON embedded in
 Turtle undesirable and expects objections to it.
 
-Delete/move semantics must follow PDS Interop link metadata. Current file deletion
-writes a conditional tombstone to the advertised parent-container description;
-it retains bytes. Do not silently substitute HTTP DELETE. Moves are not implemented.
+Delete/move semantics must follow PDS Interop link metadata when advertised.
+Files writes a conditional tombstone to the advertised parent-container
+description and retains bytes. If a parent confirms no description link,
+Files may send HTTP DELETE for a regular file after explicit confirmation.
+Never send HTTP DELETE in response to a failed metadata read or tombstone write.
+Moves are not implemented.
 
 Keep app-specific assumptions in this monorepo until independent reuse justifies
 a lower library. External dependencies must be npm versions, not sibling links.

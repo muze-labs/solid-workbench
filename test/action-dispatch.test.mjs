@@ -34,9 +34,12 @@ test('file picker returns a new destination while refusing collisions and path e
         root: 'https://pod.example/notes/',
         current: 'https://pod.example/notes/',
         pending: { selection: { mode: 'save' } },
-        host: { run: (work) => work() }
+        host: {
+          run: (work) => work(),
+          notify: (text) => { owner.data.notice = text; }
+        }
       },
-      data: { entries: [] },
+      data: { muzeSolidFilesWriteTools: { disabled: null }, entries: [] },
       api: { httpUrl }
     }
   );
@@ -52,16 +55,16 @@ test('file picker returns a new destination while refusing collisions and path e
   for (const name of ['../escape.ttl', '.', 'a/b.ttl', 'a\\b.ttl', ' ']) {
     form.elements.name.value = name;
     await resourcePicker.commands.muzeSolidFilesChooseNewFile.call(owner, form);
-    assert.match(owner.data.muzeSolidFilesPickerStatus, /filename/);
+    assert.match(owner.data.notice, /filename/);
   }
   form.elements.name.value = 'existing.ttl';
   owner.data.entries = [{ url: 'https://pod.example/notes/existing.ttl' }];
   await resourcePicker.commands.muzeSolidFilesChooseNewFile.call(owner, form);
-  assert.match(owner.data.muzeSolidFilesPickerStatus, /already exists/);
+  assert.match(owner.data.notice, /already exists/);
   owner.runtime.pending.selection.mode = 'open';
   form.elements.name.value = 'new.ttl';
   await resourcePicker.commands.muzeSolidFilesChooseNewFile.call(owner, form);
-  assert.match(owner.data.muzeSolidFilesPickerStatus, /not requested/);
+  assert.match(owner.data.notice, /not requested/);
   assert.equal(responses.length, 1);
 });
 
@@ -248,7 +251,8 @@ test('a scheduled toast invokes the current expiry action and restores normal ex
   assert.deepEqual(scheduled, []);
   owner.actions.solidHideToast();
   assert.equal(owner.data.solidNotice.visibility.hidden, '');
-  owner.actions.solidNotify('First');
+  owner.actions.solidNotify('First', { title: 'Address copied' });
+  assert.equal(owner.data.solidNotice.title, 'Address copied');
   let expired = 0;
   owner.actions.solidExpireToast = function () {
     assert.equal(this, owner);
@@ -260,6 +264,7 @@ test('a scheduled toast invokes the current expiry action and restores normal ex
   owner.actions.solidExpireToast =
     solidToast.actions.solidExpireToast;
   owner.actions.solidNotify('Second');
+  assert.equal(owner.data.solidNotice.title, '');
   scheduled.shift()();
   assert.equal(owner.data.solidNotice.visibility.hidden, '');
   assert.equal(owner.data.solidNotice.text, '');

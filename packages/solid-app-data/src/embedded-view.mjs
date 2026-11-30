@@ -141,7 +141,7 @@ export class EmbeddedView {
     }
     catch (error) {
       if (!this.retired) {
-        this.change({ status: error.message, failed: true });
+        this.change({ status: error.message, failed: true, code: error.code });
       }
       throw error;
     }

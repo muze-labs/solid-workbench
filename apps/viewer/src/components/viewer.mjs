@@ -1,9 +1,14 @@
 import template from '../viewer.html' with { type: 'text' };
 import styles from './viewer.css' with { type: 'text' };
+import breadcrumbs from '../../../../packages/solid-design/src/scrollable-breadcrumbs.css'
+  with { type: 'text' };
 
 export const muzeSolidViewer = {
   templates: { 'muze-solid-viewer': template },
-  styles: { 'muze-solid-viewer': styles },
+  styles: {
+    'muze-solid-viewer': styles,
+    'solid-scrollable-breadcrumbs': breadcrumbs
+  },
   events: {
     muzeSolidViewerLeave: {
       target: 'window',
@@ -14,7 +19,56 @@ export const muzeSolidViewer = {
   commands: {
     muzeSolidViewerOpen(form) {
       return this.runtime.host.run(() =>
-        this.actions.muzeSolidViewerLoad(form.elements.resource.value)
+        this.actions.muzeSolidViewerLoad(form.elements.resource.value, {
+          recoverInPage: true
+        })
+      );
+    },
+    async muzeSolidViewerOpenAnother(button) {
+      button.closest('[popover]')?.hidePopover();
+      this.data.muzeSolidViewerStandalone = { hidden: null };
+      await this.binding.whenIdle();
+      this.container.querySelector('[name="resource"]').focus();
+    },
+    muzeSolidViewerSignIn() {
+      return this.runtime.host.view.commands.call('connectDialog');
+    },
+    async muzeSolidViewerCopy(button) {
+      button.closest('[popover]')?.hidePopover();
+      const address = this.runtime.requestedResource;
+      try {
+        await navigator.clipboard.writeText(address);
+        this.runtime.host.notify(address, { title: 'Address copied' });
+      }
+      catch {
+        window.prompt('Copy this address', address);
+      }
+    },
+    muzeSolidViewerDownload() {
+      return this.runtime.host.run(async () => {
+        const url = this.runtime.requestedResource;
+        const session = this.runtime.host.session;
+        const client = session?.client ||
+          this.api.createSolidMetroClient(url, { oidc: false, oldm: false });
+        const read = async () => this.api.requireOk(
+          await client.get(url, { headers: { Accept: '*/*' } })
+        );
+        const response = session ? await session.perform(read) : await read();
+        const objectUrl = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = this.runtime.requestedName;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      });
+    },
+    muzeSolidViewerTryAgain() {
+      return this.runtime.host.run(() =>
+        this.actions.muzeSolidViewerLoad(this.runtime.requestedResource, {
+          recoverInPage: true
+        })
       );
     }
   },
@@ -45,16 +99,20 @@ export const muzeSolidViewer = {
         onView: (input) => this.actions.muzeSolidViewerOperation(input)
       });
       host.onConnect = async () => {
-        if (!host.task && this.data.muzeSolidViewerResource) {
-          await this.actions.muzeSolidViewerLoad(
-            this.data.muzeSolidViewerResource
-          );
+        const resource =
+          this.runtime.requestedResource || this.data.muzeSolidViewerResource;
+        if (!host.task && resource) {
+          await this.actions.muzeSolidViewerLoad(resource, {
+            recoverInPage: true
+          });
         }
       };
       await host.ready;
       if (!host.task && host.launch?.resource) {
         await host.run(() =>
-          this.actions.muzeSolidViewerLoad(host.launch.resource)
+          this.actions.muzeSolidViewerLoad(host.launch.resource, {
+            recoverInPage: true
+          })
         );
       }
     },
@@ -142,8 +200,10 @@ export const muzeSolidViewer = {
         if (this.runtime.host.managed.incoming.has(id)) {
           await this.runtime.host.managed.respond(id, {
             error: {
-              code: 'unsupported',
-              message: error.message
+              code: error.status === 403 ? 'denied' : 'unsupported',
+              message: error.status === 403
+                ? this.data.muzeSolidViewerStatus
+                : error.message
             }
           });
         }
@@ -180,7 +240,7 @@ export const muzeSolidViewer = {
           (appearance.foreground || 'inherit') +
           ';' +
           '--muze-viewer-hint-background:' +
-          (appearance.background || 'transparent') +
+          (appearance.background || 'var(--muze-viewer-background)') +
           ';'
       };
     },
@@ -219,7 +279,7 @@ export const muzeSolidViewer = {
       }
       throw new Error('viewer: Unsupported lifecycle operation.');
     },
-    async muzeSolidViewerLoad(resource) {
+    async muzeSolidViewerLoad(resource, { recoverInPage = false } = {}) {
       if (this.runtime.frozen) {
         throw new Error('viewer: This view is prepared for removal.');
       }
@@ -234,11 +294,22 @@ export const muzeSolidViewer = {
       }
       document.title = name || resourceUrl.host || 'Resource Viewer';
       const generation = ++this.runtime.loadGeneration;
+      this.runtime.requestedResource = url;
       const host = this.runtime.host;
+      this.runtime.requestedName = name || resourceUrl.hostname;
+      if (!host.task) {
+        await this.actions.muzeSolidViewerResourceActions(
+          url,
+          this.runtime.requestedName
+        );
+      }
       const client =
         host.session?.client ||
         this.api.createSolidMetroClient(url, { oidc: false, oldm: false });
-      this.data.muzeSolidViewerStatus = 'Loading resource…';
+      this.actions.muzeSolidViewerSetStatus(
+        'loading', 'Loading ' + this.runtime.requestedName + '…'
+      );
+      let reading = true;
       try {
         const read = async () =>
           this.api.requireOk(
@@ -254,6 +325,7 @@ export const muzeSolidViewer = {
         const response = host.session
           ? await host.session.perform(read)
           : await read();
+        reading = false;
         const type = response.headers
           .get('content-type')
           ?.split(';')[0]
@@ -279,10 +351,12 @@ export const muzeSolidViewer = {
           image = URL.createObjectURL(blob);
         }
         else {
-          throw new Error(
+          const error = new Error(
             'viewer: This resource format is unsupported. ' +
               'Use another viewer or download it.'
           );
+          error.code = 'unsupported_format';
+          throw error;
         }
         if (generation !== this.runtime.loadGeneration) {
           if (image) {
@@ -299,16 +373,155 @@ export const muzeSolidViewer = {
           alt: 'Image from ' + url,
           hidden: image ? null : ''
         };
-        this.data.muzeSolidViewerStatus = '';
         await this.actions.muzeSolidViewerContentReady(text, image);
+        if (generation === this.runtime.loadGeneration) {
+          this.runtime.loadedResource = url;
+          this.actions.muzeSolidViewerSetStatus('ready', '');
+        }
       }
       catch (error) {
         if (generation === this.runtime.loadGeneration) {
-          this.data.muzeSolidViewerStatus =
-            error.message + ' Previously loaded content is retained.';
+          let state = 'failed';
+          let message = error.message;
+          if (error.status === 403) {
+            state = 'blocked';
+            message = 'You do not have access to view this file.';
+          }
+          else if (error.status === 404) {
+            state = 'missing';
+            message = 'This file could not be found at that address.';
+          }
+          else if (error.status === 401 || error.code === 'sign_in_required') {
+            state = 'sign-in';
+            message = 'Sign in to view this file, then try again.';
+          }
+          else if ([502, 503, 504].includes(error.status) ||
+            error.code === 'network' || !navigator.onLine ||
+            (reading && error instanceof TypeError)) {
+            state = 'unavailable';
+            message = 'Try again when the storage becomes available.';
+          }
+          const hasRecovery = state !== 'failed' ||
+            error.code === 'unsupported_format';
+          if (recoverInPage && !hasRecovery) {
+            this.actions.muzeSolidViewerSetStatus('empty', '');
+          }
+          else {
+            if (this.runtime.loadedResource) {
+              message += ' Previously loaded content is retained.';
+            }
+            this.actions.muzeSolidViewerSetStatus(state, message);
+            if (recoverInPage) {
+              return;
+            }
+          }
         }
         throw error;
       }
+    },
+    async muzeSolidViewerResourceActions(url, name) {
+      const host = this.runtime.host;
+      const webId = host.selectedWebId;
+      const folder = new URL(this.api.parentContainer(url));
+      host.view.data.muzeSolidUiTitle = name;
+      const filesUrl = new URL('../files/', location.href).href;
+      host.view.data.muzeSolidViewerPodName = folder.host;
+      host.view.data.muzeSolidViewerPod = {
+        'aria-current': folder.pathname === '/' ? 'location' : null
+      };
+      const crumbs = [];
+      const place = new URL(folder.origin);
+      const segments = folder.pathname === '/'
+        ? [] : folder.pathname.slice(1, -1).split('/');
+      for (const segment of segments) {
+        place.pathname += segment + '/';
+        if (!segment && place.href !== folder.href) {
+          continue;
+        }
+        let label = segment || folder.host;
+        try {
+          label = decodeURIComponent(label);
+        }
+        catch {
+          // Keep the original label when an address has an invalid escape.
+        }
+        crumbs.push({
+          label,
+          link: {
+            href: this.api.launchUrl(filesUrl, { webId, resource: place.href }),
+            'aria-current': place.href === folder.href ? 'location' : null
+          }
+        });
+      }
+      host.view.data.muzeSolidViewerBreadcrumbs = crumbs;
+      this.data.muzeSolidViewerResource = url;
+      this.data.muzeSolidViewerStandalone = { hidden: '' };
+      this.data.muzeSolidViewerFolder = {
+        href: this.api.launchUrl(filesUrl, {
+          webId, resource: folder.href
+        }),
+        hidden: null
+      };
+      const pdf = new URL(url).pathname.toLowerCase().endsWith('.pdf');
+      const app = pdf
+        ? host.preferences.pdfViewProvider?.url || new URL('../documents/', location.href).href
+        : host.preferences.viewProvider?.url;
+      const destination = app && new URL(app);
+      const canOpen = destination && (destination.origin !== location.origin ||
+        destination.pathname !== location.pathname);
+      this.data.muzeSolidViewerOpenLabel = canOpen
+        ? (pdf && !host.preferences.pdfViewProvider ? 'Open in Documents' : 'Open in app')
+        : '';
+      this.data.muzeSolidViewerOpenLink = {
+        href: canOpen ? this.api.launchUrl(app, { webId, resource: url }) : null,
+        hidden: canOpen ? null : ''
+      };
+      this.data.muzeSolidViewerDownloadButton = {
+        class: canOpen ? 'solid-button' : 'solid-button solid-button-primary'
+      };
+      await host.view.binding.whenIdle();
+      host.view.container.querySelector(
+        '.muze-solid-viewer-trail [aria-current="location"]'
+      )?.scrollIntoView({ block: 'nearest', inline: 'end' });
+    },
+    muzeSolidViewerSetStatus(state, message) {
+      const standalone = !this.runtime.host.task;
+      this.data.muzeSolidViewerStatusStyle = {
+        'data-muze-solid-viewer-state': state
+      };
+      this.data.muzeSolidViewerStatus = message;
+      this.data.muzeSolidViewerLoadingStatus = state === 'loading' ? message : '';
+      this.data.muzeSolidViewerActions = {
+        hidden: standalone && ['ready', 'failed'].includes(state) ? null : ''
+      };
+      this.data.muzeSolidViewerMissing = { hidden: state === 'missing' ? null : '' };
+      this.data.muzeSolidViewerStandalone = {
+        hidden: standalone && !['ready', 'loading'].includes(state) ? null : ''
+      };
+      const resource = this.runtime.requestedResource;
+      const alerts = {
+        blocked: ['lock', 'You do not have access to this file', 'warning'],
+        unavailable: ['cloud-off', new URL(resource).host + ' does not answer', 'warning'],
+        'sign-in': ['user', 'Sign in required', 'warning'],
+        failed: ['alert-circle', 'The file could not open', 'error']
+      };
+      const alert = alerts[state];
+      if (alert) {
+        const [icon, title, variant] = alert;
+        this.data.muzeSolidViewerAlertTitle = title;
+        this.data.muzeSolidViewerAlertIcon = { href: '../assets/feather-icons.svg#' + icon };
+        this.data.muzeSolidViewerAlert = { hidden: null, class: 'solid-alert solid-alert-' + variant };
+      }
+      else {
+        this.data.muzeSolidViewerAlert = { hidden: '' };
+      }
+      this.data.muzeSolidViewerRetry = {
+        hidden: standalone && ['failed', 'unavailable'].includes(state) ? null : ''
+      };
+      this.data.muzeSolidViewerSignIn = {
+        hidden: standalone && state === 'sign-in' ? null : ''
+      };
+      this.data.muzeSolidViewerCopyAction = { hidden: standalone && alert ? null : '' };
     },
     muzeSolidViewerContentReady(text, image) {
       // Ready means the bound content is usable, including decoded images.

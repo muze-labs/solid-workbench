@@ -1,20 +1,21 @@
-import styles from './file-editing.css' with { type: 'text' };
-import sourceFilesEditing from '../editing.html' with { type: 'text' };
+import sourceFilesEditing from '../editing.html?template' with { type: 'text' };
 
 export const fileEditing = {
-  styles: { 'swb-file-editing': styles },
   templates: { 'files-editing': sourceFilesEditing },
   commands: {
-    muzeSolidFilesRefresh(button) {
-      button.closest('[popover]')?.hidePopover();
-      return this.actions.operation(() =>
-        this.actions.browse(
-          this.runtime.current || this.actions.locationValue()
-        )
-      );
+    muzeSolidFilesUpload() {
+      this.actions.muzeSolidFilesUpdateWriteTools();
+      if (this.data.muzeSolidFilesWriteTools.disabled !== null) {
+        return;
+      }
+      this.container.querySelector('.swb-file-upload-input').click();
     },
     muzeSolidFilesNewFolder() {
-      this.data.muzeSolidFilesCreateStatus = '';
+      this.actions.muzeSolidFilesUpdateWriteTools();
+      if (this.data.muzeSolidFilesWriteTools.disabled !== null) {
+        return;
+      }
+      this.actions.solidHideToast();
       return this.actions.solidOpenDialog(
         this.container.querySelector('.muze-solid-files-create-dialog')
       );
@@ -22,17 +23,19 @@ export const fileEditing = {
     mkdir(form) {
       const name = form.elements.name.value;
       return this.actions.operation(async () => {
-        this.data.muzeSolidFilesCreateStatus = 'Creating folder…';
         try {
           await this.actions.makeFolder(name);
-          this.data.muzeSolidFilesCreateStatus = '';
+          this.actions.solidHideToast();
           form.reset();
           await this.actions.solidCloseDialog(form.closest('dialog'));
         }
         catch (error) {
-          this.data.muzeSolidFilesCreateStatus =
-            'Could not create folder. ' + error.message;
-          throw error;
+          if (['sign_in_required', 'cancelled'].includes(error.code)) {
+            return;
+          }
+          this.actions.solidNotify(error.message, {
+            title: 'Could not create folder', persistent: true
+          });
         }
       });
     },
@@ -49,74 +52,10 @@ export const fileEditing = {
     },
     remove(_element, url) {
       _element?.closest('[popover]')?.hidePopover();
-      if (
-        confirm(
-          'Mark this resource deleted? Its contents will be retained; link-metadata-aware clients will hide it.'
-        )
-      ) {
-        return this.actions.operation(() => this.actions.deleteResource(url));
-      }
+      return this.actions.operation(() => this.actions.deleteResource(url));
     }
   },
   actions: {
-    muzeSolidFilesInitializeTools() {
-      const host = this.runtime.host;
-      host.view.data.muzeSolidUiHeader = {
-        ...host.view.data.muzeSolidUiHeader,
-        'data-muze-solid-ui-header-layout': 'compact'
-      };
-      host.view.data.muzeSolidUiAppTools = [
-        {
-          command: 'new-folder',
-          label: 'New',
-          icon: { href: '../assets/feather-icons.svg#folder-plus' },
-          attributes: { 'aria-label': 'New folder', title: 'New folder' }
-        },
-        {
-          command: 'upload',
-          label: 'Upload',
-          icon: { href: '../assets/feather-icons.svg#upload' },
-          attributes: { 'aria-label': 'Upload files', title: 'Upload files' }
-        },
-        {
-          command: 'refresh',
-          label: 'Refresh',
-          icon: { href: '../assets/feather-icons.svg#refresh-cw' },
-          attributes: {
-            'aria-label': 'Refresh folder',
-            title: 'Refresh folder',
-            'data-muze-solid-action': 'muzeSolidFilesRefresh'
-          }
-        },
-        {
-          command: 'more',
-          label: '',
-          icon: { href: '../assets/feather-icons.svg#more-horizontal' },
-          attributes: {
-            'aria-label': 'More file actions',
-            title: 'More file actions',
-            'data-muze-solid-action': 'muzeSolidFilesMore',
-            popovertarget: 'muze-solid-files-more-menu'
-          }
-        }
-      ];
-      host.view.data.muzeSolidUiAppToolbar = { hidden: host.task ? '' : null };
-      host.onAppAction = (command) => {
-        if (command === 'new-folder') {
-          return this.commands.call('muzeSolidFilesNewFolder');
-        }
-        if (command === 'upload') {
-          this.container.querySelector('.swb-file-upload-input').click();
-        }
-        if (command === 'refresh') {
-          return this.actions.operation(() =>
-            this.actions.browse(
-              this.runtime.current || this.actions.locationValue()
-            )
-          );
-        }
-      };
-    },
     async makeFolder(name) {
       await this.runtime.host
         .requireSession()
@@ -135,13 +74,48 @@ export const fileEditing = {
       this.runtime.host.notify(saved + ' files uploaded.');
     },
     async deleteResource(url) {
-      const session = this.runtime.host.requireSession();
-      await this.api.markResourceDeleted(
-        session.client,
-        this.actions.inside(url)
+      const resource = this.actions.inside(url);
+      const parent = this.runtime.current;
+      const entry = this.runtime.files.state.data.find(
+        (item) => item.url === resource && !item.deleted
       );
-      await this.actions.browse(this.runtime.current);
-      this.runtime.host.notify('Marked deleted. Contents retained.');
+      const mode = this.data.muzeSolidFilesDeleteMode;
+      if (
+        !entry || !mode || this.runtime.folderReadFailed ||
+        this.api.parentContainer(resource) !== parent ||
+        (mode === 'permanent' && entry.type !== 'file')
+      ) {
+        throw new Error('files: This resource cannot be deleted here.');
+      }
+      const session = this.runtime.host.requireSession();
+      const warning = mode === 'tombstone'
+        ? 'Mark this resource deleted? Its contents will be retained; link-metadata-aware clients will hide it.'
+        : 'Permanently delete “' + entry.name + '”? This cannot be undone.';
+      if (!confirm(warning)) {
+        return;
+      }
+      if (this.runtime.detailsResource === resource) {
+        if (!(await this.actions.muzeSolidFilesReleaseView())) {
+          return;
+        }
+        this.runtime.detailsResource = '';
+        this.runtime.files.state.options.selected = '';
+        this.data.muzeSolidFilesDetails = { 'data-solid-current': null };
+        this.actions.muzeSolidFilesReturnToList();
+        this.actions.muzeSolidFilesRecordRoute(parent);
+      }
+      let message = 'Marked deleted. Contents retained.';
+      if (mode === 'tombstone') {
+        await this.api.markResourceDeleted(session.client, resource);
+      }
+      else {
+        const response = await this.api.permanentlyDeleteFile(
+          session.client, parent, resource
+        );
+        message = response.status === 202 ? 'Deletion requested.' : 'File deleted.';
+      }
+      await this.actions.browse(parent);
+      this.runtime.host.notify(message);
     }
   }
 };

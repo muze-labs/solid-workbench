@@ -1,17 +1,4 @@
-@layer theme {
-  .swb-file-controls {
-    --muze-files-chrome: var(--ds-color-background, Canvas);
-    --muze-files-text: var(--ds-color, CanvasText);
-    --muze-files-content: color-mix(
-      in srgb,
-      var(--ds-color-background, Canvas) 94%,
-      var(--ds-color, CanvasText)
-    );
-
-  }
-}
 @layer page {
-  /* File navigation owns the page's fixed chrome and scrolling regions. */
   .swb-files {
     --swb-main-padding: 0;
     --swb-main-display: flex;
@@ -20,130 +7,59 @@
     --swb-content-min-height: 0;
     --swb-content-overflow: hidden;
   }
-  .swb-file-controls {
-    block-size: 100%;
-    min-inline-size: 0;
+  .swb-files .swb-suite-header {
+    background: var(--swb-header-background, var(--solid-surface));
   }
-  .muze-solid-files-context {
+  .swb-files .swb-header-title {
+    overflow-wrap: anywhere;
+    padding-inline: 0;
+    text-transform: lowercase;
+  }
+  @media (max-width: 720px) {
+    .swb-files .swb-suite-header {
+      padding-block-start: 3.5rem;
+      padding-inline-end: var(--solid-inset);
+    }
+  }
+  .swb-file-controls {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    flex: none;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
     min-inline-size: 0;
-    padding-inline: 8px;
   }
   .muze-solid-files-location {
-    max-inline-size: var(--muze-files-location-max, 100%);
-    display: flex;
-    align-items: center;
-    flex: 0 1 auto;
-    min-inline-size: 0;
-    padding-block: 4px;
+    flex-basis: 100%;
   }
-  .muze-solid-files-path,
-  .muze-solid-files-ancestor-path,
-  .muze-solid-files-crumb-part {
-    display: flex;
-    align-items: center;
-    min-inline-size: 0;
-  }
-  .muze-solid-files-path {
-    flex: 1;
-  }
-  .muze-solid-files-crumb,
-  .muze-solid-files-current-folder {
-    font-size: 0.8125rem;
-    min-inline-size: 0;
-    padding-inline: 8px;
-  }
-  .muze-solid-files-crumb-text {
+  .muze-solid-files-pod-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .muze-solid-files-ancestors {
-    display: none;
+  .muze-solid-files-location .files-pod-name {
+    max-inline-size: min(20ch, 40vw);
   }
-  .muze-solid-files-location-sheet,
-  .muze-solid-files-entry-menu {
-    position: fixed;
-    inset: 6rem 12px auto auto;
-    margin: 0;
-    inline-size: min(26rem, calc(100vw - 16px));
-    max-block-size: min(70dvh, 32rem);
+  .muze-solid-files-folder-status {
+    padding-inline: var(--solid-inset);
+    max-block-size: 30%;
     overflow: auto;
-    box-sizing: border-box;
-    padding: 14px;
-    border: 0;
-    background: var(--muze-files-chrome, Canvas);
-    color: var(--muze-files-text, CanvasText);
   }
-  .muze-solid-files-folder-options,
-  .swb-file-list {
-    list-style: none;
-    padding: 0;
+  .muze-solid-files-command-bar {
+    flex-wrap: wrap;
+  }
+  @media (max-width: 55rem) {
+    .muze-solid-files-command-bar {
+      padding-inline: 0.25rem;
+    }
+    .muze-solid-files-command-bar .solid-command {
+      padding-inline: 0.25rem;
+    }
+  }
+  .muze-solid-files-delete-note {
     margin: 0;
+    text-transform: none;
   }
-  .muze-solid-files-location-form {
-    display: flex;
-    gap: 8px;
-    align-items: end;
-  }
-  .muze-solid-files-url-label {
-    flex: 1;
-    min-inline-size: 0;
-  }
-  .muze-solid-files-folder-option {
-    padding-inline-start: calc(
-      8px + min(var(--muze-files-folder-depth, 0) * 16px, 96px)
-    );
-    inline-size: 100%;
-    justify-content: start;
-    white-space: normal;
-  }
-  .muze-solid-files-caption {
-    margin: 0 0 8px;
-    font-size: 0.8125rem;
-    overflow-wrap: anywhere;
-  }
-  .muze-solid-files-entry {
-    display: flex;
-    align-items: center;
-  }
-  .swb-file-name {
-    flex: 1;
-    justify-content: start;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-    text-align: start;
-  }
-  .muze-solid-files-entry-name {
-    min-inline-size: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .muze-solid-files-entry-more {
-    flex: none;
-  }
-  .muze-solid-files-entry-menu {
-    inline-size: min(18rem, calc(100vw - 16px));
-  }
-  @media (min-width: 720px) and (hover: hover) and (pointer: fine) {
-    .muze-solid-files-entry-more {
-      opacity: 0;
-    }
-    .muze-solid-files-entry:hover .muze-solid-files-entry-more,
-    .muze-solid-files-entry:focus-within .muze-solid-files-entry-more {
-      opacity: 1;
-    }
-  }
-  @media (max-width: 850px) {
-    .muze-solid-files-ancestor-path {
-      display: none;
-    }
-    .muze-solid-files-ancestors {
-      display: inline-flex;
-    }
+  .muze-solid-files-delete-note:empty {
+    display: none;
   }
 }

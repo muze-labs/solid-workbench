@@ -1,5 +1,5 @@
 import resourceTemplate from '../resource.html' with { type: 'text' };
-import template from '../details.html' with { type: 'text' };
+import template from '../details.html?template' with { type: 'text' };
 import styles from './file-details.css' with { type: 'text' };
 
 export const muzeSolidFileDetails = {
@@ -15,7 +15,7 @@ export const muzeSolidFileDetails = {
         observer.observe(this.container, {
           subtree: true,
           attributes: true,
-          attributeFilter: ['hidden', 'data-muze-solid-files-detail']
+          attributeFilter: ['data-solid-current', 'data-muze-solid-files-detail']
         });
         return () => observer.disconnect();
       },
@@ -67,10 +67,21 @@ export const muzeSolidFileDetails = {
     muzeSolidFilesDiscardView() {
       return this.runtime.host.run(async () => {
         await this.actions.muzeSolidFilesReleaseView(true);
-        this.actions.muzeSolidFilesReturnToList();
+        this.commands.call('muzeSolidFilesBack');
       });
     },
     muzeSolidFilesBack() {
+      if (new URL(location.href).searchParams.has('file')) {
+        if (history.state?.muzeSolidFilesFromList) {
+          history.back();
+          return;
+        }
+        history.replaceState(
+          null,
+          '',
+          this.actions.muzeSolidFilesRouteUrl(this.runtime.current)
+        );
+      }
       this.actions.muzeSolidFilesReturnToList();
     }
   },
@@ -84,6 +95,7 @@ export const muzeSolidFileDetails = {
             'files: Finish the resource view before changing account.'
           );
         }
+        this.data.muzeSolidFilesWriteTools = { disabled: '' };
       };
       this.eventBindings.start();
     },
@@ -99,7 +111,7 @@ export const muzeSolidFileDetails = {
       ) {
         this.runtime.host.run(async () => {
           if (await this.actions.muzeSolidFilesReleaseView()) {
-            this.actions.muzeSolidFilesReturnToList();
+            this.commands.call('muzeSolidFilesBack');
           }
         });
         return;
@@ -130,20 +142,36 @@ export const muzeSolidFileDetails = {
       }
       catch (error) {
         if (this.runtime.resourceView === view) {
-          this.actions.muzeSolidFilesViewFailure(error.message);
+          this.actions.muzeSolidFilesViewFailure(error.message, error.code);
         }
       }
     },
-    muzeSolidFilesViewFailure(message) {
+    muzeSolidFilesViewFailure(message, code) {
+      const blocked = code === 'denied';
       this.data.muzeSolidFilesViewStatus = message;
-      this.data.muzeSolidFilesRecovery = { hidden: null };
+      this.data.muzeSolidFilesViewTitle = blocked
+        ? 'Preview access denied' : 'The preview could not open';
+      this.data.muzeSolidFilesViewIcon = {
+        href: '../assets/feather-icons.svg#' + (blocked ? 'lock' : 'alert-circle')
+      };
+      this.data.muzeSolidFilesViewNotice = '';
+      const variant = blocked ? 'blocked' : 'failed';
+      this.data.muzeSolidFilesViewState = { 'data-solid-view': variant };
+      this.data.muzeSolidFilesRecovery = {
+        hidden: null,
+        class:
+          'solid-alert solid-view-' +
+          variant +
+          (blocked ? ' solid-alert-warning' : ' solid-alert-error')
+      };
+      this.data.muzeSolidFilesRetry = { hidden: blocked ? '' : null };
+      this.data.muzeSolidFilesBlocked = { hidden: blocked ? null : '' };
       this.data.muzeSolidFilesLoading = { hidden: '' };
       this.data.muzeSolidFilesFrame = {
         ...this.data.muzeSolidFilesFrame,
-        inert: null,
-        'aria-hidden': null,
-        'aria-busy': 'false',
-        'data-muze-solid-ui-loading': null
+        inert: '',
+        'aria-hidden': 'true',
+        'aria-busy': 'false'
       };
     },
     muzeSolidFilesFocusDetails() {
@@ -151,7 +179,7 @@ export const muzeSolidFileDetails = {
       // the destination is visible, without scrolling the surrounding chrome.
       if (this.runtime.focusList) {
         const selected = this.container.querySelector(
-          '.swb-file-name[aria-current="page"]'
+          '.swb-file-name[aria-current="true"]'
         );
         if (selected?.checkVisibility()) {
           this.runtime.focusList = false;
@@ -163,7 +191,7 @@ export const muzeSolidFileDetails = {
         return;
       }
       const control = this.container.querySelector('.muze-solid-files-title');
-      if (control.getClientRects().length && !control.closest('[hidden]')) {
+      if (control?.getClientRects().length && !control.closest('[hidden]')) {
         this.runtime.focusDetails = false;
         control.focus({ preventScroll: true });
       }
@@ -177,7 +205,7 @@ export const muzeSolidFileDetails = {
       this.runtime.focusList = true;
       this.actions.muzeSolidFilesFocusDetails();
     },
-    async muzeSolidFilesSelectDetails(url) {
+    async muzeSolidFilesSelectDetails(url, { record = false } = {}) {
       const resource = this.actions.inside(url);
       const selection = ++this.runtime.viewSelection;
       // Keep the old resource label and selection until its provider permits
@@ -186,19 +214,37 @@ export const muzeSolidFileDetails = {
         !(await this.actions.muzeSolidFilesReleaseView()) ||
         selection !== this.runtime.viewSelection
       ) {
-        return;
+        return false;
       }
       this.runtime.detailsResource = resource;
       this.runtime.files.state.options.selected = resource;
-      this.data.muzeSolidFilesDetailName = this.actions.decodeName(resource);
+      const name = this.actions.decodeName(resource);
+      const row = this.runtime.files.state.data.find((entry) => entry.url === resource);
+      this.data.muzeSolidFilesDetailName = name;
+      this.data.muzeSolidFilesLoadingText = 'Loading ' + name + '…';
+      this.data.muzeSolidFilesDetailKind = (row?.kind || 'File') +
+        (this.runtime.folderReadOnly ? ' · read-only folder' : '');
       document.title = this.data.muzeSolidFilesDetailName || 'Files';
       this.data.muzeSolidFilesDetailResource = resource;
-      this.data.muzeSolidFilesDetails = { hidden: null };
+      this.data.muzeSolidFilesDetails = { 'data-solid-current': '' };
       const host = this.runtime.host;
       const pdf = new URL(resource).pathname.toLowerCase().endsWith('.pdf');
       const provider =
-        (pdf ? host.preferences.pdfViewProvider : host.preferences.viewProvider)?.url ||
+        (pdf ? host.preferences.pdfViewProvider : host.preferences.viewProvider)
+          ?.url ||
         new URL(pdf ? '../documents/' : '../viewer/', location.href).href;
+      const builtIn = new URL('../viewer/', location.href);
+      const expected = new URL(pdf ? '../documents/' : '../viewer/', location.href);
+      this.data.muzeSolidFilesOpenLabel = provider === expected.href
+        ? 'Open in ' + (pdf ? 'Documents' : 'Viewer') : 'Open in app';
+      this.data.muzeSolidFilesViewerLink = {
+        href: this.api.launchUrl(builtIn.href, {
+          webId: host.selectedWebId, resource
+        })
+      };
+      this.data.muzeSolidFilesViewerAlternative = {
+        hidden: new URL(provider).href === builtIn.href ? '' : null
+      };
       this.data.muzeSolidFilesProvider = provider;
       this.data.muzeSolidFilesStandalone = {
         title: this.data.muzeSolidFilesDetailName,
@@ -209,11 +255,23 @@ export const muzeSolidFileDetails = {
       };
       this.data.muzeSolidFilesViewStatus = '';
       this.data.muzeSolidFilesRecovery = { hidden: '' };
+      this.actions.muzeSolidFilesShowDetails();
+      await this.actions.muzeSolidFilesOpenView();
+      // Record the outer route after the frame has navigated. Both adjacent
+      // history entries then refer to the current provider document.
+      if (
+        record && selection === this.runtime.viewSelection &&
+        this.data.muzeSolidFilesLocation['data-muze-solid-files-detail'] === ''
+      ) {
+        this.actions.muzeSolidFilesRecordRoute(this.runtime.current, resource);
+      }
+      return true;
+    },
+    muzeSolidFilesShowDetails() {
       this.data.muzeSolidFilesLocation = { 'data-muze-solid-files-detail': '' };
       this.runtime.focusList = false;
       this.runtime.focusDetails = true;
       this.actions.muzeSolidFilesFocusDetails();
-      await this.actions.muzeSolidFilesOpenView();
     },
     async muzeSolidFilesOpenView() {
       const resource = this.runtime.detailsResource;
@@ -231,8 +289,11 @@ export const muzeSolidFileDetails = {
         }
         const host = this.runtime.host;
         const pdfCapability = 'https://vocab.muze.nl/capabilities/view-pdf';
-        const capability = new URL(resource).pathname.toLowerCase().endsWith('.pdf')
-          ? pdfCapability : this.api.viewResourceCapability;
+        const capability = new URL(resource).pathname
+          .toLowerCase()
+          .endsWith('.pdf')
+          ? pdfCapability
+          : this.api.viewResourceCapability;
         let broker = host.managed?.ready ? host.managed : null;
         if (!broker) {
           this.runtime.viewBroker ||= new this.api.WorkspaceBroker({
@@ -241,15 +302,13 @@ export const muzeSolidFileDetails = {
                 ? host.preferences.pdfViewProvider?.url ||
                   new URL('../documents/', location.href).href
                 : requested === this.api.viewResourceCapability
-                ? host.preferences.viewProvider?.url ||
-                  new URL('../viewer/', location.href).href
-                : undefined
+                  ? host.preferences.viewProvider?.url ||
+                    new URL('../viewer/', location.href).href
+                  : undefined
           });
           broker = this.runtime.viewBroker;
         }
-        const provider = await broker.embeddedProvider(
-          capability
-        );
+        const provider = await broker.embeddedProvider(capability);
         if (selection !== this.runtime.viewSelection) {
           return;
         }
@@ -263,6 +322,7 @@ export const muzeSolidFileDetails = {
           title: this.data.muzeSolidFilesDetailName
         };
         this.data.muzeSolidFilesViewStatus = '';
+        this.data.muzeSolidFilesViewNotice = '';
         this.data.muzeSolidFilesRecovery = { hidden: '' };
         const view = new this.api.EmbeddedView({
           broker,
@@ -273,34 +333,44 @@ export const muzeSolidFileDetails = {
               return;
             }
             if (state.src) {
+              // Provider navigation must not insert an extra browser Back step.
+              view.frame.contentWindow.location.replace(state.src);
               this.data.muzeSolidFilesFrame = {
-                src: state.src,
                 hidden: state.closed ? '' : null,
                 inert: state.closed ? null : '',
                 'aria-hidden': state.closed ? null : 'true',
-                'aria-busy': state.closed ? 'false' : 'true',
-                'data-muze-solid-ui-loading': state.closed ? null : ''
+                'aria-busy': state.closed ? 'false' : 'true'
               };
               this.data.muzeSolidFilesLoading = {
                 hidden: state.closed ? '' : null
+              };
+              this.data.muzeSolidFilesViewState = {
+                'data-solid-view': state.closed ? null : 'loading'
               };
             }
             if (state.ready || state.closed) {
               this.data.muzeSolidFilesViewStatus = '';
               this.data.muzeSolidFilesLoading = { hidden: '' };
+              this.data.muzeSolidFilesViewState = {
+                'data-solid-view': state.closed ? null : 'ready'
+              };
               this.data.muzeSolidFilesFrame = {
                 ...this.data.muzeSolidFilesFrame,
                 inert: null,
                 'aria-hidden': null,
-                'aria-busy': 'false',
-                'data-muze-solid-ui-loading': null
+                'aria-busy': 'false'
               };
             }
-            else if (state.failed || (!state.src && state.status)) {
-              this.actions.muzeSolidFilesViewFailure(state.status);
+            else if (state.failed) {
+              this.actions.muzeSolidFilesViewFailure(state.status, state.code);
+            }
+            else if (!state.src && state.status) {
+              // A live provider can refuse closure while it owns an edit.
+              this.data.muzeSolidFilesViewStatus = state.status;
+              this.data.muzeSolidFilesViewNotice = state.status;
             }
             this.data.muzeSolidFilesDiscard = {
-              hidden: state.failed ? null : ''
+              hidden: state.failed && state.code !== 'denied' ? null : ''
             };
           }
         });
@@ -314,7 +384,10 @@ export const muzeSolidFileDetails = {
       }
       catch (error) {
         if (selection === this.runtime.viewSelection) {
-          this.actions.muzeSolidFilesViewFailure(error.message);
+          this.actions.muzeSolidFilesViewFailure(error.message, error.code);
+          if (this.runtime.resourceView?.ticket && error.code !== 'denied') {
+            this.data.muzeSolidFilesDiscard = { hidden: null };
+          }
         }
       }
       finally {

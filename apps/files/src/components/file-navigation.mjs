@@ -1,38 +1,66 @@
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import '@muze-labs/solid-app-data/simply-runtime.mjs';
 import styles from './file-navigation.css' with { type: 'text' };
-import sourceFilesLocation from '../location.html' with { type: 'text' };
+import breadcrumbs from '../../../../packages/solid-design/src/scrollable-breadcrumbs.css'
+  with { type: 'text' };
+import sourceFolderBar from '../folder-bar.html' with { type: 'text' };
 import sourceFilesNavigation from '../navigation.html' with { type: 'text' };
 
 export const fileNavigation = {
-  styles: { 'swb-file-list': styles },
+  styles: {
+    'swb-file-list': styles,
+    'solid-scrollable-breadcrumbs': breadcrumbs
+  },
   templates: {
     'files-navigation': sourceFilesNavigation,
-    'files-location': sourceFilesLocation
+    'files-folder-bar': sourceFolderBar
   },
   events: {
-    muzeSolidFilesLocationResize: {
+    muzeSolidFilesRowClick: {
       target() {
-        return window.visualViewport || window;
+        return this.container;
       },
-      type: 'resize',
-      action: 'muzeSolidFilesPlaceLocation'
+      type: 'click',
+      action: 'muzeSolidFilesFollowRow'
     },
-    muzeSolidFilesLocationDisclosure: {
+    muzeSolidFilesBreadcrumbClick: {
       target() {
-        return this.container.querySelector('#muze-solid-files-location-sheet');
+        return this.runtime.host.view.container;
       },
-      type: 'toggle',
-      action: 'muzeSolidFilesPlaceLocation'
+      type: 'click',
+      action: 'muzeSolidFilesFollowRow'
+    },
+    muzeSolidFilesHistory: {
+      target: 'window',
+      type: 'popstate',
+      action: 'muzeSolidFilesReadHistory'
     }
   },
   commands: {
-    muzeSolidFilesBrowseFolder(_button, url) {
-      return this.actions.operation(() => this.actions.browse(url));
+    muzeSolidFilesSearch(input) {
+      this.actions.muzeSolidFilesSetSearch(input.value);
     },
-    browse(form) {
-      const url = form.elements.url.value;
-      return this.actions.operation(() => this.actions.browse(url));
+    async muzeSolidFilesToggleSearch(button) {
+      const open = this.data.muzeSolidFilesSearchPanel.hidden !== null;
+      this.data.muzeSolidFilesSearchPanel = { hidden: open ? null : '' };
+      this.data.muzeSolidFilesSearchButton = {
+        'aria-expanded': String(open)
+      };
+      if (open) {
+        await this.binding.whenIdle();
+        this.container.querySelector('.solid-search-input').focus();
+      }
+      else {
+        this.actions.muzeSolidFilesSetSearch('');
+        button.focus();
+      }
+    },
+    muzeSolidFilesCopyAddress(button, url) {
+      button.closest('[popover]')?.hidePopover();
+      return this.actions.muzeSolidFilesCopy(url);
+    },
+    muzeSolidFilesDismissFolderNotice() {
+      this.data.muzeSolidFilesFolderState = { hidden: '' };
     },
     open(_element, url) {
       const kind = this.actions.resourceKind(url);
@@ -47,10 +75,8 @@ export const fileNavigation = {
       );
     },
     up() {
-      this.actions.operation(() =>
-        this.actions.browse(
-          this.actions.inside(this.api.parentContainer(this.runtime.current))
-        )
+      return this.actions.muzeSolidFilesNavigateFolder(
+        this.api.parentContainer(this.runtime.current)
       );
     },
     downloadResource(_element, url) {
@@ -71,65 +97,201 @@ export const fileNavigation = {
     }
   },
   actions: {
-    muzeSolidFilesPlaceLocation(event) {
-      const sheet = this.container.querySelector(
-        '#muze-solid-files-location-sheet'
-      );
-      if (!sheet.matches(':popover-open')) {
+    muzeSolidFilesSetSearch(query) {
+      this.data.muzeSolidFilesSearchQuery = query;
+      this.runtime.files.state.options.query = query.trim().toLowerCase();
+    },
+    muzeSolidFilesRouteUrl(folder, file) {
+      const url = new URL(location.href);
+      for (const [key, value] of [
+        ['folder', folder],
+        ['file', file]
+      ]) {
+        if (value) {
+          url.searchParams.set(key, value);
+        }
+        else {
+          url.searchParams.delete(key);
+        }
+      }
+      return url;
+    },
+    muzeSolidFilesRecordRoute(folder, file) {
+      if (this.runtime.host.task || this.runtime.pending) {
         return;
       }
-      const button =
-        this.container.querySelector(
-          '[popovertarget="muze-solid-files-location-sheet"]:focus'
-        ) || this.container.querySelector('.muze-solid-files-current-folder');
-      this.data.muzeSolidFilesLocationPlacement = {
-        style: this.actions.solidToolbarPlacement(
-          sheet,
-          button.getBoundingClientRect()
-        )
-      };
-      if (
-        event.type === 'toggle' &&
-        button.hasAttribute('data-muze-solid-files-edit-location')
-      ) {
-        const input = sheet.querySelector('[name=url]');
-        input.focus({ preventScroll: true });
-        input.select();
+      const previous = new URL(location.href);
+      const next = this.actions.muzeSolidFilesRouteUrl(folder, file);
+      if (next.href !== previous.href) {
+        history.pushState(
+          {
+            muzeSolidFilesFromList: Boolean(
+              file && !previous.searchParams.has('file')
+            )
+          },
+          '',
+          next
+        );
       }
+    },
+    muzeSolidFilesFollowRow(event) {
+      const link = event.target.closest('a[data-muze-solid-files-row]');
+      if (
+        !link ||
+        !link.href ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      event.preventDefault();
+      link.closest('[popover]')?.hidePopover();
+      const { searchParams } = new URL(link.href);
+      const file = searchParams.get('file');
+      if (file) {
+        return this.runtime.host.run(() =>
+          this.actions.muzeSolidFilesSelectDetails(file, { record: true })
+        );
+      }
+      return this.actions.muzeSolidFilesNavigateFolder(
+        searchParams.get('folder')
+      );
+    },
+    muzeSolidFilesNavigateFolder(url) {
+      return this.actions.operation(async () => {
+        if (await this.actions.browse(url)) {
+          this.actions.muzeSolidFilesRecordRoute(this.runtime.current);
+          this.runtime.host.view.container.querySelector(
+            '.muze-solid-files-location [aria-current="location"]'
+          )?.focus({ preventScroll: true });
+        }
+      });
+    },
+    async muzeSolidFilesOpenRouteFile() {
+      if (this.runtime.host.task || this.runtime.pending) {
+        return;
+      }
+      const file = new URL(location.href).searchParams.get('file');
+      if (
+        file &&
+        this.runtime.files.state.data.some(
+          (entry) =>
+            entry.url === file && entry.type !== 'folder' && !entry.deleted
+        )
+      ) {
+        if (file === this.runtime.detailsResource &&
+          this.data.muzeSolidFilesViewState['data-solid-view'] === 'ready') {
+          this.actions.muzeSolidFilesShowDetails();
+          return true;
+        }
+        return this.actions.muzeSolidFilesSelectDetails(file);
+      }
+      else if (file) {
+        this.runtime.host.message('This file is unavailable in this folder.');
+        return false;
+      }
+      return true;
+    },
+    muzeSolidFilesReadHistory() {
+      if (
+        !this.runtime.host.session ||
+        this.runtime.host.task ||
+        this.runtime.pending
+      ) {
+        return;
+      }
+      return this.actions.operation(async () => {
+        let navigated = false;
+        try {
+          const { searchParams } = new URL(location.href);
+          const folder =
+            searchParams.get('folder') || this.actions.locationValue();
+          const folderReady =
+            folder === this.runtime.current ||
+            (await this.actions.browse(folder));
+          if (folderReady) {
+            navigated = await this.actions.muzeSolidFilesOpenRouteFile();
+            if (!searchParams.has('file')) {
+              this.actions.muzeSolidFilesReturnToList();
+            }
+          }
+        }
+        finally {
+          if (!navigated) {
+            const detail =
+              this.data.muzeSolidFilesLocation[
+                'data-muze-solid-files-detail'
+              ] === '';
+            history.replaceState(
+              null,
+              '',
+              this.actions.muzeSolidFilesRouteUrl(
+                this.runtime.current,
+                detail ? this.runtime.detailsResource : ''
+              )
+            );
+          }
+        }
+      });
+    },
+    async muzeSolidFilesCopy(url) {
+      if (!url) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        this.runtime.host.notify(url, { title: 'Address copied' });
+      }
+      catch {
+        window.prompt('Copy this address', url);
+      }
+    },
+    muzeSolidFilesUpdateWriteTools() {
+      // Writes need an available session and a displayed, writable folder.
+      // If the Pod has not advertised access, the write response decides.
+      const disabled = !this.runtime.host.connection.permitsPodRequests ||
+        !this.runtime.current || this.runtime.folderReadOnly ||
+        this.runtime.folderReadFailed;
+      this.data.muzeSolidFilesWriteTools = { disabled: disabled ? '' : null };
     },
     muzeSolidFilesRenderLocation(url) {
       const folder = new URL(url);
       const root = new URL(this.runtime.root);
-      const relative = folder.pathname.slice(root.pathname.length);
-      const segments = relative.split('/').filter(Boolean);
-      const ancestors = segments.length
-        ? [
-            {
-              label: this.actions.decodeName(root.href) || root.host,
-              url: root.href
-            }
-          ]
-        : [];
+      const segments = folder.pathname.slice(root.pathname.length)
+        .split('/').filter(Boolean);
+      const header = this.runtime.host.view.data;
+      header.muzeSolidFilesPodName = root.host;
+      header.muzeSolidFilesPodLink = {
+        href: this.actions.muzeSolidFilesRouteUrl(root.href).href,
+        'aria-current': root.href === url ? 'location' : null
+      };
+      header.muzeSolidFilesTrail = { hidden: segments.length ? null : '' };
+      const folders = [];
       let current = root.href;
-      for (const segment of segments.slice(0, -1)) {
+      for (const segment of segments) {
         current = new URL(segment + '/', current).href;
-        ancestors.push({
-          label: this.actions.decodeName(current),
-          url: current
-        });
+        folders.push({ label: this.actions.decodeName(current), url: current });
       }
-      this.data.muzeSolidFilesAncestors = ancestors;
-      const folders = [
-        ...ancestors,
-        { label: this.actions.decodeName(url) || folder.host, url }
-      ];
-      this.data.muzeSolidFilesFolders = folders.map((item, depth) => ({
-        ...item,
-        attributes: { style: '--muze-files-folder-depth:' + depth }
+      header.muzeSolidFilesFolders = folders.map((item) => ({
+        label: item.label,
+        link: {
+          href: this.actions.muzeSolidFilesRouteUrl(item.url).href,
+          'aria-current': item.url === url ? 'location' : null
+        }
       }));
-      this.data.muzeSolidFilesFolderName =
-        this.actions.decodeName(url) || folder.host;
+      const name = this.actions.decodeName(url) || folder.host;
+      this.data.muzeSolidFilesFolderName = name;
+      header.muzeSolidUiTitle = name;
+      header.muzeSolidFilesHeaderLocation = { hidden: null };
       this.data.muzeSolidFilesParent = {
+        href: url === root.href
+          ? null
+          : this.actions.muzeSolidFilesRouteUrl(this.api.parentContainer(url)).href,
+        'aria-disabled': url === root.href ? 'true' : null,
         disabled: url === root.href ? '' : null
       };
     },
@@ -151,9 +313,6 @@ export const fileNavigation = {
       return normalized;
     },
     browse: async function (url) {
-      if (!(await this.actions.muzeSolidFilesReleaseView())) {
-        return;
-      }
       const session = this.runtime.host.requireSession();
       this.runtime.root = this.actions.locationValue();
       if (!this.runtime.root) {
@@ -163,45 +322,75 @@ export const fileNavigation = {
       if (!new URL(url).pathname.endsWith('/')) {
         throw new Error('files: Folder URLs must end with /.');
       }
-      const { entries, metadata } = await this.api.listFolder(
-        session,
-        this.runtime.root,
-        url
-      );
+      let listing;
+      try {
+        listing = await this.api.listFolder(session, this.runtime.root, url);
+      }
+      catch (error) {
+        if (!this.runtime.current || url === this.runtime.current) {
+          this.runtime.folderReadFailed = true;
+        }
+        this.actions.muzeSolidFilesUpdateWriteTools();
+        const status = error.status ?? error.cause?.status;
+        if (status !== 403) {
+          throw error;
+        }
+        this.data.muzeSolidFilesBlockedFolder = url;
+        this.data.muzeSolidFilesFolderState = { hidden: null };
+        const name = this.actions.decodeName(url) || new URL(url).host;
+        this.data.muzeSolidFilesFolderNoticeTitle = name + ' is not shared with you';
+        this.data.muzeSolidFilesFolderNotice =
+          'Ask the owner for access. You can send them the folder address.';
+        return false;
+      }
+      const { entries, metadata, readOnly, deleteMode } = listing;
       if (this.runtime.current !== url) {
+        if (!(await this.actions.muzeSolidFilesReleaseView())) {
+          return false;
+        }
         this.runtime.detailsResource = '';
         this.runtime.files.state.options.selected = '';
-        this.data.muzeSolidFilesDetails = { hidden: '' };
+        this.data.muzeSolidFilesDetails = { 'data-solid-current': null };
+        this.data.muzeSolidFilesLocation = {
+          'data-muze-solid-files-detail': null
+        };
+        this.actions.muzeSolidFilesSetSearch('');
       }
       this.runtime.current = url;
       document.title =
         this.actions.decodeName(this.runtime.detailsResource || url) ||
         new URL(url).host;
-      this.data.url = url;
+      this.runtime.folderReadFailed = false;
+      this.runtime.folderReadOnly = readOnly;
+      this.data.muzeSolidFilesDeleteMode = deleteMode;
+      this.data.muzeSolidFilesDeleteTool = { disabled: deleteMode ? null : '' };
+      this.data.muzeSolidFilesDeleteNote = deleteMode
+        ? '' : 'Deletion is unavailable in this folder.';
+      this.data.muzeSolidFilesFolderState = { hidden: '' };
+      this.actions.muzeSolidFilesUpdateWriteTools();
       this.actions.muzeSolidFilesRenderLocation(url);
-      const locationSheet = this.container.querySelector(
-        '#muze-solid-files-location-sheet'
-      );
-      if (locationSheet.matches(':popover-open')) {
-        locationSheet.hidePopover();
-      }
       this.runtime.files.state.data = jaqt.from(entries)
-        .select((entry) => ({
-          url: entry.url,
-          name: this.actions.decodeName(entry.url),
-          type: entry.type,
-          deleted: this.api.linkState(metadata, entry.url).deleted
-        }))
+        .select((entry) => {
+          const name = this.actions.decodeName(entry.url);
+          return {
+            url: entry.url,
+            name,
+            type: entry.type,
+            ...this.api.describeEntry(entry, name),
+            deleted: this.api.linkState(metadata, entry.url).deleted
+          };
+        })
         .toArray();
       this.actions.renderPicker();
-      this.runtime.host.message(
-        !this.runtime.host.task && !metadata
-          ? 'This server did not advertise link metadata; deletion is unavailable.'
-          : ''
-      );
+      const header = this.runtime.host.view;
+      await Promise.all([this.binding.whenIdle(), header.binding.whenIdle()]);
+      header.container.querySelector(
+        '.muze-solid-files-breadcrumbs [aria-current="location"]'
+      )?.scrollIntoView({ block: 'nearest', inline: 'end' });
       this.runtime.host.managed
         ?.publish()
         .catch((error) => this.runtime.host.message(error));
+      return true;
     },
     decodeName: function (url) {
       try {
@@ -257,15 +446,18 @@ export const fileNavigation = {
       const owner = this;
       const list = simply.model({
         data: [],
-        options: { picker: false, pickerMode: 'resource' }
+        options: { picker: false, pickerMode: 'resource', query: '' }
       });
       list.addEffect(function (input) {
         return simply.effect(() => {
           const picking = this.state.options.picker;
           const mode = this.state.options.pickerMode;
           const selected = this.state.options.selected;
-          return jaqt.from(input.current)
+          const query = picking ? '' : this.state.options.query;
+          return jaqt
+            .from(input.current)
             .where(owner.actions.visibleFile)
+            .where((entry) => entry.name.toLowerCase().includes(query))
             .select((entry) =>
               owner.actions.fileRow(entry, picking, selected, mode)
             )
@@ -273,13 +465,36 @@ export const fileNavigation = {
         });
       });
       this.runtime.files = list;
+      this.runtime.filesWriteEffect = simply.effect(() =>
+        this.actions.muzeSolidFilesUpdateWriteTools()
+      );
       this.runtime.listEffect = simply.effect(() => {
-        this.data.entries = list.view.current;
-        this.data.pickerEntries = list.view.current;
+        const rows = list.view.current;
+        this.data.entries = rows;
+        this.data.pickerEntries = rows;
+        this.data.muzeSolidFilesGroups = [
+          { title: 'folders', rows: rows.filter((entry) => entry.type === 'folder') },
+          { title: 'files', rows: rows.filter((entry) => entry.type === 'file') }
+        ].filter((group) => group.rows.length);
+        const count = rows.length;
+        const query = list.state.options.picker ? '' : list.state.options.query;
         this.data.empty =
-          list.view.current.length || !this.runtime.current
+          count || !this.runtime.current
             ? ''
-            : 'This folder is empty.';
+            : query
+              ? 'No files or folders match your search.'
+              : 'This folder is empty.';
+        this.data.muzeSolidFilesEmpty = { hidden: this.data.empty ? null : '' };
+        this.data.muzeSolidFilesEmptyTitle = query
+          ? 'nothing found' : 'this folder is empty';
+        this.data.muzeSolidFilesEmptyText = query
+          ? 'Check the spelling, or search for part of a name.'
+          : this.runtime.folderReadOnly
+            ? 'This folder is read only.'
+            : 'Upload files here, or make a folder.';
+        this.data.muzeSolidFilesSearchResults = query
+          ? count + (count === 1 ? ' matching item' : ' matching items')
+          : '';
       });
     },
     visibleFile(entry) {
@@ -288,14 +503,22 @@ export const fileNavigation = {
     fileRow(entry, picking, selected, mode = 'resource') {
       const menuId =
         'muze-solid-files-entry-menu-' + encodeURIComponent(entry.url);
+      const canDeleteFolder = this.data.muzeSolidFilesDeleteMode === 'tombstone';
+      const folderFallback = entry.type === 'folder' && !canDeleteFolder;
       return {
-        pickerSelect: {
-          hidden: entry.type === 'folder' && mode !== 'resource' ? '' : null
+        pickerChoice: {
+          disabled: entry.type === 'file' && mode === 'save' ? '' : null
         },
+        note: entry.type === 'file' && picking && mode === 'save'
+          ? 'Choose a folder to save a new file.'
+          : entry.note || entry.type,
+        deleteTool: folderFallback ? { disabled: '' } : this.data.muzeSolidFilesDeleteTool,
+        deleteNote: folderFallback
+          ? 'Folder deletion requires link metadata.' : this.data.muzeSolidFilesDeleteNote,
         icon: {
           href:
             '../assets/feather-icons.svg#' +
-            (entry.type === 'folder' ? 'folder' : 'file-text')
+            (entry.icon || (entry.type === 'folder' ? 'folder' : 'file'))
         },
         menu: { id: menuId },
         menuButton: {
@@ -303,8 +526,15 @@ export const fileNavigation = {
           'aria-label': 'Actions for ' + entry.name
         },
         selected: {
-          'aria-current': selected === entry.url ? 'page' : null,
-          title: entry.name
+          'aria-current': selected === entry.url ? 'true' : null,
+          title: entry.name,
+          href:
+            entry.type === 'folder'
+              ? this.actions.muzeSolidFilesRouteUrl(entry.url).href
+              : this.actions.muzeSolidFilesRouteUrl(
+                  this.runtime.current,
+                  entry.url
+                ).href
         },
         url: entry.url,
         name: entry.name,
@@ -314,9 +544,7 @@ export const fileNavigation = {
       };
     },
     resourceKind(url) {
-      const entry = jaqt.from(this.data.entries)
-        .where({ url })
-        .toArray()[0];
+      const entry = jaqt.from(this.data.entries).where({ url }).toArray()[0];
       return entry?.type === 'folder'
         ? 'folder'
         : this.runtime.pending

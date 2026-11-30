@@ -1,77 +1,122 @@
-<section
-  class="ds-panels-details swb-list-pane muze-solid-files-details"
-  aria-label="Resource details"
->
+<div class="muze-solid-files-detail-body">
+  {{view:muze-solid-files-resource:./resource.html}}
+  <p
+    class="solid-alert solid-alert-warning muze-solid-files-view-notice"
+    role="status"
+    data-simply-field="muzeSolidFilesViewNotice"
+    data-simply-transform="escape_html"
+  ></p>
   <div
-    class="muze-solid-files-detail-body"
-    data-simply-field="muzeSolidFilesDetails"
+    class="muze-solid-files-view-stage solid-view"
+    data-simply-field="muzeSolidFilesViewState"
     data-simply-transform="attributes"
-    data-simply-attributes="hidden"
-    hidden
+    data-simply-attributes="data-solid-view"
   >
-    <p
-      class="swb-capability-status"
-      role="status"
-      data-simply-field="muzeSolidFilesViewStatus"
-      data-simply-transform="escape_html"
-    ></p>
     <div
-      class="muze-solid-files-recovery"
+      class="solid-alert solid-view-failed"
       hidden
       data-simply-field="muzeSolidFilesRecovery"
       data-simply-transform="attributes"
-      data-simply-attributes="hidden"
+      data-simply-attributes="hidden class"
     >
-      <button
-        type="button"
-        class="solid-button ds-button"
-        data-simply-command="muzeSolidFilesRetryView"
+      <svg
+        class="ds-icon ds-icon-feather solid-alert-icon"
+        aria-hidden="true"
       >
-        Retry
-      </button>
-      <button
-        type="button"
-        class="solid-button ds-button"
-        data-simply-command="downloadResource"
-        data-simply-value-path="muzeSolidFilesDetailResource"
-      >
-        Download
-      </button>
+        <use
+          data-simply-field="muzeSolidFilesViewIcon"
+          data-simply-transform="attributes"
+          data-simply-attributes="href"
+        ></use>
+      </svg>
+      <div class="solid-alert-body" role="status">
+        <p
+          class="solid-alert-title"
+          data-simply-field="muzeSolidFilesViewTitle"
+          data-simply-transform="escape_html"
+        ></p>
+        <p
+          class="solid-alert-text"
+          data-simply-field="muzeSolidFilesViewStatus"
+          data-simply-transform="escape_html"
+        ></p>
+      </div>
+      <div class="solid-alert-actions">
+        <button
+          type="button"
+          class="solid-button"
+          data-simply-command="muzeSolidFilesRetryView"
+          hidden
+          data-simply-field="muzeSolidFilesRetry"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          Try again
+        </button>
+        <button
+          type="button"
+          class="solid-button solid-button-quiet"
+          data-simply-command="downloadResource"
+          data-simply-value-path="muzeSolidFilesDetailResource"
+          data-simply-field="muzeSolidFilesRetry"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          Download
+        </button>
+        <button
+          type="button"
+          class="solid-button"
+          data-simply-command="muzeSolidFilesCopyAddress"
+          data-simply-value-path="muzeSolidFilesDetailResource"
+          data-simply-field="muzeSolidFilesBlocked"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+          hidden
+        >
+          Copy address
+        </button>
+        <button
+          type="button"
+          class="solid-button"
+          hidden
+          data-simply-command="muzeSolidFilesDiscardView"
+          data-simply-field="muzeSolidFilesDiscard"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          Discard this view, including any unsaved changes
+        </button>
+      </div>
     </div>
-    <button
-      type="button"
-      class="solid-button ds-button"
+    <div
+      class="solid-view-loading"
+      role="status"
       hidden
-      data-simply-command="muzeSolidFilesDiscardView"
-      data-simply-field="muzeSolidFilesDiscard"
+      data-simply-field="muzeSolidFilesLoading"
       data-simply-transform="attributes"
       data-simply-attributes="hidden"
     >
-      Discard this view, including any unsaved changes
-    </button>
-    <div class="muze-solid-ui-capability-stage muze-solid-files-view-stage">
-      <div
-        class="muze-solid-ui-capability-loading swb-capability-status"
-        role="status"
-        hidden
-        data-simply-field="muzeSolidFilesLoading"
-        data-simply-transform="attributes"
-        data-simply-attributes="hidden"
-      >
-        <span
-          class="muze-solid-ui-capability-spinner"
-          aria-hidden="true"
-        ></span>
-        <p>Loading view…</p>
+      <div class="solid-progress" aria-hidden="true">
+        <span class="solid-progress-dot"></span>
+        <span class="solid-progress-dot"></span>
+        <span class="solid-progress-dot"></span>
+        <span class="solid-progress-dot"></span>
+        <span class="solid-progress-dot"></span>
       </div>
-      <iframe
-        class="muze-solid-ui-capability-frame muze-solid-files-frame"
-        title="Selected resource viewer"
-        hidden
-        data-simply-field="muzeSolidFilesFrame"
-        data-simply-transform="attributes"
-        data-simply-attributes="src hidden inert aria-hidden aria-busy data-muze-solid-ui-loading"
-      ></iframe>
+      <p
+        class="solid-status"
+        data-simply-field="muzeSolidFilesLoadingText"
+        data-simply-transform="escape_html"
+      ></p>
     </div>
+    <iframe
+      class="muze-solid-files-frame solid-view-frame"
+      title="Selected resource viewer"
+      hidden
+      data-simply-field="muzeSolidFilesFrame"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden inert aria-hidden aria-busy"
+    ></iframe>
   </div>
-</section>
+</div>

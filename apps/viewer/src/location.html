@@ -1,0 +1,33 @@
+<nav
+  class="solid-app-context solid-breadcrumbs muze-solid-viewer-location"
+  aria-label="File location"
+>
+  <span
+    class="solid-crumb muze-solid-viewer-pod"
+    data-simply-field="muzeSolidViewerPod"
+    data-simply-transform="attributes"
+    data-simply-attributes="aria-current"
+  ><span
+    data-simply-field="muzeSolidViewerPodName"
+    data-simply-transform="escape_html"
+  ></span></span>
+  <div
+    class="solid-breadcrumbs solid-scrollable-breadcrumbs solid-chevron-breadcrumbs solid-crumbs-after-pod muze-solid-viewer-trail"
+  >
+    <ol data-simply-list="muzeSolidViewerBreadcrumbs">
+      <template>
+        <li>
+          <a
+            class="solid-crumb"
+            data-simply-field="link"
+            data-simply-transform="attributes"
+            data-simply-attributes="href aria-current"
+          ><span
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></span></a>
+        </li>
+      </template>
+    </ol>
+  </div>
+</nav>
