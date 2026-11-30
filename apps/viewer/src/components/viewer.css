@@ -91,8 +91,42 @@
 }
 
 @layer page {
+  .swb-viewer {
+    --swb-main-display: flex;
+    --swb-main-bottom: 0px;
+    --swb-content-flex: 1;
+    --swb-content-min-height: 0;
+  }
+  .swb-viewer .swb-suite-main {
+    flex-direction: column;
+  }
   .swb-viewer .swb-suite-header {
     background: var(--swb-header-background, var(--solid-surface));
+  }
+  .swb-viewer:not(:has(.muze-solid-ui-embedded:not([hidden])))
+    .muze-solid-viewer,
+  .swb-viewer:not(:has(.muze-solid-ui-embedded:not([hidden])))
+    .muze-solid-viewer-display {
+    height: auto;
+    min-block-size: 100%;
+  }
+  .muze-solid-viewer-display {
+    display: flex;
+    flex-direction: column;
+  }
+  .muze-solid-viewer-surface {
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+  .swb-viewer:not(:has(.muze-solid-ui-embedded:not([hidden])))
+    .muze-solid-viewer-surface {
+    margin-inline: calc(-1 * var(--swb-ui-space, 1rem));
+  }
+  @media (max-width: 720px) {
+    .swb-viewer:not(:has(.muze-solid-ui-embedded:not([hidden])))
+      .muze-solid-viewer-surface {
+      margin-inline: calc(-1 * var(--swb-ui-space-small, 0.5rem));
+    }
   }
   .muze-solid-viewer-location {
     display: flex;
@@ -138,6 +172,6 @@
   .muze-solid-viewer-surface:not([data-muze-solid-viewer-bounded])
     > .muze-solid-viewer-text {
     margin: 0;
-    padding: 0.75rem;
+    padding: 1rem var(--solid-inset, 1rem);
   }
 }

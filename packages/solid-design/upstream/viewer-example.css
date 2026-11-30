@@ -15,11 +15,14 @@
   .viewer-content > :not(.files-fill) {
     flex: none;
   }
+  /* As in Files' details: the view spans the page, toolbars included, and
+   * keeps its own margins. */
   .viewer-content > .files-fill {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     min-block-size: 18rem;
+    margin-inline: calc(-1 * var(--solid-inset));
     margin-block-end: 0;
   }
   .viewer-content > .solid-context {

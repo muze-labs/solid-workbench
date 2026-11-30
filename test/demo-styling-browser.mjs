@@ -539,7 +539,7 @@ try {
     ),
     false
   );
-  assert.equal(await evaluate('solidFiles.host.view.data.muzeSolidFilesFolders.length'), 0);
+  assert.equal(await evaluate('solidFiles.ui.data.muzeSolidFilesFolders.length'), 0);
   await evaluate(
     `solidFiles.ui.actions.browse(location.origin + '/storage/Parent/Child/')`
   );
@@ -587,7 +587,7 @@ try {
     return crumb.right > trail.left && crumb.left < trail.right;
   })()`);
   await evaluate(`solidFiles.ui.actions.browse(location.origin + '/storage/')`);
-  await wait('solidFiles.host.view.data.muzeSolidFilesFolders.length === 0');
+  await wait('solidFiles.ui.data.muzeSolidFilesFolders.length === 0');
   await capture('files-phone');
   assert.deepEqual(await evaluate(`Array.from(
     document.querySelectorAll('[aria-label="Folder actions"] .solid-command'),

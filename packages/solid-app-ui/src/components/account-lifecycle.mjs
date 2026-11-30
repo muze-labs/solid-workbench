@@ -29,9 +29,30 @@ export const accountLifecycle = {
       when() {
         return this.runtime.acceptLaunch;
       }
+    },
+    muzeSolidUiCornerResize: {
+      subscribe(notify) {
+        const corner = this.container?.querySelector?.('.solid-app-corner');
+        if (!corner || typeof ResizeObserver === 'undefined') {
+          return () => {};
+        }
+        const observer = new ResizeObserver(notify);
+        observer.observe(corner);
+        return () => observer.disconnect();
+      },
+      action: 'muzeSolidUiMeasureCorner'
     }
   },
   actions: {
+    muzeSolidUiMeasureCorner() {
+      const corner = this.container?.querySelector?.('.solid-app-corner');
+      const root = this.runtime.root;
+      if (!corner || !root?.style) {
+        return;
+      }
+      const width = Math.ceil(corner.getBoundingClientRect().width);
+      root.style.setProperty('--solid-corner-inline-size', width + 'px');
+    },
     initialize() {
       this.runtime.preferences = this.api.preferenceConsumer({
         getSession: () => this.runtime.session,
@@ -89,6 +110,7 @@ export const accountLifecycle = {
         });
       }
       this.eventBindings.start();
+      this.actions.muzeSolidUiMeasureCorner();
     },
     async swb_refreshPreferences() {
       this.actions.muzeSolidUiAccountStatus();

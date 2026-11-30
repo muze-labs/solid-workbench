@@ -1,10 +1,35 @@
-<div class="muze-solid-files-resource" aria-label="Selected file and actions">
-  <div
-    class="solid-actions solid-actions-start muze-solid-files-detail-actions"
+<header
+  class="solid-detail-head muze-solid-files-resource"
+  aria-label="Selected file and actions"
+>
+  <p
+    class="solid-detail-context muze-solid-files-detail-context"
+    aria-hidden="true"
+    data-simply-field="muzeSolidFilesDetailContextState"
+    data-simply-transform="attributes"
+    data-simply-attributes="aria-hidden"
   >
+    <span
+      data-simply-field="muzeSolidFilesDetailContext"
+      data-simply-transform="escape_html"
+    ></span>
+  </p>
+  <h2
+    class="solid-section-title muze-solid-files-title"
+    tabindex="-1"
+    data-simply-field="muzeSolidFilesTitle"
+    data-simply-transform="attributes"
+    data-simply-attributes="title"
+  >
+    <span
+      data-simply-field="muzeSolidFilesDetailName"
+      data-simply-transform="escape_html"
+    ></span>
+  </h2>
+  <div class="solid-actions muze-solid-files-detail-actions">
     <button
       type="button"
-      class="solid-button muze-solid-files-back"
+      class="solid-button solid-detail-back muze-solid-files-back"
       data-simply-command="muzeSolidFilesBack"
       aria-label="Back to files"
     >
@@ -26,7 +51,7 @@
     </a>
     <button
       type="button"
-      class="solid-button files-wide"
+      class="solid-button"
       aria-label="Download file"
       data-simply-command="downloadResource"
       data-simply-value-path="muzeSolidFilesDetailResource"
@@ -36,14 +61,40 @@
     <div class="solid-menu-scope">
       <button
         type="button"
-        class="solid-button solid-menu-trigger"
+        class="solid-button solid-menu-trigger solid-fold-trigger"
         popovertarget="muze-solid-files-detail-menu"
       >
-        More
+        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#more-vertical"></use>
+        </svg><span>More</span>
       </button>
       <div class="solid-menu" id="muze-solid-files-detail-menu" popover>
         <ul role="list">
-          <li class="files-narrow">
+          <li class="solid-fold-item">
+            <button
+              type="button"
+              class="solid-menu-item"
+              data-simply-command="muzeSolidFilesBack"
+            >
+              Back to files
+            </button>
+          </li>
+          <li class="solid-fold-item">
+            <a
+              class="solid-menu-item"
+              target="_blank"
+              rel="noopener"
+              data-simply-field="muzeSolidFilesStandalone"
+              data-simply-transform="attributes"
+              data-simply-attributes="href"
+            >
+              <span
+                data-simply-field="muzeSolidFilesOpenLabel"
+                data-simply-transform="escape_html"
+              ></span>
+            </a>
+          </li>
+          <li class="solid-fold-item">
             <button
               type="button"
               class="solid-menu-item"
@@ -110,23 +161,4 @@
       </div>
     </div>
   </div>
-  <p
-    class="solid-context"
-    data-simply-field="muzeSolidFilesDetailKind"
-    data-simply-transform="escape_html"
-  ></p>
-  <h2 class="solid-section-title">
-    <a
-      class="muze-solid-files-title"
-      rel="noopener"
-      data-simply-field="muzeSolidFilesStandalone"
-      data-simply-transform="attributes"
-      data-simply-attributes="href title"
-    >
-      <span
-        data-simply-field="muzeSolidFilesDetailName"
-        data-simply-transform="escape_html"
-      ></span>
-    </a>
-  </h2>
-</div>
+</header>

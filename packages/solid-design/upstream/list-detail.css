@@ -107,8 +107,178 @@
     background: var(--solid-surface);
   }
 
+  /* The app header can head the list instead of the page, so a detail starts
+   * at the top, beside the corner. More in docs/list-detail.md. */
+  .solid-list-detail-page > .solid-master > .solid-app-header {
+    margin-inline: calc(-1 * var(--solid-inset));
+  }
+  .solid-list-detail-page > .solid-master:has(> .solid-app-header) {
+    /* What sticks in the list sticks below its header; the detail, at 0. */
+    --solid-sticky-top: calc(var(--solid-title-size) * 1.05 + var(--solid-app-header-end));
+    scroll-margin-block-start: 0;
+  }
+  .solid-list-detail-page > .solid-master:has(> .solid-app-header):has(> .solid-pane-end) {
+    min-block-size: 100cqb;
+  }
+  .solid-list-detail-page:has(> .solid-master > .solid-app-header) > .solid-detail-empty {
+    padding-block-start: 3.5rem;
+  }
+
+  /* A detail's head, in the order of a page title: a context line, the title,
+   * then views and actions on one line. More in docs/list-detail.md. */
+  .solid-detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem var(--solid-gap);
+    margin-block-end: var(--solid-gap);
+  }
+  .solid-detail-head > * {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin: 0;
+  }
+  /* With the header in the list pane, the corner sits over the top of the
+   * detail: what shares its height keeps clear of it. */
+  .solid-list-detail-page:has(> .solid-master > .solid-app-header) > .solid-detail {
+    --solid-head-beside: calc(var(--solid-corner-inline-size) + var(--solid-gap));
+    --solid-head-band: 3.5rem;
+  }
+  /* The context line, such as who can open it, level with the corner's
+   * account name. It fills the corner's height, so the title below it has
+   * the full width. */
+  .solid-detail-context {
+    display: flex;
+    flex: 0 0 100%;
+    align-items: center;
+    min-block-size: var(--solid-head-band, 0px);
+    max-block-size: 4rem;
+    padding-inline-end: var(--solid-head-beside, 0px);
+    overflow: hidden;
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  /* The title leads: its views are three quarters its size, whatever the
+   * width. A long title ends in an ellipsis, without clipping descenders. */
+  .solid-detail-head {
+    --solid-detail-title-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  }
+  .solid-detail-head > :is(h1, h2, h3, h4, h5, h6) {
+    flex: 1 1 100%;
+    overflow-x: clip;
+    font-size: var(--solid-detail-title-size);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .solid-detail-head > .solid-pivot-headers {
+    flex: 1 1 auto;
+    padding-block: 0;
+  }
+  .solid-detail-head > .solid-pivot-headers > .solid-pivot-header {
+    font-size: calc(var(--solid-detail-title-size) * 0.75);
+  }
+  .solid-detail-head > .solid-actions {
+    flex: none;
+    flex-wrap: nowrap;
+    margin-inline-start: auto;
+  }
+  /* Without views, the actions share the title's line. */
+  .solid-detail-head:not(:has(> .solid-pivot-headers)) > :is(h1, h2, h3, h4, h5, h6) {
+    flex: 1 1 0;
+  }
+  /* With no context line (none, or scrolled away), the title's line is
+   * beside the corner and keeps clear of it: the title itself, or the
+   * actions at its end. */
+  .solid-detail-head:has(> .solid-pivot-headers):not(:has(> .solid-detail-context)) > :is(h1, h2, h3, h4, h5, h6),
+  .solid-detail[data-solid-scrolled] > .solid-detail-head:has(> .solid-pivot-headers) > :is(h1, h2, h3, h4, h5, h6) {
+    padding-inline-end: var(--solid-head-beside, 0px);
+  }
+  .solid-detail-head:not(:has(> .solid-pivot-headers, > .solid-detail-context)) > .solid-actions,
+  .solid-detail[data-solid-scrolled] > .solid-detail-head:not(:has(> .solid-pivot-headers)) > .solid-actions {
+    margin-inline-end: var(--solid-head-beside, 0px);
+  }
+
+  /* The context line scrolls away while the detail's contents scroll (the
+   * script sets data-solid-scrolled). */
+  .solid-detail[data-solid-scrolled] > .solid-detail-head > .solid-detail-context {
+    min-block-size: 0;
+    max-block-size: 0;
+    padding-block: 0;
+    opacity: 0;
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .solid-detail-context {
+      transition: var(--solid-duration) var(--solid-ease);
+      transition-property: min-block-size, max-block-size, padding, opacity, visibility;
+    }
+  }
+
+  /* Actions that don't fit fold into their More menu (the script sets
+   * data-solid-folded), which then shows as a row's ⋮ button and lists
+   * them all. */
+  .solid-detail-head:not([data-solid-folded]) .solid-fold-item,
+  .solid-detail-head[data-solid-folded] > .solid-actions > :not(.solid-menu-scope),
+  .solid-fold-trigger > svg {
+    display: none;
+  }
+  .solid-detail-head[data-solid-folded] .solid-fold-trigger {
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--solid-target);
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--solid-text);
+  }
+  .solid-detail-head[data-solid-folded] .solid-fold-trigger:hover {
+    background: var(--solid-selected);
+  }
+  .solid-detail-head[data-solid-folded] .solid-fold-trigger > svg {
+    display: block;
+  }
+  .solid-detail-head[data-solid-folded] .solid-fold-trigger > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   @container solid-list-detail (min-width: 40rem) {
     .solid-master { flex: 2 1 0; }
     .solid-detail, .solid-detail-empty { flex: 3 1 0; }
+    /* Beside the list, the corner is over the detail, not the header. */
+    .solid-list-detail-page > .solid-master > .solid-app-header {
+      padding-inline-end: var(--solid-inset);
+    }
+    /* With the list in view, Back only serves the keyboard: it shows once
+     * it has focus. */
+    .solid-detail-back:not(:focus) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      min-inline-size: 0;
+      min-block-size: 0;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* On a phone, a corner with the account name leaves too little room beside
+   * it: the detail's head starts below it. */
+  @media (max-width: 30rem) {
+    :not(.solid-embedded) > .solid-app:not(.solid-embedded):has(> .solid-app-corner > .solid-corner-name) .solid-list-detail-page:has(> .solid-master > .solid-app-header) > .solid-detail {
+      --solid-head-beside: 0px;
+      --solid-head-band: 0px;
+    }
+    :not(.solid-embedded) > .solid-app:not(.solid-embedded):has(> .solid-app-corner > .solid-corner-name) .solid-list-detail-page:has(> .solid-master > .solid-app-header) > .solid-detail > .solid-detail-head {
+      padding-block-start: 3.5rem;
+    }
   }
 }

@@ -52,6 +52,18 @@ export const muzeSolidFileDetails = {
       },
       action: 'muzeSolidFilesViewUpdate'
     },
+    muzeSolidFilesHeadResize: {
+      subscribe(notify) {
+        const head = this.container.querySelector('.muze-solid-files-resource');
+        if (!head || typeof ResizeObserver === 'undefined') {
+          return () => {};
+        }
+        const observer = new ResizeObserver(notify);
+        observer.observe(head);
+        return () => observer.disconnect();
+      },
+      action: 'muzeSolidFilesFoldHead'
+    },
     muzeSolidFilesViewVisible: {
       target() {
         return this.container.ownerDocument;
@@ -70,7 +82,8 @@ export const muzeSolidFileDetails = {
         this.commands.call('muzeSolidFilesBack');
       });
     },
-    muzeSolidFilesBack() {
+    muzeSolidFilesBack(button) {
+      button?.closest?.('[popover]')?.hidePopover();
       if (new URL(location.href).searchParams.has('file')) {
         if (history.state?.muzeSolidFilesFromList) {
           history.back();
@@ -174,6 +187,20 @@ export const muzeSolidFileDetails = {
         'aria-busy': 'false'
       };
     },
+    muzeSolidFilesFoldHead() {
+      const head = this.container.querySelector('.muze-solid-files-resource');
+      const actions = head?.querySelector(':scope > .solid-actions');
+      const beside = actions?.previousElementSibling;
+      if (!head || !beside || !head.checkVisibility()) {
+        return;
+      }
+      head.removeAttribute('data-solid-folded');
+      const line = beside.getBoundingClientRect();
+      const wrapped =
+        actions.getBoundingClientRect().top > line.top + line.height / 2;
+      const cut = beside.scrollWidth > beside.clientWidth + 1;
+      head.toggleAttribute('data-solid-folded', wrapped || cut);
+    },
     muzeSolidFilesFocusDetails() {
       // SimplyFlow applies panel visibility asynchronously. Focus only after
       // the destination is visible, without scrolling the surrounding chrome.
@@ -219,11 +246,14 @@ export const muzeSolidFileDetails = {
       this.runtime.detailsResource = resource;
       this.runtime.files.state.options.selected = resource;
       const name = this.actions.decodeName(resource);
-      const row = this.runtime.files.state.data.find((entry) => entry.url === resource);
       this.data.muzeSolidFilesDetailName = name;
+      this.data.muzeSolidFilesTitle = { title: name };
       this.data.muzeSolidFilesLoadingText = 'Loading ' + name + '…';
-      this.data.muzeSolidFilesDetailKind = (row?.kind || 'File') +
-        (this.runtime.folderReadOnly ? ' · read-only folder' : '');
+      const context = this.runtime.folderReadOnly ? 'read only' : '';
+      this.data.muzeSolidFilesDetailContext = context;
+      this.data.muzeSolidFilesDetailContextState = {
+        'aria-hidden': context ? null : 'true'
+      };
       document.title = this.data.muzeSolidFilesDetailName || 'Files';
       this.data.muzeSolidFilesDetailResource = resource;
       this.data.muzeSolidFilesDetails = { 'data-solid-current': '' };
@@ -247,7 +277,6 @@ export const muzeSolidFileDetails = {
       };
       this.data.muzeSolidFilesProvider = provider;
       this.data.muzeSolidFilesStandalone = {
-        title: this.data.muzeSolidFilesDetailName,
         href: this.api.launchUrl(provider, {
           webId: host.selectedWebId,
           resource
@@ -256,6 +285,8 @@ export const muzeSolidFileDetails = {
       this.data.muzeSolidFilesViewStatus = '';
       this.data.muzeSolidFilesRecovery = { hidden: '' };
       this.actions.muzeSolidFilesShowDetails();
+      await this.binding.whenIdle();
+      this.actions.muzeSolidFilesFoldHead();
       await this.actions.muzeSolidFilesOpenView();
       // Record the outer route after the frame has navigated. Both adjacent
       // history entries then refer to the current provider document.
@@ -272,6 +303,7 @@ export const muzeSolidFileDetails = {
       this.runtime.focusList = false;
       this.runtime.focusDetails = true;
       this.actions.muzeSolidFilesFocusDetails();
+      this.binding.whenIdle().then(() => this.actions.muzeSolidFilesFoldHead());
     },
     async muzeSolidFilesOpenView() {
       const resource = this.runtime.detailsResource;
@@ -318,8 +350,7 @@ export const muzeSolidFileDetails = {
         });
         this.data.muzeSolidFilesProvider = provider;
         this.data.muzeSolidFilesStandalone = {
-          href: url,
-          title: this.data.muzeSolidFilesDetailName
+          href: url
         };
         this.data.muzeSolidFilesViewStatus = '';
         this.data.muzeSolidFilesViewNotice = '';
