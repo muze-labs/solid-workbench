@@ -1,0 +1,344 @@
+<div class="muze-solid-hnpwa-detail-body">
+  {{view:muze-solid-hnpwa-detail-head:./detail-head.html}}
+
+  <div
+    class="solid-alert solid-alert-warning muze-solid-hnpwa-banner"
+    role="status"
+    hidden
+    data-simply-field="muzeSolidHnpwaItemNoticeState"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+      <use href="../assets/feather-icons.svg#wifi-off"></use>
+    </svg>
+    <div class="solid-alert-body">
+      <p
+        class="solid-alert-text"
+        data-simply-field="muzeSolidHnpwaItemNotice"
+        data-simply-transform="escape_html"
+      ></p>
+    </div>
+    <div class="solid-alert-actions">
+      <button
+        type="button"
+        class="solid-button"
+        data-simply-command="muzeSolidHnpwaRefreshItem"
+      >
+        Retry
+      </button>
+    </div>
+  </div>
+
+  <div
+    class="muze-solid-hnpwa-loading"
+    role="status"
+    hidden
+    data-simply-field="muzeSolidHnpwaItemLoadingState"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <div class="solid-progress" aria-hidden="true">
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+    </div>
+    <p
+      class="muze-solid-hnpwa-sr"
+      data-simply-field="muzeSolidHnpwaItemLoadingText"
+      data-simply-transform="escape_html"
+    >
+      Loading discussion…
+    </p>
+  </div>
+
+  <div
+    class="solid-alert solid-alert-error muze-solid-hnpwa-banner"
+    role="status"
+    hidden
+    data-simply-field="muzeSolidHnpwaItemErrorState"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+      <use href="../assets/feather-icons.svg#alert-circle"></use>
+    </svg>
+    <div class="solid-alert-body">
+      <p class="solid-alert-title">Could not load discussion</p>
+      <p
+        class="solid-alert-text"
+        data-simply-field="muzeSolidHnpwaItemError"
+        data-simply-transform="escape_html"
+      ></p>
+    </div>
+    <div class="solid-alert-actions">
+      <button
+        type="button"
+        class="solid-button"
+        data-simply-command="muzeSolidHnpwaRefreshItem"
+      >
+        Try again
+      </button>
+    </div>
+  </div>
+
+  <article
+    class="bm-reader muze-solid-hnpwa-reader"
+    hidden
+    data-simply-field="muzeSolidHnpwaReaderState"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <div class="muze-solid-hnpwa-story-card">
+      <p
+        class="bm-entry-source"
+        hidden
+        data-simply-field="muzeSolidHnpwaStoryDomainState"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+      >
+        <a
+          class="muze-solid-hnpwa-source-link"
+          target="_blank"
+          rel="noopener"
+          data-simply-field="muzeSolidHnpwaArticleLink"
+          data-simply-transform="attributes"
+          data-simply-attributes="href"
+        >
+          <span
+            data-simply-field="muzeSolidHnpwaDetailUrl"
+            data-simply-transform="escape_html"
+          ></span>
+        </a>
+      </p>
+      <p
+        class="bm-entry-meta"
+        data-simply-field="muzeSolidHnpwaDetailMeta"
+        data-simply-transform="escape_html"
+      ></p>
+      <div
+        class="solid-prose muze-solid-hnpwa-story-body"
+        hidden
+        data-simply-field="muzeSolidHnpwaItemContentState"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+      >
+        <div data-simply-field="muzeSolidHnpwaItemContentHtml"></div>
+      </div>
+    </div>
+
+    <section class="muze-solid-hnpwa-discussion" aria-label="Comments">
+      <div class="muze-solid-hnpwa-comments-head">
+        <h3
+          class="solid-group-title"
+          data-simply-field="muzeSolidHnpwaCommentsHeading"
+          data-simply-transform="escape_html"
+        >
+          comments
+        </h3>
+        <button
+          type="button"
+          class="solid-button solid-button-quiet muze-solid-hnpwa-collapse-all"
+          hidden
+          data-simply-command="muzeSolidHnpwaToggleAllComments"
+          data-simply-field="muzeSolidHnpwaCollapseAllButton"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          <span
+            data-simply-field="muzeSolidHnpwaCollapseAllLabel"
+            data-simply-transform="escape_html"
+          >
+            Collapse all
+          </span>
+        </button>
+      </div>
+
+      <ol
+        class="muze-solid-hnpwa-comments"
+        data-simply-list="muzeSolidHnpwaComments"
+      >
+        <template>
+          <li
+            class="muze-solid-hnpwa-comment"
+            data-simply-field="rowAttributes"
+            data-simply-transform="attributes"
+            data-simply-attributes="data-hnpwa-depth data-hnpwa-collapsed"
+          >
+            <div class="muze-solid-hnpwa-comment-head">
+              <button
+                type="button"
+                class="muze-solid-hnpwa-comment-toggle"
+                data-simply-command="muzeSolidHnpwaToggleComment"
+                data-simply-value=":value.id"
+                data-simply-field="toggleAttributes"
+                data-simply-transform="attributes"
+                data-simply-attributes="aria-expanded aria-label"
+              >
+                <span
+                  class="muze-solid-hnpwa-toggle-glyph"
+                  aria-hidden="true"
+                  data-simply-field="toggleGlyph"
+                  data-simply-transform="escape_html"
+                ></span>
+                <span
+                  class="muze-solid-hnpwa-comment-meta"
+                  data-simply-field="meta"
+                  data-simply-transform="escape_html"
+                ></span>
+                <span
+                  class="muze-solid-hnpwa-collapsed-summary"
+                  hidden
+                  data-simply-field="summaryAttributes"
+                  data-simply-transform="attributes"
+                  data-simply-attributes="hidden"
+                >
+                  <span
+                    data-simply-field="collapsedSummary"
+                    data-simply-transform="escape_html"
+                  ></span>
+                </span>
+              </button>
+            </div>
+            <div
+              class="bm-entry-note muze-solid-hnpwa-comment-body"
+              data-simply-field="bodyAttributes"
+              data-simply-transform="attributes"
+              data-simply-attributes="hidden"
+            >
+              <div
+                class="muze-solid-hnpwa-comment-html"
+                data-simply-field="contentHtml"
+              ></div>
+            </div>
+          </li>
+        </template>
+      </ol>
+
+      <div
+        class="solid-empty"
+        hidden
+        data-simply-field="muzeSolidHnpwaNoCommentsState"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+      >
+        <p class="solid-empty-title">no comments yet</p>
+        <p class="solid-empty-text">
+          Join the conversation on Hacker News when you are ready.
+        </p>
+      </div>
+    </section>
+  </article>
+</div>
+
+<div class="solid-pane-end muze-solid-hnpwa-detail-bar">
+  <nav
+    class="solid-command-bar solid-app-bar muze-solid-hnpwa-command-bar"
+    aria-label="Story actions"
+  >
+    <button
+      type="button"
+      class="solid-command muze-solid-hnpwa-back"
+      data-simply-command="muzeSolidHnpwaBack"
+      aria-label="Back to stories"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#arrow-left"></use></svg
+      >Back
+    </button>
+    <a
+      class="solid-command muze-solid-hnpwa-open-article"
+      target="_blank"
+      rel="noopener"
+      aria-label="Open article"
+      hidden
+      data-simply-field="muzeSolidHnpwaArticleLink"
+      data-simply-transform="attributes"
+      data-simply-attributes="href hidden"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#external-link"></use></svg
+      >Open
+    </a>
+    <a
+      class="solid-command"
+      target="_blank"
+      rel="noopener"
+      aria-label="Open on Hacker News"
+      data-simply-field="muzeSolidHnpwaHnLink"
+      data-simply-transform="attributes"
+      data-simply-attributes="href"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#message-square"></use></svg
+      >HN
+    </a>
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="muzeSolidHnpwaRefreshItem"
+      aria-label="Refresh discussion"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#refresh-cw"></use></svg
+      >Refresh
+    </button>
+    <div class="solid-menu-scope">
+      <button
+        type="button"
+        class="solid-command solid-menu-trigger"
+        popovertarget="muze-solid-hnpwa-detail-menu"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-command-icon"
+          aria-hidden="true"
+        >
+          <use href="../assets/feather-icons.svg#more-horizontal"></use></svg
+        >More
+      </button>
+      <div class="solid-menu" id="muze-solid-hnpwa-detail-menu" popover>
+        <ul role="list">
+          <li
+            hidden
+            data-simply-field="muzeSolidHnpwaArticleMenuItem"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+          >
+            <button
+              type="button"
+              class="solid-menu-item"
+              data-simply-command="muzeSolidHnpwaCopyLink"
+              data-simply-value-path="muzeSolidHnpwaDetailUrl"
+            >
+              Copy article link
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              class="solid-menu-item"
+              data-simply-command="muzeSolidHnpwaCopyLink"
+              data-simply-value-path="muzeSolidHnpwaDetailHnUrl"
+            >
+              Copy HN link
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</div>

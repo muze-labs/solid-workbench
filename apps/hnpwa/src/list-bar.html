@@ -1,0 +1,97 @@
+<div class="solid-pane-end muze-solid-hnpwa-bar">
+  <search
+    id="muze-solid-hnpwa-search"
+    class="solid-search-bar"
+    hidden
+    data-simply-field="muzeSolidHnpwaSearchPanel"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <label class="solid-search">
+      <svg class="ds-icon ds-icon-feather solid-search-icon" aria-hidden="true">
+        <use href="../assets/feather-icons.svg#search"></use>
+      </svg>
+      <input
+        class="solid-control solid-search-input"
+        type="search"
+        aria-label="Filter stories on this page"
+        aria-controls="muze-solid-hnpwa-rows"
+        placeholder="Filter stories on this page"
+        autocomplete="off"
+        data-simply-field="muzeSolidHnpwaSearchQuery"
+        data-simply-command="muzeSolidHnpwaSearch"
+        data-simply-immediate="true"
+      />
+    </label>
+    <p
+      class="solid-status"
+      role="status"
+      data-simply-field="muzeSolidHnpwaSearchResults"
+      data-simply-transform="escape_html"
+    ></p>
+  </search>
+  <nav
+    class="solid-command-bar solid-app-bar muze-solid-hnpwa-command-bar"
+    aria-label="Feed actions"
+  >
+    <a
+      class="solid-command"
+      data-muze-solid-hnpwa-route
+      data-simply-field="muzeSolidHnpwaPrevPage"
+      data-simply-transform="attributes"
+      data-simply-attributes="href aria-disabled"
+      aria-disabled="true"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#arrow-left"></use></svg
+      >Previous
+    </a>
+    <a
+      class="solid-command"
+      data-muze-solid-hnpwa-route
+      data-simply-field="muzeSolidHnpwaNextPage"
+      data-simply-transform="attributes"
+      data-simply-attributes="href aria-disabled"
+      aria-disabled="true"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#arrow-right"></use></svg
+      >Next
+    </a>
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="muzeSolidHnpwaRefreshFeed"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#refresh-cw"></use></svg
+      >Refresh
+    </button>
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="muzeSolidHnpwaToggleSearch"
+      aria-controls="muze-solid-hnpwa-search"
+      aria-expanded="false"
+      data-simply-field="muzeSolidHnpwaSearchButton"
+      data-simply-transform="attributes"
+      data-simply-attributes="aria-expanded"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#search"></use></svg
+      >Search
+    </button>
+  </nav>
+</div>

@@ -867,14 +867,15 @@ try {
     'viewer',
     'presenter',
     'notebook',
-    'documents'
+    'documents',
+    'hnpwa'
   ]) {
     console.log('Checking app widths', route);
     await visit(route);
     await wait(
       'document.querySelector(".swb-suite-main,.swb-account-controls")'
     );
-    if (route === 'files' || route === 'viewer') {
+    if (route === 'files' || route === 'viewer' || route === 'hnpwa') {
       await checkZoomLayout(page, route);
     }
     const dock = 'document.querySelector("[data-swb-inspector-dock]")';
@@ -942,7 +943,7 @@ try {
         route + ' fills main within fractional pixel rounding'
       );
       assert.equal(layout.fits, true, route + ' fits viewport');
-      if (['workbench', 'people', 'files', 'profile', 'preferences', 'viewer'].includes(route)) {
+      if (['workbench', 'people', 'files', 'profile', 'preferences', 'viewer', 'hnpwa'].includes(route)) {
         const height = await evaluate(
           'document.querySelector(".swb-account-button").getBoundingClientRect().height'
         );

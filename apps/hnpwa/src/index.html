@@ -1,0 +1,47 @@
+<section
+  class="swb-hnpwa-controls"
+  data-simply-field="muzeSolidHnpwaLocation"
+  data-simply-transform="attributes"
+  data-simply-attributes="data-muze-solid-hnpwa-detail"
+>
+  <div class="muze-solid-hnpwa-body">
+    <div class="solid-list-detail solid-list-detail-page muze-solid-hnpwa-layout">
+      <section
+        class="solid-master muze-solid-hnpwa-list-pane"
+        aria-label="Hacker News stories"
+      >
+        <header class="solid-app-header swb-suite-header muze-solid-hnpwa-header">
+          <p
+            class="solid-context muze-solid-hnpwa-context"
+            data-simply-field="muzeSolidHnpwaContext"
+            data-simply-transform="escape_html"
+          >
+            top · page 1
+          </p>
+          <h1
+            class="ds-panels-title swb-header-title solid-title"
+            tabindex="-1"
+          >
+            hacker news
+          </h1>
+        </header>
+        {{view:muze-solid-hnpwa-list:./list.html}}
+        {{view:muze-solid-hnpwa-bar:./list-bar.html}}
+      </section>
+      <section
+        class="solid-detail muze-solid-hnpwa-detail"
+        aria-label="Story and discussion"
+        data-simply-field="muzeSolidHnpwaDetailState"
+        data-simply-transform="attributes"
+        data-simply-attributes="data-solid-current"
+      >
+        {{view:muze-solid-hnpwa-detail:./detail.html}}
+      </section>
+      <div class="solid-detail-empty muze-solid-hnpwa-unselected">
+        <div class="solid-app-content">
+          Choose a story to read its links and discussion.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

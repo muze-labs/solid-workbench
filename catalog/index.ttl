@@ -2,7 +2,7 @@
 
 <> a schema:Collection ;
     schema:name "Solid Workbench apps" ;
-    schema:hasPart <#documents>, <#people>, <#files>, <#profile>, <#presenter>, <#notebook>, <#viewer>, <#preferences>, <#penny>, <#umai> .
+    schema:hasPart <#documents>, <#people>, <#files>, <#profile>, <#presenter>, <#notebook>, <#viewer>, <#preferences>, <#penny>, <#umai>, <#hnpwa> .
 
 <#people> a schema:SoftwareApplication ;
     schema:applicationCategory "People" ;
@@ -83,3 +83,11 @@
  schema:description "Read PDFs and keep separate annotation groups." ;
  schema:text "Personal page and highlighted-text annotations, stored separately from the original PDF." ;
  schema:subjectOf <documents.ttl> .
+
+<#hnpwa> a schema:SoftwareApplication ;
+    schema:applicationCategory "Reading" ;
+    schema:name "Hacker News" ;
+    schema:image <../hnpwa/icon.svg> ;
+    schema:description "Read Hacker News stories and discussions." ;
+    schema:text "Browse Top, New, Show, Ask and Jobs stories from Hacker News with collapsible comments and local offline reading of visited pages." ;
+    schema:subjectOf <hnpwa.ttl> .
