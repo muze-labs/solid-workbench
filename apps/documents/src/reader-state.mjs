@@ -8,6 +8,9 @@ import {
 const doc = 'https://vocab.muze.nl/documents#';
 const root = named('urn:muze:documents:reader');
 
+const contentsTabs = ['outline', 'pages', 'bookmarks'];
+const sizes = ['width', 'page'];
+
 function validateSpreadWidth(width) {
   if (!Number.isSafeInteger(width) || width < 720) {
     throw new Error('documents/reader-state: Invalid spread reference width.');
@@ -36,11 +39,28 @@ function settings(graph) {
   if (width) {
     validateSpreadWidth(spreadReferenceWidth);
   }
+  const contentsTab =
+    graph.one(root, doc + 'contentsTab', 'string')?.value ?? 'outline';
+  if (!contentsTabs.includes(contentsTab)) {
+    throw new Error('documents/reader-state: Unsupported contents tab.');
+  }
+  const size = graph.one(root, doc + 'pageSize', 'string')?.value ?? 'width';
+  if (!sizes.includes(size)) {
+    throw new Error('documents/reader-state: Unsupported page size.');
+  }
+  // Before the contents panel held the outline, the outline had its own
+  // panel; an open outline still opens the contents.
+  const contentsOpen =
+    graph.one(root, doc + 'contentsOpen', 'boolean')
+      ? boolean('contentsOpen')
+      : boolean('outlineOpen');
   return {
     spreadReferenceWidth,
     mode,
     zoom,
-    outlineOpen: boolean('outlineOpen'),
+    size,
+    contentsOpen,
+    contentsTab,
     annotationsOpen: boolean('annotationsOpen')
   };
 }
@@ -140,8 +160,23 @@ export class ReaderState {
             );
           }
           if (change.settings) {
-            const { zoom, outlineOpen, annotationsOpen, mode } =
+            const { zoom, contentsOpen, annotationsOpen, mode } =
               change.settings;
+            const { contentsTab, size } = change.settings;
+            if (contentsTab !== undefined) {
+              if (!contentsTabs.includes(contentsTab)) {
+                throw new Error(
+                  'documents/reader-state: Invalid contents tab.'
+                );
+              }
+              graph.set(root, doc + 'contentsTab', literal(contentsTab));
+            }
+            if (size !== undefined) {
+              if (!sizes.includes(size)) {
+                throw new Error('documents/reader-state: Invalid page size.');
+              }
+              graph.set(root, doc + 'pageSize', literal(size));
+            }
             if (mode !== undefined) {
               if (!['continuous', 'single', 'spread'].includes(mode)) {
                 throw new Error(
@@ -157,7 +192,7 @@ export class ReaderState {
               graph.set(root, doc + 'zoom', literal(zoom, xsd + 'decimal'));
             }
             for (const [key, value] of Object.entries({
-              outlineOpen,
+              contentsOpen,
               annotationsOpen
             })) {
               if (value !== undefined) {

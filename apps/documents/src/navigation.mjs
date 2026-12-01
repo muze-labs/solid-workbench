@@ -1,141 +1,23 @@
 import '@muze-labs/solid-app-data/simply-runtime.mjs';
+
+// Finding text and bookmarks: the ways back to a place in a document.
 export const muzeDocumentsNavigation = {
   commands: {
-    muzeDocumentsNavigation(_button, mode) {
-      const open =
-        this.data.muzeDocumentsNavigationPanel.hidden !== null ||
-        this.data.muzeDocumentsNavigationMode !== mode;
-      this.actions.muzeDocumentsHideSidebars();
-      this.data.muzeDocumentsNavigationMode = mode;
-      this.data.muzeDocumentsNavigationPanel.hidden = open ? null : '';
-      this.data.muzeDocumentsSearchSection.hidden =
-        mode === 'search' ? null : '';
-      this.data.muzeDocumentsBookmarksSection.hidden =
-        mode === 'bookmarks' ? null : '';
-      this.data.muzeDocumentsSearchToggle = {
-        'aria-expanded': String(open && mode === 'search')
-      };
-      this.data.muzeDocumentsBookmarksToggle = {
-        'aria-expanded': String(open && mode === 'bookmarks')
-      };
-      requestAnimationFrame(async () => {
-        const target = this.container.querySelector(
-          open
-            ? mode === 'search'
-              ? '.muze-documents-navigation [name="query"]'
-              : '.muze-documents-navigation [name="label"]'
-            : '.muze-documents-paper-scroll'
-        );
-        for (
-          let frame = 0;
-          frame < 10 && !target?.checkVisibility();
-          frame += 1
-        ) {
-          await new Promise((resolve) => requestAnimationFrame(resolve));
-        }
-        target?.focus();
-      });
-      if (open && mode === 'bookmarks') {
-        return this.runtime.host.run(() =>
-          this.actions.muzeDocumentsBookmarks()
-        );
-      }
-    },
-    muzeDocumentsSearch(form) {
-      return this.runtime.host.run(async () => {
-        const pdf = this.runtime.pdf;
-        const generation = (this.runtime.searchGeneration || 0) + 1;
-        this.runtime.searchGeneration = generation;
-        this.data.muzeDocumentsSearchResults = [];
-        const query = form.elements.query.value.trim();
-        this.data.muzeDocumentsSearchStatus = query ? 'Searching…' : '';
-        if (!pdf || !query) {
-          return;
-        }
-        await pdf.search(
-          query,
-          () =>
-            pdf === this.runtime.pdf &&
-            generation === this.runtime.searchGeneration,
-          (match) => {
-            this.data.muzeDocumentsSearchResults.push({
-              ...match,
-              id: String(this.data.muzeDocumentsSearchResults.length),
-              label: 'Page ' + match.page + ' · ' + match.context
-            });
-          }
-        );
-        if (
-          generation === this.runtime.searchGeneration &&
-          pdf === this.runtime.pdf
-        ) {
-          this.data.muzeDocumentsSearchStatus = this.data
-            .muzeDocumentsSearchResults.length
-            ? this.data.muzeDocumentsSearchResults.length +
-              (this.data.muzeDocumentsSearchResults.length === 1
-                ? ' match'
-                : ' matches')
-            : 'No matches. Scanned pages may have no text.';
-        }
-      });
-    },
-    muzeDocumentsSearchResult(_button, id) {
-      return this.runtime.host.run(async () => {
-        const match = this.data.muzeDocumentsSearchResults.find(
-          (item) => item.id === id
-        );
-        if (!match) {
-          return;
-        }
-        await this.actions.muzeDocumentsShow(match.page);
-        if (matchMedia('(max-width: 719px)').matches) {
-          this.actions.muzeDocumentsHideSidebars();
-        }
-        const layer = this.runtime.pdf.views.get(match.page)?.layer;
-        if (layer?.textContent.slice(match.start, match.end) === match.quote) {
-          const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
-          const range = document.createRange();
-          let offset = 0;
-          let began = false;
-          let node;
-          while ((node = walker.nextNode())) {
-            if (!began && match.start <= offset + node.length) {
-              range.setStart(node, match.start - offset);
-              began = true;
-            }
-            if (began && match.end <= offset + node.length) {
-              range.setEnd(node, match.end - offset);
-              CSS.highlights?.set('muze-document-search', new Highlight(range));
-              node.parentElement.scrollIntoView({
-                block: 'center',
-                inline: 'nearest'
-              });
-              break;
-            }
-            offset += node.length;
-          }
-        }
-        this.container.querySelector('.muze-documents-paper-scroll').focus();
-      });
-    },
+    // A bookmark named in the bookmarks tab.
     muzeDocumentsBookmark(form) {
       return this.runtime.host.run(async () => {
-        const position = this.actions.muzeDocumentsCapturePosition();
-        if (!position) {
-          throw new Error(
-            'documents/navigation: Open a document before bookmarking.'
-          );
-        }
-        await this.runtime.readerState.save({
-          bookmark: {
-            ...position,
-            id: 'urn:uuid:' + crypto.randomUUID(),
-            label: form.elements.label.value.trim()
-          }
-        });
+        await this.actions.muzeDocumentsAddBookmark(
+          form.elements.label.value.trim()
+        );
         form.reset();
-        await this.actions.muzeDocumentsBookmarks();
       });
+    },
+    // "bookmark this page" in more.
+    muzeDocumentsBookmarkPage() {
+      this.actions.muzeDocumentsCloseMenus('#muze-documents-more');
+      return this.runtime.host.run(() =>
+        this.actions.muzeDocumentsAddBookmark('')
+      );
     },
     muzeDocumentsBookmarkScope(input) {
       this.runtime.bookmarks.state.options.document = input.checked
@@ -172,7 +54,7 @@ export const muzeDocumentsNavigation = {
           };
         }
 
-        if (matchMedia('(max-width: 719px)').matches) {
+        if (this.actions.muzeDocumentsNarrow()) {
           this.actions.muzeDocumentsHideSidebars();
         }
         this.container.querySelector('.muze-documents-paper-scroll').focus();
@@ -186,6 +68,27 @@ export const muzeDocumentsNavigation = {
     }
   },
   actions: {
+    // An unnamed bookmark keeps an empty name; the list shows its page.
+    async muzeDocumentsAddBookmark(label) {
+      const position = this.actions.muzeDocumentsCapturePosition();
+      if (!position) {
+        throw new Error(
+          'documents/navigation: Open a document before bookmarking.'
+        );
+      }
+      await this.runtime.readerState.save({
+        bookmark: {
+          ...position,
+          id: 'urn:uuid:' + crypto.randomUUID(),
+          label
+        }
+      });
+      await this.actions.muzeDocumentsBookmarks();
+      this.runtime.host.notify(
+        'Page ' + position.page + (label ? ', ' + label : '') + '.',
+        { title: 'Bookmarked' }
+      );
+    },
     async muzeDocumentsBookmarks() {
       if (!this.runtime.bookmarks) {
         const model = simply.model({ data: [], options: { document: '' } });
@@ -215,7 +118,8 @@ export const muzeDocumentsNavigation = {
           this.data.muzeDocumentsBookmarks = model.view.current;
           this.data.muzeDocumentsBookmarksEmpty = model.view.current.length
             ? ''
-            : 'No bookmarks.';
+            : 'No bookmarks yet. Bookmark a page with bookmark this page ' +
+              'under more.';
         });
       }
       const reader = this.runtime.readerState;
@@ -225,7 +129,7 @@ export const muzeDocumentsNavigation = {
       }
       this.runtime.bookmarks.state.data = entries.map((item) => ({
         ...item,
-        location: 'Page ' + item.page,
+        location: 'page ' + item.page,
         selection: {
           'aria-current':
             item.id === this.runtime.activeBookmark ? 'true' : null,
@@ -235,6 +139,135 @@ export const muzeDocumentsNavigation = {
           ? 'Local document'
           : item.document
       }));
+    },
+    // Search every page's text. Matches are marked on the pages as they are
+    // drawn, the current one in the accent; pages with a match are marked
+    // among the thumbnails.
+    async muzeDocumentsSearch(query) {
+      const pdf = this.runtime.pdf;
+      const generation = (this.runtime.searchGeneration || 0) + 1;
+      this.runtime.searchGeneration = generation;
+      this.runtime.findMatches = [];
+      this.runtime.findAt = 0;
+      if (!pdf || query.length < 2) {
+        this.actions.muzeDocumentsClearFind();
+        return;
+      }
+      this.data.muzeDocumentsFindStatus = 'searching…';
+      const matches = [];
+      await pdf.search(
+        query,
+        () =>
+          pdf === this.runtime.pdf &&
+          generation === this.runtime.searchGeneration,
+        (match) => matches.push(match)
+      );
+      if (
+        generation !== this.runtime.searchGeneration ||
+        pdf !== this.runtime.pdf
+      ) {
+        return;
+      }
+      this.runtime.findMatches = matches;
+      // Start at the first match on or after the page being read.
+      const next = matches.findIndex((match) => match.page >= this.runtime.page);
+      this.runtime.findAt = next < 0 ? 0 : next;
+      this.data.muzeDocumentsFindStepping = {
+        disabled: matches.length < 2 ? '' : null
+      };
+      this.actions.muzeDocumentsThumbnailRows();
+      if (!matches.length) {
+        this.data.muzeDocumentsFindStatus =
+          'not found. Scanned pages may have no text.';
+        this.actions.muzeDocumentsHighlights();
+        return;
+      }
+      await this.actions.muzeDocumentsShowMatch(0);
+    },
+    async muzeDocumentsShowMatch(step) {
+      const matches = this.runtime.findMatches || [];
+      if (!matches.length) {
+        return;
+      }
+      this.runtime.findAt =
+        (this.runtime.findAt + step + matches.length) % matches.length;
+      const match = matches[this.runtime.findAt];
+      const pages = [...new Set(matches.map((each) => each.page))];
+      const listed =
+        pages.length > 8
+          ? pages.slice(0, 8).join(', ') + '…'
+          : pages.join(', ');
+      this.data.muzeDocumentsFindStatus =
+        this.runtime.findAt +
+        1 +
+        ' of ' +
+        matches.length +
+        ', on ' +
+        (pages.length === 1 ? 'page ' : 'pages ') +
+        listed;
+      if (
+        match.page !== this.runtime.page ||
+        this.runtime.effectiveReadingMode === 'continuous'
+      ) {
+        await this.actions.muzeDocumentsShow(match.page);
+      }
+      this.actions.muzeDocumentsHighlights();
+      const current = this.runtime.findRange;
+      current?.startContainer.parentElement?.scrollIntoView({
+        block: 'center',
+        inline: 'nearest'
+      });
+    },
+    muzeDocumentsClearFind() {
+      clearTimeout(this.runtime.findTimer);
+      this.runtime.searchGeneration = (this.runtime.searchGeneration || 0) + 1;
+      this.runtime.findMatches = [];
+      this.runtime.findAt = 0;
+      this.data.muzeDocumentsFindStatus = '';
+      this.data.muzeDocumentsFindStepping = { disabled: '' };
+      CSS.highlights?.delete('muze-document-search');
+      CSS.highlights?.delete('muze-document-search-current');
+      this.actions.muzeDocumentsThumbnailRows();
+    },
+    muzeDocumentsFindKeys(event) {
+      if (event.isComposing) {
+        return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        return this.runtime.host.run(() =>
+          this.actions.muzeDocumentsShowMatch(event.shiftKey ? -1 : 1)
+        );
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.commands.muzeDocumentsFindToggle.call(this);
+      }
+    },
+    // The text range of a match on a drawn page, or null.
+    muzeDocumentsMatchRange(match) {
+      const layer = this.runtime.pdf?.views.get(match.page)?.layer;
+      if (layer?.textContent.slice(match.start, match.end) !== match.quote) {
+        return null;
+      }
+      const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      let offset = 0;
+      let began = false;
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!began && match.start <= offset + node.length) {
+          range.setStart(node, match.start - offset);
+          began = true;
+        }
+        if (began && match.end <= offset + node.length) {
+          range.setEnd(node, match.end - offset);
+          return range;
+        }
+        offset += node.length;
+      }
+      return null;
     }
   }
 };

@@ -123,6 +123,16 @@ export class AnnotationGroup {
           ? graph.one(selector, oa + 'exact', 'string')?.value || ''
           : '',
         html: body ? graph.one(body, rdf + 'value', 'string', true).value : '',
+        // Shown only as a date; a value that is not one is ignored, not an
+        // error, and stays in the graph.
+        created:
+          graph
+            .values(subject, dct + 'created')
+            .find(
+              (term) =>
+                term.termType === 'Literal' &&
+                !Number.isNaN(new Date(term.value).getTime())
+            )?.value || '',
         paragraph: graph.one(target, doc + 'paragraph', 'string')?.value || '',
         start: graph.one(target, doc + 'pageTextStart', 'integer')?.value,
         end: graph.one(target, doc + 'pageTextEnd', 'integer')?.value
@@ -388,6 +398,20 @@ export class AnnotationGroup {
       }
     }
     graph.set(subject, oa + 'hasBody', body);
+    // Web Annotation motivations: words make a comment, none a highlight.
+    // Other motivations (such as tagging) are someone else's and stay.
+    const motivations = graph.values(subject, oa + 'motivatedBy');
+    if (
+      motivations.every((motivation) =>
+        [oa + 'highlighting', oa + 'commenting'].includes(motivation.id)
+      )
+    ) {
+      graph.set(
+        subject,
+        oa + 'motivatedBy',
+        named(oa + (html ? 'commenting' : 'highlighting'))
+      );
+    }
     graph.add(body, rdf + 'type', named(oa + 'TextualBody'));
     graph.set(body, dct + 'format', literal('text/html'));
     graph.set(body, rdf + 'value', literal(html));

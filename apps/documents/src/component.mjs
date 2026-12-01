@@ -30,16 +30,6 @@ export const muzeDocuments = {
       return next(context);
     }
   },
-  behaviors: {
-    muzeDocumentsAnnotationDialog(dialog) {
-      const cancel = (event) => {
-        event.preventDefault();
-        this.commands.muzeDocumentsCloseNote.call(this);
-      };
-      dialog.addEventListener('cancel', cancel);
-      return () => dialog.removeEventListener('cancel', cancel);
-    }
-  },
   events: {
     muzeDocumentsPaperResize: {
       subscribe(notify) {
@@ -54,9 +44,28 @@ export const muzeDocuments = {
       },
       action: 'muzeDocumentsResizePaged'
     },
+    muzeDocumentsSwipe: {
+      subscribe(notify) {
+        const scroller = this.container.querySelector(
+          '.muze-documents-paper-scroll'
+        );
+        const types = ['touchstart', 'touchend', 'touchcancel'];
+        for (const type of types) {
+          scroller.addEventListener(type, notify, { passive: true });
+        }
+        return () => {
+          for (const type of types) {
+            scroller.removeEventListener(type, notify, { passive: true });
+          }
+        };
+      },
+      action: 'muzeDocumentsSwipe'
+    },
     muzeDocumentsPagedKeys: {
+      // Page keys turn pages from anywhere in the reader, such as the
+      // command that just switched to one or two pages at a time.
       target() {
-        return this.container.querySelector('.muze-documents-paper-scroll');
+        return document;
       },
       type: 'keydown',
       action: 'muzeDocumentsPagedKeys'
@@ -84,10 +93,43 @@ export const muzeDocuments = {
     },
     muzeDocumentsThumbnailsScroll: {
       target() {
-        return this.container.querySelector('.muze-documents-thumbnails');
+        return this.container.querySelector(
+          '.muze-documents-contents-content'
+        );
       },
       type: 'scroll',
       action: 'muzeDocumentsRenderThumbnails'
+    },
+    // On a phone the side panels lie over the pages: Escape or a tap on the
+    // dimmed pages closes them, as solid-design's side panels do.
+    muzeDocumentsSideKeys: {
+      target() {
+        return this.container;
+      },
+      type: 'keydown',
+      action: 'muzeDocumentsSideKeys'
+    },
+    muzeDocumentsSideDim: {
+      target() {
+        return this.container.querySelector('.muze-documents-layout');
+      },
+      type: 'click',
+      action: 'muzeDocumentsSideDim'
+    },
+    muzeDocumentsFindKeys: {
+      target() {
+        return this.container.querySelector('[data-find-input]');
+      },
+      type: 'keydown',
+      action: 'muzeDocumentsFindKeys'
+    },
+    // Pressing a selection command must not clear the selected PDF text.
+    muzeDocumentsSelectionBarPress: {
+      target() {
+        return this.container.querySelector('.muze-documents-selection-bar');
+      },
+      type: 'pointerdown',
+      action: 'muzeDocumentsKeepSelection'
     },
     muzeDocumentsParagraphPointer: {
       subscribe(notify) {
@@ -169,40 +211,31 @@ export const muzeDocuments = {
   },
   commands: {
     muzeDocumentsDialog(_button, name) {
+      this.actions.muzeDocumentsCloseMenus();
       const dialog = this.container.querySelector(
         '[data-document-dialog="' + name + '"]'
       );
       return this.actions.solidOpenDialog(dialog);
     },
-    async muzeDocumentsNotes() {
-      if (
-        matchMedia('(max-width: 719px)').matches &&
-        this.data.muzeDocumentsNotesPanel.hidden !== null
-      ) {
-        this.actions.muzeDocumentsHideSidebars();
-      }
-      const hidden = this.data.muzeDocumentsNotesPanel.hidden === null;
-      this.data.muzeDocumentsNotesPanel.hidden = hidden ? '' : null;
-      if (!hidden) {
-        this.actions.muzeDocumentsActivateNotes(
-          this.runtime.activeNoteKeys || []
-        );
-      }
-      if (hidden) {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        this.container
-          .querySelector(
-            (matchMedia('(max-width: 719px)').matches
-              ? '.muze-documents-panel-handles '
-              : '.muze-documents-tools ') +
-              '[data-simply-command="muzeDocumentsNotes"]'
-          )
-          ?.focus();
-      }
+    // The bar's contents and notes commands open and close a side panel.
+    // On a phone only one panel shows at a time, over the pages.
+    async muzeDocumentsSide(_button, name) {
+      const panel =
+        name === 'notes'
+          ? this.data.muzeDocumentsNotesPanel
+          : this.data.muzeDocumentsContentsPanel;
+      const open = panel.hidden !== null;
+      await this.actions.muzeDocumentsShowSide(name, open);
+      const setting =
+        name === 'notes' ? 'annotationsOpen' : 'contentsOpen';
       await this.runtime.host.run(() =>
-        this.runtime.readerState.save({
-          settings: { annotationsOpen: !hidden }
-        })
+        this.runtime.readerState.save({ settings: { [setting]: open } })
+      );
+    },
+    muzeDocumentsContentsTab(_button, tab) {
+      this.actions.muzeDocumentsShowContentsTab(tab);
+      return this.runtime.host.run(() =>
+        this.runtime.readerState.save({ settings: { contentsTab: tab } })
       );
     },
     muzeDocumentsOpen(form) {
@@ -239,13 +272,17 @@ export const muzeDocuments = {
         this.runtime.effectiveReadingMode === 'spread'
           ? Math.floor((this.runtime.page - 1) / 2) * 2 + 1 + amount * 2
           : this.runtime.page + amount;
-      const edgeFocused = button?.matches('.muze-documents-turn:focus');
+      const focused = Boolean(button) && document.activeElement === button;
       return this.runtime.host.run(async () => {
         await this.actions.muzeDocumentsShow(page);
+        await this.binding.whenIdle();
+        // At the first or last page the button goes away or is disabled;
+        // keep the keyboard in the pages rather than losing it.
         if (
-          edgeFocused &&
-          button.hidden &&
-          document.activeElement === document.body
+          focused &&
+          (button.hidden || button.disabled) &&
+          (document.activeElement === document.body ||
+            document.activeElement === button)
         ) {
           this.container
             .querySelector('.muze-documents-paper-scroll')
@@ -269,30 +306,60 @@ export const muzeDocuments = {
         );
       });
     },
+    muzeDocumentsSize(_button, size) {
+      const position = this.actions.muzeDocumentsCapturePosition();
+      this.runtime.size = size;
+      this.actions.muzeDocumentsReadingChoices();
+      this.actions.muzeDocumentsCloseMenus('#muze-documents-reading-mode');
+      return this.runtime.host.run(async () => {
+        await this.runtime.readerState.save({ settings: { size } });
+        await this.actions.muzeDocumentsShow(
+          position?.page || this.runtime.page || 1,
+          position?.fraction || 0
+        );
+      });
+    },
     muzeDocumentsRotate() {
+      this.actions.muzeDocumentsCloseMenus('#muze-documents-more');
       this.runtime.rotation = (this.runtime.rotation + 90) % 360;
       return this.runtime.host.run(() =>
         this.actions.muzeDocumentsShow(this.runtime.page)
       );
     },
-    muzeDocumentsFind(form) {
-      return this.runtime.host.run(async () => {
-        if (!this.runtime.pdf) {
-          return;
-        }
-        const page = await this.runtime.pdf.find(
-          form.elements.query.value,
-          this.runtime.page
+    // Find: the bar above the app bar. Typing searches the whole document;
+    // Enter and Shift+Enter (or the arrows) step through the matches.
+    muzeDocumentsFindToggle() {
+      const open = this.data.muzeDocumentsFindBar.hidden !== null;
+      this.data.muzeDocumentsFindBar = { hidden: open ? null : '' };
+      this.data.muzeDocumentsFindToggle = { 'aria-expanded': String(open) };
+      if (open) {
+        requestAnimationFrame(() =>
+          this.container.querySelector('[data-find-input]').focus()
         );
-        if (page) {
-          await this.actions.muzeDocumentsShow(page);
-          await this.actions.solidCloseDialog(form.closest('dialog'));
-        }
-        else {
-          this.data.muzeDocumentsStatus =
-            'Text not found. Scanned pages may have no text.';
-        }
-      });
+        return;
+      }
+      const input = this.container.querySelector('[data-find-input]');
+      input.value = '';
+      this.actions.muzeDocumentsClearFind();
+      this.container
+        .querySelector('[data-simply-command="muzeDocumentsFindToggle"]')
+        .focus();
+    },
+    muzeDocumentsFind(input) {
+      clearTimeout(this.runtime.findTimer);
+      // Wait for a pause in typing: a search reads every page's text.
+      this.runtime.findTimer = setTimeout(
+        () =>
+          this.runtime.host.run(() =>
+            this.actions.muzeDocumentsSearch(input.value.trim())
+          ),
+        250
+      );
+    },
+    muzeDocumentsFindStep(_button, step) {
+      return this.runtime.host.run(() =>
+        this.actions.muzeDocumentsShowMatch(Number(step))
+      );
     },
     muzeDocumentsDownload() {
       if (this.runtime.bytes) {
@@ -322,6 +389,7 @@ export const muzeDocuments = {
       });
     },
     muzeDocumentsPageNote() {
+      this.actions.muzeDocumentsCloseMenus('#muze-documents-more');
       return this.runtime.host.run(() =>
         this.actions.muzeDocumentsAddNote({ page: this.runtime.page })
       );
@@ -368,68 +436,41 @@ export const muzeDocuments = {
         })
       );
     },
-    async muzeDocumentsToggleThumbnails() {
-      this.data.muzeDocumentsNavigationPanel.hidden = '';
-      this.data.muzeDocumentsSearchToggle = { 'aria-expanded': 'false' };
-      this.data.muzeDocumentsBookmarksToggle = { 'aria-expanded': 'false' };
-      const open = this.data.muzeDocumentsThumbnailsPanel.hidden !== null;
-      this.data.muzeDocumentsThumbnailsPanel.hidden = open ? null : '';
-      this.data.muzeDocumentsThumbnailsToggle['aria-expanded'] = String(open);
-      if (open) {
-        if (matchMedia('(max-width: 719px)').matches) {
-          this.data.muzeDocumentsNotesPanel.hidden = '';
-        }
-        this.data.muzeDocumentsOutlinePanel.hidden = '';
-        this.data.muzeDocumentsOutlineToggle['aria-expanded'] = 'false';
-        this.actions.muzeDocumentsThumbnailRows();
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        return this.runtime.host.run(() =>
-          this.actions.muzeDocumentsRenderThumbnails()
-        );
-      }
-      this.runtime.pdf?.retainThumbnails();
-    },
-    muzeDocumentsToggleOutline() {
-      this.data.muzeDocumentsNavigationPanel.hidden = '';
-      this.data.muzeDocumentsSearchToggle = { 'aria-expanded': 'false' };
-      this.data.muzeDocumentsBookmarksToggle = { 'aria-expanded': 'false' };
-      const expanded = this.data.muzeDocumentsOutlinePanel.hidden !== null;
-      if (expanded) {
-        if (matchMedia('(max-width: 719px)').matches) {
-          this.data.muzeDocumentsNotesPanel.hidden = '';
-        }
-        this.data.muzeDocumentsThumbnailsPanel.hidden = '';
-        this.data.muzeDocumentsThumbnailsToggle['aria-expanded'] = 'false';
-        this.runtime.pdf?.retainThumbnails();
-      }
-      this.data.muzeDocumentsOutlinePanel.hidden = expanded ? null : '';
-      this.data.muzeDocumentsOutlineToggle['aria-expanded'] = String(expanded);
-      return this.runtime.host.run(() =>
-        this.runtime.readerState.save({
-          settings: { outlineOpen: expanded }
-        })
-      );
-    },
     muzeDocumentsOutline(_button, page) {
       return this.runtime.host.run(async () => {
         await this.actions.muzeDocumentsShow(Number(page));
-        if (matchMedia('(max-width: 719px)').matches) {
+        if (this.actions.muzeDocumentsNarrow()) {
           this.actions.muzeDocumentsHideSidebars();
         }
       });
     },
     muzeDocumentsSelectionNote() {
       const selection = this.runtime.pdf?.selection();
+      this.actions.muzeDocumentsHideSelectionBar();
       if (!selection) {
         this.data.muzeDocumentsStatus =
-          'Select PDF text first, or use Note on page.';
+          'Select text in the PDF first, or use note on this page.';
         return;
       }
       return this.runtime.host.run(() =>
         this.actions.muzeDocumentsAddNote(selection)
       );
     },
+    // A highlight is a note without words: it goes straight into the layer
+    // that takes new notes, and shows in the notes panel.
+    muzeDocumentsHighlightSelection() {
+      const selection = this.runtime.pdf?.selection();
+      this.actions.muzeDocumentsHideSelectionBar();
+      if (!selection) {
+        return;
+      }
+      getSelection().removeAllRanges();
+      return this.runtime.host.run(() =>
+        this.actions.muzeDocumentsAddHighlight(selection)
+      );
+    },
     muzeDocumentsEditNote(_button, key) {
+      this.actions.muzeDocumentsCloseMenus();
       const item = this.runtime.notes.state.data.find(
         (note) => note.key === key
       );
@@ -444,11 +485,120 @@ export const muzeDocuments = {
       this.runtime.newNote = false;
       return this.runtime.host.run(() => this.actions.muzeDocumentsEdit(id));
     },
-    muzeDocumentsAnnotationScope() {
-      const all = this.runtime.notes.state.options.scope !== 'all';
-      this.runtime.notes.state.options.scope = all ? 'all' : 'visible';
-      this.data.muzeDocumentsAnnotationScope['aria-pressed'] = String(all);
+    muzeDocumentsAnnotationScope(input) {
+      this.runtime.notes.state.options.scope = input.checked
+        ? 'visible'
+        : 'all';
+      this.data.muzeDocumentsAnnotationScope = {
+        checked: input.checked ? '' : null
+      };
       this.actions.muzeDocumentsRefresh();
+    },
+    muzeDocumentsShowLayer(input, id) {
+      const group = this.runtime.groups.get(id);
+      if (!group) {
+        return;
+      }
+      group.hidden = !input.checked;
+      return this.runtime.host.run(async () => {
+        await this.actions.muzeDocumentsPersist(group);
+        this.actions.muzeDocumentsRefresh();
+      });
+    },
+    muzeDocumentsDeleteNote(_button, key) {
+      this.actions.muzeDocumentsCloseMenus();
+      const item = this.runtime.notes.state.data.find(
+        (note) => note.key === key
+      );
+      const group = item && this.runtime.groups.get(item.groupId);
+      if (!group || (group.external && !group.allowWriting)) {
+        return;
+      }
+      return this.runtime.host.run(async () => {
+        if (this.runtime.editing && this.runtime.noteId === item.id) {
+          throw new Error('documents: Finish editing this note first.');
+        }
+        group.remove(item.id);
+        await this.actions.muzeDocumentsPersist(group);
+        this.actions.muzeDocumentsRefresh();
+        this.runtime.host.notify(
+          group.remote
+            ? 'Note deleted on this device. Save the layer to your pod to ' +
+                'delete it there too.'
+            : 'Note deleted.'
+        );
+      });
+    },
+    // Copying makes a new note in the other layer; this one stays as it is.
+    muzeDocumentsCopyNoteAsk(_button, key) {
+      this.actions.muzeDocumentsCloseMenus();
+      const item = this.runtime.notes.state.data.find(
+        (note) => note.key === key
+      );
+      if (!item) {
+        return;
+      }
+      const destinations = this.data.muzeDocumentsGroups.filter(
+        (group) => group.id !== item.groupId
+      );
+      if (!destinations.length) {
+        this.runtime.host.notify(
+          'Make another layer first, under layers… in more.'
+        );
+        return;
+      }
+      this.runtime.copyKey = key;
+      this.data.muzeDocumentsCopyQuote = { hidden: item.quote ? null : '' };
+      this.data.muzeDocumentsCopyQuoteText = item.quote;
+      this.data.muzeDocumentsCopyBody = item.html;
+      this.data.muzeDocumentsCopyDestinations = destinations.map(
+        (group, index) => ({
+          attributes: {
+            ...group.attributes,
+            selected: index === 0 ? '' : null
+          }
+        })
+      );
+      return this.actions.solidOpenDialog(
+        this.container.querySelector('[data-document-dialog="copy"]')
+      );
+    },
+    muzeDocumentsCopyNote(form) {
+      const item = this.runtime.notes.state.data.find(
+        (note) => note.key === this.runtime.copyKey
+      );
+      const source = item && this.runtime.groups.get(item.groupId);
+      const destination = this.runtime.groups.get(
+        form.elements.destination.value
+      );
+      return this.runtime.host.run(async () => {
+        if (!source || !destination) {
+          throw new Error('documents: Choose a layer to copy the note to.');
+        }
+        if (destination.external && !destination.allowWriting) {
+          throw new Error('documents: That layer is read only here.');
+        }
+        const id = destination.add({
+          document: item.document,
+          digest: item.digest,
+          page: item.page,
+          quote: item.quote,
+          paragraph: item.paragraph,
+          start: item.start === undefined ? undefined : Number(item.start),
+          end: item.end === undefined ? undefined : Number(item.end),
+          creator:
+            this.runtime.owner || destination.root.id + '#anonymous-author'
+        });
+        if (item.html) {
+          destination.setBody(id, item.html, source.fragment(item.id));
+        }
+        await this.actions.muzeDocumentsPersist(destination);
+        await this.actions.solidCloseDialog(form.closest('dialog'));
+        this.actions.muzeDocumentsRefresh();
+        this.runtime.host.notify(
+          'Copied to ' + destination.name + '. The original stays as it is.'
+        );
+      });
     },
     muzeDocumentsSearchAnnotations(input) {
       this.runtime.notes.state.options.search = input.value
@@ -456,6 +606,7 @@ export const muzeDocuments = {
         .toLowerCase();
     },
     muzeDocumentsGoNote(_button, id) {
+      this.actions.muzeDocumentsCloseMenus();
       return this.runtime.host.run(async () => {
         const note = this.runtime.notes.state.data.find(
           (item) => item.key === id || item.id === id
@@ -469,7 +620,7 @@ export const muzeDocuments = {
           return;
         }
         await this.actions.muzeDocumentsShow(note.page);
-        if (matchMedia('(max-width: 719px)').matches) {
+        if (this.actions.muzeDocumentsNarrow()) {
           this.actions.muzeDocumentsHideSidebars();
         }
         this.container.querySelector('.muze-documents-paper-scroll')?.focus();
@@ -621,17 +772,29 @@ export const muzeDocuments = {
   actions: {
     muzeDocumentsReadingChoices() {
       const mode = this.runtime.readingMode || 'continuous';
+      const size = this.runtime.size || 'width';
       this.data.muzeDocumentsReadingModes = [
-        { id: 'continuous', label: 'Scrolling' },
-        { id: 'single', label: 'Single page' },
-        { id: 'spread', label: 'Two pages' }
+        { id: 'continuous', label: 'one below the other' },
+        { id: 'single', label: 'one at a time' },
+        { id: 'spread', label: 'two side by side' }
       ].map((entry) => ({
         ...entry,
         selection: { 'aria-current': entry.id === mode ? 'true' : null }
       }));
+      this.data.muzeDocumentsSizes = [
+        { id: 'width', label: 'fit the width' },
+        { id: 'page', label: 'whole page' }
+      ].map((entry) => ({
+        ...entry,
+        selection: { 'aria-current': entry.id === size ? 'true' : null }
+      }));
     },
     muzeDocumentsPagedLayout(number) {
       const frame = this.container.querySelector('.muze-documents-paper-frame');
+      // Whole pages fit below the document's header. Its own height is the
+      // same before and after the reading mode changes.
+      const head = this.container.querySelector('.muze-documents-head');
+      const height = frame.clientHeight - head.offsetHeight;
       const wantsSpread = this.runtime.readingMode === 'spread';
       const spread = wantsSpread && frame.clientWidth >= 720;
       const first = spread ? number - ((number - 1) % 2) : number;
@@ -655,7 +818,7 @@ export const muzeDocuments = {
           ? (referenceWidth - gap) / 2
           : this.runtime.singleReferenceWidth;
       const zoom = this.runtime.zoom;
-      const heightFit = frame.clientHeight / tallest;
+      const heightFit = Math.floor((height / tallest) * 100) / 100;
       const availableWidth = (frame.clientWidth - gap) / 2;
       const zoomedWidth =
         zoom <= 1
@@ -674,7 +837,8 @@ export const muzeDocuments = {
       const page = pdf.pageDimensions(number, this.runtime.rotation);
       const singleFit = Math.min(
         frame.clientWidth,
-        (frame.clientHeight * page.width) / page.height
+        Math.floor(((height * page.width) / page.height) * 100) /
+          100
       );
       const width =
         zoom <= 1
@@ -686,7 +850,6 @@ export const muzeDocuments = {
       if (
         !this.runtime.pdf ||
         !this.runtime.readerReady ||
-        this.runtime.editing ||
         this.runtime.effectiveReadingMode === 'continuous'
       ) {
         return;
@@ -710,10 +873,66 @@ export const muzeDocuments = {
         )
       );
     },
+    // One or two pages at a time, a sideways swipe turns the page, as the
+    // turn buttons and the page keys do.
+    muzeDocumentsSwipe(event) {
+      const scroller = this.container.querySelector(
+        '.muze-documents-paper-scroll'
+      );
+      if (event.type === 'touchstart') {
+        const touch = event.touches.length === 1 ? event.touches[0] : null;
+        this.runtime.swipe = touch
+          ? { x: touch.clientX, y: touch.clientY, left: scroller.scrollLeft }
+          : null;
+        return;
+      }
+      const start = this.runtime.swipe;
+      this.runtime.swipe = null;
+      if (
+        !start ||
+        event.type !== 'touchend' ||
+        this.runtime.effectiveReadingMode === 'continuous' ||
+        !this.runtime.pdf
+      ) {
+        return;
+      }
+      const touch = event.changedTouches[0];
+      const across = touch.clientX - start.x;
+      const down = touch.clientY - start.y;
+      if (Math.abs(across) < 48 || Math.abs(across) < 2 * Math.abs(down)) {
+        return;
+      }
+      // Selecting text with a finger moves sideways too.
+      if (String(getSelection() || '')) {
+        return;
+      }
+      // A zoomed page wider than the screen pans first; at its edge the
+      // next swipe turns the page.
+      const widest = scroller.scrollWidth - scroller.clientWidth;
+      if (
+        (across < 0 && start.left < widest - 1) ||
+        (across > 0 && start.left > 1)
+      ) {
+        return;
+      }
+      return this.commands.muzeDocumentsPage.call(
+        this,
+        null,
+        across < 0 ? 1 : -1
+      );
+    },
     muzeDocumentsPagedKeys(event) {
+      // Leave the keys to places that use them themselves: text fields,
+      // menus, dialogs, the side panels and their tabs.
+      const ownKeys = event.target.closest?.(
+        'input, textarea, select, [contenteditable], dialog, [popover], ' +
+          '.solid-side, .solid-pivot-headers'
+      );
       if (
         this.runtime.effectiveReadingMode === 'continuous' ||
-        event.target !== event.currentTarget ||
+        event.defaultPrevented ||
+        ownKeys ||
+        !this.container.querySelector('.muze-documents-reader').checkVisibility() ||
         event.isComposing ||
         event.ctrlKey ||
         event.metaKey ||
@@ -931,13 +1150,15 @@ export const muzeDocuments = {
       if (!card) {
         return;
       }
-      const bounds = panel.getBoundingClientRect();
+      // The panel's content scrolls below its fixed header.
+      const scroller = panel.querySelector('.solid-side-content');
+      const bounds = scroller.getBoundingClientRect();
       const box = card.getBoundingClientRect();
       if (box.top < bounds.top) {
-        panel.scrollTop += box.top - bounds.top;
+        scroller.scrollTop += box.top - bounds.top;
       }
       else if (box.bottom > bounds.bottom) {
-        panel.scrollTop += box.bottom - bounds.bottom;
+        scroller.scrollTop += box.bottom - bounds.bottom;
       }
     },
     muzeDocumentsCardClick(event) {
@@ -984,47 +1205,122 @@ export const muzeDocuments = {
       }
       this.runtime.lastHitKeys = hit;
     },
-    muzeDocumentsSourceColor(group) {
-      if (
-        Number.isFinite(group.colorHue) &&
-        group.colorHue >= 0 &&
-        group.colorHue < 360
-      ) {
-        return group.colorHue;
+    // Layers are coloured like collections: lines on a metro map, never in
+    // the accent colour. A layer keeps the colour it was given on this
+    // device. The values are solid-design's accent colours (accents.css).
+    muzeDocumentsLayerColour(group) {
+      const palette = {
+        teal: '#00aba9',
+        amber: '#f0a30a',
+        magenta: '#d80073',
+        emerald: '#008a00',
+        orange: '#fa6800',
+        violet: '#aa00ff',
+        crimson: '#a20025',
+        lime: '#a4c400',
+        indigo: '#6a00ff',
+        brown: '#825a2c',
+        olive: '#6d8764'
+      };
+      if (!palette[group.colour]) {
+        const used = new Set(
+          [...this.runtime.groups.values()].map((entry) => entry.colour)
+        );
+        const names = Object.keys(palette);
+        group.colour =
+          names.find((name) => !used.has(name)) ||
+          names[this.runtime.groups.size % names.length];
       }
-      const used = new Set(
-        [...this.runtime.groups.values()].map((entry) => entry.colorHue)
-      );
-      let index = 0;
-      let hue;
-      do {
-        hue = Math.round(((210 + index * 137.508) % 360) * 1000) / 1000;
-        index += 1;
-      } while (used.has(hue));
-      group.colorHue = hue;
-      return hue;
+      return { name: group.colour, value: palette[group.colour] };
     },
-    muzeDocumentsExclusiveReaderPanel() {
-      const navigationOpen =
-        this.data.muzeDocumentsNavigationPanel.hidden === null;
-      if (navigationOpen) {
-        this.data.muzeDocumentsThumbnailsPanel.hidden = '';
-        this.data.muzeDocumentsThumbnailsToggle['aria-expanded'] = 'false';
+    // Below 40rem the side panels lie over the pages (solid-design's
+    // container query on .solid-sides).
+    muzeDocumentsNarrow() {
+      const layout = this.container.querySelector('.muze-documents-layout');
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      // Before the reader shows, the window is the best measure.
+      return (layout.clientWidth || innerWidth) <= 40 * rem;
+    },
+    async muzeDocumentsShowSide(name, open, { focus = true } = {}) {
+      const isNotes = name === 'notes';
+      const panelKey = isNotes
+        ? 'muzeDocumentsNotesPanel'
+        : 'muzeDocumentsContentsPanel';
+      const toggleKey = isNotes
+        ? 'muzeDocumentsNotesToggle'
+        : 'muzeDocumentsContentsToggle';
+      const narrow = this.actions.muzeDocumentsNarrow();
+      if (open && narrow) {
+        // One panel at a time over the pages.
+        this.actions.muzeDocumentsShowSide(isNotes ? 'contents' : 'notes', false, {
+          focus: false
+        });
+      }
+      const panel = this.container.querySelector(
+        isNotes ? '.muze-documents-notes' : '.muze-documents-contents'
+      );
+      const hadFocus = panel.contains(document.activeElement);
+      this.data[panelKey] = { hidden: open ? null : '' };
+      this.data[toggleKey] = { 'aria-expanded': String(open) };
+      if (open && isNotes) {
+        this.actions.muzeDocumentsActivateNotes(
+          this.runtime.activeNoteKeys || []
+        );
+      }
+      if (open && !isNotes && this.runtime.contentsTab === 'pages') {
+        this.actions.muzeDocumentsThumbnailRows();
+        requestAnimationFrame(() =>
+          this.actions.muzeDocumentsRenderThumbnails()
+        );
+      }
+      if (!open && !isNotes) {
         this.runtime.pdf?.retainThumbnails();
       }
-      if (
-        navigationOpen ||
-        this.data.muzeDocumentsThumbnailsPanel.hidden === null
-      ) {
-        this.data.muzeDocumentsOutlinePanel.hidden = '';
-        this.data.muzeDocumentsOutlineToggle['aria-expanded'] = 'false';
+      if (!focus) {
+        return;
+      }
+      await this.binding.whenIdle();
+      if (open && narrow) {
+        // Over the pages, the panel takes focus.
+        panel
+          .querySelector(
+            '.solid-side-content :is(a[href], button, input, select, textarea)'
+          )
+          ?.focus();
+      }
+      else if (!open && hadFocus) {
+        this.container
+          .querySelector(
+            '.muze-documents-tools [aria-controls="' + panel.id + '"]'
+          )
+          ?.focus();
+      }
+    },
+    muzeDocumentsShowContentsTab(tab) {
+      this.runtime.contentsTab = tab;
+      const panels = {
+        outline: ['muzeDocumentsOutlinePanel', 'muzeDocumentsOutlineTab'],
+        pages: ['muzeDocumentsThumbnailsPanel', 'muzeDocumentsThumbnailsTab'],
+        bookmarks: ['muzeDocumentsBookmarksPanel', 'muzeDocumentsBookmarksTab']
+      };
+      for (const [name, [panel, header]] of Object.entries(panels)) {
+        this.data[panel] = { hidden: name === tab ? null : '' };
+        this.data[header] = { 'aria-pressed': String(name === tab) };
+      }
+      if (tab === 'pages') {
+        this.actions.muzeDocumentsThumbnailRows();
+        requestAnimationFrame(() =>
+          this.actions.muzeDocumentsRenderThumbnails()
+        );
+      }
+      else {
+        this.runtime.pdf?.retainThumbnails();
       }
     },
     muzeDocumentsRememberDesktopPanes() {
       this.runtime.desktopPanes = {
-        outline: this.data.muzeDocumentsOutlinePanel.hidden,
-        notes: this.data.muzeDocumentsNotesPanel.hidden,
-        thumbnails: this.data.muzeDocumentsThumbnailsPanel.hidden
+        contents: this.data.muzeDocumentsContentsPanel.hidden === null,
+        notes: this.data.muzeDocumentsNotesPanel.hidden === null
       };
     },
     muzeDocumentsRestoreDesktopPanes() {
@@ -1032,52 +1328,115 @@ export const muzeDocuments = {
       if (!saved) {
         return;
       }
-      this.data.muzeDocumentsOutlinePanel.hidden = saved.outline;
-      this.data.muzeDocumentsNotesPanel.hidden = saved.notes;
-      this.data.muzeDocumentsThumbnailsPanel.hidden = saved.thumbnails;
-      this.data.muzeDocumentsOutlineToggle['aria-expanded'] = String(
-        saved.outline === null
+      this.actions.muzeDocumentsShowSide('contents', saved.contents, {
+        focus: false
+      });
+      this.actions.muzeDocumentsShowSide('notes', saved.notes, {
+        focus: false
+      });
+    },
+    muzeDocumentsHideSidebars() {
+      const panels = this.container.querySelectorAll(
+        '.muze-documents-contents, .muze-documents-notes'
       );
-      this.data.muzeDocumentsThumbnailsToggle['aria-expanded'] = String(
-        saved.thumbnails === null
+      if ([...panels].some((panel) => panel.contains(document.activeElement))) {
+        this.container.querySelector('.muze-documents-paper-scroll').focus();
+      }
+      this.actions.muzeDocumentsShowSide('contents', false, { focus: false });
+      if (!this.runtime.editing) {
+        this.actions.muzeDocumentsShowSide('notes', false, { focus: false });
+      }
+    },
+    muzeDocumentsSideKeys(event) {
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        !this.actions.muzeDocumentsNarrow() ||
+        event.target.closest('dialog, [popover], [data-note-editor]')
+      ) {
+        return;
+      }
+      const panel = event.target.closest(
+        '.muze-documents-contents, .muze-documents-notes'
       );
-      this.actions.muzeDocumentsExclusiveReaderPanel();
-      if (this.data.muzeDocumentsThumbnailsPanel.hidden === null) {
-        requestAnimationFrame(() =>
-          this.actions.muzeDocumentsRenderThumbnails()
+      if (panel) {
+        event.preventDefault();
+        this.actions.muzeDocumentsShowSide(
+          panel.matches('.muze-documents-notes') ? 'notes' : 'contents',
+          false
         );
       }
     },
-    muzeDocumentsHideSidebars() {
-      this.data.muzeDocumentsNavigationPanel.hidden = '';
-      this.data.muzeDocumentsSearchToggle = { 'aria-expanded': 'false' };
-      this.data.muzeDocumentsBookmarksToggle = { 'aria-expanded': 'false' };
+    // A tap on the dimmed pages (the layout's ::before) closes the panel.
+    muzeDocumentsSideDim(event) {
       if (
-        this.container.contains(document.activeElement) &&
-        document.activeElement.closest(
-          '.muze-documents-outline, .muze-documents-notes, .muze-documents-thumbnails, .muze-documents-navigation'
-        )
+        event.target === event.currentTarget &&
+        this.actions.muzeDocumentsNarrow()
       ) {
-        this.container.querySelector('.muze-documents-paper-scroll').focus();
+        this.actions.muzeDocumentsHideSidebars();
       }
-      this.data.muzeDocumentsNotesPanel.hidden = '';
-      this.data.muzeDocumentsOutlinePanel.hidden = '';
-      this.data.muzeDocumentsOutlineToggle['aria-expanded'] = 'false';
-      this.data.muzeDocumentsThumbnailsPanel.hidden = '';
-      this.data.muzeDocumentsThumbnailsToggle['aria-expanded'] = 'false';
-      this.runtime.pdf?.retainThumbnails();
+    },
+    // Native popover menus close themselves on outside clicks; a command in
+    // a menu closes its menu and returns focus to the menu's button.
+    muzeDocumentsCloseMenus(trigger = '') {
+      for (const menu of this.container.querySelectorAll(
+        '.solid-menu:popover-open'
+      )) {
+        menu.hidePopover();
+      }
+      if (trigger) {
+        this.container.querySelector(trigger)?.focus();
+      }
+    },
+    muzeDocumentsKeepSelection(event) {
+      event.preventDefault();
+    },
+    muzeDocumentsShowSelectionBar(range) {
+      const bar = this.container.querySelector('.muze-documents-selection-bar');
+      if (!bar.matches(':popover-open')) {
+        bar.showPopover();
+      }
+      this.data.muzeDocumentsSelectionBar = {
+        style: this.actions.solidToolbarPlacement(
+          bar,
+          range.getBoundingClientRect()
+        )
+      };
+    },
+    muzeDocumentsHideSelectionBar() {
+      const bar = this.container.querySelector('.muze-documents-selection-bar');
+      if (bar?.matches(':popover-open')) {
+        bar.hidePopover();
+      }
     },
 
     muzeDocumentsThumbnailRows() {
       const count = this.runtime.pdf?.document.numPages || 0;
+      // Pages with a match for find are marked at their edge.
+      const hits = new Set(
+        (this.runtime.findMatches || []).map((match) => match.page)
+      );
+      // Change existing rows in place, so drawn thumbnails stay.
+      if (this.data.muzeDocumentsThumbnails.length === count && count) {
+        for (const row of this.data.muzeDocumentsThumbnails) {
+          row.attributes['aria-label'] =
+            'Page ' + row.page + (hits.has(row.page) ? ', found' : '');
+          row.attributes['aria-current'] =
+            this.runtime.page === row.page ? 'true' : null;
+          row.attributes['data-hit'] = hits.has(row.page) ? '' : null;
+        }
+        return;
+      }
       this.data.muzeDocumentsThumbnails = Array.from(
         { length: count },
         (_, index) => ({
           page: index + 1,
           attributes: {
-            'aria-label': 'Go to page ' + (index + 1),
-            'aria-current': this.runtime.page === index + 1 ? 'page' : null,
-            'data-thumbnail-page': String(index + 1)
+            'aria-label':
+              'Page ' + (index + 1) + (hits.has(index + 1) ? ', found' : ''),
+            'aria-current': this.runtime.page === index + 1 ? 'true' : null,
+            'data-thumbnail-page': String(index + 1),
+            'data-hit': hits.has(index + 1) ? '' : null
           }
         })
       );
@@ -1088,13 +1447,17 @@ export const muzeDocuments = {
         return;
       }
       const pdf = this.runtime.pdf;
-      if (!pdf || this.data.muzeDocumentsThumbnailsPanel.hidden !== null) {
+      if (
+        !pdf ||
+        this.data.muzeDocumentsThumbnailsPanel.hidden !== null ||
+        this.data.muzeDocumentsContentsPanel.hidden !== null
+      ) {
         return;
       }
       this.runtime.thumbnailRendering = true;
       try {
         const panel = this.container.querySelector(
-          '.muze-documents-thumbnails'
+          '.muze-documents-contents-content'
         );
         const bounds = panel.getBoundingClientRect();
         const nearby = [
@@ -1111,7 +1474,8 @@ export const muzeDocuments = {
         for (const button of nearby) {
           if (
             pdf !== this.runtime.pdf ||
-            this.data.muzeDocumentsThumbnailsPanel.hidden !== null
+            this.data.muzeDocumentsThumbnailsPanel.hidden !== null ||
+            this.data.muzeDocumentsContentsPanel.hidden !== null
           ) {
             break;
           }
@@ -1134,20 +1498,30 @@ export const muzeDocuments = {
     },
 
     muzeDocumentsNoteSelection() {
+      // Selected PDF text offers highlight and comment beside it.
+      const selection = getSelection();
+      const inPaper =
+        selection?.rangeCount &&
+        !selection.isCollapsed &&
+        selection.anchorNode?.parentElement?.closest('.muze-documents-paper');
+      if (inPaper && !this.runtime.preview && this.runtime.pdf?.selection()) {
+        const range = selection.getRangeAt(0);
+        const bounds = range.getBoundingClientRect();
+        this.actions.muzeDocumentsHitNotes({
+          clientX: bounds.left + 1,
+          clientY: bounds.top + bounds.height / 2
+        });
+        this.actions.muzeDocumentsShowSelectionBar(range);
+      }
+      else if (
+        !this.container
+          .querySelector('.muze-documents-selection-bar')
+          .contains(document.activeElement)
+      ) {
+        this.actions.muzeDocumentsHideSelectionBar();
+      }
       const editor = this.runtime.noteEditor?.editor;
       if (!editor || !this.runtime.editing) {
-        const selection = getSelection();
-        if (
-          selection?.rangeCount &&
-          !selection.isCollapsed &&
-          selection.anchorNode?.parentElement?.closest('.muze-documents-paper')
-        ) {
-          const bounds = selection.getRangeAt(0).getBoundingClientRect();
-          this.actions.muzeDocumentsHitNotes({
-            clientX: bounds.left + 1,
-            clientY: bounds.top + bounds.height / 2
-          });
-        }
         return;
       }
       const range = editor.getSelection();
@@ -1232,6 +1606,16 @@ export const muzeDocuments = {
       }
       if (
         event.key === 'Escape' &&
+        this.data.muzeDocumentsFormatting.hidden !== null &&
+        event.target.closest('[data-note-composer]')
+      ) {
+        // Escape leaves the note, keeping unsaved words on this device.
+        event.preventDefault();
+        event.stopPropagation();
+        this.commands.muzeDocumentsCloseNote.call(this);
+      }
+      else if (
+        event.key === 'Escape' &&
         this.data.muzeDocumentsFormatting.hidden === null
       ) {
         event.preventDefault();
@@ -1289,7 +1673,13 @@ export const muzeDocuments = {
       });
       const list = simply.model({
         data: [],
-        options: { document: '', visible: [], scope: 'visible', search: '' }
+        options: {
+          document: '',
+          visible: [],
+          hidden: [],
+          scope: 'all',
+          search: ''
+        }
       });
       list.addEffect(simply.model.sort({ sortBy: 'page', direction: 'asc' }));
       list.addEffect(function (input) {
@@ -1297,6 +1687,7 @@ export const muzeDocuments = {
           input.current.filter(
             (note) =>
               note.document === this.state.options.document &&
+              !this.state.options.hidden.includes(note.groupId) &&
               (this.state.options.scope === 'all' ||
                 this.state.options.visible.includes(note.key)) &&
               (!this.state.options.search ||
@@ -1329,10 +1720,11 @@ export const muzeDocuments = {
         this.data.muzeDocumentsNotesEmpty = list.view.current.length
           ? ''
           : list.state.options.search
-            ? 'No matching annotations.'
+            ? 'No notes match this search.'
             : list.state.options.scope === 'all'
-              ? 'No annotations for this document.'
-              : 'No annotations on visible pages.';
+              ? 'No notes on this document yet. Select text to highlight ' +
+                'or comment on it, or use note on this page under more.'
+              : 'No notes on the pages in view.';
         this.actions.muzeDocumentsResolveAuthors(list.view.current);
       });
       let width = 0;
@@ -1340,7 +1732,7 @@ export const muzeDocuments = {
         const nextWidth = Math.round(entry.contentRect.width);
         if (nextWidth > 0 && nextWidth !== width) {
           width = nextWidth;
-          const narrow = matchMedia('(max-width: 719px)').matches;
+          const narrow = this.actions.muzeDocumentsNarrow();
           if (narrow && !this.runtime.narrowReader) {
             this.actions.muzeDocumentsRememberDesktopPanes();
             this.actions.muzeDocumentsHideSidebars();
@@ -1350,17 +1742,16 @@ export const muzeDocuments = {
           }
           this.runtime.narrowReader = narrow;
           const preferred = this.runtime.preferredReaderWidth || nextWidth;
-          const fittedWidth = Math.min(preferred, nextWidth);
+          const room = this.container.querySelector(
+            '.muze-documents-paper-scroll'
+          ).clientWidth;
+          const fittedWidth = Math.min(preferred, room);
           const needsResize =
             this.runtime.readingMode === 'continuous' &&
             fittedWidth !== this.runtime.readerWidth;
           // Do not enlarge past the original fit width or disturb reading
           // position when the surrounding window merely gains extra space.
-          if (
-            needsResize &&
-            this.runtime.readerReady &&
-            !this.runtime.editing
-          ) {
+          if (needsResize && this.runtime.readerReady) {
             const position = this.actions.muzeDocumentsCapturePosition();
             host.run(() =>
               this.actions.muzeDocumentsShow(
@@ -1371,8 +1762,9 @@ export const muzeDocuments = {
           }
         }
       });
+      // The pages' room changes with the window and as side panels open.
       this.runtime.resizeObserver.observe(
-        this.container.querySelector('.muze-documents-layout')
+        this.container.querySelector('.muze-documents-paper-frame')
       );
       host.manage({
         capabilities: [
@@ -1451,6 +1843,10 @@ export const muzeDocuments = {
           this.actions.muzeDocumentsLoad(host.launch.resource)
         );
       }
+      else if (!host.task) {
+        this.data.muzeDocumentsEmpty = { hidden: null };
+        this.data.muzeDocumentsReader = { hidden: '', inert: '' };
+      }
     },
     async muzeDocumentsAccount() {
       this.runtime.loading?.abort();
@@ -1473,6 +1869,8 @@ export const muzeDocuments = {
         this.data.muzeDocumentsOutline = [];
         this.data.muzeDocumentsOutlineEmpty = { hidden: null };
         this.data.muzeDocumentsLocation = '';
+        this.data.muzeDocumentsLocationShort = '';
+        this.actions.muzeDocumentsSetTitle('');
         CSS.highlights?.delete('muze-document-notes');
       }
       const owner = this.runtime.host.selectedWebId || '';
@@ -1480,10 +1878,7 @@ export const muzeDocuments = {
         if (this.runtime.bookmarks) {
           this.runtime.bookmarks.state.data = [];
         }
-        this.runtime.searchGeneration =
-          (this.runtime.searchGeneration || 0) + 1;
-        this.data.muzeDocumentsSearchResults = [];
-        this.data.muzeDocumentsSearchStatus = '';
+        this.actions.muzeDocumentsClearFind();
         this.runtime.readerState = new this.api.ReaderState(
           this.api.local.indexedDB('solid-document-reader', {
             key: owner + '\nreader'
@@ -1513,66 +1908,73 @@ export const muzeDocuments = {
       this.runtime.indexSource = source;
       this.runtime.index = new this.api.StateGraph((await source.load()) || '');
       const root = this.api.named('urn:muze:documents:index');
-      for (const entry of this.runtime.index.values(
-        root,
-        this.api.doc + 'group'
-      )) {
-        const saved = await this.actions.muzeDocumentsStore(entry.id).load();
-        if (saved) {
-          const group = new this.api.AnnotationGroup(saved);
-          group.external =
-            this.runtime.index.one(entry, this.api.doc + 'external', 'boolean')
-              ?.value === 'true';
-          group.allowWriting =
-            this.runtime.index.one(
-              entry,
-              this.api.doc + 'allowWriting',
-              'boolean'
-            )?.value === 'true';
-          const savedHue = this.runtime.index.one(
-            entry,
-            this.api.doc + 'colorHue',
-            'decimal'
-          );
-          group.colorHue = savedHue ? Number(savedHue.value) : undefined;
-          group.cacheId = entry.id;
-          group.localBase = saved;
-          group.localConflict =
-            this.runtime.index.one(
-              entry,
-              this.api.doc + 'conflictDraft',
-              'boolean'
-            )?.value === 'true';
-          const remote = this.runtime.index.one(
-            entry,
-            this.api.doc + 'resource',
-            'iri'
-          );
-          if (remote) {
-            group.owner = this.runtime.owner;
-            group.remote = {
-              url: remote.id,
-              missing:
-                this.runtime.index.one(
-                  entry,
-                  this.api.doc + 'pendingCreation',
-                  'boolean'
-                )?.value === 'true',
-              etag: this.runtime.index.one(
-                entry,
-                this.api.doc + 'etag',
-                'string'
-              )?.value,
-              source:
-                (await this.actions
-                  .muzeDocumentsStore('baseline:' + entry.id)
-                  .load()) || undefined
-            };
+      // Each layer loads on its own: one that cannot be read is listed with
+      // its problem, and the others stay usable.
+      this.runtime.layerProblems = [];
+      this.data.muzeDocumentsNotesLoading = { hidden: null };
+      try {
+        for (const entry of this.runtime.index.values(
+          root,
+          this.api.doc + 'group'
+        )) {
+          try {
+            const group = await this.actions.muzeDocumentsReadGroup(entry);
+            if (group) {
+              this.runtime.groups.set(group.cacheId, group);
+            }
           }
-          this.runtime.groups.set(group.cacheId, group);
+          catch (error) {
+            this.runtime.layerProblems.push({
+              id: entry.id,
+              document: this.runtime.index.one(
+                entry,
+                this.api.doc + 'document',
+                'iri'
+              )?.id,
+              title: "A layer didn't load",
+              text:
+                error.message.replace(/^documents[^:]*: /, '') +
+                ' Its notes are kept on this device as they were.'
+            });
+          }
         }
       }
+      finally {
+        this.data.muzeDocumentsNotesLoading = { hidden: '' };
+      }
       this.actions.muzeDocumentsRefresh();
+    },
+    async muzeDocumentsReadGroup(entry) {
+      const index = this.runtime.index;
+      const doc = this.api.doc;
+      const saved = await this.actions.muzeDocumentsStore(entry.id).load();
+      if (!saved) {
+        return null;
+      }
+      const group = new this.api.AnnotationGroup(saved);
+      const flag = (name) =>
+        index.one(entry, doc + name, 'boolean')?.value === 'true';
+      group.external = flag('external');
+      group.allowWriting = flag('allowWriting');
+      group.hidden = flag('hidden');
+      group.colour = index.one(entry, doc + 'colour', 'string')?.value;
+      group.cacheId = entry.id;
+      group.localBase = saved;
+      group.localConflict = flag('conflictDraft');
+      const remote = index.one(entry, doc + 'resource', 'iri');
+      if (remote) {
+        group.owner = this.runtime.owner;
+        group.remote = {
+          url: remote.id,
+          missing: flag('pendingCreation'),
+          etag: index.one(entry, doc + 'etag', 'string')?.value,
+          source:
+            (await this.actions
+              .muzeDocumentsStore('baseline:' + entry.id)
+              .load()) || undefined
+        };
+      }
+      return group;
     },
     muzeDocumentsStore(id, owner = this.runtime.owner) {
       return this.api.local.indexedDB('solid-document-annotations', {
@@ -1614,11 +2016,13 @@ export const muzeDocuments = {
         index.add(root, this.api.doc + 'group', entry);
         index.set(
           entry,
-          this.api.doc + 'colorHue',
-          this.api.literal(
-            this.actions.muzeDocumentsSourceColor(group),
-            this.api.xsd + 'decimal'
-          )
+          this.api.doc + 'colour',
+          this.api.literal(this.actions.muzeDocumentsLayerColour(group).name)
+        );
+        index.set(
+          entry,
+          this.api.doc + 'hidden',
+          this.api.literal(Boolean(group.hidden), this.api.xsd + 'boolean')
         );
         index.set(
           entry,
@@ -1716,9 +2120,15 @@ export const muzeDocuments = {
             }
             await this.actions.muzeDocumentsLoad(
               '',
-              new Uint8Array(await file.arrayBuffer())
+              new Uint8Array(await file.arrayBuffer()),
+              file.name
             );
           }
+        }
+        if (event.target.matches('[data-note-destination]')) {
+          this.actions.muzeDocumentsComposerHint(
+            this.runtime.groups.get(event.target.value)
+          );
         }
         if (event.target.matches('[data-document-group]')) {
           this.runtime.group = this.runtime.groups.get(event.target.value);
@@ -1768,7 +2178,66 @@ export const muzeDocuments = {
       await this.actions.muzeDocumentsPersist(group);
       this.actions.muzeDocumentsRefresh();
     },
-    async muzeDocumentsLoad(url, localBytes) {
+    // The header says where the document is and its name, as Viewer does;
+    // "show in files" leads to it. Inside Files the host shows both.
+    muzeDocumentsSetTitle(url, fallbackName = '') {
+      const remote = /^https?:/.test(url || '');
+      const folder = remote ? this.api.parentContainer(url) : '';
+      this.data.muzeDocumentsShowInFiles = { hidden: remote ? null : '' };
+      this.data.muzeDocumentsFilesLink = {
+        href: remote
+          ? this.api.writeFragmentRoute(
+              new URL('../files/', location.href).href,
+              { folder, file: url }
+            )
+          : null
+      };
+      if (this.runtime.host.task) {
+        return;
+      }
+      const decode = (value) => {
+        try {
+          return decodeURIComponent(value);
+        }
+        catch {
+          return value;
+        }
+      };
+      let name = fallbackName;
+      if (!name && url) {
+        try {
+          const segment = new URL(url, location.href).pathname
+            .split('/')
+            .filter(Boolean)
+            .pop();
+          name = segment ? decode(segment) : '';
+        }
+        catch {
+          name = '';
+        }
+      }
+      const place = remote
+        ? [
+            new URL(folder).host,
+            ...new URL(folder).pathname.split('/').filter(Boolean).map(decode)
+          ].join(' / ')
+        : url || fallbackName
+          ? 'on this device'
+          : '';
+      const title = name || 'Documents';
+      document.title = name ? name + ' · Documents' : 'Documents';
+      // The reader shows them above the pages; the suite header shows them
+      // when there are no pages, such as for a file Documents cannot show.
+      this.data.muzeDocumentsTitle = name;
+      this.data.muzeDocumentsContext = place ? 'Documents · ' + place : '';
+      if (this.runtime.host.view?.data) {
+        this.runtime.host.view.data.muzeSolidUiTitle = title;
+        this.runtime.host.view.data.muzeSolidUiContext = place
+          ? 'Documents · ' + place
+          : '';
+      }
+    },
+    async muzeDocumentsLoad(url, localBytes, localName = '') {
       if (this.runtime.frozen) {
         throw new Error('documents: This view is prepared for removal.');
       }
@@ -1781,120 +2250,203 @@ export const muzeDocuments = {
       const controller = new AbortController();
       this.runtime.loading = controller;
       const generation = ++this.runtime.generation;
+      this.data.muzeDocumentsLoading = { hidden: null };
+      this.data.muzeDocumentsEmpty = { hidden: '' };
       this.data.muzeDocumentsStatus = 'Loading PDF…';
-      const engine = await import('./pdf.mjs');
-      const host = this.runtime.host;
-      const client =
-        host.session?.client ||
-        this.api.createSolidMetroClient(url || location.href, {
-          oidc: false,
-          oldm: false
-        });
-      const read = () =>
-        engine.readPdfBytes(client, url, {
-          signal: controller.signal,
-          progress: (size) => {
-            this.data.muzeDocumentsStatus =
-              'Loaded ' + Math.round(size / 1024) + ' KiB…';
+      try {
+        const engine = await import('./pdf.mjs');
+        const host = this.runtime.host;
+        const client =
+          host.session?.client ||
+          this.api.createSolidMetroClient(url || location.href, {
+            oidc: false,
+            oldm: false
+          });
+        const read = () =>
+          engine.readPdfBytes(client, url, {
+            signal: controller.signal,
+            progress: (size) => {
+              this.data.muzeDocumentsStatus =
+                'Loaded ' + Math.round(size / 1024) + ' KiB…';
+            }
+          });
+        const bytes =
+          localBytes ||
+          (host.session ? await host.session.perform(read) : await read());
+        const digest = [
+          ...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+        ]
+          .map((value) => value.toString(16).padStart(2, '0'))
+          .join('');
+        let pdf;
+        try {
+          pdf = await engine.openPdf(bytes, { signal: controller.signal });
+        }
+        catch (error) {
+          if (controller.signal.aborted || error.name === 'AbortError') {
+            throw error;
           }
-        });
-      const bytes =
-        localBytes ||
-        (host.session ? await host.session.perform(read) : await read());
-      const digest = [
-        ...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-      ]
-        .map((value) => value.toString(16).padStart(2, '0'))
-        .join('');
-      const pdf = await engine.openPdf(bytes, { signal: controller.signal });
-      if (generation !== this.runtime.generation || controller.signal.aborted) {
-        await pdf.dispose();
-        return;
-      }
-      this.runtime.searchGeneration = (this.runtime.searchGeneration || 0) + 1;
-      this.data.muzeDocumentsSearchResults = [];
-      this.data.muzeDocumentsSearchStatus = '';
-      CSS.highlights?.delete('muze-document-search');
-      this.runtime.readerReady = false;
-      this.runtime.viewportToken = (this.runtime.viewportToken || 0) + 1;
-      await this.runtime.pdf?.dispose();
-      this.runtime.pdf = pdf;
-      this.runtime.layoutKey = '';
-      this.data.muzeDocumentsPages = Array.from(
-        { length: pdf.document.numPages },
-        (_unused, index) => ({
-          id: index + 1,
-          attributes: {
-            'data-pdf-page': String(index + 1),
-            'aria-label': 'Page ' + (index + 1),
-            style: ''
-          },
-          markers: []
-        })
-      );
-      this.runtime.bytes = bytes;
-      this.runtime.document = url || 'urn:sha256:' + digest;
-      this.runtime.digest = digest;
-      if (this.runtime.bookmarks?.state.options.document) {
-        this.runtime.bookmarks.state.options.document = this.runtime.document;
-      }
-      this.runtime.group = null;
-      const savedReader = await this.runtime.readerState.read(
-        this.runtime.document,
-        digest
-      );
-      this.actions.muzeDocumentsApplySettings(savedReader);
-      this.runtime.readerPosition = null;
-      this.runtime.rotation = 0;
-      await this.actions.solidCloseDialog(
-        this.container.querySelector('[data-document-dialog="open"]')
-      );
-      this.data.muzeDocumentsOutline = await pdf.outline();
-      this.actions.muzeDocumentsThumbnailRows();
-      if (this.data.muzeDocumentsThumbnailsPanel.hidden === null) {
-        this.data.muzeDocumentsOutlinePanel.hidden = '';
-        this.data.muzeDocumentsOutlineToggle['aria-expanded'] = 'false';
-        requestAnimationFrame(() =>
-          this.actions.muzeDocumentsRenderThumbnails()
+          // Inside Files, Files says it cannot preview the file; its own
+          // pane already offers the other ways to open it.
+          if (this.runtime.preview) {
+            throw new Error('documents: This file is not a readable PDF.');
+          }
+          // The bytes arrived but are not a PDF this reader can show.
+          this.actions.muzeDocumentsShowUnsupported(url, localName);
+          return;
+        }
+        if (
+          generation !== this.runtime.generation ||
+          controller.signal.aborted
+        ) {
+          await pdf.dispose();
+          return;
+        }
+        this.actions.muzeDocumentsClearFind();
+        this.runtime.readerReady = false;
+        this.runtime.viewportToken = (this.runtime.viewportToken || 0) + 1;
+        await this.runtime.pdf?.dispose();
+        this.runtime.pdf = pdf;
+        this.runtime.layoutKey = '';
+        this.data.muzeDocumentsPages = Array.from(
+          { length: pdf.document.numPages },
+          (_unused, index) => ({
+            id: index + 1,
+            attributes: {
+              'data-pdf-page': String(index + 1),
+              'aria-label': 'Page ' + (index + 1),
+              style: ''
+            },
+            markers: []
+          })
         );
+        this.runtime.bytes = bytes;
+        this.runtime.fileName = localName || '';
+        this.data.muzeDocumentsUnsupported = { hidden: '' };
+        this.data.muzeDocumentsReader = { hidden: null, inert: null };
+        this.runtime.document = url || 'urn:sha256:' + digest;
+        this.runtime.digest = digest;
+        this.actions.muzeDocumentsSetTitle(url, localName);
+        if (this.runtime.bookmarks?.state.options.document) {
+          this.runtime.bookmarks.state.options.document = this.runtime.document;
+        }
+        this.runtime.group = null;
+        const savedReader = await this.runtime.readerState.read(
+          this.runtime.document,
+          digest
+        );
+        this.actions.muzeDocumentsApplySettings(savedReader);
+        this.runtime.readerPosition = null;
+        this.runtime.rotation = 0;
+        await this.actions.solidCloseDialog(
+          this.container.querySelector('[data-document-dialog="open"]')
+        );
+        this.data.muzeDocumentsOutline = await pdf.outline();
+        this.actions.muzeDocumentsThumbnailRows();
+        if (
+          this.data.muzeDocumentsContentsPanel.hidden === null &&
+          this.runtime.contentsTab === 'pages'
+        ) {
+          requestAnimationFrame(() =>
+            this.actions.muzeDocumentsRenderThumbnails()
+          );
+        }
+        this.data.muzeDocumentsOutlineEmpty = {
+          hidden: this.data.muzeDocumentsOutline.length ? '' : null
+        };
+        this.data.muzeDocumentsLoading = { hidden: '' };
+        this.data.muzeDocumentsStatus = '';
+        await this.binding.whenIdle();
+        await this.actions.muzeDocumentsShow(
+          savedReader.position?.page || 1,
+          savedReader.position?.fraction || 0
+        );
+        this.actions.muzeDocumentsRefresh();
       }
-      this.data.muzeDocumentsOutlineEmpty = {
-        hidden: this.data.muzeDocumentsOutline.length ? '' : null
-      };
-      await this.actions.muzeDocumentsShow(
-        savedReader.position?.page || 1,
-        savedReader.position?.fraction || 0
-      );
-      this.actions.muzeDocumentsRefresh();
+      finally {
+        if (generation === this.runtime.generation) {
+          this.data.muzeDocumentsLoading = { hidden: '' };
+          // A failed first load leaves the way to open another.
+          if (
+            !this.runtime.pdf &&
+            !this.runtime.host.task &&
+            this.data.muzeDocumentsUnsupported.hidden !== null
+          ) {
+            this.data.muzeDocumentsEmpty = { hidden: null };
+          }
+        }
+      }
+    },
+    muzeDocumentsShowUnsupported(url, localName) {
+      const name =
+        localName ||
+        decodeURIComponent(
+          new URL(url || location.href).pathname.split('/').pop() || ''
+        ) ||
+        'This file';
+      this.actions.muzeDocumentsSetTitle(url, localName);
       this.data.muzeDocumentsStatus = '';
+      this.data.muzeDocumentsReader = { hidden: '', inert: '' };
+      this.data.muzeDocumentsUnsupported = { hidden: null };
+      this.data.muzeDocumentsUnsupportedText =
+        name +
+        ' is not a PDF that Documents can read. Another app may show it.';
+      this.data.muzeDocumentsUnsupportedFiles = {
+        href: this.data.muzeDocumentsFilesLink.href,
+        hidden: this.data.muzeDocumentsFilesLink.href ? null : ''
+      };
     },
     muzeDocumentsApplySettings(settings) {
+      // Inside Files, Documents is a light viewer: pages one below the
+      // other at the pane's width, without panels. Its settings stay as the
+      // reader left them.
+      const preview = this.runtime.preview;
       this.runtime.spreadReferenceWidth = settings.spreadReferenceWidth;
-      this.runtime.readingMode = settings.mode || 'continuous';
+      this.runtime.readingMode = preview
+        ? 'continuous'
+        : settings.mode || 'continuous';
+      this.runtime.size = preview ? 'width' : settings.size || 'width';
+      this.runtime.zoom = preview ? 1 : settings.zoom;
       this.data.muzeDocumentsReadingMode = this.runtime.readingMode;
       this.actions.muzeDocumentsReadingChoices();
-      this.runtime.zoom = settings.zoom;
-      this.data.muzeDocumentsOutlinePanel.hidden = settings.outlineOpen
-        ? null
-        : '';
-      this.data.muzeDocumentsOutlineToggle['aria-expanded'] = String(
-        settings.outlineOpen
+      this.actions.muzeDocumentsShowContentsTab(settings.contentsTab || 'outline');
+      const narrow = this.actions.muzeDocumentsNarrow();
+      const contents = !preview && settings.contentsOpen;
+      const notes = !preview && settings.annotationsOpen;
+      this.runtime.desktopPanes = { contents, notes };
+      this.actions.muzeDocumentsShowSide('contents', contents && !narrow, {
+        focus: false
+      });
+      this.actions.muzeDocumentsShowSide('notes', notes && !narrow, {
+        focus: false
+      });
+    },
+    // The document's header sits above the pages inside the reader, so
+    // the pages start this far down the scrolling area.
+    muzeDocumentsHeadRoom() {
+      const scroller = this.container.querySelector(
+        '.muze-documents-paper-scroll'
       );
-      this.data.muzeDocumentsNotesPanel.hidden = settings.annotationsOpen
-        ? null
-        : '';
-      this.actions.muzeDocumentsExclusiveReaderPanel();
-      if (matchMedia('(max-width: 719px)').matches) {
-        this.actions.muzeDocumentsRememberDesktopPanes();
-        this.actions.muzeDocumentsHideSidebars();
+      const pages = scroller.querySelector('.muze-documents-pages');
+      return (
+        pages.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop -
+        parseFloat(getComputedStyle(scroller).paddingBlockStart)
+      );
+    },
+    // The title stays stuck at the top while the pages scroll under it, so
+    // a page brought to the top starts just below it.
+    muzeDocumentsStuckTitle() {
+      const head = this.container.querySelector('.muze-documents-head');
+      if (!head.offsetHeight) {
+        return 0;
       }
+      // The negative sticky top is the part that scrolls away.
+      return head.offsetHeight + parseFloat(getComputedStyle(head).top);
     },
     muzeDocumentsCapturePosition() {
-      if (
-        !this.runtime.readerReady ||
-        this.runtime.editing ||
-        !this.runtime.pdf
-      ) {
+      if (!this.runtime.readerReady || !this.runtime.pdf) {
         return null;
       }
       const page = this.runtime.page;
@@ -1925,7 +2477,11 @@ export const muzeDocuments = {
                 0,
                 Math.min(
                   0.999,
-                  (scroller.scrollTop - slot.offsetTop) / slot.offsetHeight
+                  (scroller.scrollTop -
+                    this.actions.muzeDocumentsHeadRoom() +
+                    this.actions.muzeDocumentsStuckTitle() -
+                    slot.offsetTop) /
+                    slot.offsetHeight
                 )
               ),
         readAt: Date.now()
@@ -1959,7 +2515,6 @@ export const muzeDocuments = {
       if (
         this.runtime.scrollFrame ||
         !this.runtime.readerReady ||
-        this.runtime.editing ||
         this.runtime.positioning
       ) {
         return;
@@ -1989,25 +2544,36 @@ export const muzeDocuments = {
       this.runtime.page = number;
       pdf.page = number;
       for (const row of this.data.muzeDocumentsThumbnails) {
-        row.attributes['aria-current'] = row.page === number ? 'page' : null;
+        row.attributes['aria-current'] = row.page === number ? 'true' : null;
       }
       for (const entry of this.data.muzeDocumentsOutline) {
         entry.current = {
           'aria-current': entry.page === number ? 'page' : null
         };
       }
+      const total = pdf.document.numPages;
+      const spreadEnd =
+        this.runtime.effectiveReadingMode === 'spread'
+          ? Math.min(number - ((number - 1) % 2) + 1, total)
+          : number;
+      const first =
+        this.runtime.effectiveReadingMode === 'spread'
+          ? number - ((number - 1) % 2)
+          : number;
+      const numbers =
+        (spreadEnd > first ? first + '–' + spreadEnd : number) + ' of ' + total;
       this.data.muzeDocumentsLocation =
-        'Page ' + number + ' of ' + pdf.document.numPages;
+        (spreadEnd > first ? 'pages ' : 'page ') + numbers;
+      this.data.muzeDocumentsLocationShort = numbers;
+      this.data.muzeDocumentsPreviousPage = { disabled: first > 1 ? null : '' };
+      this.data.muzeDocumentsNextPage = {
+        disabled: spreadEnd < total ? null : ''
+      };
       this.actions.muzeDocumentsHighlights();
     },
     async muzeDocumentsRenderViewport() {
       const pdf = this.runtime.pdf;
-      if (
-        !pdf ||
-        !this.runtime.readerReady ||
-        this.runtime.editing ||
-        this.runtime.positioning
-      ) {
+      if (!pdf || !this.runtime.readerReady || this.runtime.positioning) {
         return;
       }
       const token = (this.runtime.viewportToken =
@@ -2100,8 +2666,12 @@ export const muzeDocuments = {
       }
     },
     async muzeDocumentsReaderLayout() {
-      // SimplyFlow batches style/list bindings. Scroll restoration needs the
-      // final page geometry, rather than whichever layout one frame exposes.
+      // SimplyFlow batches style/list bindings. Scroll restoration and paged
+      // viewport checks need both the reading mode attribute and final page
+      // geometry to settle before returning.
+      const scroller = this.container.querySelector(
+        '.muze-documents-paper-scroll'
+      );
       for (let frame = 0; frame < 120; frame += 1) {
         for (
           let index = 1;
@@ -2111,7 +2681,11 @@ export const muzeDocuments = {
           this.actions.muzeDocumentsPageSize(index);
         }
         const slots = [...this.container.querySelectorAll('[data-pdf-page]')];
+        const modeSettled =
+          !this.runtime.effectiveReadingMode ||
+          scroller?.dataset.readingMode === this.runtime.effectiveReadingMode;
         if (
+          modeSettled &&
           slots.length === this.data.muzeDocumentsPages.length &&
           slots.every((slot, index) => {
             if (
@@ -2154,9 +2728,13 @@ export const muzeDocuments = {
         const scroller = this.container.querySelector(
           '.muze-documents-paper-scroll'
         );
-        const availableWidth = this.container.querySelector(
-          '.muze-documents-layout'
-        ).clientWidth;
+        // The room between the side panels, not the whole reader. One page
+        // below the other leaves room for the scroll bar.
+        const availableWidth =
+          (this.runtime.readingMode || 'continuous') === 'continuous'
+            ? scroller.clientWidth
+            : this.container.querySelector('.muze-documents-paper-frame')
+                .clientWidth;
         this.runtime.preferredReaderWidth ||= availableWidth;
         const mode = this.runtime.readingMode || 'continuous';
         const paged = mode !== 'continuous';
@@ -2197,7 +2775,8 @@ export const muzeDocuments = {
         this.runtime.effectiveReadingMode = effectiveMode;
         pdf.readingMode = effectiveMode;
         this.data.muzeDocumentsPageLayout = {
-          'data-reading-mode': effectiveMode
+          'data-reading-mode': effectiveMode,
+          'data-zoomed': this.runtime.zoom > 1 ? '' : null
         };
         const first =
           effectiveMode === 'spread'
@@ -2220,6 +2799,30 @@ export const muzeDocuments = {
           this.runtime.preferredReaderWidth,
           availableWidth
         );
+        // "whole page": one page below the other, each as tall as the
+        // reading area. One or two at a time always show whole pages.
+        if (!paged && this.runtime.size === 'page') {
+          await pdf.measure(number);
+          if (
+            pdf !== this.runtime.pdf ||
+            token !== this.runtime.viewportToken
+          ) {
+            return;
+          }
+          const page = pdf.pageDimensions(number, this.runtime.rotation);
+          const style = getComputedStyle(scroller);
+          // A whole page fits below the title, which stays at the top.
+          const room =
+            scroller.clientHeight -
+            parseFloat(style.paddingBlockStart) -
+            parseFloat(style.paddingBlockEnd) -
+            this.actions.muzeDocumentsStuckTitle();
+          const fit = Math.floor(((room * page.width) / page.height) * 100) / 100;
+          this.runtime.readerWidth = Math.max(
+            1,
+            Math.min(this.runtime.readerWidth, fit)
+          );
+        }
         const key = [
           effectiveMode,
           this.runtime.readerWidth,
@@ -2273,7 +2876,15 @@ export const muzeDocuments = {
             effectiveMode === 'spread' ? [first, first + 1] : [number];
           pdf.retain(new Set(retained));
         }
-        scroller.scrollTop = slot.offsetTop + slot.offsetHeight * fraction;
+        // The start of the document shows its whole header; anywhere else,
+        // the page or the place on it comes up to just below the title.
+        const along = slot.offsetTop + slot.offsetHeight * fraction;
+        scroller.scrollTop =
+          along > 0
+            ? along +
+              this.actions.muzeDocumentsHeadRoom() -
+              this.actions.muzeDocumentsStuckTitle()
+            : 0;
         this.runtime.pagedFraction = fraction;
         this.runtime.pagedAnchorScroll = scroller.scrollTop;
         this.runtime.readerReady = true;
@@ -2304,98 +2915,187 @@ export const muzeDocuments = {
       const sources = list.view.current.map((entry) =>
         this.runtime.groups.get(entry.id)
       );
-      const groups = sources.filter(
-        (group) => !group.external || group.allowWriting
-      );
+      const idOf = (group) => group.cacheId || group.root.id;
+      const writable = (group) => !group.external || group.allowWriting;
+      const groups = sources.filter(writable);
       this.data.muzeDocumentsExternalSources = sources
         .filter((group) => group.external)
         .map((group) => ({
-          id: group.cacheId || group.root.id,
+          id: idOf(group),
           name: group.name + (group.remote ? ' — ' + group.remote.url : ''),
-          label: group.allowWriting ? 'Use for viewing only' : 'Enable writing'
+          label: group.allowWriting ? 'Use for reading only' : 'Allow writing'
         }));
       if (!groups.includes(this.runtime.group)) {
         this.runtime.group = groups[0] || null;
       }
       this.data.muzeDocumentsGroups = groups.map((group) => ({
-        id: group.cacheId || group.root.id,
+        id: idOf(group),
         name: group.name,
         attributes: {
           label:
             group.name +
-            (group.remote ? ' — ' + group.remote.url : '') +
-            (group.localConflict ? ' (conflict draft)' : ''),
-          value: group.cacheId || group.root.id,
+            ' (' +
+            this.actions.muzeDocumentsLayerPlace(group) +
+            ')' +
+            (group.localConflict ? ', conflict draft' : ''),
+          value: idOf(group),
           selected: group === this.runtime.group ? '' : null
         }
       }));
+      // The layers this document's notes come from, each shown or hidden.
+      this.data.muzeDocumentsLayers = sources.map((group) => {
+        const count = group.annotations().length;
+        return {
+          id: idOf(group),
+          name: group.name,
+          note:
+            this.actions.muzeDocumentsLayerPlace(group) +
+            (writable(group) ? '' : ', read only') +
+            ' · ' +
+            count,
+          colour: {
+            class:
+              'solid-collection-text solid-accent-' +
+              this.actions.muzeDocumentsLayerColour(group).name
+          },
+          toggle: { checked: group.hidden ? null : '', disabled: null }
+        };
+      });
+      this.data.muzeDocumentsLayerProblems = (
+        this.runtime.layerProblems || []
+      ).filter(
+        (problem) => !problem.document || problem.document === this.runtime.document
+      );
+      const hidden = sources.filter((group) => group.hidden).map(idOf);
       // Publish the source and its viewport filter as one model change.
       simply.batch(() => {
         this.runtime.notes.state.options.document = this.runtime.document || '';
+        this.runtime.notes.state.options.hidden = hidden;
         this.runtime.notes.state.data = sources.flatMap((group) =>
-          group.annotations().map((note) => ({
-            ...note,
-            groupName: group.name,
-            searchText: new DOMParser().parseFromString(
-              DOMPurify.sanitize(note.html, {
-                ALLOWED_TAGS: [],
-                ALLOWED_ATTR: []
-              }),
-              'text/html'
-            ).body.textContent,
-            locationLabel: String(note.page),
-            location: {
-              title: 'Go to page ' + note.page,
-              'aria-label': 'Go to page ' + note.page,
-              hidden:
-                this.runtime.notes.state.options.scope === 'all' ? null : ''
-            },
-            groupId: group.cacheId || group.root.id,
-            key: (group.cacheId || group.root.id) + '\n' + note.id,
-            author: note.authors.length
-              ? note.authors
-                  .map((author) =>
-                    this.actions.muzeDocumentsAuthorLabel(author)
-                  )
-                  .join(', ')
-              : 'Unknown author',
-            authorDetails: {
-              title: note.authors
-                .map((author) => author.id)
-                .filter(Boolean)
-                .join('\n')
-            },
-            source: group.name,
-            sourceDetails: { title: group.remote?.url || group.name },
-            appearance: {
-              'data-external': group.external ? '' : null,
-              'data-note-key':
-                note.key || (group.cacheId || group.root.id) + '\n' + note.id,
-              'data-active': this.runtime.activeNoteKeys?.includes(
-                (group.cacheId || group.root.id) + '\n' + note.id
-              )
-                ? ''
-                : null,
-              style:
-                '--muze-documents-note-hue:' +
-                this.actions.muzeDocumentsSourceColor(group) +
-                ';'
-            },
-            edit: { hidden: group.external && !group.allowWriting ? '' : null }
-          }))
+          group.annotations().map((note) => {
+            const key = idOf(group) + '\n' + note.id;
+            const colour = this.actions.muzeDocumentsLayerColour(group);
+            const sync = this.actions.muzeDocumentsLayerSync(group);
+            const where = note.paragraph
+              ? 'paragraph on page ' + note.page
+              : 'page ' + note.page;
+            return {
+              ...note,
+              groupName: group.name,
+              searchText: new DOMParser().parseFromString(
+                DOMPurify.sanitize(note.html, {
+                  ALLOWED_TAGS: [],
+                  ALLOWED_ATTR: []
+                }),
+                'text/html'
+              ).body.textContent,
+              locationLabel: where,
+              location: { title: 'Go to ' + where },
+              quoteBlock: { hidden: note.quote ? null : '' },
+              groupId: idOf(group),
+              key,
+              author: note.authors.length
+                ? note.authors
+                    .map((author) =>
+                      this.actions.muzeDocumentsAuthorLabel(author)
+                    )
+                    .join(', ')
+                : 'Unknown author',
+              authorDetails: {
+                title: note.authors
+                  .map((author) => author.id)
+                  .filter(Boolean)
+                  .join('\n')
+              },
+              dateLabel: this.actions.muzeDocumentsDateLabel(note.created),
+              source: group.name,
+              colour: {
+                class: 'solid-collection-text solid-accent-' + colour.name
+              },
+              sync: sync.attributes,
+              syncText: sync.text,
+              menuTrigger: { popovertarget: 'muze-documents-note-menu-' + note.id },
+              menu: { id: 'muze-documents-note-menu-' + note.id },
+              appearance: {
+                'data-external': group.external ? '' : null,
+                'data-note-key': key,
+                'data-active': this.runtime.activeNoteKeys?.includes(key)
+                  ? ''
+                  : null,
+                'aria-label':
+                  (note.html ? 'Note' : 'Highlight') + ' on ' + where,
+                style: '--documents-layer:' + colour.value + ';'
+              },
+              edit: { hidden: writable(group) ? null : '' },
+              copy: { hidden: groups.length > 1 || !writable(group) ? null : '' }
+            };
+          })
         );
         this.data.muzeDocumentsGroupStatus = this.runtime.group?.localConflict
-          ? 'Conflicting draft preserved on this device. Export it to resolve later.'
+          ? 'Another tab changed this layer. Your version is kept separately ' +
+            'on this device; export it to merge later.'
           : this.runtime.group?.remote
             ? this.runtime.group.isSaved
-              ? 'Saved to Pod. Its existing access permissions apply.'
-              : 'Changes saved on this device. Use Save group to Pod to publish them.'
-            : 'Personal notes on this device.';
+              ? 'Saved to ' + this.runtime.group.remote.url + '.'
+              : 'Changes are on this device. Save the layer to your pod to ' +
+                'put them there.'
+            : 'This layer is on this device only.';
         this.actions.muzeDocumentsHighlights();
       });
     },
+    muzeDocumentsDateLabel(value) {
+      const date = new Date(value);
+      return value && !Number.isNaN(date.getTime())
+        ? '· ' +
+            date.toLocaleDateString(undefined, {
+              day: 'numeric',
+              month: 'short'
+            })
+        : '';
+    },
+    // Where a layer is kept, in the words the sync states use.
+    muzeDocumentsLayerPlace(group) {
+      if (!group.remote) {
+        return 'on this device';
+      }
+      try {
+        return 'in ' + new URL(group.remote.url).host;
+      }
+      catch {
+        return 'in a pod';
+      }
+    },
+    // A note shows its layer's sync state; saved notes show none.
+    muzeDocumentsLayerSync(group) {
+      if (group.persistFailed) {
+        return {
+          attributes: { class: 'solid-sync solid-sync-failed', hidden: null },
+          text: 'not saved'
+        };
+      }
+      if (!group.remote) {
+        return {
+          attributes: { class: 'solid-sync solid-sync-local', hidden: null },
+          text: 'saved on this device'
+        };
+      }
+      if (group.external && !group.allowWriting) {
+        return { attributes: { class: 'solid-sync', hidden: '' }, text: '' };
+      }
+      return group.isSaved
+        ? { attributes: { class: 'solid-sync', hidden: '' }, text: '' }
+        : {
+            attributes: { class: 'solid-sync solid-sync-local', hidden: null },
+            text: 'saved on this device'
+          };
+    },
     muzeDocumentsHighlights() {
       if (!CSS.highlights || !this.runtime.pdf) {
+        return;
+      }
+      this.actions.muzeDocumentsFindHighlights();
+      // The light viewer inside Files shows the document only.
+      if (this.runtime.preview) {
         return;
       }
       this.actions.muzeDocumentsParagraphControls();
@@ -2403,7 +3103,7 @@ export const muzeDocuments = {
       for (const note of this.runtime.notes?.state.data || []) {
         if (!sourceRanges.has(note.groupId)) {
           const group = this.runtime.groups.get(note.groupId);
-          if (!group) {
+          if (!group || group.hidden) {
             continue;
           }
           sourceRanges.set(note.groupId, {
@@ -2411,7 +3111,7 @@ export const muzeDocuments = {
               group === this.runtime.group
                 ? 'muze-document-notes'
                 : 'muze-document-source-' + sourceRanges.size,
-            hue: this.actions.muzeDocumentsSourceColor(group),
+            colour: this.actions.muzeDocumentsLayerColour(group).value,
             ranges: []
           });
         }
@@ -2509,19 +3209,52 @@ export const muzeDocuments = {
       this.runtime.highlightNames = [...sourceRanges.values()].map(
         (source) => source.name
       );
+      // A mark is a tint with a line under it, in its layer's colour, so it
+      // also shows to someone who cannot tell the colours apart.
       this.data.muzeDocumentsHighlightStyles = [...sourceRanges.values()]
         .map(
           (source) =>
             '.muze-documents-paper ::highlight(' +
             source.name +
-            ') { background: hsl(' +
-            source.hue +
-            ' 85% 78% / 0.55); }'
+            ') { background: color-mix(in srgb, ' +
+            source.colour +
+            ' 30%, transparent); text-decoration: underline 2px ' +
+            source.colour +
+            '; }'
         )
         .join('\n');
       for (const source of sourceRanges.values()) {
         CSS.highlights.set(source.name, new Highlight(...source.ranges));
       }
+    },
+    // Find: every match on a drawn page, and the current one apart.
+    muzeDocumentsFindHighlights() {
+      const matches = this.runtime.findMatches || [];
+      const current = matches[this.runtime.findAt];
+      const others = [];
+      this.runtime.findRange = null;
+      for (const match of matches) {
+        const range = this.actions.muzeDocumentsMatchRange(match);
+        if (!range) {
+          continue;
+        }
+        if (match === current) {
+          this.runtime.findRange = range;
+        }
+        else {
+          others.push(range);
+        }
+      }
+      if (!matches.length) {
+        CSS.highlights.delete('muze-document-search');
+        CSS.highlights.delete('muze-document-search-current');
+        return;
+      }
+      CSS.highlights.set('muze-document-search', new Highlight(...others));
+      CSS.highlights.set(
+        'muze-document-search-current',
+        new Highlight(...(this.runtime.findRange ? [this.runtime.findRange] : []))
+      );
     },
     muzeDocumentsParagraphControls() {
       const markers = [];
@@ -2607,7 +3340,45 @@ export const muzeDocuments = {
         marker.attributes['data-active'] = active ? '' : null;
       }
     },
+    // The layer that takes new notes, made on this device if there is none.
+    muzeDocumentsWritingGroup() {
+      if (!this.runtime.group) {
+        const group = new this.api.AnnotationGroup();
+        this.runtime.groups.set(group.root.id, group);
+        this.runtime.group = group;
+      }
+      return this.runtime.group;
+    },
+    async muzeDocumentsAddHighlight(anchor) {
+      if (!this.runtime.document) {
+        throw new Error('documents: Open a PDF first.');
+      }
+      const group = this.actions.muzeDocumentsWritingGroup();
+      if (group.external && !group.allowWriting) {
+        throw new Error('documents: This layer is read only here.');
+      }
+      group.hidden = false;
+      group.add({
+        ...anchor,
+        document: this.runtime.document,
+        digest: this.runtime.digest,
+        creator: this.runtime.owner || group.root.id + '#anonymous-author'
+      });
+      await this.actions.muzeDocumentsPersist(group);
+      this.actions.muzeDocumentsRefresh();
+      if (this.actions.muzeDocumentsNarrow()) {
+        this.runtime.host.notify('Highlighted in ' + group.name + '.');
+      }
+      else {
+        await this.actions.muzeDocumentsShowSide('notes', true, {
+          focus: false
+        });
+      }
+    },
     async muzeDocumentsAddNote(anchor, destinationChosen = false) {
+      if (this.runtime.editing) {
+        throw new Error('documents: Finish the note you are writing first.');
+      }
       if (
         !destinationChosen &&
         this.runtime.host.preferences.noteBodyProvider &&
@@ -2628,11 +3399,7 @@ export const muzeDocuments = {
       if (!this.runtime.document) {
         throw new Error('documents: Open a PDF first.');
       }
-      if (!this.runtime.group) {
-        const group = new this.api.AnnotationGroup();
-        this.runtime.groups.set(group.root.id, group);
-        this.runtime.group = group;
-      }
+      this.actions.muzeDocumentsWritingGroup();
       const id = this.runtime.group.add({
         ...anchor,
         document: this.runtime.document,
@@ -2718,6 +3485,30 @@ export const muzeDocuments = {
       await this.actions.muzeDocumentsFlushReader();
       this.runtime.editorReturnFocus = document.activeElement;
       this.data.muzeDocumentsDestinations = this.data.muzeDocumentsGroups;
+      const note =
+        scope === 'local'
+          ? this.runtime.noteGroup
+              ?.annotations()
+              .find((item) => item.id === id)
+          : null;
+      const where = note
+        ? note.paragraph
+          ? 'paragraph on page ' + note.page
+          : 'page ' + note.page
+        : '';
+      this.data.muzeDocumentsComposerTitle = where
+        ? (this.runtime.newNote ? 'New note on ' : 'Note on ') + where
+        : 'Note';
+      this.data.muzeDocumentsComposerQuote = {
+        hidden: note?.quote ? null : ''
+      };
+      this.data.muzeDocumentsComposerQuoteText = note?.quote || '';
+      this.data.muzeDocumentsComposerSubmit = this.runtime.newNote
+        ? 'Add'
+        : 'Save';
+      this.actions.muzeDocumentsComposerHint(
+        scope === 'local' ? this.runtime.noteGroup : null
+      );
       this.data.muzeDocumentsDestinationField = {
         hidden:
           this.runtime.newNote &&
@@ -2777,15 +3568,35 @@ export const muzeDocuments = {
         this.data.muzeDocumentsEditorStatus =
           'This recovered draft conflicts with a newer note. The draft is retained on this device; saving is blocked.';
       }
-      await this.actions.solidOpenDialog(
-        this.container.querySelector('[data-document-dialog="annotation"]')
-      );
+      // The composer sits at the top of the notes panel.
       const editor = this.runtime.noteEditor.editor;
+      this.data.muzeDocumentsComposer = { hidden: null };
+      await this.actions.muzeDocumentsShowSide('notes', true, { focus: false });
+      await this.binding.whenIdle();
+      // The note can be finished while the panel opens, for example by the
+      // app that asked Documents to edit it.
+      if (this.runtime.noteEditor?.editor !== editor) {
+        return;
+      }
+      const composer = this.container.querySelector('[data-note-composer]');
+      composer.scrollIntoView({ block: 'nearest' });
       requestAnimationFrame(() => {
         if (this.runtime.noteEditor?.editor === editor) {
           editor.focus();
         }
       });
+    },
+    // Say who will read the note: a layer on this device is yours alone; a
+    // layer in a pod is read by whoever its file is shared with.
+    muzeDocumentsComposerHint(group) {
+      this.data.muzeDocumentsComposerHint = !group
+        ? ''
+        : !group.remote
+          ? 'Only you can read it. It stays on this device until you put ' +
+            'the layer in your pod.'
+          : 'It goes in ' +
+            group.remote.url +
+            '. Whoever that file is shared with can read it.';
     },
     muzeDocumentsEditorChanged() {
       if (!this.runtime.noteEditor || !this.runtime.editing) {
@@ -2831,7 +3642,15 @@ export const muzeDocuments = {
       await this.runtime.editorPending;
       const body = this.runtime.noteEditor.body();
       const wasNew = this.runtime.newNote;
-      const remove = apply && this.actions.muzeDocumentsEmptyBody(body);
+      const empty = apply && this.actions.muzeDocumentsEmptyBody(body);
+      // Emptying a note on selected text leaves its highlight; other empty
+      // notes have nothing left and go.
+      const current = this.runtime.noteGroup
+        ?.annotations()
+        .find((item) => item.id === this.runtime.noteId);
+      const keepHighlight =
+        empty && !wasNew && Boolean(current?.quote || current?.paragraph);
+      const remove = empty && !keepHighlight;
       if (this.runtime.noteRequest) {
         await this.runtime.host.managed.respond(
           this.runtime.noteRequest,
@@ -2847,6 +3666,10 @@ export const muzeDocuments = {
       }
       else if (remove || (!apply && wasNew)) {
         this.runtime.noteGroup.remove(this.runtime.noteId);
+        await this.actions.muzeDocumentsPersist(this.runtime.noteGroup);
+      }
+      else if (keepHighlight) {
+        this.runtime.noteGroup.setBody(this.runtime.noteId, '');
         await this.actions.muzeDocumentsPersist(this.runtime.noteGroup);
       }
       else if (apply) {
@@ -2888,46 +3711,47 @@ export const muzeDocuments = {
       await this.actions.solidCloseDialog(
         this.container.querySelector('[data-document-dialog="annotation-link"]')
       );
-      await this.actions.solidCloseDialog(
-        this.container.querySelector('[data-document-dialog="annotation"]')
-      );
+      this.data.muzeDocumentsComposer = { hidden: '' };
       this.runtime.noteEditor.editor.destroy();
       this.runtime.noteEditor = null;
       this.runtime.newNote = false;
       this.runtime.noteRequest = null;
       this.runtime.editing = false;
       this.data.muzeDocumentsFormatting = { hidden: '' };
-      if (
-        apply &&
-        this.runtime.pdf &&
-        !matchMedia('(max-width: 719px)').matches
-      ) {
-        this.data.muzeDocumentsNotesPanel.hidden = null;
-        await this.runtime.readerState.save({
-          settings: { annotationsOpen: true }
-        });
-      }
       this.actions.muzeDocumentsRefresh();
-      this.data.muzeDocumentsStatus = remove
-        ? 'Annotation removed.'
-        : apply
-          ? 'Annotation saved on this device.'
-          : wasNew
-            ? 'New annotation discarded.'
-            : 'Draft kept on this device.';
+      if (!this.runtime.editorTask) {
+        this.runtime.host.notify(
+          remove
+            ? 'Note removed.'
+            : keepHighlight
+              ? 'The words are gone; the highlight stays.'
+              : apply
+                ? 'Note saved on this device.'
+                : wasNew
+                  ? 'New note discarded.'
+                  : 'Your unsaved words are kept on this device.'
+        );
+      }
       this.actions.muzeDocumentsScroll();
       const previousFocus = this.runtime.editorReturnFocus;
-      const focusTarget = previousFocus?.isConnected
-        ? previousFocus
-        : this.container.querySelector(
-            '[data-simply-command="muzeDocumentsPageNote"]'
-          );
+      const focusTarget =
+        previousFocus?.isConnected && previousFocus.checkVisibility()
+          ? previousFocus
+          : this.container.querySelector('.muze-documents-paper-scroll');
       focusTarget?.focus();
     },
     async muzeDocumentsRequest({ id, capability, input, requester }) {
       this.data.muzeDocumentsSource = { hidden: '' };
       try {
         if (capability === editCapability) {
+          // Another app asks Documents to edit a note's words: only the
+          // composer shows.
+          this.runtime.editorTask = true;
+          this.data.muzeDocumentsView = {
+            ...this.data.muzeDocumentsView,
+            'data-documents-view': 'editor'
+          };
+          this.data.muzeDocumentsEmpty = { hidden: '' };
           if (
             input?.version !== 1 ||
             typeof input.html !== 'string' ||
@@ -2958,6 +3782,12 @@ export const muzeDocuments = {
           );
         }
         this.runtime.viewGeneration = input.generation;
+        // Files shows a PDF in the light viewer: pages and find.
+        this.runtime.preview = true;
+        this.data.muzeDocumentsView = {
+          ...this.data.muzeDocumentsView,
+          'data-documents-view': 'preview'
+        };
         await this.actions.muzeDocumentsLoad(input.resource);
         await this.runtime.host.managed.respond(id, {
           result: {

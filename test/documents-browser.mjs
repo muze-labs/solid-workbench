@@ -255,7 +255,7 @@ try {
   });
   assert.match(
     await page.evaluate(() => document.body.innerText),
-    /Page 1 of 1/
+    /page 1 of 1/
   );
   assert.equal(
     await page.evaluate(
@@ -272,33 +272,45 @@ try {
   if (!slow) {
     await page.evaluate(async () => {
       const app = muzeSolidDocumentsApp;
-      await app.commands.muzeDocumentsNavigation.call(app, null, 'search');
+      // find: the bar above the app bar takes focus and marks matches.
+      app.container
+        .querySelector('[data-simply-command="muzeDocumentsFindToggle"]')
+        .click();
       await new Promise((resolve) => setTimeout(resolve, 100));
-      if (
-        !app.container
-          .querySelector('.muze-documents-navigation')
-          .checkVisibility()
-      ) {
-        throw new Error('Search sidebar must be visible on phone.');
+      const input = app.container.querySelector('[data-find-input]');
+      if (!input.checkVisibility() || document.activeElement !== input) {
+        throw new Error('find must open its bar and move focus into it.');
       }
-      const form = app.container.querySelector(
-        '[data-simply-command="muzeDocumentsSearch"]'
-      );
-      form.elements.query.value = 'line';
-      await app.commands.muzeDocumentsSearch.call(app, form);
+      await app.actions.muzeDocumentsSearch('line');
       if (
-        app.data.muzeDocumentsSearchResults.length !== 1 ||
-        app.data.muzeDocumentsNavigationPanel.hidden !== null
+        app.runtime.findMatches.length !== 1 ||
+        !/^1 of 1, on page 1$/.test(app.data.muzeDocumentsFindStatus) ||
+        CSS.highlights.get('muze-document-search-current')?.size !== 1
       ) {
         throw new Error(
-          'Document search must show contextual results in a sidebar.'
+          'find must count matches, say where they are and mark the ' +
+            'current one: ' +
+            app.data.muzeDocumentsFindStatus
         );
       }
-      await app.commands.muzeDocumentsSearchResult.call(app, null, '0');
-      if (!CSS.highlights.has('muze-document-search')) {
-        throw new Error('Search result must highlight its exact text.');
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      if (
+        app.data.muzeDocumentsFindBar.hidden !== '' ||
+        CSS.highlights.has('muze-document-search-current') ||
+        document.activeElement !==
+          app.container.querySelector(
+            '[data-simply-command="muzeDocumentsFindToggle"]'
+          )
+      ) {
+        throw new Error(
+          'Escape must close find, clear its marks and return focus.'
+        );
       }
-      await app.commands.muzeDocumentsNavigation.call(app, null, 'bookmarks');
+      await app.actions.muzeDocumentsShowSide('contents', true);
+      app.commands.muzeDocumentsContentsTab.call(app, null, 'bookmarks');
       const bookmark = app.container.querySelector(
         '[data-simply-command="muzeDocumentsBookmark"]'
       );
@@ -343,14 +355,22 @@ try {
         await new Promise((resolve) => setTimeout(resolve, 20));
       }
     });
-    for (const mode of ['search', 'bookmarks']) {
+    for (const mode of ['find', 'bookmarks']) {
       await page.evaluate(
         '() => (' +
           (async (mode) => {
             const app = muzeSolidDocumentsApp;
-            await app.commands.muzeDocumentsNavigation.call(app, null, mode);
-            await new Promise((resolve) => setTimeout(resolve, 100));
-            if (mode === 'bookmarks') {
+            let panel;
+            if (mode === 'find') {
+              app.commands.muzeDocumentsFindToggle.call(app);
+              await new Promise((resolve) => setTimeout(resolve, 100));
+              panel = app.container.querySelector('.muze-documents-find');
+            }
+            else {
+              await app.actions.muzeDocumentsShowSide('contents', true);
+              app.commands.muzeDocumentsContentsTab.call(app, null, mode);
+              await new Promise((resolve) => setTimeout(resolve, 100));
+              panel = app.container.querySelector('.muze-documents-contents');
               const form = app.container.querySelector(
                 '[data-simply-command="muzeDocumentsBookmark"]'
               );
@@ -368,7 +388,7 @@ try {
                   ...app.container.querySelectorAll(
                     '.muze-documents-bookmark-open'
                   )
-                ].find((button) => button.innerText.trim() === 'Page 1');
+                ].find((button) => button.innerText.trim() === 'page 1');
                 if (open) {
                   break;
                 }
@@ -382,49 +402,34 @@ try {
                 '.muze-documents-bookmark-remove'
               );
               if (
-                open.innerText.trim() !== 'Page 1' ||
-                getComputedStyle(remove).opacity !== '0' ||
-                row.offsetHeight > 52
+                row.offsetHeight > 52 ||
+                !remove.checkVisibility() ||
+                remove.getAttribute('aria-label') !== 'Remove bookmark' ||
+                remove.getBoundingClientRect().width < 32
               ) {
                 throw new Error(
                   'Unnamed bookmark layout: ' +
                     JSON.stringify({
                       text: open.innerText,
                       height: row.offsetHeight,
-                      opacity: getComputedStyle(remove).opacity,
                       html: row.outerHTML
                     })
                 );
               }
               const list = row.closest('.muze-documents-bookmark-list');
+              const side = row.closest('.muze-documents-contents');
               if (
                 Math.abs(
                   row.getBoundingClientRect().left -
-                    list.getBoundingClientRect().left
-                ) > 1
+                    side.getBoundingClientRect().left
+                ) > 1 ||
+                !list
               ) {
                 throw new Error(
-                  'Bookmark rows must have no extra list indentation.'
-                );
-              }
-              const before = getComputedStyle(open).backgroundColor;
-              open.focus();
-              if (
-                getComputedStyle(remove).opacity !== '1' ||
-                getComputedStyle(open).backgroundColor === before ||
-                Math.abs(
-                  remove.getBoundingClientRect().top -
-                    row.getBoundingClientRect().top
-                ) > 1
-              ) {
-                throw new Error(
-                  'Bookmark focus must reveal its overlay delete icon and menu background.'
+                  'Bookmark rows must span the panel like side links.'
                 );
               }
             }
-            const panel = app.container.querySelector(
-              '.muze-documents-navigation'
-            );
             const bounds = panel.getBoundingClientRect();
             if (
               !panel.checkVisibility() ||
@@ -432,13 +437,16 @@ try {
               bounds.right > innerWidth + 1
             ) {
               throw new Error(
-                'Reader navigation panel must fit the phone viewport: ' +
+                'Reader navigation must fit the phone viewport: ' +
                   JSON.stringify({
                     bounds: bounds.toJSON(),
                     hidden: panel.hidden,
                     width: innerWidth
                   })
               );
+            }
+            if (mode === 'find') {
+              app.commands.muzeDocumentsFindToggle.call(app);
             }
           }).toString() +
           ')(' +
@@ -449,7 +457,7 @@ try {
         format: 'png'
       });
       await writeFile(
-        '/tmp/cyc266-' + mode + '.png',
+        '/tmp/cyc378-' + mode + '.png',
         Buffer.from(navigationShot.data, 'base64')
       );
     }
@@ -475,7 +483,7 @@ try {
         );
         const bounds = dialog.getBoundingClientRect();
         const content = dialog.querySelector(
-          '.solid-dialog-content'
+          '.solid-panel-content'
         );
         if (
           bounds.left < 0 ||
@@ -502,12 +510,9 @@ try {
       });
     }
     await page.evaluate(async () => {
-      await muzeSolidDocumentsApp.actions.muzeDocumentsLoad(
-        location.origin + '/outlined.pdf'
-      );
-      document
-        .querySelector('[data-simply-command="muzeDocumentsToggleOutline"]')
-        .click();
+      const app = muzeSolidDocumentsApp;
+      await app.actions.muzeDocumentsLoad(location.origin + '/outlined.pdf');
+      app.commands.muzeDocumentsContentsTab.call(app, null, 'outline');
     });
     for (const width of [390, 1440]) {
       await page.send('Emulation.setDeviceMetricsOverride', {
@@ -525,57 +530,59 @@ try {
           const target = Number(document.documentElement.dataset.outlineTarget);
           const app = muzeSolidDocumentsApp;
           await new Promise((resolve) => setTimeout(resolve, 50));
-          if (app.data.muzeDocumentsOutlinePanel.hidden !== null) {
-            await app.commands.muzeDocumentsToggleOutline.call(app);
-            await new Promise((resolve) => requestAnimationFrame(resolve));
+          if (app.data.muzeDocumentsContentsPanel.hidden !== null) {
+            app.container
+              .querySelector(
+                '.muze-documents-tools [aria-controls="muze-documents-contents"]'
+              )
+              .click();
+            await new Promise((resolve) => setTimeout(resolve, 100));
           }
           const entry = app.container.querySelectorAll(
-            '.muze-documents-outline-link'
+            '.muze-documents-outline-list .muze-documents-side-link'
           )[target - 1];
           entry.focus();
           entry.click();
           for (let i = 0; i < 100; i += 1) {
-            if (app.data.muzeDocumentsLocation === 'Page ' + target + ' of 2') {
+            if (app.data.muzeDocumentsLocation === 'page ' + target + ' of 2') {
               break;
             }
             await new Promise((resolve) => setTimeout(resolve, 20));
           }
           await new Promise((resolve) => setTimeout(resolve, 50));
-          const narrow = innerWidth <= 719;
-          const outline = app.container.querySelector(
-            '.muze-documents-outline'
+          const narrow = app.actions.muzeDocumentsNarrow();
+          const contents = app.container.querySelector(
+            '.muze-documents-contents'
           );
           const paper = app.container.querySelector(
             '.muze-documents-paper-scroll'
           );
           if (
             app.runtime.pdf.page !== target ||
-            (narrow ? outline.checkVisibility() : !outline.checkVisibility()) ||
+            (narrow ? contents.checkVisibility() : !contents.checkVisibility()) ||
             (!narrow &&
-              outline.getBoundingClientRect().right >
+              contents.getBoundingClientRect().right >
                 paper.getBoundingClientRect().left + 1) ||
             paper.clientWidth < 100 ||
             app.container.querySelector('dialog[open]')
           ) {
             throw new Error(
-              'Outline must remain beside desktop pages and dismiss its phone overlay.'
+              'The outline must stay beside desktop pages and close its ' +
+                'phone drawer.'
             );
           }
         });
       }
       const shot = await page.send('Page.captureScreenshot', { format: 'png' });
       await writeFile(
-        '/tmp/cyc260-outline-' + width + '.png',
+        '/tmp/cyc378-outline-' + width + '.png',
         Buffer.from(shot.data, 'base64')
       );
     }
     await page.evaluate(async () => {
-      document
-        .querySelector('[data-simply-command="muzeDocumentsToggleOutline"]')
-        .click();
-      await muzeSolidDocumentsApp.actions.muzeDocumentsLoad(
-        location.origin + '/report.pdf'
-      );
+      const app = muzeSolidDocumentsApp;
+      await app.actions.muzeDocumentsShowSide('contents', false);
+      await app.actions.muzeDocumentsLoad(location.origin + '/report.pdf');
     });
     await page.send('Emulation.setDeviceMetricsOverride', {
       width: 390,
@@ -592,9 +599,10 @@ try {
       const bounds = document
         .querySelector('.muze-documents-paper-scroll')
         .getBoundingClientRect();
+      // The middle of the pages: a toast can cover the top of the window.
       return {
         x: bounds.left + 50,
-        y: bounds.top + 100,
+        y: bounds.top + bounds.height / 2,
         delta: bounds.height * 1.4
       };
     });
@@ -614,7 +622,20 @@ try {
         await new Promise((resolve) => setTimeout(resolve, 20));
       }
       if (muzeSolidDocumentsApp.runtime.page === 1) {
-        throw new Error('Native scrolling did not advance to another page.');
+        const paper = document.querySelector('.muze-documents-paper-scroll');
+        const bounds = paper.getBoundingClientRect();
+        throw new Error(
+          'Native scrolling did not advance to another page: ' +
+            JSON.stringify({
+              scrollTop: paper.scrollTop,
+              scrollHeight: paper.scrollHeight,
+              clientHeight: paper.clientHeight,
+              hit: document.elementFromPoint(
+                bounds.left + 50,
+                bounds.top + bounds.height / 2
+              )?.className
+            })
+        );
       }
       document.querySelector('.muze-documents-paper-scroll').focus();
     });
@@ -824,51 +845,93 @@ try {
       if (!previous.hidden || !next.hidden) {
         throw new Error('Continuous scrolling should hide both edge chevrons.');
       }
-      const searchForm = app.container.querySelector(
-        '[data-simply-command="muzeDocumentsSearch"]'
-      );
-      searchForm.elements.query.value = 'line';
-      await app.commands.muzeDocumentsSearch.call(app, searchForm);
+      await app.actions.muzeDocumentsSearch('line');
       // Landscape page 12 clips the fixture text outside its MediaBox.
-      if (app.data.muzeDocumentsSearchResults.length !== 23) {
+      if (app.runtime.findMatches.length !== 23) {
         throw new Error(
-          'Search must retain results from every text-bearing page: ' +
-            app.data.muzeDocumentsSearchResults.length
+          'find must retain matches from every text-bearing page: ' +
+            app.runtime.findMatches.length
         );
       }
-      await app.commands.muzeDocumentsSearchResult.call(
-        app,
-        null,
-        app.data.muzeDocumentsSearchResults.find((item) => item.page === 13).id
+      app.runtime.findAt = app.runtime.findMatches.findIndex(
+        (match) => match.page === 13
       );
+      await app.actions.muzeDocumentsShowMatch(0);
       if (
         app.runtime.page !== 13 ||
-        !CSS.highlights.has('muze-document-search')
+        CSS.highlights.get('muze-document-search-current')?.size !== 1 ||
+        !/^\d+ of 23, on pages 1, 2, 3/.test(app.data.muzeDocumentsFindStatus)
       ) {
         throw new Error(
-          'An offscreen search result must navigate and highlight its page.'
+          'A match on another page must go there and mark it: ' +
+            app.data.muzeDocumentsFindStatus
         );
       }
-      await app.actions.muzeDocumentsShow(12, 0.25);
-      const surface = () =>
-        app.container.querySelector('[data-pdf-page="12"] [data-pdf-surface]');
-      const before = surface().getBoundingClientRect().width;
-      await app.commands.muzeDocumentsToggleOutline.call(app);
-      await app.commands.muzeDocumentsNotes.call(app);
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      if (Math.abs(surface().getBoundingClientRect().width - before) > 1) {
-        throw new Error('Opening sidebars changed the PDF scale.');
+      if (
+        app.data.muzeDocumentsThumbnails.filter(
+          (row) => row.attributes['data-hit'] === ''
+        ).length !== 23
+      ) {
+        throw new Error('Pages with a match must be marked among thumbnails.');
       }
-      const outline = app.container.querySelector('.muze-documents-outline');
-      const firstEntry = outline
-        .querySelector('button')
+      app.actions.muzeDocumentsClearFind();
+      await app.actions.muzeDocumentsShow(12, 0.25);
+      // Both side panels open beside the pages, which fit between them and
+      // keep the reading place.
+      // The commands open them and remember that on this device; leave a
+      // panel that is already open as it is.
+      for (const [name, panel] of [
+        ['contents', 'muzeDocumentsContentsPanel'],
+        ['notes', 'muzeDocumentsNotesPanel']
+      ]) {
+        if (app.data[panel].hidden !== null) {
+          await app.commands.muzeDocumentsSide.call(app, null, name);
+        }
+        else {
+          await app.runtime.readerState.save({
+            settings: {
+              [name === 'notes' ? 'annotationsOpen' : 'contentsOpen']: true
+            }
+          });
+        }
+      }
+      for (let i = 0; i < 50 && app.runtime.positioning; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const paperScroll = app.container.querySelector(
+        '.muze-documents-paper-scroll'
+      );
+      const contentsPanel = app.container.querySelector(
+        '.muze-documents-contents'
+      );
+      const notesPanel = app.container.querySelector('.muze-documents-notes');
+      if (
+        paperScroll.scrollWidth > paperScroll.clientWidth + 1 ||
+        contentsPanel.getBoundingClientRect().right >
+          paperScroll.getBoundingClientRect().left + 1 ||
+        notesPanel.getBoundingClientRect().left <
+          paperScroll.getBoundingClientRect().right - 1 ||
+        app.runtime.page !== 12
+      ) {
+        throw new Error(
+          'Pages must fit between the side panels and keep their place: ' +
+            JSON.stringify({
+              scroll: paperScroll.scrollWidth,
+              client: paperScroll.clientWidth,
+              page: app.runtime.page
+            })
+        );
+      }
+      const firstEntry = contentsPanel
+        .querySelector('.muze-documents-side-link')
         .getBoundingClientRect();
-      if (firstEntry.left - outline.getBoundingClientRect().left > 12) {
-        throw new Error('Outline retains a prose-list indentation.');
+      if (firstEntry.left - contentsPanel.getBoundingClientRect().left > 1) {
+        throw new Error('Outline entries must span the panel as side links.');
       }
       await app.commands.muzeDocumentsZoom.call(app, null, 0.25);
       await app.actions.muzeDocumentsShow(12, 0.25);
-      await app.commands.muzeDocumentsNavigation.call(app, null, 'bookmarks');
+      await app.commands.muzeDocumentsContentsTab.call(app, null, 'bookmarks');
       const bookmarkForm = app.container.querySelector(
         '[data-simply-command="muzeDocumentsBookmark"]'
       );
@@ -913,48 +976,47 @@ try {
       await app.actions.muzeDocumentsLoad(location.origin + '/report.pdf');
       if (
         app.runtime.zoom !== 1.25 ||
-        app.data.muzeDocumentsOutlinePanel.hidden !== null ||
-        app.data.muzeDocumentsNotesPanel.hidden !== null
+        app.data.muzeDocumentsContentsPanel.hidden !== null ||
+        app.data.muzeDocumentsNotesPanel.hidden !== null ||
+        app.runtime.contentsTab !== 'bookmarks'
       ) {
         throw new Error('Reader settings did not carry to another document.');
       }
-      await app.commands.muzeDocumentsNavigation.call(app, null, 'bookmarks');
       await app.commands.muzeDocumentsOpenBookmark.call(
         app,
         null,
         window.resumeBookmark
       );
       if (
-        app.data.muzeDocumentsNavigationPanel.hidden !== null ||
-        app.data.muzeDocumentsNavigationMode !== 'bookmarks' ||
+        app.data.muzeDocumentsContentsPanel.hidden !== null ||
+        app.data.muzeDocumentsBookmarksPanel.hidden !== null ||
         app.data.muzeDocumentsOutlinePanel.hidden === null ||
         app.data.muzeDocumentsThumbnailsPanel.hidden === null ||
-        app.data.muzeDocumentsOutlineToggle['aria-expanded'] !== 'false'
+        app.data.muzeDocumentsBookmarksTab['aria-pressed'] !== 'true'
       ) {
         throw new Error(
-          'Following a cross-document bookmark must keep only bookmarks open.'
+          'Following a bookmark to another document keeps its tab open.'
         );
       }
-      for (const mode of ['outline', 'thumbnails', 'search', 'bookmarks']) {
-        if (mode === 'outline') {
-          await app.commands.muzeDocumentsToggleOutline.call(app);
-        }
-        else if (mode === 'thumbnails') {
-          await app.commands.muzeDocumentsToggleThumbnails.call(app);
-        }
-        else {
-          await app.commands.muzeDocumentsNavigation.call(app, null, mode);
-        }
+      for (const tab of ['outline', 'pages', 'bookmarks']) {
+        await app.commands.muzeDocumentsContentsTab.call(app, null, tab);
         await new Promise((resolve) => setTimeout(resolve, 80));
         const panels = [
           '.muze-documents-outline',
           '.muze-documents-thumbnails',
-          '.muze-documents-navigation'
+          '.muze-documents-bookmarks'
         ].map((selector) => app.container.querySelector(selector));
-        if (panels.filter((panel) => panel.checkVisibility()).length !== 1) {
-          throw new Error(
-            'Switching reader panels must leave exactly one visible: ' + mode
-          );
+        const pressed = [
+          ...app.container.querySelectorAll(
+            '.muze-documents-tabs [aria-pressed="true"]'
+          )
+        ];
+        if (
+          panels.filter((panel) => panel.checkVisibility()).length !== 1 ||
+          pressed.length !== 1 ||
+          pressed[0].textContent.trim() !== tab
+        ) {
+          throw new Error('Each contents tab shows alone: ' + tab);
         }
       }
 
@@ -1003,21 +1065,20 @@ try {
       const trigger = app.container.querySelector(
         '#muze-documents-reading-mode'
       );
-      const icon = trigger
-        .querySelector('.muze-documents-reading-icon')
-        .getBoundingClientRect();
-      const marker = trigger
-        .querySelector('.muze-documents-reading-chevron')
-        .getBoundingClientRect();
+      const sibling = app.container.querySelector(
+        '.muze-documents-tools > .solid-command:not([hidden])'
+      );
       const box = trigger.getBoundingClientRect();
+      const siblingBox = sibling.getBoundingClientRect();
       if (
-        trigger.innerText.trim() ||
-        box.height !== 44 ||
-        marker.bottom > box.bottom ||
-        marker.top < icon.bottom - 2
+        Math.abs(box.height - siblingBox.height) > 1 ||
+        box.height < 44 ||
+        trigger.textContent.trim() !== 'view' ||
+        !trigger.querySelector('.solid-command-icon')
       ) {
         throw new Error(
-          'Reading mode needs an icon and downward marker within the standard toolbar height.'
+          'view is a labelled command like the others in the app bar: ' +
+            JSON.stringify({ box, siblingBox, text: trigger.textContent })
         );
       }
       trigger.focus();
@@ -1046,7 +1107,7 @@ try {
       let i = 0;
       i < 3 &&
       (await page.evaluate(() => document.activeElement.textContent.trim())) !==
-        'Single page';
+        'one at a time';
       i += 1
     ) {
       await pressReaderKey('ArrowDown', 'ArrowDown', 40);
@@ -1087,11 +1148,19 @@ try {
       }
     });
     await pressReaderKey('ArrowUp', 'ArrowUp', 38);
+    // ArrowUp from the trigger starts at the last item; the view menu also
+    // holds the size and zoom items below the reading modes.
+    const viewMenuItems = await page.evaluate(
+      () =>
+        document.querySelectorAll(
+          '#muze-documents-reading-menu .solid-menu-item'
+        ).length
+    );
     for (
       let i = 0;
-      i < 3 &&
+      i < viewMenuItems &&
       (await page.evaluate(() => document.activeElement.textContent.trim())) !==
-        'Two pages';
+        'two side by side';
       i += 1
     ) {
       await pressReaderKey('ArrowUp', 'ArrowUp', 38);
@@ -1157,7 +1226,8 @@ try {
     );
     await page.evaluate(async () => {
       const app = muzeSolidDocumentsApp;
-      await app.commands.muzeDocumentsNavigation.call(app, null, 'bookmarks');
+      // Closing the contents panel gives the spread its room.
+      await app.commands.muzeDocumentsSide.call(app, null, 'contents');
       const paper = app.container.querySelector('.muze-documents-paper-scroll');
       for (let i = 0; i < 100; i += 1) {
         const pages = [
@@ -1218,14 +1288,21 @@ try {
       await page.evaluate(async () => {
         const paper = document.querySelector('.muze-documents-paper-scroll');
         const spread = innerWidth >= 720;
-        const target = (1440 - 4) / 2;
+        // The original target is the room between the side panels when the
+        // spread first opened, which Documents remembers on this device.
+        const reference = muzeSolidDocumentsApp.runtime.spreadReferenceWidth;
+        const target = (reference - 4) / 2;
         for (let frame = 0; frame < 120; frame += 1) {
           const pages = paper.querySelectorAll(
             '[data-pdf-page]:not([hidden]) canvas'
           );
           const expected = Math.min(
             target,
-            (paper.clientHeight * 400) / 500,
+            // Whole pages fit below the document's header.
+            ((paper.clientHeight -
+              paper.querySelector('.muze-documents-head').offsetHeight) *
+              400) /
+              500,
             spread ? (paper.clientWidth - 4) / 2 : paper.clientWidth
           );
           if (
@@ -1241,8 +1318,20 @@ try {
           }
           await new Promise(requestAnimationFrame);
         }
+        const pages = paper.querySelectorAll(
+          '[data-pdf-page]:not([hidden]) canvas'
+        );
         throw new Error(
-          'The entire page or pair must fit up to its original target.'
+          'The entire page or pair must fit up to its original target: ' +
+            JSON.stringify({
+              viewport: [innerWidth, innerHeight],
+              client: [paper.clientWidth, paper.clientHeight],
+              scroll: [paper.scrollWidth, paper.scrollHeight],
+              widths: [...pages].map(
+                (canvas) => canvas.getBoundingClientRect().width
+              ),
+              reference: muzeSolidDocumentsApp.runtime.spreadReferenceWidth
+            })
         );
       });
       // Exercise the actual hit targets, including the narrow single-page fallback.
@@ -1260,7 +1349,10 @@ try {
         const point = turns[direction === 'next' ? '1' : '-1'];
         const x = point.x + point.width / 2;
         const y = point.y + point.height / 2;
-        assert.ok(point.width >= 44 && point.height >= 44);
+        assert.ok(
+          point.width >= 44 && point.height >= 44,
+          JSON.stringify({ width, direction, point })
+        );
         if (width === 390) {
           await page.send('Input.dispatchTouchEvent', {
             type: 'touchStart',
@@ -1311,7 +1403,7 @@ try {
             throw new Error('Explicit zoom-in should allow a taller page.');
           }
           await app.commands.muzeDocumentsZoom.call(app, null, -0.5);
-          const referencePageWidth = (1440 - 4) / 2;
+          const referencePageWidth = (app.runtime.spreadReferenceWidth - 4) / 2;
           const canvas = paper.querySelector(
             '[data-pdf-page]:not([hidden]) canvas'
           );
@@ -1415,7 +1507,7 @@ try {
         app.runtime.readingMode !== 'spread' ||
         position.page !== 12 ||
         Math.abs(position.fraction - 0.25) > 0.03 ||
-        app.data.muzeDocumentsOutlinePanel.hidden !== null
+        app.data.muzeDocumentsNotesPanel.hidden !== null
       ) {
         throw new Error(
           'Reader preferences or page position did not survive reload: ' +
@@ -1423,7 +1515,7 @@ try {
               position,
               zoom: app.runtime.zoom,
               mode: app.runtime.readingMode,
-              outline: app.data.muzeDocumentsOutlinePanel.hidden
+              notes: app.data.muzeDocumentsNotesPanel.hidden
             })
         );
       }
@@ -1431,7 +1523,7 @@ try {
         settings: {
           zoom: 1,
           mode: 'continuous',
-          outlineOpen: false,
+          contentsOpen: false,
           annotationsOpen: false
         }
       });
@@ -1455,7 +1547,10 @@ try {
     !requests.some((url) => url.includes('cobalt')),
     'reading does not load Cobalt'
   );
-  await page.evaluate(() => {
+  // note on this page is in more: open the menu and choose it by keyboard.
+  await page.evaluate(async () => {
+    document.querySelector('#muze-documents-more').click();
+    await new Promise((resolve) => setTimeout(resolve, 50));
     document
       .querySelector('[data-simply-command="muzeDocumentsPageNote"]')
       .focus();
@@ -1510,16 +1605,18 @@ try {
   await page.send('Input.insertText', { text: 'My personal note' });
   await page.evaluate(async () => {
     const app = muzeSolidDocumentsApp;
-    const dialog = app.container.querySelector(
-      '[data-document-dialog="annotation"]'
-    );
+    const composer = app.container.querySelector('[data-note-composer]');
     if (
-      !dialog.open ||
-      dialog.textContent.includes('Use note') ||
-      dialog.textContent.includes('Export draft')
+      !composer.checkVisibility() ||
+      !app.container.querySelector('.muze-documents-notes').checkVisibility() ||
+      composer.textContent.includes('Use note') ||
+      composer.textContent.includes('Export draft') ||
+      !composer.querySelector('[data-note-editor]').contains(
+        document.activeElement
+      )
     ) {
       throw new Error(
-        'Annotation editing must use the focused Save/Close dialog.'
+        'Writing a note happens in the composer in the notes panel.'
       );
     }
     app.runtime.noteEditor.editor.focus(0, 2);
@@ -1534,9 +1631,9 @@ try {
     const link = app.container.querySelector(
       '[data-document-dialog="annotation-link"]'
     );
-    if (!link.open || !dialog.open) {
+    if (!link.open || !composer.checkVisibility()) {
       throw new Error(
-        'The hyperlink dialog must open above the annotation dialog.'
+        'The link dialog must open above the composer, which stays.'
       );
     }
     link.querySelector('[name="href"]').value = 'https://example.org/reference';
@@ -1568,7 +1665,8 @@ try {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     const toolbar = app.container.querySelector('[data-note-formatting]');
     const save = app.container.querySelector(
-      '[data-simply-command="muzeDocumentsSaveNote"]'
+      // The composer form saves; its submit button is Save.
+      '[data-note-composer] button:not([type="button"])'
     );
     const a = toolbar.getBoundingClientRect();
     const b = save.getBoundingClientRect();
@@ -1578,7 +1676,15 @@ try {
       a.top < b.bottom &&
       a.bottom > b.top
     ) {
-      throw new Error('The floating formatting toolbar obscures Save.');
+      throw new Error(
+        'The floating formatting toolbar obscures Save: ' +
+          JSON.stringify({
+            viewport: [innerWidth, innerHeight],
+            toolbar: a.toJSON(),
+            save: b.toJSON(),
+            style: toolbar.getAttribute('style')
+          })
+      );
     }
   });
   const annotationScreenshot = await page.send('Page.captureScreenshot', {
@@ -1613,7 +1719,9 @@ try {
     const app = muzeSolidDocumentsApp;
     if (app.data.muzeDocumentsNotesPanel.hidden !== null) {
       document
-        .querySelector('[data-simply-command="muzeDocumentsNotes"]')
+        .querySelector(
+          '.muze-documents-tools [aria-controls="muze-documents-annotations"]'
+        )
         .click();
     }
     for (
@@ -1695,7 +1803,9 @@ try {
     const app = muzeSolidDocumentsApp;
     if (app.data.muzeDocumentsNotesPanel.hidden !== null) {
       document
-        .querySelector('[data-simply-command="muzeDocumentsNotes"]')
+        .querySelector(
+          '.muze-documents-tools [aria-controls="muze-documents-annotations"]'
+        )
         .click();
     }
     for (
@@ -1900,8 +2010,9 @@ try {
     // Reader preferences now survive reload; close the phone notes overlay
     // before selecting text on the paper underneath it.
     if (muzeSolidDocumentsApp.data.muzeDocumentsNotesPanel.hidden === null) {
-      await muzeSolidDocumentsApp.commands.muzeDocumentsNotes.call(
-        muzeSolidDocumentsApp
+      await muzeSolidDocumentsApp.actions.muzeDocumentsShowSide(
+        'notes',
+        false
       );
     }
     muzeSolidDocumentsApp.runtime.pdf.layer.scrollIntoView({ block: 'center' });
@@ -1970,6 +2081,23 @@ try {
     const app = muzeSolidDocumentsApp;
     await app.actions.muzeDocumentsLoad(location.origin + '/report.pdf');
     const source = app.runtime.document;
+    // Standalone, a file PDF.js cannot read gets its own state instead of
+    // the pages, and does not replace the document that was open.
+    await app.actions.muzeDocumentsLoad(location.origin + '/broken.pdf');
+    await app.binding.whenIdle();
+    const unsupported = app.container.querySelector(
+      '.muze-documents-unsupported'
+    );
+    if (
+      app.runtime.document !== source ||
+      !unsupported.checkVisibility() ||
+      !unsupported.textContent.includes('broken.pdf') ||
+      app.container.querySelector('.muze-documents-reader').checkVisibility()
+    ) {
+      throw new Error('A malformed PDF must show the cannot-show state.');
+    }
+    // Inside Files the request fails instead, so Files says so in its pane.
+    app.runtime.preview = true;
     let failed = false;
     try {
       await app.actions.muzeDocumentsLoad(location.origin + '/broken.pdf');
@@ -1977,8 +2105,19 @@ try {
     catch {
       failed = true;
     }
+    finally {
+      app.runtime.preview = false;
+    }
     if (!failed || app.runtime.document !== source) {
       throw new Error('Malformed PDF replaced the current document.');
+    }
+    await app.actions.muzeDocumentsLoad(location.origin + '/report.pdf');
+    await app.binding.whenIdle();
+    if (
+      unsupported.checkVisibility() ||
+      !app.container.querySelector('.muze-documents-reader').checkVisibility()
+    ) {
+      throw new Error('Opening a readable PDF must leave the cannot-show state.');
     }
     const pending = app.actions.muzeDocumentsLoad(
       location.origin + '/slow.pdf'
@@ -2076,7 +2215,12 @@ try {
       await app.actions.muzeDocumentsLoad(location.origin + '/many-pages.pdf');
       await app.actions.muzeDocumentsShow(1);
       const started = performance.now();
-      await app.commands.muzeDocumentsToggleThumbnails.call(app);
+      await app.actions.muzeDocumentsShowSide('contents', true, {
+        focus: false
+      });
+      app.actions.muzeDocumentsShowContentsTab('pages');
+      await app.binding.whenIdle();
+      await app.actions.muzeDocumentsRenderThumbnails();
       const count = app.runtime.pdf.thumbnails.size;
       const firstThumbnailMs = performance.now() - started;
       if (!count || count >= 24) {
@@ -2084,7 +2228,9 @@ try {
           'Thumbnails must render only near the pane viewport: ' + count
         );
       }
-      const pane = app.container.querySelector('.muze-documents-thumbnails');
+      const pane = app.container.querySelector(
+        '.muze-documents-contents-content'
+      );
       pane.scrollTop = pane.scrollHeight;
       await app.actions.muzeDocumentsRenderThumbnails();
       if (app.runtime.pdf.thumbnails.size >= 24) {
@@ -2098,12 +2244,16 @@ try {
       if (app.runtime.page !== 24) {
         throw new Error('Thumbnail did not navigate the reader.');
       }
-      if (app.data.muzeDocumentsThumbnailsPanel.hidden === null) {
-        await app.commands.muzeDocumentsToggleThumbnails.call(app);
+      if (app.data.muzeDocumentsContentsPanel.hidden === null) {
+        await app.actions.muzeDocumentsShowSide('contents', false);
       }
       if (app.runtime.pdf.thumbnails.size) {
         throw new Error('Closing thumbnails retained canvases.');
       }
+      // The rest checks notes on the pages in view.
+      await app.commands.muzeDocumentsAnnotationScope.call(app, {
+        checked: true
+      });
       await app.actions.muzeDocumentsShow(1);
       const group = new app.api.AnnotationGroup();
       group.rename('My review');
@@ -2134,30 +2284,43 @@ try {
         creator: 'https://colleague.example/#me'
       });
       await app.actions.muzeDocumentsAttachGroup(external);
-      if (group.colorHue === external.colorHue) {
-        throw new Error('Annotation resources need distinct colors.');
+      if (
+        app.actions.muzeDocumentsLayerColour(group).name ===
+        app.actions.muzeDocumentsLayerColour(external).name
+      ) {
+        throw new Error('Layers need distinct colours.');
       }
-      const externalHue = external.colorHue;
+      const externalColour = external.colour;
       if (app.runtime.group !== group || external.allowWriting) {
         throw new Error(
           'Adding another file changed the writing group or enabled writing.'
         );
       }
       app.actions.muzeDocumentsHighlights();
-      const visible = app.data.muzeDocumentsNotes;
-      if (
-        visible.length !== 2 ||
-        visible.some((note) => note.page === 24) ||
-        !visible.some(
-          (note) =>
-            note.authorDetails.title.includes('colleague.example') &&
-            !note.author.includes('https:') &&
-            note.edit.hidden === ''
-        )
-      ) {
+      // The notes list and author names settle through SimplyFlow effects.
+      const projected = () => {
+        const notes = app.data.muzeDocumentsNotes;
+        return (
+          notes.length === 2 &&
+          !notes.some((note) => note.page === 24) &&
+          notes.some(
+            (note) =>
+              note.authorDetails.title.includes('colleague.example') &&
+              !note.author.includes('https:') &&
+              note.edit.hidden === ''
+          )
+        );
+      };
+      for (let frame = 0; frame < 60 && !projected(); frame += 1) {
+        await new Promise(requestAnimationFrame);
+      }
+      if (!projected()) {
         throw new Error(
           'Visible-anchor/source/author projection is incorrect: ' +
-            JSON.stringify(visible)
+            JSON.stringify({
+              visible: app.data.muzeDocumentsNotes,
+              options: app.runtime.notes.state.options
+            })
         );
       }
       let duplicateRefused = false;
@@ -2205,7 +2368,7 @@ try {
       );
       if (
         !cached?.external ||
-        cached.colorHue !== externalHue ||
+        cached.colour !== externalColour ||
         !cached.allowWriting ||
         !cached
           .annotations()
@@ -2267,22 +2430,25 @@ try {
         throw new Error('Visible mode must retain its viewport filter.');
       }
       if (app.data.muzeDocumentsNotesPanel.hidden !== null) {
-        await app.commands.muzeDocumentsNotes.call(app);
+        await app.actions.muzeDocumentsShowSide('notes', true);
       }
-      app.container.querySelector('[aria-label="All annotations"]').focus();
+      app.container
+        .querySelector('[data-simply-command="muzeDocumentsAnnotationScope"]')
+        .focus();
     });
+    // The scope is a native checkbox: Space switches it to all pages.
     await page.send('Input.dispatchKeyEvent', {
       type: 'keyDown',
-      key: 'Enter',
-      code: 'Enter',
-      text: '\r',
-      windowsVirtualKeyCode: 13
+      key: ' ',
+      code: 'Space',
+      text: ' ',
+      windowsVirtualKeyCode: 32
     });
     await page.send('Input.dispatchKeyEvent', {
       type: 'keyUp',
-      key: 'Enter',
-      code: 'Enter',
-      windowsVirtualKeyCode: 13
+      key: ' ',
+      code: 'Space',
+      windowsVirtualKeyCode: 32
     });
     await page.evaluate(async () => {
       const app = muzeSolidDocumentsApp;
@@ -2326,41 +2492,31 @@ try {
         );
       }
       const card = cards[0];
-      const author = card
-        .querySelector('.muze-documents-note-author')
-        .getBoundingClientRect();
-      const source = card
-        .querySelector('.muze-documents-note-source')
-        .getBoundingClientRect();
       const location = card.querySelector(
-        '[data-simply-command="muzeDocumentsGoNote"]'
+        '.documents-note-head [data-simply-command="muzeDocumentsGoNote"]'
       );
-      const bounds = card.getBoundingClientRect();
-      const number = location.getBoundingClientRect();
-      const toggle = app.container.querySelector(
-        '[aria-label="All annotations"]'
+      const meta = card.querySelector('.documents-note-meta');
+      const scope = app.container.querySelector(
+        '[data-simply-command="muzeDocumentsAnnotationScope"]'
       );
-      const chat = app.container.querySelector('.muze-documents-notes-handle');
-      if (
-        chat.getAttribute('aria-expanded') !== 'true' ||
-        getComputedStyle(chat).backgroundColor === 'rgba(0, 0, 0, 0)'
-      ) {
-        throw new Error(
-          'The open chat toggle must expose its expanded state and selected background.'
-        );
+      const notesCommand = app.container.querySelector(
+        '.muze-documents-tools [aria-controls="muze-documents-annotations"]'
+      );
+      if (notesCommand.getAttribute('aria-expanded') !== 'true') {
+        throw new Error('The notes command must say its panel is open.');
       }
-
       if (
-        Math.abs(author.top - source.top) > 5 ||
-        bounds.right - number.right > 8 ||
-        bounds.bottom - number.bottom > 8 ||
-        location.textContent.trim() !== '12' ||
-        !location.title.includes('12') ||
-        toggle.getAttribute('aria-pressed') !== 'true' ||
-        toggle.textContent.trim()
+        location.textContent.trim() !== 'page 12' ||
+        !location.title.includes('page 12') ||
+        !meta.textContent.includes('Search review') ||
+        !meta.querySelector('.solid-collection-text') ||
+        scope.checked ||
+        card.getAttribute('aria-label') !== 'Note on page 12'
       ) {
         throw new Error(
-          'Annotations need a compact metadata row, bottom-right page number and pressed icon toggle.'
+          'A note names its page first, its layer in its colour under it, ' +
+            'and the scope shows all pages: ' +
+            card.outerHTML.slice(0, 400)
         );
       }
       location.focus();
@@ -2407,7 +2563,7 @@ try {
             })
         );
       }
-      await app.commands.muzeDocumentsNotes.call(app);
+      await app.actions.muzeDocumentsShowSide('notes', true);
       const search = app.container.querySelector(
         '[data-simply-command="muzeDocumentsSearchAnnotations"]'
       );
@@ -2418,7 +2574,7 @@ try {
         if (
           value.startsWith('no such') &&
           (app.data.muzeDocumentsNotes.length ||
-            app.data.muzeDocumentsNotesEmpty !== 'No matching annotations.')
+            app.data.muzeDocumentsNotesEmpty !== 'No notes match this search.')
         ) {
           throw new Error('Search must report no matching annotations.');
         }
@@ -2433,7 +2589,7 @@ try {
         }
       }
       const scope = app.container.querySelector(
-        '[aria-label="All annotations"]'
+        '[data-simply-command="muzeDocumentsAnnotationScope"]'
       );
       scope.click();
       await app.actions.muzeDocumentsShow(24);
@@ -2456,7 +2612,9 @@ try {
     });
     const noteBodyPoint = await page.evaluate(async () => {
       const app = muzeSolidDocumentsApp;
-      app.container.querySelector('[aria-label="All annotations"]').click();
+      app.container
+        .querySelector('[data-simply-command="muzeDocumentsAnnotationScope"]')
+        .click();
       const search = app.container.querySelector(
         '[data-simply-command="muzeDocumentsSearchAnnotations"]'
       );
@@ -2490,13 +2648,15 @@ try {
           'Clicking annotation text must navigate just like its page button.'
         );
       }
-      await app.commands.muzeDocumentsNotes.call(app);
+      await app.actions.muzeDocumentsShowSide('notes', true);
       const search = app.container.querySelector(
         '[data-simply-command="muzeDocumentsSearchAnnotations"]'
       );
       search.value = '';
       search.dispatchEvent(new Event('input', { bubbles: true }));
-      app.container.querySelector('[aria-label="All annotations"]').click();
+      app.container
+        .querySelector('[data-simply-command="muzeDocumentsAnnotationScope"]')
+        .click();
       await app.actions.muzeDocumentsShow(24);
     });
     await page.send('Network.emulateNetworkConditions', {
@@ -2560,14 +2720,19 @@ try {
         throw new Error('Remote author was not displayed.');
       }
       if (app.data.muzeDocumentsNotesPanel.hidden !== null) {
-        await app.commands.muzeDocumentsNotes.call(app);
+        app.container
+          .querySelector(
+            '.muze-documents-tools [aria-controls="muze-documents-annotations"]'
+          )
+          .click();
+        await new Promise((resolve) => setTimeout(resolve, 100));
       }
       await new Promise((resolve) => requestAnimationFrame(resolve));
       if (
         !app.container.querySelector('.muze-documents-notes').checkVisibility()
       ) {
         throw new Error(
-          'The phone notes handle did not open its overlay: ' +
+          'The notes command did not open the phone drawer: ' +
             JSON.stringify({
               state: app.data.muzeDocumentsNotesPanel,
               html: app.container
@@ -2597,23 +2762,37 @@ try {
       const width = app.container.querySelector(
         '[data-pdf-page="24"]'
       ).offsetWidth;
-      await app.commands.muzeDocumentsToggleThumbnails.call(app);
-      const panel = app.container.querySelector('.muze-documents-thumbnails');
+      // On a phone the contents drawer replaces the notes drawer, lies over
+      // the pages without resizing them, and lists pages one below another.
+      app.container
+        .querySelector(
+          '.muze-documents-tools [aria-controls="muze-documents-contents"]'
+        )
+        .click();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      app.container
+        .querySelector('.muze-documents-tabs [aria-controls="muze-documents-thumbnails"]')
+        .click();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const panel = app.container.querySelector('.muze-documents-contents');
+      // The drawer slides in; measure where it comes to rest.
+      await Promise.all(
+        panel.getAnimations().map((animation) => animation.finished)
+      );
       const buttons = panel.querySelectorAll('.muze-documents-thumbnail');
       const a = buttons[0].getBoundingClientRect();
       const b = buttons[1].getBoundingClientRect();
+      const drawer = panel.getBoundingClientRect();
       if (
-        a.top !== b.top ||
-        b.left <= a.left ||
-        panel.getBoundingClientRect().width <
-          app.container.querySelector('.muze-documents-layout').clientWidth -
-            1 ||
+        b.top <= a.top ||
+        drawer.left < 0 ||
+        drawer.right > innerWidth + 1 ||
         app.container.querySelector('[data-pdf-page="24"]').offsetWidth !==
           width ||
-        app.data.muzeDocumentsNotesPanel.hidden === null
+        app.data.muzeDocumentsNotesPanel.hidden !== ''
       ) {
         throw new Error(
-          'Phone thumbnails must wrap across the overlay without resizing paper: ' +
+          'Phone thumbnails must list down a drawer without resizing paper: ' +
             JSON.stringify({
               a: a.toJSON(),
               b: b.toJSON(),
@@ -2701,15 +2880,15 @@ try {
       await app.actions.muzeDocumentsLoad(location.origin + '/report.pdf');
       await new Promise((resolve) => setTimeout(resolve, 150));
       await app.actions.muzeDocumentsShow(1);
-      if (app.data.muzeDocumentsOutlinePanel.hidden !== null) {
-        await app.commands.muzeDocumentsToggleOutline.call(app);
-      }
-      if (app.data.muzeDocumentsNotesPanel.hidden !== null) {
-        await app.commands.muzeDocumentsNotes.call(app);
-      }
+      // Start wide, with neither panel taking room from the pages.
+      await app.actions.muzeDocumentsShowSide('contents', false);
+      await app.actions.muzeDocumentsShowSide('notes', false);
+      await app.actions.muzeDocumentsShow(1);
       window.originalPaperWidth = app.container.querySelector(
         '[data-pdf-page="1"]'
       ).offsetWidth;
+      await app.actions.muzeDocumentsShowSide('contents', true);
+      await app.actions.muzeDocumentsShowSide('notes', true);
     });
     for (const width of [1800, 1000, 390, 1440, 1800]) {
       await page.send('Emulation.setDeviceMetricsOverride', {
@@ -2727,24 +2906,32 @@ try {
         const actual = app.container.querySelector(
           '[data-pdf-page="1"]'
         ).offsetWidth;
-        if (innerWidth <= 719) {
+        const paper = app.container.querySelector(
+          '.muze-documents-paper-scroll'
+        );
+        const fits = paper.scrollWidth <= paper.clientWidth + 1;
+        if (app.actions.muzeDocumentsNarrow()) {
           if (
             actual >= window.originalPaperWidth ||
-            app.data.muzeDocumentsOutlinePanel.hidden === null ||
+            !fits ||
+            app.data.muzeDocumentsContentsPanel.hidden === null ||
             app.data.muzeDocumentsNotesPanel.hidden === null
           ) {
             throw new Error(
-              'Narrowing must shrink paper when needed and hide sidebars.'
+              'Narrowing must shrink paper when needed and close the panels.'
             );
           }
         }
         else if (
-          actual !== window.originalPaperWidth ||
-          app.data.muzeDocumentsOutlinePanel.hidden !== null ||
+          !fits ||
+          actual > window.originalPaperWidth ||
+          app.data.muzeDocumentsContentsPanel.hidden !== null ||
           app.data.muzeDocumentsNotesPanel.hidden !== null
         ) {
           throw new Error(
-            'Widening must restore panes and the original page size, without further growth.'
+            'Widening must restore the panels, fit the pages between them ' +
+              'and never grow past the original page size: ' +
+              JSON.stringify({ actual, original: window.originalPaperWidth })
           );
         }
       });
@@ -2762,7 +2949,7 @@ try {
       );
       await app.actions.muzeDocumentsShow(1);
       if (app.data.muzeDocumentsNotesPanel.hidden !== null) {
-        await app.commands.muzeDocumentsNotes.call(app);
+        await app.actions.muzeDocumentsShowSide('notes', true);
       }
 
       const group = new app.api.AnnotationGroup();
@@ -2793,7 +2980,7 @@ try {
       await app.actions.muzeDocumentsPersist(group);
       app.actions.muzeDocumentsRefresh();
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      const panel = app.container.querySelector('.muze-documents-notes');
+      const panel = app.container.querySelector('.muze-documents-notes-content');
       panel.scrollTop = 0;
       const target = app.runtime.highlightTargets.find((entry) =>
         entry.key.endsWith(id)
@@ -2813,7 +3000,7 @@ try {
       const app = muzeSolidDocumentsApp;
       await new Promise((resolve) => requestAnimationFrame(resolve));
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      const panel = app.container.querySelector('.muze-documents-notes');
+      const panel = app.container.querySelector('.muze-documents-notes-content');
       let card;
       for (let i = 0; i < 10; i += 1) {
         card = [...panel.querySelectorAll('[data-note-key]')].find(
@@ -2895,13 +3082,27 @@ try {
           'Active annotations must use background emphasis without an outline.'
         );
       }
-      const edit = card.querySelector('[aria-label="Edit note"]');
-      edit.focus();
-      if (getComputedStyle(edit).opacity !== '1' || edit.innerText.trim()) {
+      // A note's actions are in its own ⋮ menu, reachable by keyboard.
+      const more = card.querySelector('.muze-documents-note-more');
+      more.focus();
+      more.click();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const menu = card.querySelector('.solid-menu');
+      const items = [...menu.querySelectorAll('.solid-menu-item')]
+        .filter((item) => item.checkVisibility())
+        .map((item) => item.textContent.trim());
+      if (
+        document.activeElement !== more ||
+        !menu.matches(':popover-open') ||
+        !items.includes('edit') ||
+        !items.includes('delete')
+      ) {
         throw new Error(
-          'Compact edit action must be an icon revealed by keyboard focus.'
+          'The note menu must open from its labelled button: ' +
+            JSON.stringify(items)
         );
       }
+      menu.hidePopover();
       if (document.body.innerText.includes('Cannot read properties')) {
         throw new Error('A rendering error was shown in the reader.');
       }
@@ -3031,25 +3232,49 @@ try {
         'PDF is not the primary visible content: ' + JSON.stringify(paper)
       );
     }
-    const notesToggle = app.container.querySelector(
-      '.muze-documents-panel-handles [data-simply-command="muzeDocumentsNotes"]'
+    // Inside Files, Documents is the light viewer: pages, where you are and
+    // find. Notes, contents and reading modes stay in Documents itself.
+    const content = app.container.querySelector('.muze-documents-content');
+    const bar = [
+      ...app.container.querySelectorAll('.muze-documents-tools > *')
+    ].filter((element) => element.checkVisibility());
+    if (
+      content.dataset.documentsView !== 'preview' ||
+      bar.length !== 2 ||
+      // The pager: previous, where you are and next.
+      !/^page 1 of \d+$/.test(
+        bar[0].querySelector('.muze-documents-location-full').textContent
+      ) ||
+      bar[0].querySelectorAll('button').length !== 2 ||
+      bar[1].innerText.trim() !== 'find' ||
+      app.container.querySelector('.muze-documents-notes').checkVisibility() ||
+      app.container.querySelector('.muze-documents-contents').checkVisibility()
+    ) {
+      throw new Error(
+        'The Files view shows pages with page status and find only: ' +
+          JSON.stringify(bar.map((element) => element.innerText.trim()))
+      );
+    }
+    const findToggle = bar[1];
+    findToggle.click();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const findInput = app.container.querySelector('[data-find-input]');
+    if (app.container.ownerDocument.activeElement !== findInput) {
+      throw new Error('find in the Files view must take focus.');
+    }
+    findInput.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
     );
-    notesToggle.click();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    notesToggle.focus();
-    notesToggle.click();
     for (let i = 0; i < 100; i += 1) {
-      if (app.container.ownerDocument.activeElement === notesToggle) {
+      if (app.container.ownerDocument.activeElement === findToggle) {
         break;
       }
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
-    if (app.container.ownerDocument.activeElement !== notesToggle) {
+    if (app.container.ownerDocument.activeElement !== findToggle) {
       throw new Error(
-        'Closing annotations did not return focus: ' +
-          app.container.ownerDocument.activeElement?.outerHTML +
-          ' ' +
-          JSON.stringify(app.data.muzeDocumentsNotesPanel)
+        'Closing find did not return focus: ' +
+          app.container.ownerDocument.activeElement?.outerHTML
       );
     }
     if (app.runtime.groups.size) {
@@ -3065,7 +3290,7 @@ try {
     format: 'png'
   });
   await writeFile(
-    '/tmp/cyc260-files-pdf-phone.png',
+    '/tmp/cyc378-files-pdf-phone.png',
     Buffer.from(embeddedScreenshot.data, 'base64')
   );
   await page.send('Emulation.setDeviceMetricsOverride', {
@@ -3083,7 +3308,7 @@ try {
     format: 'png'
   });
   await writeFile(
-    '/tmp/cyc260-files-pdf-desktop.png',
+    '/tmp/cyc378-files-pdf-desktop.png',
     Buffer.from(desktopScreenshot.data, 'base64')
   );
   await page.evaluate(async () => {
@@ -3096,6 +3321,213 @@ try {
     await app.actions.muzeDocumentsFinishNote(false);
     if (!(await solidFiles.ui.actions.muzeSolidFilesReleaseView())) {
       throw new Error('Finished PDF view did not release.');
+    }
+  });
+
+  // Review of 1 December 2026: the title stays like People's, the bar
+  // turns pages, and one or two pages at a time can be turned by keyboard
+  // from where the view menu leaves focus, and by a swipe.
+  await page.send('Page.navigate', { url: origin + '/documents/' });
+  await page.ready();
+  await page.evaluate(async () => {
+    for (let i = 0; i < 200 && !window.muzeSolidDocumentsApp; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    // A temporary favicon: the catalog icon.
+    const icon = document.querySelector('link[rel="icon"]');
+    if (
+      icon?.getAttribute('href') !== 'icon.svg' ||
+      !(await fetch(icon.href)).ok
+    ) {
+      throw new Error('Documents needs its favicon.');
+    }
+    const app = muzeSolidDocumentsApp;
+    await app.actions.muzeDocumentsLoad(location.origin + '/many-pages.pdf');
+    await app.binding.whenIdle();
+    const paper = app.container.querySelector('.muze-documents-paper-scroll');
+    const head = app.container.querySelector('.muze-documents-head');
+    const title = app.container.querySelector('.muze-documents-title');
+    const shellTitle = document.querySelector('.swb-header-title');
+    if (
+      title.textContent !== 'many-pages.pdf' ||
+      shellTitle.checkVisibility() ||
+      parseFloat(getComputedStyle(title).fontSize) >= 40 ||
+      paper.scrollTop !== 0
+    ) {
+      throw new Error('The document title belongs above its first page.');
+    }
+    // Next in the bar brings page 2 up to just below the stuck title.
+    const [previous, next] = app.container.querySelectorAll(
+      '.muze-documents-pager-step'
+    );
+    if (!previous.disabled || next.disabled) {
+      throw new Error('At page 1 only the next page can be chosen.');
+    }
+    next.click();
+    for (let i = 0; i < 100 && app.runtime.page !== 2; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const titleBox = title.getBoundingClientRect();
+    const headBox = head.getBoundingClientRect();
+    const paperBox = paper.getBoundingClientRect();
+    const pageBox = app.container
+      .querySelector('[data-pdf-page="2"]')
+      .getBoundingClientRect();
+    const contextBox = app.container
+      .querySelector('.muze-documents-context')
+      .getBoundingClientRect();
+    if (
+      app.runtime.page !== 2 ||
+      // As in People, the context line is gone and the title stays.
+      contextBox.bottom > paperBox.top + 1 ||
+      // At least as tall as the account corner, from the reading area's
+      // edge, so no page shows beside the corner.
+      headBox.bottom - paperBox.top < 56 - 1 ||
+      Math.abs(headBox.left - paperBox.left) > 0.5 ||
+      titleBox.top < paperBox.top - 1 ||
+      titleBox.bottom > paperBox.top + titleBox.height + 16 ||
+      Math.abs(pageBox.top - headBox.bottom) > 2
+    ) {
+      throw new Error(
+        'The title must stay above the page brought to the top: ' +
+          JSON.stringify({
+            title: titleBox.toJSON(),
+            head: headBox.toJSON(),
+            paper: paperBox.toJSON(),
+            page: pageBox.toJSON()
+          })
+      );
+    }
+    previous.click();
+    for (let i = 0; i < 100 && app.runtime.page !== 1; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    if (paper.scrollTop !== 0) {
+      throw new Error('Back at page 1 the whole header shows again.');
+    }
+    // Choose two pages; the view menu returns focus to its trigger.
+    const mode = app.container.querySelector('#muze-documents-reading-mode');
+    mode.value = 'spread';
+    await app.commands.muzeDocumentsReadingMode.call(app, mode);
+    mode.focus();
+    if (
+      app.runtime.effectiveReadingMode !== 'spread' ||
+      paper.scrollHeight > paper.clientHeight ||
+      paper.scrollWidth > paper.clientWidth
+    ) {
+      throw new Error('Two pages must fit below the document header.');
+    }
+  });
+  const pressKey = async (key, keyCode) => {
+    for (const type of ['keyDown', 'keyUp']) {
+      await page.send('Input.dispatchKeyEvent', {
+        type,
+        key,
+        code: key,
+        windowsVirtualKeyCode: keyCode
+      });
+    }
+  };
+  const turnedTo = (expected) =>
+    page.evaluate(async (expected) => {
+      const app = muzeSolidDocumentsApp;
+      for (
+        let i = 0;
+        i < 100 && (app.runtime.page !== expected || app.runtime.positioning);
+        i += 1
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      return app.runtime.page;
+    }, expected);
+  await pressKey('PageDown', 34);
+  assert.equal(await turnedTo(3), 3, 'PageDown turns from the view menu');
+  await pressKey('ArrowRight', 39);
+  assert.equal(await turnedTo(5), 5, 'ArrowRight turns two pages');
+  await pressKey('ArrowLeft', 37);
+  assert.equal(await turnedTo(3), 3, 'ArrowLeft turns back');
+  // Typing in find keeps its keys.
+  await page.evaluate(() => {
+    const app = muzeSolidDocumentsApp;
+    app.commands.muzeDocumentsFindToggle.call(app);
+  });
+  await page.evaluate(() =>
+    muzeSolidDocumentsApp.container.querySelector('[data-find-input]').focus()
+  );
+  await pressKey('ArrowRight', 39);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(
+    await page.evaluate(() => muzeSolidDocumentsApp.runtime.page),
+    3,
+    'arrow keys in the find field move its caret, not the pages'
+  );
+  // On a phone a sideways swipe turns the page and never leaves Documents.
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true
+  });
+  await page.send('Emulation.setTouchEmulationEnabled', {
+    enabled: true,
+    maxTouchPoints: 1
+  });
+  await page.evaluate(async () => {
+    const app = muzeSolidDocumentsApp;
+    app.commands.muzeDocumentsFindToggle.call(app);
+    await app.actions.muzeDocumentsShow(3);
+  });
+  const swipe = async (from, to) => {
+    const y = 420;
+    await page.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: from, y }]
+    });
+    for (let step = 1; step <= 5; step += 1) {
+      await page.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: from + ((to - from) * step) / 5, y }]
+      });
+    }
+    await page.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: []
+    });
+  };
+  const documentsUrl = await page.evaluate(() => location.href);
+  await swipe(300, 90);
+  assert.equal(await turnedTo(4), 4, 'a swipe to the left turns forward');
+  await swipe(90, 300);
+  assert.equal(await turnedTo(3), 3, 'a swipe to the right turns back');
+  assert.equal(
+    await page.evaluate(() => location.href),
+    documentsUrl,
+    'a swipe to the right must not go back in history'
+  );
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  // The contents' tabs stay while a long page strip scrolls below them.
+  await page.evaluate(async () => {
+    const app = muzeSolidDocumentsApp;
+    await app.actions.muzeDocumentsShowSide('contents', true, {
+      focus: false
+    });
+    app.actions.muzeDocumentsShowContentsTab('pages');
+    await app.binding.whenIdle();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const content = app.container.querySelector(
+      '.muze-documents-contents .solid-side-content'
+    );
+    content.scrollTop = 600;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const tabs = app.container
+      .querySelector('.muze-documents-tabs')
+      .getBoundingClientRect();
+    if (
+      content.scrollTop < 300 ||
+      Math.abs(tabs.top - content.getBoundingClientRect().top) > 1
+    ) {
+      throw new Error('The contents tabs must stay above a scrolled list.');
     }
   });
   assert.equal(exception, undefined, JSON.stringify(exception));
