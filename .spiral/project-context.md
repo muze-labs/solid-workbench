@@ -1,5 +1,33 @@
 # Solid Workbench project context
 
+## Documents on solid-design accepted, 1 December 2026
+
+The maintainer chose Documents as the prerequisite for the Files and Viewer
+follow-up, then widened the scope to as much of solid-design's Documents
+direction (`4d9d4d7`) as can be built now.
+[CYC378](cycles/CYC-20261201-QG24H-378.md) ran on verified
+`spiral/CYC-20261201-QG24H-378-documents-design` from `main` `ab79f85`.
+[SRC379](sources/SRC-20261201-QG24H-379.md) records the revised scope and the
+maintainer's review. [IMP380](implementations/IMP-20261201-QG24H-380.md)
+gives Documents a bottom app bar with the page status between previous/next
+chevrons, contents and notes side panels, notes in layers with an in-panel
+composer, a find bar, a selection toolbar, view and more menus, loading/layer/
+cannot-show states and the light viewer Files embeds; the single-page and
+spread fit no longer overflows. After review, the document's context line and
+title sit in a sticky `solid-app-header` above the first page (as in People,
+at least the account corner's height), the filename uses a section-title size,
+the contents tabs stay in place, page keys work from anywhere in the reader and
+a sideways swipe turns pages; Documents links its catalog icon as a temporary
+favicon. [EVD381](evidence/EVD-20261201-QG24H-381.md) records `npm run check`
+(443/443), the Documents, views, UI design and preference-section suites in
+Chrome, Firefox 157 on phone and desktop, and the suites that also fail on
+`main`. The maintainer accepted CYC378 on 1 December 2026
+([ACC382](acceptance/ACC-20261201-QG24H-382.md)), limiting the acceptance run
+to the touched apps. Follow-ups: notes design (maintainer, in solid-design),
+[fast and full test runs](../design/solid-apps-roadmap.md#fast-and-full-test-runs),
+[hiding the account name on narrow screens](../design/solid-apps-roadmap.md#next-cycle-hide-the-account-name-on-narrow-screens),
+Documents' own favicon set, Files sharing, and text-viewer Wrap/Copy controls.
+
 ## Keep app route state in URL fragments accepted, 1 December 2026
 
 Executed the top-priority roadmap item
