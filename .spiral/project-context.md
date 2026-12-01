@@ -1,5 +1,31 @@
 # Solid Workbench project context
 
+## Hacker News PWA (hnpwa) sidequest accepted, 1 December 2026
+
+The maintainer ran a deliberate sidequest cycle to convert `SimplyEdit/hnpwa`
+(`hnpwa.dev.muze.nl`) into a Solid Workbench app in `apps/hnpwa/`, combining
+`solid-design` Bookmarks styling (`4d9d4d7`) with Files' list-pane header and
+full-height detail layout. [CYC365](cycles/CYC-20261201-QG24H-365.md) ran on
+verified `spiral/CYC-20261201-QG24H-365-hnpwa-app` from `main` `8ee9f0f`.
+[SRC366](sources/SRC-20261201-QG24H-366.md) records the confirmed boundaries and
+live-review refinements. [IMP367](implementations/IMP-20261201-QG24H-367.md)
+syncs `bookmarks-example.css` (`4d9d4d7`), adds `apps/hnpwa/` and
+`catalog/hnpwa.ttl` (under `"Reading"`), fetches feeds and item discussions via
+`createSolidMetroClient` with local-first offline caching, URL fragment routing,
+allowlist HTML sanitization, SimplyFlow `model` + `jaqt` in-page filtering,
+single-column switching below `56rem` (896 px), sticky list and detail headers,
+bottom detail command bar, ruler-free collapsible comment threads (`42rem` text
+measure), `8px` `.solid-progress` hidden after `binding.whenIdle()`, and fixes
+left-alignment for `.swb-account-link.solid-menu-item` across migrated apps.
+[EVD368](evidence/EVD-20261201-QG24H-368.md) records passing `npm run check`
+(438/438 unit tests + 11-app build; `hnpwa.min` 153,403 B gzip JS; cold phone
+load 202,809 B / 9 requests / 4,443 ms), Chrome (`hnpwa`, `catalog`,
+`ui-design`) and Firefox 157.0.1 verification, plus remaining limits. The
+maintainer accepted CYC365 on 1 December 2026
+([ACC370](acceptance/ACC-20261201-QG24H-370.md)). Optional Solid Pod bookmarking
+remains deferred; the queued high-priority URL fragment migration, Files
+sharing, and text-viewer Wrap/Copy controls remain next.
+
 ## Files detail space and Solid Design 4d9d4d7 accepted, 30 November 2026
 
 The maintainer deliberately prioritized updating Files and Viewer with
