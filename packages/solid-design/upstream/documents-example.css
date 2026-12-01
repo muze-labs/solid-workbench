@@ -1,0 +1,267 @@
+/* Example only: what is particular to Documents, the reader. More in
+ * docs/documents.md. */
+@layer page {
+  .documents-sides {
+    flex: 1;
+    min-block-size: 0;
+  }
+  /* The reading surface scrolls, the title with it, so pages get the room. */
+  .documents-main {
+    display: flex;
+    flex-direction: column;
+  }
+  .documents-header {
+    position: static;
+  }
+  .documents-title {
+    text-transform: none;
+  }
+
+  /* Pages: paper is white in both modes, as the document was made. */
+  .documents-pages {
+    --documents-page-width: 48rem;
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    padding: 0 var(--solid-inset) var(--solid-inset);
+    outline: none;
+  }
+  .documents-pages:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: -2px;
+  }
+  .documents-page {
+    container-type: inline-size;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: min(100%, var(--documents-page-width));
+    aspect-ratio: 210 / 297;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--solid-divider);
+    background: #ffffff;
+    color: #1a1a1a;
+    line-height: 1.5;
+    scroll-margin-block-start: 1rem;
+  }
+  /* Sized to the page (the container), so text keeps its place at any zoom. */
+  .documents-page > * {
+    margin-inline: 10cqi;
+    font-size: 2.6cqi;
+  }
+  .documents-page > :first-child {
+    margin-block-start: 9cqi;
+  }
+  .documents-page > h2 {
+    margin-block-end: 4cqi;
+    font-size: 6cqi;
+    font-weight: var(--solid-light);
+    line-height: 1.15;
+  }
+  .documents-page > p {
+    margin-block: 0 2.5cqi;
+  }
+  .documents-page-number {
+    position: absolute;
+    inset-block-end: 5cqi;
+    inset-inline: 0;
+    color: #616161;
+    text-align: center;
+  }
+  .documents-figure {
+    position: relative;
+    margin-block: 0 4cqi;
+  }
+  .documents-figure > img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  /* Whole page: as tall as the reading surface allows. */
+  .documents-pages[data-zoom='page'] {
+    --documents-page-width: calc((100dvh - 9rem) * 210 / 297);
+  }
+  /* One at a time, or two side by side: a row of pages that snaps. */
+  .documents-pages:is([data-mode='page'], [data-mode='spread']) {
+    container-type: size;
+    flex: 1;
+    min-block-size: 18rem;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    --documents-page-width: min(100cqi - 2 * var(--solid-inset), (100cqb - 1rem) * 210 / 297);
+  }
+  .documents-pages[data-mode='page'] > .documents-page {
+    scroll-snap-align: center;
+  }
+  .documents-pages[data-mode='spread'] {
+    grid-auto-columns: 50%;
+    --documents-page-width: min(50cqi - var(--solid-inset), (100cqb - 1rem) * 210 / 297);
+  }
+  .documents-pages[data-mode='spread'] > .documents-page {
+    justify-self: end;
+  }
+  /* Snap to the start of the spread, not of the page in it. */
+  .documents-pages[data-mode='spread'] > .documents-page:nth-child(odd) {
+    scroll-snap-align: start;
+    scroll-margin-inline-start: calc(50cqi - var(--documents-page-width));
+  }
+  .documents-pages[data-mode='spread'] > .documents-page:nth-child(even) {
+    justify-self: start;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .documents-pages { scroll-behavior: smooth; }
+  }
+
+  /* Notes on the page, in their layer's colour, as collections are. The
+   * mark is a tint with a line under it, so it shows without the colour. */
+  .documents-layer-private { --documents-layer: #00aba9; }
+  .documents-layer-shared { --documents-layer: #f0a30a; }
+  .documents-mark {
+    background: color-mix(in srgb, var(--documents-layer) 28%, transparent);
+    color: inherit;
+    text-decoration: underline 2px var(--documents-layer);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .documents-region {
+    position: absolute;
+    border: 2px solid var(--documents-layer);
+    background: color-mix(in srgb, var(--documents-layer) 15%, transparent);
+    cursor: pointer;
+  }
+  .documents:has([data-layer-toggle='private']:not(:checked)) .documents-layer-private,
+  .documents:has([data-layer-toggle='shared']:not(:checked)) .documents-layer-shared {
+    background: none;
+    border-color: transparent;
+    text-decoration: none;
+    cursor: auto;
+  }
+  .documents:has([data-layer-toggle='private']:not(:checked)) [data-layer='private'],
+  .documents:has([data-layer-toggle='shared']:not(:checked)) [data-layer='shared'] {
+    display: none;
+  }
+  /* Find: every match, and the current one in the accent. */
+  .documents-hit {
+    background: color-mix(in srgb, var(--solid-accent) 25%, transparent);
+    color: inherit;
+  }
+  .documents-hit-current {
+    background: var(--solid-accent);
+    color: var(--solid-on-accent);
+  }
+
+  /* Page thumbnails: blank paper with its number; a page with a match is
+   * marked at its edge. */
+  .documents-thumb {
+    background: #ffffff;
+    border: 1px solid var(--solid-divider);
+  }
+  .solid-thumb[data-hit] > .documents-thumb {
+    box-shadow: inset 4px 0 var(--solid-accent);
+  }
+  .documents-panel-note {
+    padding-inline: 1rem;
+  }
+  .documents-pivot .solid-pivot-header {
+    font-size: 1.375rem;
+  }
+
+  /* The notes panel. */
+  .documents-notes {
+    padding: 0 1rem 1rem;
+  }
+  .documents-layers .solid-choice {
+    flex-wrap: wrap;
+  }
+  .documents-layers .solid-row-note {
+    flex-basis: 100%;
+    padding-inline-start: 2rem;
+  }
+  .documents-composer {
+    margin-block: 1rem;
+    padding-block: 1rem;
+    border-block: 1px solid var(--solid-divider);
+  }
+  .documents-notes-list,
+  .documents-replies {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .documents-note {
+    padding-block: 0.75rem;
+    border-block-end: 1px solid var(--solid-divider);
+    scroll-margin-block-start: 1rem;
+  }
+  .documents-note:target {
+    background: var(--solid-selected);
+  }
+  .documents-note[data-layer='private'] { --documents-layer: #00aba9; }
+  .documents-note[data-layer='shared'] { --documents-layer: #f0a30a; }
+  .documents-note-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .documents-note-anchor {
+    font-size: 0.875rem;
+  }
+  .documents-quote {
+    margin: 0.25rem 0;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 3px solid var(--documents-layer, var(--solid-divider));
+    color: var(--solid-muted);
+  }
+  .documents-note-body {
+    margin: 0.25rem 0;
+  }
+  .documents-note-meta {
+    margin: 0.25rem 0 0;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+  .documents-replies {
+    margin-block-start: 0.5rem;
+    padding-inline-start: 1rem;
+    border-inline-start: 1px solid var(--solid-divider);
+  }
+  .documents-replies > li + li {
+    margin-block-start: 0.5rem;
+  }
+  .documents-reply {
+    margin-block-start: 0.5rem;
+  }
+  .documents-copy-preview {
+    padding: 0.75rem;
+    background: var(--solid-chrome);
+  }
+  .documents-page-status {
+    margin: 0 auto 0 0.75rem;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  .documents-find > .solid-search {
+    flex: 1 1 12rem;
+  }
+}
+
+@layer page {
+  /* The notes panel runs to the top of the window: its header starts below
+   * the corner. */
+  .documents-sides > .solid-side-end {
+    padding-block-start: 3.5rem;
+  }
+}
+@layer page {
+  .documents-unsupported {
+    padding-inline: var(--solid-inset);
+  }
+}

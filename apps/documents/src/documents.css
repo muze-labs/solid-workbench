@@ -1,26 +1,422 @@
+/* Documents: reading a PDF with notes in layers. The screen follows
+ * solid-design's Documents example (documents-example.css, docs/documents.md):
+ * contents at the start, notes at the end, the pages between, and the app
+ * bar at the bottom. What is particular to PDF.js and to this app is here. */
 @layer theme {
   .muze-documents {
     --muze-documents-surface: var(--solid-surface, Canvas);
     --muze-documents-chrome: var(--solid-chrome, Canvas);
     --muze-documents-text: var(--solid-text, CanvasText);
+    --muze-documents-muted: var(--solid-muted, GrayText);
     --muze-documents-border: var(--solid-divider, GrayText);
+    --muze-documents-selected: var(--solid-selected, Highlight);
+    --muze-documents-accent: var(--solid-accent, Highlight);
+    --muze-documents-target: var(--solid-target, 44px);
   }
 }
-@layer component {
+
+@layer page {
+  /* The suite shell: Documents fills the window below its header. */
+  .swb-documents {
+    --swb-main-display: flex;
+    --swb-main-bottom: 0px;
+    --swb-content-flex: 1;
+    --swb-content-min-height: 0;
+  }
+  .swb-documents .swb-suite-main {
+    flex-direction: column;
+    padding: 0;
+  }
+  .swb-documents .swb-suite-header {
+    background: var(--swb-header-background, var(--solid-surface));
+  }
+  .swb-documents .swb-header-title {
+    display: var(--swb-header-title-display, block);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-transform: none;
+    padding-inline: 0;
+    /* Room for descenders below the ellipsis' clipping. */
+    padding-block-end: 0.15em;
+  }
+  .swb-documents .swb-suite-header {
+    padding-block-start: var(--solid-app-header-start, 0.75rem);
+  }
+  /* Where the document is, on its own line above its name. */
+  .swb-documents .swb-suite-header > .solid-app-context {
+    flex-basis: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (max-width: 720px) {
+    .swb-documents .swb-suite-header {
+      padding-block-start: 3.5rem;
+      padding-inline-end: var(--solid-inset);
+    }
+  }
+  /* With pages to read, the document's own header above its pages takes
+   * the place and name (.muze-documents-head), and scrolls away with them.
+   * The suite header keeps only the account corner, which floats. */
+  .swb-documents:has(.muze-documents-reader:not([hidden]))
+    .swb-suite-header {
+    padding: 0;
+  }
+  .swb-documents:has(.muze-documents-reader:not([hidden]))
+    .swb-suite-header
+    > :is(.solid-app-context, .swb-header-title) {
+    display: none;
+  }
+  /* The header is solid-design's app header, as in People: sticky, the
+   * context line scrolls away and the title stays above the pages. */
+  .muze-documents-paper-scroll {
+    /* A document's name can be long: a section title, not an app title. */
+    --solid-title-size: clamp(1.5rem, 3vw, 2.25rem);
+    --solid-app-header-start: 0.75rem;
+    --solid-app-header-end: calc(var(--solid-title-size) * 0.11 + 2px);
+    /* What the browser brings into view, such as a find match, stays
+     * below the stuck title. */
+    scroll-padding-block-start: calc(
+      var(--solid-title-size) * 1.05 + var(--solid-app-header-end)
+    );
+  }
+  .muze-documents-head {
+    /* Edge to edge across the reading area, over its padding. */
+    margin: -0.75rem -0.75rem 0;
+    /* Sticky offsets count from inside that padding: scroll it away too,
+     * so none of the context line shows above the stuck title. */
+    inset-block-start: calc(
+      -1 * (var(--solid-app-header-start) + 0.875rem * 1.5 + 0.75rem)
+    );
+    /* Likewise sideways: the header always starts at the window's edge,
+     * also while a zoomed page scrolls sideways. */
+    inset-inline-start: -0.75rem;
+    /* Beside the account corner, not under it. */
+    padding-inline-end: calc(var(--solid-corner-inline-size, 5rem) + 0.5rem);
+  }
+  .muze-documents-paper-scroll:is(
+      [data-reading-mode='single'],
+      [data-reading-mode='spread']
+    )
+    > .muze-documents-head {
+    margin: 0;
+    inset-block-start: calc(
+      -1 * (var(--solid-app-header-start) + 0.875rem * 1.5)
+    );
+  }
+  .muze-documents-head:has(> .muze-documents-title:empty) {
+    display: none;
+  }
+  .muze-documents-context,
+  .muze-documents-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .muze-documents-title {
+    text-transform: none;
+    /* Stuck, the title is at least as tall as the account corner beside it
+     * (3.5rem), so no page shows between them; the name sits in the middle. */
+    padding-block: max(
+      0px,
+      calc(
+        (3.5rem - var(--solid-app-header-end) - var(--solid-title-size) * 1.05) /
+          2
+      )
+    );
+  }
+  /* With the notes panel open, the corner sits above the panel. */
+  .muze-documents-layout:has(> .muze-documents-notes:not([hidden]))
+    .muze-documents-head {
+    padding-inline-end: var(--solid-inset);
+  }
+  .muze-documents-layout > .muze-documents-notes {
+    padding-block-start: 3.5rem;
+  }
+  @media (max-width: 720px) {
+    /* The corner spans the top of a phone screen: the context line starts
+     * below it, and the stuck title stays beside it. */
+    .muze-documents-paper-scroll {
+      --solid-app-header-start: 3.5rem;
+    }
+    .muze-documents-layout > :is(.muze-documents-contents, .muze-documents-notes) {
+      padding-block-start: 3.5rem;
+    }
+  }
   .swb-documents-layout {
     height: 100%;
     min-height: 0;
   }
+
+  /* The side panels and the pages between them fill the reader. */
+  .muze-documents-layout {
+    flex: 1;
+    min-block-size: 0;
+  }
+  .muze-documents-contents {
+    --solid-side-size: 15rem;
+  }
+  .muze-documents-notes {
+    --solid-side-size: 20rem;
+  }
+  .muze-documents-main {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* The bar: where you are first, then the commands. */
+  .muze-documents-tools {
+    margin: 0;
+  }
+  .muze-documents-pager {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+    margin-inline-end: auto;
+  }
+  .muze-documents-pager > .documents-page-status {
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .muze-documents-pager-step {
+    flex: none;
+    padding-inline: 0.5rem;
+  }
+  /* Keep the commands still while "page 9" becomes "pages 10–11". */
+  @media (min-width: 48rem) {
+    .muze-documents-pager {
+      min-inline-size: 14rem;
+    }
+  }
+  .muze-documents-location-short {
+    display: none;
+  }
+  @media (max-width: 30rem) {
+    .muze-documents-tools .solid-command {
+      padding-inline: 0.5rem;
+    }
+    .muze-documents-pager-step {
+      padding-inline: 0.25rem;
+    }
+    /* "3 of 19" on screen; assistive technology still hears "page 3 of
+     * 19" (the same as solid-sr-only). */
+    .muze-documents-location-full {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .muze-documents-location-short {
+      display: inline;
+    }
+    /* The numbers are short; they keep their room before the commands. */
+    .muze-documents-pager,
+    .muze-documents-pager > .documents-page-status {
+      flex: none;
+    }
+  }
+  /* The narrowest phones keep the commands; the page edges' turn buttons,
+   * the swipe and the page keys still turn pages. */
+  @media (max-width: 22rem) {
+    .muze-documents-pager-step {
+      display: none;
+    }
+  }
+
+  /* Contents: outline entries and bookmarks are buttons that look like
+   * solid-side-links' links; the tab headers are buttons too. */
+  /* Long outlines and page strips scroll below the tabs, which stay. */
+  .muze-documents-tabs {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--solid-surface);
+  }
+  .muze-documents-tabs > .solid-pivot-header {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .muze-documents-tabs > .solid-pivot-header[aria-pressed='true'] {
+    color: var(--solid-text);
+  }
+  .muze-documents-side-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding-inline: 1rem;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .muze-documents-side-link:hover {
+    background: var(--solid-selected);
+  }
+  .muze-documents-side-link:focus-visible {
+    outline-offset: -3px;
+  }
+  .muze-documents-side-link[aria-current]:not([aria-current='false']) {
+    box-shadow: inset 4px 0 var(--solid-accent);
+    font-weight: var(--solid-semibold);
+  }
+  .muze-documents-side-link[aria-current]:not([aria-current='false']):dir(rtl) {
+    box-shadow: inset -4px 0 var(--solid-accent);
+  }
+  .muze-documents-bookmark-row {
+    display: flex;
+    align-items: center;
+  }
+  .muze-documents-bookmark-open {
+    flex: 1;
+    min-inline-size: 0;
+    justify-content: space-between;
+  }
+  .muze-documents-bookmark-label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .muze-documents-bookmark-form,
+  .muze-documents-bookmarks > .solid-choice {
+    margin-block-start: 1rem;
+  }
+
+  /* view sits with the other commands; only more goes to the end. */
+  .muze-documents-tools > .muze-documents-view-scope {
+    margin-inline-start: 0;
+  }
+
+  /* The notes panel: layers, the composer, filters and the notes. */
+  .muze-documents-layers:not(:has(.solid-choice)) {
+    display: none;
+  }
+  .muze-documents-layer-actions {
+    margin-block: 0.5rem 0;
+  }
+  .muze-documents-note-filters {
+    display: grid;
+    gap: 0.5rem;
+    margin-block: 1rem 0.5rem;
+  }
+  .muze-documents-note-filters > .solid-search {
+    max-inline-size: none;
+  }
+  .muze-documents-note-card {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  /* The note of the mark under the pointer: background only. */
+  .muze-documents-note-card[data-active] {
+    background: var(--solid-selected);
+  }
+  .muze-documents-note-card[data-external] .documents-note-anchor {
+    font-style: italic;
+  }
+  .muze-documents-notes .solid-alert {
+    margin-block: 0.5rem;
+  }
+
+  /* Find: the bar above the app bar. */
+  .muze-documents-find > .solid-status {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  /* States in place of the reader. */
+  .muze-documents-empty,
+  .muze-documents-unsupported {
+    padding: 2rem var(--solid-inset, 1rem);
+  }
+
+  /* Inside Files: the light viewer, as Files' own PDF view — pages on the
+   * chrome grey, where you are and find. Notes stay in Documents. */
+  [data-documents-view='preview'] :is(
+    .muze-documents-head,
+    .muze-documents-reader-command,
+    .muze-documents-contents,
+    .muze-documents-notes,
+    .muze-documents-paragraph-controls,
+    .muze-documents-selection-bar
+  ) {
+    display: none;
+  }
+  [data-documents-view='preview'] .muze-documents-paper-scroll {
+    background: var(--solid-chrome);
+  }
+
+  /* Editing a note for another app: only the composer shows. */
+  [data-documents-view='editor'] :is(
+    .muze-documents-contents,
+    .muze-documents-main,
+    .muze-documents-find,
+    .muze-documents-tools,
+    .muze-documents-notes > .solid-side-header,
+    .muze-documents-notes-content > :not(.muze-documents-composer)
+  ) {
+    display: none;
+  }
+  [data-documents-view='editor'] .muze-documents-notes {
+    padding-block-start: 0;
+    position: static;
+    flex: 1;
+    inline-size: auto;
+    max-inline-size: none;
+    border: 0;
+    animation: none;
+  }
+  [data-documents-view='editor'] .muze-documents-layout::before {
+    content: none;
+  }
+  [data-documents-view='editor'] .muze-documents-composer {
+    margin: 0;
+    border: 0;
+  }
+}
+
+@layer component {
   .muze-documents {
     height: 100%;
     min-height: 0;
     padding: 0;
+    color: var(--muze-documents-text);
+    background: var(--muze-documents-surface);
   }
   .muze-documents-content {
     height: 100%;
     min-height: 0;
     display: flex;
     flex-direction: column;
+    position: relative;
+  }
+  .muze-documents-loading {
+    padding: 0.75rem 1rem 0;
+  }
+  .muze-documents-status {
+    margin: 0;
+    padding: 0.375rem var(--solid-inset, 1rem);
+    color: var(--muze-documents-muted);
+  }
+  .muze-documents-status:empty {
+    display: none;
   }
   .muze-documents-reader {
     flex: 1;
@@ -28,51 +424,15 @@
     display: flex;
     flex-direction: column;
   }
-  .muze-documents-tools {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    flex-shrink: 0;
-    margin: 0;
-  }
-  .muze-documents-location {
-    white-space: nowrap;
-    font-size: 0.875rem;
-    padding-inline: 0.25rem;
-  }
-  .muze-documents-status {
-    margin: 0;
-    padding-inline: 0.5rem;
-  }
-  .muze-documents-status:empty {
+  .muze-documents-reader[hidden] {
     display: none;
   }
-  .muze-documents-layout {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    min-width: 0;
-    position: relative;
-  }
-  .muze-documents-outline {
-    flex: 0 0 min(15rem, 40%);
-    min-width: 0;
-    overflow: auto;
-    padding: 0.5rem;
-    background: var(--muze-documents-surface);
-    color: var(--muze-documents-text);
-    border-inline-end: 1px solid var(--muze-documents-border);
-  }
-  .muze-documents-outline-item {
-    margin: 0;
-    padding: 0;
-  }
-  .muze-documents-outline-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
+
+  /* The pages. Paper is white in light and dark alike, as the document
+   * was made. */
   .muze-documents-paper-frame {
     flex: 1;
+    min-block-size: 0;
     min-inline-size: 0;
     display: flex;
     position: relative;
@@ -84,7 +444,28 @@
     overflow: auto;
     min-width: 0;
     padding: 0.75rem;
-    background: var(--muze-documents-chrome);
+    background: var(--muze-documents-surface);
+  }
+  .muze-documents-paper-scroll:focus-visible {
+    outline: 2px solid var(--solid-focus, Highlight);
+    outline-offset: -2px;
+  }
+  .muze-documents-paper-scroll:is(
+    [data-reading-mode='single'],
+    [data-reading-mode='spread']
+  ) {
+    padding: 0;
+    scrollbar-gutter: auto;
+  }
+  /* One or two pages at a time, Documents turns the page on a sideways
+   * swipe (muzeDocumentsSwipe), so the browser should not take it, for
+   * instance to go back in history. A zoomed page wider than the screen
+   * still pans sideways. */
+  .muze-documents-paper-scroll:is(
+      [data-reading-mode='single'],
+      [data-reading-mode='spread']
+    ):not([data-zoomed]) {
+    touch-action: pan-y pinch-zoom;
   }
   .muze-documents-pages {
     position: relative;
@@ -92,56 +473,173 @@
     column-gap: 4px;
   }
   .muze-documents-page-slot {
+    position: relative;
     margin-inline: auto;
     margin-block-end: 1rem;
-    background: white;
-    color: black;
+    background: #ffffff;
+    color: #000000;
+    outline: 1px solid var(--muze-documents-border);
+  }
+  .muze-documents-paper-scroll:is(
+      [data-reading-mode='single'],
+      [data-reading-mode='spread']
+    )
+    .muze-documents-page-slot {
+    margin-block-end: 0;
+  }
+  .muze-documents-paper-scroll[data-reading-mode='spread']
+    > .muze-documents-pages {
+    display: flex;
+    align-items: flex-start;
+    justify-content: safe center;
+  }
+  .muze-documents-paper-scroll[data-reading-mode='spread']
+    > .muze-documents-pages
+    > .muze-documents-page-slot {
+    flex-shrink: 0;
+    margin-inline: 0;
   }
   .muze-documents-paper {
     position: relative;
-    background: white;
-    color: black;
+    background: #ffffff;
+    color: #000000;
     margin-inline: auto;
   }
   .muze-documents-paper > canvas {
     display: block;
   }
-  .muze-documents-note-list {
-    list-style: none;
+
+  /* Turning pages, one or two at a time: visible buttons beside the swipe
+   * and the arrow keys. */
+  .muze-documents-turn {
+    --solid-press: 1;
+    position: absolute;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    min-inline-size: var(--muze-documents-target);
+    min-block-size: var(--muze-documents-target);
     padding: 0;
+    color: var(--muze-documents-text);
+    background: color-mix(
+      in srgb,
+      var(--muze-documents-surface) 85%,
+      transparent
+    );
+  }
+  .muze-documents-turn:is(:hover, :focus-visible) {
+    background: var(--muze-documents-surface);
+  }
+  .muze-documents-turn-previous {
+    inset-inline-start: 0;
+  }
+  .muze-documents-turn-next {
+    inset-inline-end: 0;
+  }
+
+  /* Page thumbnails: the drawn page inside the strip's paper preview. */
+  .muze-documents-thumb {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .muze-documents-thumb > canvas {
+    display: block;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+  }
+
+  /* The note editor (Cobalt) inside the composer. */
+  .muze-documents-editor {
+    min-block-size: 6rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--muze-documents-border);
+    background: var(--muze-documents-surface);
+    color: var(--muze-documents-text);
+    white-space: pre-wrap;
+  }
+  .muze-documents-editor:focus-within {
+    border-color: var(--muze-documents-accent);
+  }
+  .muze-documents-formatting {
+    border-block-start: 3px solid var(--muze-documents-accent);
+    padding: 0 0.25rem;
   }
   .muze-documents-note-body {
     white-space: pre-wrap;
+  }
+  .muze-documents-note-body:empty {
+    display: none;
+  }
+  .muze-documents-note-body > :first-child {
+    margin-block-start: 0;
+  }
+  .muze-documents-note-body > :last-child {
+    margin-block-end: 0;
+  }
+  .muze-documents-note-body a {
+    color: var(--solid-accent-text, LinkText);
+  }
+  .muze-documents-note-location {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--solid-accent-text, LinkText);
+    font: inherit;
+    font-size: 0.875rem;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .muze-documents-external-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+  }
+  .muze-documents-external-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     overflow-wrap: anywhere;
   }
-  .muze-documents-editor {
-    min-height: 12rem;
-    padding: 1rem;
-    border: 1px solid var(--muze-documents-border);
-    white-space: pre-wrap;
+  .muze-documents :where(input, select) {
+    max-inline-size: 100%;
   }
-  .muze-documents-notes {
-    width: min(20rem, 100%);
-    flex-shrink: 0;
-    overflow: auto;
-    padding: 0.75rem;
+
+  /* A note on a paragraph: a button beside it, the keyboard's way to a
+   * note when text cannot be selected. */
+  .muze-documents-paragraph-controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .muze-documents-paragraph-add {
+    position: absolute;
+    pointer-events: auto;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    font-size: 1.5rem;
+    opacity: 0;
     background: var(--muze-documents-surface);
     color: var(--muze-documents-text);
+    border: 1px solid var(--muze-documents-border);
+    cursor: pointer;
   }
-  .muze-documents :where(input, select) {
-    max-width: 100%;
+  .muze-documents-paragraph-add:is(:focus, :hover, [data-active]) {
+    opacity: 1;
   }
-  @media (max-width: 40rem) {
-    .muze-documents-notes {
-      position: absolute;
-      inset-block: 0;
-      inset-inline-end: 0;
-      z-index: 2;
-      border-inline-start: 1px solid var(--muze-documents-border);
+  @media (hover: none) {
+    .muze-documents-paragraph-add {
+      opacity: 1;
     }
   }
+
   /* PDF.js 6.5 display-layer geometry, adapted from Apache-2.0 pdf_viewer.css.
-   Selectors stay scoped to the specialist PDF surface. */
+     Selectors stay scoped to the specialist PDF surface. */
   .muze-documents-paper .textLayer {
     position: absolute;
     inset: 0;
@@ -180,489 +678,25 @@
     background: #70a8ff88;
     color: transparent;
   }
-}
-
-@layer component {
-  .muze-documents-page-slot {
-    position: relative;
-  }
-  .muze-documents-paragraph-controls {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-  .muze-documents-paragraph-add {
-    position: absolute;
-    pointer-events: auto;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    font-size: 1.5rem;
-    opacity: 0;
-    background: var(--muze-documents-surface);
-    color: var(--muze-documents-text);
-    border: 1px solid var(--muze-documents-border);
-  }
-  .muze-documents-paragraph-add:is(:focus, :hover, [data-active]) {
-    opacity: 1;
-  }
-  @media (hover: none) {
-    .muze-documents-paragraph-add {
-      opacity: 1;
-    }
-  }
-  .muze-documents-note-card {
-    margin: 0 0 0.75rem;
-    padding: 0.75rem;
-    border: 1px solid var(--muze-documents-border);
-    border-inline-start: 3px solid
-      hsl(var(--muze-documents-note-hue, 210) 65% 68%);
-    color: #f5f7fb;
-    border-radius: 0.6rem 0.6rem 0.6rem 0;
-    background: hsl(var(--muze-documents-note-hue, 210) 34% 21%);
-    overflow-wrap: anywhere;
-  }
-}
-
-@layer component {
-  .muze-documents-thumbnails {
-    flex: 0 0 min(9rem, 35%);
-    overflow: auto;
-    background: var(--muze-documents-surface);
-    border-inline-end: 1px solid var(--muze-documents-border);
-  }
-  .muze-documents-thumbnail-list {
-    list-style: none;
-    padding: 0.4rem;
-    margin: 0;
-  }
-  .muze-documents-thumbnail-item {
-    margin: 0 0 0.5rem;
-    padding: 0;
-  }
-  .muze-documents-thumbnail {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 172px;
-    padding: 4px;
-    border: 2px solid transparent;
-    background: transparent;
-  }
-  .muze-documents-thumbnail[aria-current='page'] {
-    border-color: #387cb4;
-  }
-  .muze-documents-thumbnail canvas {
-    max-width: 100%;
-    height: auto;
-    background: white;
-  }
-  .muze-documents-thumbnail-number {
-    position: absolute;
-    inset-inline-end: 4px;
-    inset-block-end: 4px;
-    padding: 0.1rem 0.45rem;
-    background: #25364b;
-    color: white;
-  }
-}
-
-@layer component {
-  .muze-documents-paragraph-controls {
-    z-index: 2;
-  }
-  @media (max-width: 719px) {
-    .muze-documents-outline,
-    .muze-documents-notes,
-    .muze-documents-thumbnails {
-      position: absolute;
-      inset-block: 0;
-      z-index: 3;
-      box-shadow: 0 4px 16px #0004;
-    }
-    .muze-documents-outline {
-      inset-inline-start: 0;
-      width: min(20rem, 85%);
-    }
-    .muze-documents-notes {
-      inset-inline-end: 0;
-      width: min(20rem, 85%);
-    }
-    .muze-documents-thumbnails {
-      inset-inline: 0;
-      width: 100%;
-    }
-    .muze-documents-thumbnail-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-      gap: 0.5rem;
-    }
-    .muze-documents-thumbnail-item {
-      margin: 0;
-    }
-  }
-}
-
-@layer component {
-  .muze-documents-panel-handles {
-    display: none;
-  }
-  @media (max-width: 719px) {
-    .muze-documents-panel-toggle {
-      display: none;
-    }
-    .muze-documents-panel-handles {
-      display: block;
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 4;
-    }
-    .muze-documents-panel-handle {
-      position: absolute;
-      pointer-events: auto;
-      background: var(--muze-documents-surface);
-      border: 1px solid var(--muze-documents-border);
-      min-width: 24px;
-      width: 24px;
-      min-height: 44px;
-      padding: 0;
-    }
-    .muze-documents-outline-handle {
-      inset-block-start: 0.5rem;
-      inset-inline-start: 0;
-    }
-    .muze-documents-thumbnails-handle {
-      inset-block-start: 3.5rem;
-      inset-inline-start: 0;
-    }
-    .muze-documents-notes-handle {
-      inset-block-start: 0.5rem;
-      inset-inline-end: 0;
-    }
-  }
-}
-
-@layer component {
-  .muze-documents-note-card a {
-    color: hsl(var(--muze-documents-note-hue, 210) 80% 85%);
-  }
-}
-
-@layer component {
-  .muze-documents-note-card[data-active] {
-    background: hsl(var(--muze-documents-note-hue, 210) 45% 34%);
-  }
-}
-
-@layer component {
-  .muze-documents-note-card {
-    cursor: pointer;
-    position: relative;
-    padding: 0.5rem 0.6rem;
-    margin-block-end: 0.5rem;
-  }
-  .muze-documents-note-header {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    margin: 0 1.8rem 0.25rem 0;
-    min-inline-size: 0;
-  }
-  .muze-documents-note-author {
-    margin: 0;
-    font-weight: 600;
-    min-inline-size: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 0.85rem;
-  }
-  .muze-documents-note-source {
-    min-inline-size: 0;
-    margin: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 0.75rem;
-  }
-  .muze-documents-note-source:has(span:empty) {
-    display: none;
-  }
-  .muze-documents-note-body {
-    line-height: 1.35;
-  }
-  .muze-documents-note-body > :first-child {
-    margin-block-start: 0;
-  }
-  .muze-documents-note-body > :last-child {
-    margin-block-end: 0;
-  }
-  .muze-documents-note-edit {
-    position: absolute;
-    inset-inline-end: 0.2rem;
-    inset-block-start: 0.2rem;
-    min-width: 32px;
-    min-height: 32px;
-    width: 32px;
-    height: 32px;
-    padding: 4px;
-    opacity: 0;
-  }
-  .muze-documents-note-card:is(:hover, :focus-within)
-    .muze-documents-note-edit {
-    opacity: 1;
-  }
-  @media (hover: none) {
-    .muze-documents-note-edit {
-      opacity: 1;
-    }
-  }
-}
-
-@layer component {
-  .muze-documents-note-filters {
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .muze-documents-note-location {
-    position: absolute;
-    inset-inline-end: 4px;
-    inset-block-end: 4px;
-    min-inline-size: 24px;
-    min-block-size: 24px;
-    font-size: 0.8rem;
-    padding: 0.1rem 0.45rem;
-    background: #25364b;
-    color: white;
-  }
-}
-
-@layer theme {
-  .muze-documents-panel-toggle,
-  .muze-documents-panel-handle {
-    --muze-documents-toggle-selected: var(--muze-toolbar-selected);
-  }
-}
-@layer component {
-  .muze-documents-panel-toggle[aria-expanded='true'],
-  .muze-documents-panel-handle[aria-expanded='true'] {
-    background: var(--muze-documents-toggle-selected);
-  }
-}
-
-@layer component {
-  .muze-documents-navigation {
-    box-sizing: border-box;
-    width: min(20rem, 100%);
-    flex-shrink: 0;
-    overflow: auto;
-    padding: 0.75rem;
-    background: var(--muze-documents-surface);
-    color: var(--muze-documents-text);
-  }
-  .muze-documents-navigation-list {
-    list-style: none;
-    padding: 0;
-  }
-  .muze-documents-navigation-result {
-    white-space: normal;
-    text-align: start;
-    display: block;
-    overflow-wrap: anywhere;
-    width: 100%;
-  }
-  .muze-documents-navigation-result small {
-    display: block;
-  }
+  /* Find marks every match, and the current one more strongly; the words
+   * stay readable through them. */
   ::highlight(muze-document-search) {
-    background: #ffe58a;
-    color: #151515;
+    background: color-mix(in srgb, var(--solid-accent, #0050ef) 25%, transparent);
   }
-  @media (max-width: 719px) {
-    .muze-documents-navigation {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      padding-inline: 2.75rem;
-      z-index: 3;
+  ::highlight(muze-document-search-current) {
+    background: color-mix(in srgb, var(--solid-accent, #0050ef) 55%, transparent);
+    text-decoration: underline 3px var(--solid-accent, #0050ef);
+  }
+
+  @media (forced-colors: active) {
+    .muze-documents-page-slot,
+    .muze-documents-editor {
+      outline-color: CanvasText;
+      border-color: CanvasText;
     }
-  }
-}
-
-@layer component {
-  .muze-documents-navigation-handle {
-    position: absolute;
-    pointer-events: auto;
-    inset-inline-start: 0;
-    inset-block-start: 6.5rem;
-    width: 24px;
-    min-width: 24px;
-    padding: 0;
-    background: var(--muze-documents-surface);
-    border: 1px solid var(--muze-documents-border);
-  }
-  .muze-documents-navigation-handle[data-simply-value='bookmarks'] {
-    inset-block-start: 9.5rem;
-  }
-  .muze-documents-navigation-handle[aria-expanded='true'] {
-    background: var(--muze-toolbar-selected);
-  }
-}
-
-@layer theme {
-  .muze-documents-bookmark-row {
-    --muze-documents-bookmark-hover: var(
-      --solid-chrome,
-      ButtonFace
-    );
-    --muze-documents-bookmark-selected: var(
-      --solid-selected,
-      Highlight
-    );
-  }
-}
-@layer component {
-  .muze-documents-bookmark-list {
-    margin-inline: -0.75rem;
-  }
-  .muze-documents-bookmark-row {
-    margin: 0;
-    position: relative;
-  }
-  .muze-documents-bookmark-open {
-    display: flex;
-    justify-content: flex-start;
-    gap: 0.4rem;
-    inline-size: 100%;
-    text-align: start;
-    white-space: normal;
-    padding: 0.4rem 0.5rem;
-  }
-  .muze-documents-bookmark-open:focus-visible,
-  .muze-documents-bookmark-row:focus-within .muze-documents-bookmark-open {
-    background: var(--muze-documents-bookmark-hover);
-  }
-  .muze-documents-bookmark-row:has([aria-current='true'])
-    .muze-documents-bookmark-open {
-    background: var(--muze-documents-bookmark-selected);
-  }
-  .muze-documents-bookmark-remove {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: 0;
-    opacity: 0;
-    pointer-events: none;
-    min-width: 32px;
-    min-height: 32px;
-    padding: 4px;
-  }
-  .muze-documents-bookmark-row:is(:hover, :focus-within)
-    .muze-documents-bookmark-remove,
-  .muze-documents-bookmark-row:has([aria-current='true'])
-    .muze-documents-bookmark-remove {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  @media (max-width: 719px) {
-    .muze-documents-bookmark-list {
-      margin-inline: -2.75rem;
+    ::highlight(muze-document-search),
+    ::highlight(muze-document-search-current) {
+      background: Highlight;
     }
-  }
-}
-
-@layer component {
-  .muze-documents-bookmark-open > span:empty {
-    display: none;
-  }
-  .muze-documents-bookmark-open > span:first-child {
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .muze-documents-bookmark-open > span:last-child {
-    flex-shrink: 0;
-  }
-}
-
-@layer component {
-  .muze-documents-paper-scroll[data-reading-mode='spread']
-    > .muze-documents-pages {
-    display: flex;
-    align-items: flex-start;
-    justify-content: safe center;
-  }
-  .muze-documents-paper-scroll[data-reading-mode='spread']
-    > .muze-documents-pages
-    > .muze-documents-page-slot {
-    flex-shrink: 0;
-    margin-inline: 0;
-  }
-}
-
-@layer component {
-  .muze-documents-reading-trigger {
-    position: relative;
-    height: 44px;
-    padding-block-end: 14px;
-  }
-  .muze-documents-reading-chevron {
-    position: absolute;
-    inset-block-end: 2px;
-    inset-inline-start: calc(50% - 6px);
-    width: 12px;
-    height: 12px;
-  }
-  .muze-documents-reading-menu {
-    width: min(12rem, calc(100vw - 16px));
-    padding: 0;
-  }
-}
-
-@layer page {
-  .swb-suite-main:has(> .swb-documents-layout) {
-    padding: 0;
-  }
-}
-@layer component {
-  .muze-documents-paper-scroll:is(
-    [data-reading-mode='single'],
-    [data-reading-mode='spread']
-  ) {
-    padding: 0;
-    scrollbar-gutter: auto;
-  }
-  .muze-documents-paper-scroll:is(
-      [data-reading-mode='single'],
-      [data-reading-mode='spread']
-    )
-    .muze-documents-page-slot {
-    margin-block-end: 0;
-  }
-  .muze-documents-turn {
-    position: absolute;
-    inset-block-start: 50%;
-    transform: translateY(-50%);
-    z-index: 2;
-    padding: 0;
-    font-size: 2rem;
-    line-height: 1;
-    color: var(--muze-documents-text);
-    background: color-mix(
-      in srgb,
-      var(--muze-documents-surface) 85%,
-      transparent
-    );
-  }
-  .muze-documents-turn:is(:hover, :focus-visible) {
-    background: var(--muze-documents-surface);
-  }
-  .muze-documents-turn-previous {
-    inset-inline-start: 0;
-  }
-  .muze-documents-turn-next {
-    inset-inline-end: 0;
   }
 }

@@ -2,7 +2,6 @@ import '@muze-labs/solid-app-data/simply-runtime.mjs';
 import { shell } from '@muze-labs/solid-app-ui';
 import {
   solidDialog,
-  solidListDetails,
   solidToolbar,
   solidDropdown
 } from '@muze-labs/solid-design';
@@ -19,6 +18,8 @@ import {
 import {
   createSolidMetroClient, loadDocument, valueAt, many
 } from '@muze-labs/solid-app-data';
+import { writeFragmentRoute } from '@muze-labs/solid-app-data/launch.mjs';
+import { parentContainer } from '@muze-labs/solid-app-data/link-metadata.mjs';
 import { readProfile } from '@muze-labs/solid-profile';
 import { WorkspaceBroker } from '@muze-labs/solid-app-data/workspace-broker.mjs';
 import { local } from '@muze-labs/solid-workspace';
@@ -49,57 +50,88 @@ import accountTemplate from './account-view.html?template' with { type: 'text' }
 const host = shell({
   acceptLaunch: true,
   embeddedContentOnly: true,
+  toastMessages: true,
   templates: { account: accountTemplate }
 });
 const definition = {
   container: host.main.querySelector('[data-documents-app]'),
   components: {
     solidDialog,
-    solidListDetails,
     solidToolbar,
     solidDropdown,
     muzeDocuments,
     muzeDocumentsNavigation
   },
   data: {
-    muzeDocumentsNavigationPanel: { hidden: '' },
-    muzeDocumentsSearchSection: { hidden: null },
-    muzeDocumentsBookmarksSection: { hidden: '' },
-    muzeDocumentsSearchToggle: { 'aria-expanded': 'false' },
-    muzeDocumentsBookmarksToggle: { 'aria-expanded': 'false' },
-    muzeDocumentsNavigationMode: 'search',
-    muzeDocumentsSearchResults: [],
-    muzeDocumentsSearchStatus: '',
+    muzeDocumentsView: { 'data-documents-view': 'reader' },
+    muzeDocumentsTitle: '',
+    muzeDocumentsContext: '',
+    muzeDocumentsLoading: { hidden: '' },
+    muzeDocumentsEmpty: { hidden: '' },
+    muzeDocumentsUnsupported: { hidden: '' },
+    muzeDocumentsUnsupportedText: '',
+    muzeDocumentsUnsupportedFiles: { href: null, hidden: '' },
+    muzeDocumentsContentsPanel: { hidden: '' },
+    muzeDocumentsContentsToggle: { 'aria-expanded': 'false' },
+    muzeDocumentsOutlineTab: { 'aria-pressed': 'true' },
+    muzeDocumentsThumbnailsTab: { 'aria-pressed': 'false' },
+    muzeDocumentsBookmarksTab: { 'aria-pressed': 'false' },
+    muzeDocumentsOutlinePanel: { hidden: null },
+    muzeDocumentsThumbnailsPanel: { hidden: '' },
+    muzeDocumentsBookmarksPanel: { hidden: '' },
     muzeDocumentsBookmarks: [],
     muzeDocumentsBookmarksEmpty: '',
     muzeDocumentsReadingMode: 'continuous',
     muzeDocumentsReadingModes: [],
+    muzeDocumentsSizes: [],
     muzeDocumentsPreviousTurn: { hidden: '' },
     muzeDocumentsNextTurn: { hidden: '' },
-    muzeDocumentsPageLayout: { 'data-reading-mode': 'continuous' },
+    muzeDocumentsPageLayout: {
+      'data-reading-mode': 'continuous',
+      'data-zoomed': null
+    },
     muzeDocumentsStatus: '',
     muzeDocumentsHighlightStyles: '',
     muzeDocumentsPages: [],
     muzeDocumentsLocation: '',
+    muzeDocumentsLocationShort: '',
+    muzeDocumentsPreviousPage: { disabled: '' },
+    muzeDocumentsNextPage: { disabled: '' },
     muzeDocumentsSource: { hidden: null },
+    muzeDocumentsShowInFiles: { hidden: '' },
+    muzeDocumentsFilesLink: { href: null },
+    muzeDocumentsSelectionBar: { style: '' },
+    muzeDocumentsFindBar: { hidden: '' },
+    muzeDocumentsFindToggle: { 'aria-expanded': 'false' },
+    muzeDocumentsFindStatus: '',
+    muzeDocumentsFindStepping: { disabled: '' },
     muzeDocumentsNotesPanel: { hidden: '' },
     muzeDocumentsNotesToggle: { 'aria-expanded': 'false' },
+    muzeDocumentsNotesLoading: { hidden: '' },
+    muzeDocumentsLayers: [],
+    muzeDocumentsLayerProblems: [],
     muzeDocumentsGroups: [],
     muzeDocumentsNotes: [],
-    muzeDocumentsAnnotationScope: { 'aria-pressed': 'false' },
+    muzeDocumentsAnnotationScope: { checked: null },
     muzeDocumentsAnnotationSearch: '',
     muzeDocumentsNotesEmpty: '',
     muzeDocumentsExternalSources: [],
     muzeDocumentsDestinations: [],
     muzeDocumentsDestinationField: { hidden: '' },
+    muzeDocumentsComposer: { hidden: '' },
+    muzeDocumentsComposerTitle: '',
+    muzeDocumentsComposerQuote: { hidden: '' },
+    muzeDocumentsComposerQuoteText: '',
+    muzeDocumentsComposerHint: '',
+    muzeDocumentsComposerSubmit: 'Save',
+    muzeDocumentsCopyQuote: { hidden: '' },
+    muzeDocumentsCopyQuoteText: '',
+    muzeDocumentsCopyBody: '',
+    muzeDocumentsCopyDestinations: [],
     muzeDocumentsThumbnails: [],
-    muzeDocumentsThumbnailsPanel: { hidden: '' },
-    muzeDocumentsThumbnailsToggle: { 'aria-expanded': 'false' },
     muzeDocumentsOutline: [],
-    muzeDocumentsOutlinePanel: { hidden: '' },
-    muzeDocumentsOutlineToggle: { 'aria-expanded': 'false' },
     muzeDocumentsOutlineEmpty: { hidden: null },
-    muzeDocumentsGroupStatus: 'Personal notes stay on this device.',
+    muzeDocumentsGroupStatus: 'This layer is on this device only.',
     muzeDocumentsReader: { hidden: null },
     muzeDocumentsEditorStatus: '',
     muzeDocumentsLinkStatus: '',
@@ -129,9 +161,19 @@ const definition = {
     openGroup,
     saveGroup,
     createGroupDestination,
-    doc
+    doc,
+    writeFragmentRoute,
+    parentContainer
   },
-  runtime: { host, groups: new Map(), page: 1, zoom: 1, rotation: 0 }
+  runtime: {
+    host,
+    groups: new Map(),
+    page: 1,
+    zoom: 1,
+    rotation: 0,
+    size: 'width',
+    contentsTab: 'outline'
+  }
 };
 const ui = simply.app(prepareDefinition(definition));
 exposeDefinition(ui, sources);

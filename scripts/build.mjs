@@ -64,7 +64,8 @@ const designAppExamples = {
   account: 'account-example',
   files: 'files-example',
   viewer: 'viewer-example',
-  hnpwa: 'bookmarks-example'
+  hnpwa: 'bookmarks-example',
+  documents: 'documents-example'
 };
 const migratedDesignApps = Object.keys(designAppExamples);
 const designLicense = await readFile(path.join(designSources, 'LICENSE'), 'utf8');
@@ -202,7 +203,11 @@ for (const name of [
       '<link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any">'
     : name === 'notebook'
       ? '<link rel="icon" href="icon.svg" type="image/svg+xml">'
-      : '';
+      : name === 'documents'
+        ? // Temporary: the catalog icon, until Documents joins the icon
+          // family with its own favicon.ico and favicon-32.png.
+          '<link rel="icon" href="icon.svg" type="image/svg+xml">'
+        : '';
   for (const asset of assets) {
     await copyFile(
       path.join(root, `apps/${name}/src/${asset}`),

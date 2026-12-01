@@ -326,3 +326,45 @@ test('removing one annotation retains a body shared by another annotation', () =
     body.id
   );
 });
+
+test('words make a comment and none a highlight; other motivations stay', () => {
+  const group = new AnnotationGroup();
+  const highlight = group.add({ ...anchor, html: '', quote: 'Important' });
+  const motivation = (id) =>
+    group.graph.values(named(id), oa + 'motivatedBy').map((term) => term.id);
+  assert.deepEqual(motivation(highlight), [oa + 'highlighting']);
+  group.setBody(highlight, '<p>Why this matters</p>');
+  assert.deepEqual(motivation(highlight), [oa + 'commenting']);
+  group.setBody(highlight, '');
+  assert.deepEqual(motivation(highlight), [oa + 'highlighting']);
+  assert.equal(group.annotations()[0].quote, 'Important');
+
+  const tagged = group.add(anchor);
+  group.graph.add(named(tagged), oa + 'motivatedBy', named(oa + 'tagging'));
+  group.setBody(tagged, '');
+  assert.deepEqual(motivation(tagged).sort(), [
+    oa + 'commenting',
+    oa + 'tagging'
+  ]);
+});
+
+test('a note shows its creation date, and an unusual date is ignored', () => {
+  const group = new AnnotationGroup();
+  const id = group.add(anchor);
+  assert.match(group.annotations()[0].created, /^\d{4}-\d\d-\d\dT/);
+  group.graph.set(named(id), 'http://purl.org/dc/terms/created', undefined);
+  group.graph.add(
+    named(id),
+    'http://purl.org/dc/terms/created',
+    literal('spring 2026')
+  );
+  group.graph.add(
+    named(id),
+    'http://purl.org/dc/terms/created',
+    literal('2026-03-01')
+  );
+  const reopened = new AnnotationGroup(group.write());
+  assert.equal(reopened.annotations()[0].created, '2026-03-01');
+  assert.equal(reopened.annotations()[0].html, anchor.html);
+  assert.match(reopened.write(), /spring 2026/);
+});

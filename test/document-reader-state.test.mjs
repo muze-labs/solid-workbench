@@ -39,7 +39,7 @@ test('reader merges individual preferences and positions without losing other in
       position: place('https://example.org/a.pdf', 7)
     }),
     second.save({
-      settings: { outlineOpen: true, annotationsOpen: true },
+      settings: { contentsOpen: true, annotationsOpen: true },
       position: place('https://elsewhere.example/b.pdf', 2)
     })
   ]);
@@ -48,7 +48,7 @@ test('reader merges individual preferences and positions without losing other in
     'revision-a'
   );
   assert.equal(restored.zoom, 1.75);
-  assert.equal(restored.outlineOpen, true);
+  assert.equal(restored.contentsOpen, true);
   assert.equal(restored.annotationsOpen, true);
   assert.equal(restored.position.page, 7);
   assert.equal(restored.position.fraction, 0.375);
@@ -91,11 +91,11 @@ test('invalid reader state is refused atomically and owner stores stay independe
     /Invalid reading position/
   );
   assert.equal(f.text(), before);
-  await reader.save({ settings: { outlineOpen: true } });
+  await reader.save({ settings: { contentsOpen: true } });
   const other = fixture();
   assert.equal(
     (await new ReaderState(other.store, 'second', other.locks).read())
-      .outlineOpen,
+      .contentsOpen,
     false
   );
 });
@@ -175,4 +175,39 @@ test('first wide spread reference survives competing windows and reload', async 
   ]);
   assert.deepEqual(results, [first, first]);
   assert.deepEqual((await b.read()).spreadReferenceWidth, first);
+});
+
+test('contents tab and page size survive reload; an open outline from before opens the contents', async () => {
+  const f = fixture();
+  const reader = new ReaderState(f.store, 'owner', f.locks);
+  const defaults = await reader.read();
+  assert.equal(defaults.contentsTab, 'outline');
+  assert.equal(defaults.size, 'width');
+  assert.equal(defaults.contentsOpen, false);
+  await reader.save({ settings: { contentsTab: 'pages', size: 'page' } });
+  const restored = await new ReaderState(f.store, 'owner', f.locks).read();
+  assert.equal(restored.contentsTab, 'pages');
+  assert.equal(restored.size, 'page');
+  const before = f.text();
+  await assert.rejects(
+    reader.save({ settings: { contentsTab: 'search' } }),
+    /Invalid contents tab/
+  );
+  await assert.rejects(
+    reader.save({ settings: { size: 'huge' } }),
+    /Invalid page size/
+  );
+  assert.equal(f.text(), before);
+
+  const legacy = fixture();
+  await legacy.store.save(
+    legacy.text() +
+      '\n<urn:muze:documents:reader> ' +
+      '<https://vocab.muze.nl/documents#outlineOpen> true .'
+  );
+  assert.equal(
+    (await new ReaderState(legacy.store, 'owner', legacy.locks).read())
+      .contentsOpen,
+    true
+  );
 });
