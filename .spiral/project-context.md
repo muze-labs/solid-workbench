@@ -1,5 +1,34 @@
 # Solid Workbench project context
 
+## Keep app route state in URL fragments accepted, 1 December 2026
+
+Executed the top-priority roadmap item
+[Keep app route state in URL fragments](../design/solid-apps-roadmap.md#high-priority--keep-app-route-state-in-url-fragments)
+so client-side navigation and launch context stay out of HTTP request URLs and
+server access logs across the suite. [CYC371](cycles/CYC-20261201-QG24H-371.md)
+ran on verified `spiral/CYC-20261201-QG24H-371-url-fragment-routes` from `main`
+`f1130ad`. [SRC372](sources/SRC-20261201-QG24H-372.md) records the suite audit,
+guardrails, and protocol query-parameter boundaries.
+[IMP373](implementations/IMP-20261201-QG24H-373.md) adds `readFragmentRoute`
+and `writeFragmentRoute` in `packages/solid-app-data/src/launch.mjs`, updates
+`shell()` and `account.mjs` in `packages/solid-app-ui/` to migrate legacy
+`?webid=`/`?resource=` deep links and launch Preferences with `#app=`, migrates
+Files (`folder`, `file`), Preferences (`app`), Profile (`contact`), and
+Launcher's Profile contact context lookup to URL fragments with automatic
+legacy query rewrite via `history.replaceState`, and preserves Pod resource URL
+queries/fragments, protocol query parameters, and explicit external-app
+`apps:launchParameterLocation "query"` opt-in.
+[EVD374](evidence/EVD-20261201-QG24H-374.md) records passing `npm run check`
+(440/440 unit tests + 11-app build; ~+400–550 B gzip delta, 0 new runtime
+dependencies), Chrome suites including server-side HTTP request-log audit and
+managed Files reload, Firefox 157.0.1 headless phone verification, and an
+unrelated toast-focus timeout observed in `test/launcher-groups-browser.mjs`.
+The maintainer accepted CYC371 on 1 December 2026
+([ACC377](acceptance/ACC-20261201-QG24H-377.md)). Follow-ups retained: Files
+sharing workflow, text-viewer Wrap/Copy controls, optional HNPWA Pod
+bookmarking, and investigating the unrelated Launcher home toast focus
+timeout.
+
 ## Hacker News PWA (hnpwa) sidequest accepted, 1 December 2026
 
 The maintainer ran a deliberate sidequest cycle to convert `SimplyEdit/hnpwa`
