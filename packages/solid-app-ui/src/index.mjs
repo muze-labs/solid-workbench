@@ -7,7 +7,11 @@ import {
   capabilityError
 } from '@muze-labs/solid-app-data/capabilities.mjs';
 import { LocalAccountIndex } from '@muze-labs/solid-app-data/local-account-index.mjs';
-import { launchUrl } from '@muze-labs/solid-app-data/launch.mjs';
+import {
+  launchUrl,
+  parseLaunchUrl,
+  writeFragmentRoute
+} from '@muze-labs/solid-app-data/launch.mjs';
 import { loadDocument } from '@muze-labs/solid-app-data';
 import { readProfile } from '@muze-labs/solid-profile';
 import {
@@ -18,7 +22,6 @@ import {
 import { defaults, applyPreferences } from '@muze-labs/solid-preferences';
 import { preferenceConsumer } from '@muze-labs/solid-preferences/consumer.mjs';
 import { WorkspaceBroker } from '@muze-labs/solid-app-data/workspace-broker.mjs';
-import { parseLaunchUrl } from '@muze-labs/solid-app-data/launch.mjs';
 import { ManagedApp } from '@muze-labs/solid-app-data/capabilities.mjs';
 import {
   exposeDefinition,
@@ -57,7 +60,23 @@ export function shell({
   let launchError = '';
   if (acceptLaunch || task) {
     try {
-      const parsed = parseLaunchUrl(location.href);
+      let parsed = parseLaunchUrl(location.href);
+      const current = new URL(location.href);
+      const legacyLaunch =
+        !parsed.context.webId &&
+        !parsed.context.resource &&
+        (current.searchParams.has('webid') ||
+          current.searchParams.has('resource'));
+      if (legacyLaunch) {
+        parsed = parseLaunchUrl(location.href, { parameterLocation: 'query' });
+        parsed = {
+          context: parsed.context,
+          url: launchUrl(location.href, {
+            webId: parsed.context.webId,
+            resource: parsed.context.resource
+          })
+        };
+      }
       launch = parsed.context;
       addressLaunch = launch;
       // Consume task context before Metro examines the URL for OAuth responses.
@@ -65,7 +84,8 @@ export function shell({
       const address = task ? launchUrl(parsed.url) : parsed.url;
       if (address !== location.href) {
         history.replaceState(history.state, '', address);
-        addressLaunch = { webId: '', resource: '' };
+        addressLaunch =
+          legacyLaunch && !task ? launch : { webId: '', resource: '' };
       }
     }
     catch (error) {
@@ -191,6 +211,7 @@ export function shell({
       preferenceConsumer,
       WorkspaceBroker,
       parseLaunchUrl,
+      writeFragmentRoute,
       ManagedApp
     },
     runtime,

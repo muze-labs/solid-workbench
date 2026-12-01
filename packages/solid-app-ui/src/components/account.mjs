@@ -57,10 +57,12 @@ export const account = {
       return this.actions.run(async () => {
         const host = this.runtime.host;
         const app = document.body.dataset.swbApp || 'workbench';
-        const address = new URL('../preferences/', location.href);
-        address.searchParams.set('app', app);
+        const address = this.api.writeFragmentRoute(
+          new URL('../preferences/', location.href).href,
+          { app }
+        );
         const provider = this.api.launchUrl(
-          address.href,
+          address,
           { webId: host.selectedWebId }
         );
         const result = await this.actions.muzeSolidUiInvokeCapability(

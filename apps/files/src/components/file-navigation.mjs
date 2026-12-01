@@ -27,6 +27,11 @@ export const fileNavigation = {
       target: 'window',
       type: 'popstate',
       action: 'muzeSolidFilesReadHistory'
+    },
+    muzeSolidFilesHash: {
+      target: 'window',
+      type: 'hashchange',
+      action: 'muzeSolidFilesReadHistory'
     }
   },
   commands: {
@@ -96,37 +101,31 @@ export const fileNavigation = {
       this.runtime.files.state.options.query = query.trim().toLowerCase();
     },
     muzeSolidFilesRouteUrl(folder, file) {
-      const url = new URL(location.href);
-      for (const [key, value] of [
-        ['folder', folder],
-        ['file', file]
-      ]) {
-        if (value) {
-          url.searchParams.set(key, value);
-        }
-        else {
-          url.searchParams.delete(key);
-        }
-      }
-      return url;
+      return new URL(
+        this.api.writeFragmentRoute(location.href, {
+          folder: folder || '',
+          file: file || ''
+        })
+      );
     },
     muzeSolidFilesRecordRoute(folder, file) {
       if (this.runtime.host.task || this.runtime.pending) {
         return;
       }
-      const previous = new URL(location.href);
+      const previous = location.href;
+      const previousFile = this.api.readFragmentRoute(previous, ['file']).values
+        .file;
       const next = this.actions.muzeSolidFilesRouteUrl(folder, file);
-      if (next.href !== previous.href) {
+      if (next.href !== previous) {
         history.pushState(
           {
-            muzeSolidFilesFromList: Boolean(
-              file && !previous.searchParams.has('file')
-            )
+            muzeSolidFilesFromList: Boolean(file && !previousFile)
           },
           '',
           next
         );
       }
+      this.runtime.lastHistoryUrl = location.href;
     },
     muzeSolidFilesFollowRow(event) {
       const link = event.target.closest('a[data-muze-solid-files-row]');
@@ -144,16 +143,16 @@ export const fileNavigation = {
       }
       event.preventDefault();
       link.closest('[popover]')?.hidePopover();
-      const { searchParams } = new URL(link.href);
-      const file = searchParams.get('file');
+      const { folder, file } = this.api.readFragmentRoute(link.href, [
+        'folder',
+        'file'
+      ]).values;
       if (file) {
         return this.runtime.host.run(() =>
           this.actions.muzeSolidFilesSelectDetails(file, { record: true })
         );
       }
-      return this.actions.muzeSolidFilesNavigateFolder(
-        searchParams.get('folder')
-      );
+      return this.actions.muzeSolidFilesNavigateFolder(folder);
     },
     muzeSolidFilesNavigateFolder(url) {
       return this.actions.operation(async () => {
@@ -172,7 +171,9 @@ export const fileNavigation = {
       if (this.runtime.host.task || this.runtime.pending) {
         return;
       }
-      const file = new URL(location.href).searchParams.get('file');
+      const { file } = this.api.readFragmentRoute(location.href, [
+        'file'
+      ]).values;
       if (
         file &&
         this.runtime.files.state.data.some(
@@ -197,22 +198,30 @@ export const fileNavigation = {
       if (
         !this.runtime.host.session ||
         this.runtime.host.task ||
-        this.runtime.pending
+        this.runtime.pending ||
+        location.href === this.runtime.lastHistoryUrl
       ) {
         return;
       }
+      this.runtime.lastHistoryUrl = location.href;
       return this.actions.operation(async () => {
         let navigated = false;
         try {
-          const { searchParams } = new URL(location.href);
-          const folder =
-            searchParams.get('folder') || this.actions.locationValue();
+          const route = this.api.readFragmentRoute(location.href, [
+            'folder',
+            'file'
+          ]);
+          if (route.migrated && route.url !== location.href) {
+            history.replaceState(history.state, '', route.url);
+            this.runtime.lastHistoryUrl = location.href;
+          }
+          const folder = route.values.folder || this.actions.locationValue();
           const folderReady =
             folder === this.runtime.current ||
             (await this.actions.browse(folder));
           if (folderReady) {
             navigated = await this.actions.muzeSolidFilesOpenRouteFile();
-            if (!searchParams.has('file')) {
+            if (!route.values.file) {
               this.actions.muzeSolidFilesReturnToList();
             }
           }
@@ -223,14 +232,12 @@ export const fileNavigation = {
               this.data.muzeSolidFilesLocation[
                 'data-muze-solid-files-detail'
               ] === '';
-            history.replaceState(
-              null,
-              '',
-              this.actions.muzeSolidFilesRouteUrl(
-                this.runtime.current,
-                detail ? this.runtime.detailsResource : ''
-              )
+            const restored = this.actions.muzeSolidFilesRouteUrl(
+              this.runtime.current,
+              detail ? this.runtime.detailsResource : ''
             );
+            history.replaceState(null, '', restored);
+            this.runtime.lastHistoryUrl = location.href;
           }
         }
       });

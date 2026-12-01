@@ -108,7 +108,11 @@ export const preferences = {
           return { allowed: await this.actions.swb_closeContribution() };
         }
       });
-      const app = new URL(location.href).searchParams.get('app');
+      const route = this.api.readFragmentRoute(location.href, ['app']);
+      if (route.migrated && route.url !== location.href) {
+        history.replaceState(history.state, '', route.url);
+      }
+      const app = route.values.app;
       if (app) {
         this.data.swb_app = app === 'launcher' ? 'workbench' : app;
         await this.actions.swb_loadWorkspace();

@@ -84,7 +84,10 @@ export const muzeSolidFileDetails = {
     },
     muzeSolidFilesBack(button) {
       button?.closest?.('[popover]')?.hidePopover();
-      if (new URL(location.href).searchParams.has('file')) {
+      const { file } = this.api.readFragmentRoute(location.href, [
+        'file'
+      ]).values;
+      if (file) {
         if (history.state?.muzeSolidFilesFromList) {
           history.back();
           return;
@@ -94,6 +97,7 @@ export const muzeSolidFileDetails = {
           '',
           this.actions.muzeSolidFilesRouteUrl(this.runtime.current)
         );
+        this.runtime.lastHistoryUrl = location.href;
       }
       this.actions.muzeSolidFilesReturnToList();
     }

@@ -21,6 +21,7 @@ import {
 } from '@muze-labs/solid-profile/view.mjs';
 import { scalarPredicates, applyProfileEdits } from '@muze-labs/solid-profile';
 import { editProfileCapability } from '@muze-labs/solid-app-data/capabilities.mjs';
+import { readFragmentRoute } from '@muze-labs/solid-app-data/launch.mjs';
 import {
   profileResource,
   lifecycle,
@@ -58,6 +59,7 @@ const definition = {
   },
   api: {
     editProfileCapability,
+    readFragmentRoute,
     writeDraft,
     readDraft,
     AppState,

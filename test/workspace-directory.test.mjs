@@ -226,7 +226,7 @@ test('managed app settings are limited to the bound suite app and selected ident
   const { workspaceHome } = await import(
     '../apps/launcher/src/components/workspace-home.mjs'
   );
-  const { launchUrl, parseLaunchUrl } = await import(
+  const { launchUrl, parseLaunchUrl, readFragmentRoute } = await import(
     '../packages/solid-app-data/src/launch.mjs'
   );
   const { httpUrl } = await import('../packages/solid-app-data/src/index.mjs');
@@ -244,6 +244,7 @@ test('managed app settings are limited to the bound suite app and selected ident
     api: {
       activeWorkspace,
       parseLaunchUrl,
+      readFragmentRoute,
       httpUrl,
       workspaceSettingKeys,
       validateDirectory: (directory) =>
@@ -286,6 +287,18 @@ test('managed app settings are limited to the bound suite app and selected ident
   assert.deepEqual(
     Object.keys(context.actions.swb_contextFor(files).settings),
     ['filesRoot']
+  );
+  assert.deepEqual(
+    Object.keys(
+      context.actions.swb_contextFor({
+        entry: {
+          url: launchUrl('https://suite.test/profile/#contact=urn%3Auuid%3A1', {
+            webId: owner
+          })
+        }
+      }).settings
+    ),
+    ['contactsResource']
   );
   assert.equal(
     context.actions.swb_contextFor({

@@ -272,7 +272,13 @@ export const workspaceHome = {
       for (const [app, settings] of [
         ['people', ['contactsResource']],
         ['files', ['filesRoot']],
-        ['profile', url.searchParams.has('contact') ? ['contactsResource'] : []]
+        [
+          'profile',
+          this.api.readFragmentRoute(record.entry.url, ['contact']).values
+            .contact
+            ? ['contactsResource']
+            : []
+        ]
       ]) {
         const expected = new URL('../' + app + '/', location.href);
         if (

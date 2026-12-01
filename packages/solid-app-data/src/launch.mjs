@@ -133,3 +133,84 @@ export function launchUrl(
   }
   return url.href;
 }
+
+function fragmentRouteParts(applicationUrl) {
+  const url = new URL(applicationUrl);
+  const fragment = url.hash.slice(1);
+  const separator = fragment.indexOf('?');
+  if (separator !== -1) {
+    return {
+      url,
+      prefix: fragment.slice(0, separator),
+      suffix: fragment.slice(separator + 1)
+    };
+  }
+  return { url, prefix: fragment, suffix: null };
+}
+
+export function readFragmentRoute(applicationUrl, keys = []) {
+  const { url, prefix, suffix } = fragmentRouteParts(applicationUrl);
+  const routeParams = new URLSearchParams(prefix.includes('=') ? prefix : '');
+  const suffixParams = suffix !== null ? new URLSearchParams(suffix) : null;
+  const values = {};
+  let migrated = false;
+  for (const key of keys) {
+    let value = '';
+    if (routeParams.has(key)) {
+      value = routeParams.get(key) || '';
+    }
+    else if (suffixParams?.has(key)) {
+      value = suffixParams.get(key) || '';
+    }
+    else if (url.searchParams.has(key)) {
+      value = url.searchParams.get(key) || '';
+      if (value) {
+        routeParams.set(key, value);
+      }
+      migrated = true;
+    }
+    if (url.searchParams.has(key)) {
+      url.searchParams.delete(key);
+      migrated = true;
+    }
+    values[key] = value;
+  }
+  if (migrated) {
+    const nextPrefix = routeParams.toString();
+    url.hash =
+      suffix !== null
+        ? nextPrefix
+          ? nextPrefix + '?' + suffix
+          : '?' + suffix
+        : nextPrefix;
+  }
+  return { values, migrated, url: url.href };
+}
+
+export function writeFragmentRoute(
+  applicationUrl,
+  updates = {},
+  { clearQuery = Object.keys(updates) } = {}
+) {
+  const { url, prefix, suffix } = fragmentRouteParts(applicationUrl);
+  const routeParams = new URLSearchParams(prefix.includes('=') ? prefix : '');
+  for (const [key, value] of Object.entries(updates)) {
+    if (value) {
+      routeParams.set(key, value);
+    }
+    else {
+      routeParams.delete(key);
+    }
+  }
+  for (const key of clearQuery) {
+    url.searchParams.delete(key);
+  }
+  const nextPrefix = routeParams.toString();
+  url.hash =
+    suffix !== null
+      ? nextPrefix
+        ? nextPrefix + '?' + suffix
+        : '?' + suffix
+      : nextPrefix;
+  return url.href;
+}

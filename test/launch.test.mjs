@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   launchUrl,
   parseLaunchUrl,
-  readLaunchContext
+  readFragmentRoute,
+  readLaunchContext,
+  writeFragmentRoute
 } from '../packages/solid-app-data/src/launch.mjs';
 
 const appUrl = 'https://apps.example/profile/?mode=view';
@@ -175,4 +177,75 @@ test('changing mode removes stale context from the inactive location', () => {
   assert.throws(() => launchUrl(appUrl, {
     webId, parameterLocation: 'unsupported'
   }), /Unsupported parameter location/);
+});
+
+test('fragment routes preserve Pod URL queries/fragments, launch context, and protocol query params', () => {
+  const folder = 'https://pod.example/docs/?sort=name#top';
+  const file = 'https://pod.example/docs/note.txt?v=2&mode=raw#section-3';
+  const start = launchUrl('https://apps.example/files/?code=abc&state=xyz', {
+    webId,
+    resource: folder
+  });
+  const routed = writeFragmentRoute(start, { folder, file });
+  const parsed = new URL(routed);
+  assert.equal(parsed.searchParams.get('code'), 'abc');
+  assert.equal(parsed.searchParams.get('state'), 'xyz');
+  assert.equal(parsed.searchParams.has('folder'), false);
+  assert.equal(parsed.searchParams.has('file'), false);
+  assert.equal(parsed.searchParams.has('webid'), false);
+  assert.equal(parsed.searchParams.has('resource'), false);
+  assert.deepEqual(readLaunchContext(routed), { webId, resource: folder });
+  assert.deepEqual(readFragmentRoute(routed, ['folder', 'file']), {
+    values: { folder, file },
+    migrated: false,
+    url: routed
+  });
+  const backToFolder = writeFragmentRoute(routed, { folder, file: '' });
+  assert.deepEqual(readFragmentRoute(backToFolder, ['folder', 'file']), {
+    values: { folder, file: '' },
+    migrated: false,
+    url: backToFolder
+  });
+  assert.deepEqual(readLaunchContext(backToFolder), { webId, resource: folder });
+});
+
+test('legacy query routes migrate to URL fragments while preserving unrelated query params', () => {
+  const folder = 'https://pod.example/storage/';
+  const file = 'https://pod.example/storage/report.txt?rev=4#p2';
+  const legacy =
+    'https://apps.example/files/?code=ok&folder=' +
+    encodeURIComponent(folder) +
+    '&file=' +
+    encodeURIComponent(file) +
+    '#' +
+    new URLSearchParams({ webid: webId }).toString();
+  const migrated = readFragmentRoute(legacy, ['folder', 'file']);
+  assert.equal(migrated.migrated, true);
+  assert.deepEqual(migrated.values, { folder, file });
+  const migratedUrl = new URL(migrated.url);
+  assert.equal(migratedUrl.search, '?code=ok');
+  assert.deepEqual(readLaunchContext(migrated.url), { webId, resource: '' });
+  assert.deepEqual(readFragmentRoute(migrated.url, ['folder', 'file']), {
+    values: { folder, file },
+    migrated: false,
+    url: migrated.url
+  });
+
+  const prefLink = launchUrl(
+    writeFragmentRoute('https://apps.example/preferences/', { app: 'files' }),
+    { webId }
+  );
+  assert.equal(new URL(prefLink).search, '');
+  assert.equal(readFragmentRoute(prefLink, ['app']).values.app, 'files');
+  assert.deepEqual(readLaunchContext(prefLink), { webId, resource: '' });
+  const consumed = parseLaunchUrl(prefLink);
+  assert.equal(consumed.url, 'https://apps.example/preferences/#app=files');
+  assert.equal(readFragmentRoute(consumed.url, ['app']).values.app, 'files');
+
+  const anchorOnly = readFragmentRoute('https://apps.example/files/#section', [
+    'folder',
+    'file'
+  ]);
+  assert.deepEqual(anchorOnly.values, { folder: '', file: '' });
+  assert.equal(anchorOnly.migrated, false);
 });

@@ -7,6 +7,7 @@ import { independentViewPeer } from './support/independent-view-peer.mjs';
 let origin, other;
 let authoringRequests = 0;
 let textReads = 0;
+const appRequests = [];
 const turtleAccepts = [];
 const longFolder = 'Folder-with-a-name-long-enough-to-be-truncated-in-Viewer';
 const longName =
@@ -31,6 +32,13 @@ const deletionFile = deletionFolder + 'record.txt';
 const deletionWrites = [];
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, origin);
+  if (
+    /^\/(files|viewer|documents|workbench|preferences|profile)\/$/.test(
+      url.pathname
+    )
+  ) {
+    appRequests.push(request.url);
+  }
   if (url.pathname.startsWith('/assets/authoring/')) {
     authoringRequests += 1;
     response.writeHead(404).end('Optional authoring sources unavailable');
@@ -1188,10 +1196,16 @@ try {
   const rowLink = await run(
     page, 'return document.querySelector(".swb-file-name").href;'
   );
-  assert.equal(new URL(rowLink).searchParams.get('file'), origin + '/storage/note.txt');
+  const rowUrl = new URL(rowLink);
+  assert.equal(rowUrl.search, '', 'Files row links keep route state out of query string');
+  assert.equal(
+    new URLSearchParams(rowUrl.hash.slice(1)).get('file'),
+    origin + '/storage/note.txt'
+  );
   await nativeClick(page, '.swb-file-name');
   await until(page, `solidFiles.ui.runtime.resourceView?.support?.ready &&
-    new URLSearchParams(location.search).has('file')`);
+    location.search === '' &&
+    new URLSearchParams(location.hash.slice(1)).get('file') === location.origin + '/storage/note.txt'`);
   await run(page, 'history.back();');
   await until(page, 'document.activeElement.matches(".swb-file-name")');
   assert.equal(
@@ -1305,10 +1319,38 @@ try {
     'PASS: managed Files routes views through Workbench and safely closes owned views'
   );
   assert.deepEqual(writes, [], 'Viewing does not write Pod resources');
+  const leakedRequests = appRequests.filter((entry) =>
+    /[?&](folder|file|webid|resource|app|contact)=|note\.txt|image\.png/i.test(
+      entry
+    )
+  );
+  assert.deepEqual(
+    leakedRequests,
+    [],
+    'App-page HTTP requests must not carry route state, WebIDs, or filenames'
+  );
   const folderUrl = origin + deletionFolder;
   await navigate(page, origin + '/files/?folder=' + encodeURIComponent(folderUrl));
   const rowDelete = '.muze-solid-files-entry-menu [data-simply-command=remove]';
   await until(page, `document.querySelector(${JSON.stringify(rowDelete)})?.disabled === false`);
+  assert.equal(
+    await run(page, 'return location.search;'),
+    '',
+    'legacy ?folder= deep link is rewritten out of query string'
+  );
+  assert.equal(
+    await run(page, 'return new URLSearchParams(location.hash.slice(1)).get("folder");'),
+    folderUrl,
+    'legacy ?folder= deep link migrates to fragment'
+  );
+  const beforeMigratedReload = appRequests.length;
+  await page.send('Page.reload');
+  await until(page, `document.querySelector(${JSON.stringify(rowDelete)})?.disabled === false`);
+  assert.equal(
+    appRequests.slice(beforeMigratedReload).every((entry) => entry === '/files/'),
+    true,
+    'reloading a migrated Files URL sends no route query parameters'
+  );
   async function answerDelete(expected, accept) {
     const prompt = page.once('Page.javascriptDialogOpening');
     const click = run(page, `document.querySelector('.muze-solid-files-entry-more').click();
