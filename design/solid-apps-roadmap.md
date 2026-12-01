@@ -311,6 +311,27 @@ as of 2026-12-01 (they also fail on `main`): `recipient-browser`,
 `ui-design-browser` (inspector dock), `notebook-browser` (covered control),
 `views-browser` (copied-address toast).
 
+### Next: launcher-groups toast focus failure (diagnosed 2026-12-01)
+
+`test/launcher-groups-browser.mjs` fails every time at its home-toast step
+(around line 350–361): it focuses a shortcut, moves focus to the toast's
+dismiss button, presses Enter and waits for the toast to close with focus back
+on the shortcut. The toast closes, but focus falls to `<body>`.
+
+Cause: the test harness, not the product. At that step the Launcher page has
+no window focus (`document.hasFocus()` is `false`). Chrome then moves
+`document.activeElement` on `.focus()` but fires no focus events, so the shared
+toast (`packages/solid-design/src/components/toast.mjs`), which records where
+focus came from on `focusin`, never learns about the shortcut and has nowhere
+to return focus. With `await page.send('Page.bringToFront')` before the focus
+step, the page has focus, the toast returns focus to the shortcut and the whole
+suite passes (verified locally, then reverted). `views-browser` already brings
+its page to the front before its Escape check.
+
+To do: add that line (a test change, so in a cycle), and find which earlier
+step leaves the page without focus, in case other steps depend on focus
+events too.
+
 ## Applications
 
 ### Calendar
