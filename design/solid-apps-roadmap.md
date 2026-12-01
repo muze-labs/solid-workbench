@@ -285,6 +285,32 @@ as concrete comparison points.
 This is planned review and simplification work, not approval for a suite-wide
 restyle in the active Notebook collections cycle.
 
+## Fast and full test runs
+
+Maintainer request, 2026-12-01 (during CYC378): the complete browser run
+(`npm run test:browser`, 24 Chrome suites run one after another, stopping at
+the first failure) takes well over half an hour, which is too slow for normal
+work. Split the tests into:
+
+- a **fast set** for everyday changes: unit tests and the build (today's
+  `npm run check`), plus the browser suites of the apps a change touches;
+- a **full set** that runs every suite across the whole Workbench, started
+  explicitly on demand, which reports every suite's result rather than
+  stopping at the first failure.
+
+Make choosing the touched apps' suites a plain, readable mapping from app to
+suites (including suites that check an app inside another, such as Documents
+inside Files, and suite-wide layout checks), runnable by name. Update the
+engineering rules in `AGENTS.md`, which currently ask for the whole browser
+run after every UI change. In CYC378 the touched-app set (Documents, Files'
+views, UI design, preference sections, plus Firefox) took about six minutes.
+
+Known failures that the full set should report clearly rather than hide,
+as of 2026-12-01 (they also fail on `main`): `recipient-browser`,
+`presenter-browser`, `launcher-groups-browser`; intermittent:
+`ui-design-browser` (inspector dock), `notebook-browser` (covered control),
+`views-browser` (copied-address toast).
+
 ## Applications
 
 ### Calendar
@@ -1042,6 +1068,18 @@ drafts, account ownership and the established workspace save/close rules when
 leaving an account; switching must not adopt another identity's cached work.
 Verify phone/desktop layout, keyboard operation, focus restoration and updates
 after sign-in succeeds or fails, including recovery initiated in another app.
+
+#### Next cycle: hide the account name on narrow screens
+
+Requested by the maintainer on 2026-12-01 while reviewing Documents
+(CYC378), for a later cycle: on narrow screens the account corner may hide the
+account name, as long as the Account dialog stays reachable from the corner's
+pulldown menu. The corner is shared and uniform across the suite, so this is a
+suite-wide change to the shared corner, not a per-app variant. Its measured
+width (`--solid-corner-inline-size`) then shrinks, which gives sticky titles
+such as Documents' and People's more room beside it on phones. Verify the
+menu's accessible name still identifies the account, and check sign-in and
+recovery states that currently show text beside the marker.
 
 ## Authentication and avoidable 401 challenges
 
