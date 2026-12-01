@@ -1,0 +1,270 @@
+/* Example only: what is particular to Bookmarks. More in docs/bookmarks.md. */
+@layer page {
+  .bm-lead {
+    margin-block: 0 1rem;
+    color: var(--solid-muted);
+  }
+  .bm-group-note {
+    margin-block: 0 0.25rem;
+  }
+  .bm-title {
+    text-transform: none;
+  }
+  .bm-detail > .solid-properties,
+  .bm-detail > .bm-editor,
+  .bm-detail > .solid-record-group,
+  .bm-detail > .solid-choices,
+  .bm-detail > .solid-switch-field {
+    margin-block: 1.5rem;
+  }
+  .bm-detail .solid-properties .solid-caption {
+    margin-block: 0.25rem 0;
+  }
+
+  /* A tag: each page once, its saves under it, in line with its text. */
+  .bm-from {
+    margin-block: 0.5rem 1rem;
+  }
+  .bm-target + .bm-target {
+    margin-block-start: 0.75rem;
+  }
+  .bm-saves {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .bm-target > .bm-saves {
+    padding-inline-start: calc(var(--solid-row-icon-size, 1.5rem) + 0.625rem);
+  }
+  .bm-save {
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    column-gap: 0.625rem;
+    align-items: start;
+    padding-block: 0.25rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .bm-save:hover .bm-save-who,
+  .bm-save:focus-visible .bm-save-who {
+    color: var(--solid-accent-text);
+  }
+  /* A small picture, as on rows: initials on grey, not a button. */
+  .bm-save-picture {
+    box-sizing: border-box;
+    grid-row: span 3;
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    object-fit: cover;
+    background: var(--solid-picture-background, var(--solid-chrome));
+    color: var(--solid-picture-text, var(--solid-text));
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+  .bm-save-picture::before {
+    content: attr(data-initials);
+  }
+  .bm-save-who,
+  .bm-save-note,
+  .bm-save-tags {
+    grid-column: 2;
+  }
+  .bm-save-who,
+  .bm-save-tags {
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+
+  /* Before saving publicly: exactly what anyone will read. */
+  .bm-preview {
+    padding: 0.75rem;
+    border-inline-start: 3px solid var(--solid-divider);
+    background: var(--solid-chrome);
+  }
+  .bm-preview > .solid-legend {
+    margin-block-start: 0;
+  }
+
+  /* The month index: a row of tiles per year, under the year. */
+  .solid-letter-list > .bm-months > .bm-index-year {
+    grid-column: 1 / -1;
+    margin: 0.5rem 0 0;
+    color: var(--solid-muted);
+  }
+  .solid-letter-list > .bm-months > .solid-jump {
+    font-size: 1.25rem;
+  }
+  .bm-tile-year {
+    margin-inline-start: 0.375rem;
+    font-size: 0.875rem;
+    align-self: flex-end;
+  }
+  /* A month still on its way from the pod. */
+  .bm-month-loading {
+    padding-block: 0.75rem;
+  }
+  .bm-month-loading > .solid-status {
+    margin: 0.25rem 0 0;
+  }
+}
+
+/* Readers, page icons and summaries. More in docs/bookmarks.md. */
+@layer page {
+  /* A site's icon, as the link metadata service found it: small, its own
+   * colours, beside the text it belongs to. */
+  .bm-site-icon {
+    display: inline-block;
+    inline-size: 1rem;
+    block-size: 1rem;
+    flex: none;
+    vertical-align: -0.125rem;
+    margin-inline-end: 0.375rem;
+  }
+  .bm-entry-source > .bm-site-icon {
+    margin-inline-end: 0;
+  }
+  /* In a row, the icon takes the kind icon's place, at a site icon's size. */
+  .solid-row > .bm-row-site {
+    padding: 0.25rem;
+    box-sizing: border-box;
+  }
+
+  /* A reader: the month as a tile, then the entries at reading width. */
+  .bm-reader {
+    max-inline-size: 42rem;
+    margin-block: 1.5rem;
+  }
+  .bm-reader-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.625rem;
+  }
+  .bm-reader-count {
+    margin: 0;
+  }
+  .bm-reader .solid-jump {
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .bm-reader-tile {
+    font-size: 1.25rem;
+  }
+  .bm-reader-index {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+    gap: 0.375rem;
+    padding-block: 0.5rem 0.75rem;
+  }
+  .bm-reader-index[hidden] {
+    display: none;
+  }
+  .bm-reader-index > .bm-index-year {
+    grid-column: 1 / -1;
+    margin: 0.5rem 0 0;
+    color: var(--solid-muted);
+  }
+  .bm-reader-index > .solid-jump {
+    aspect-ratio: 1;
+    font-size: 1.25rem;
+  }
+  /* The month shown: outlined, as the current item. */
+  .bm-reader-index > .solid-jump[aria-current='true'] {
+    outline: 3px solid var(--solid-text);
+    outline-offset: -3px;
+  }
+  .bm-entries {
+    margin-block-start: 0.75rem;
+  }
+  /* A tag's month: pages, each with its saves under it. */
+  .bm-entries > .bm-targets {
+    margin: 0;
+  }
+  .bm-entry {
+    padding-block: 1rem;
+    border-block-start: 1px solid var(--solid-divider);
+  }
+  .bm-entry-source {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+  .bm-entry-title {
+    margin: 0.25rem 0 0;
+    font-size: 1.375rem;
+    font-weight: var(--solid-light);
+    line-height: 1.25;
+    text-transform: none;
+  }
+  .bm-entry-title > a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .bm-entry-title > a:hover,
+  .bm-entry-title > a:focus-visible {
+    color: var(--solid-accent-text);
+  }
+  .bm-entry-summary {
+    margin: 0.375rem 0 0;
+  }
+  /* The owner's note: their words, set apart from what the page says. */
+  .bm-entry-note {
+    margin: 0.5rem 0 0;
+    padding-inline-start: 0.625rem;
+    border-inline-start: 3px solid var(--solid-divider);
+    color: var(--solid-muted);
+  }
+  .bm-entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin: 0.5rem 0 0;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+  /* save sits in line with the links: a quiet button without its box. */
+  .bm-entry-meta > .solid-button {
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+    font-size: inherit;
+  }
+  .bm-reader-more {
+    margin-block-start: 0.5rem;
+  }
+  .bm-about {
+    margin-block-start: 2rem;
+  }
+
+  /* A suggested summary: shown apart, until it is used. */
+  .bm-suggestion {
+    margin-block-start: 0.5rem;
+    padding: 0.75rem;
+    border-inline-start: 3px solid var(--solid-divider);
+    background: var(--solid-chrome);
+  }
+  .bm-suggestion > .solid-legend {
+    margin-block-start: 0;
+  }
+  .bm-suggestion-text {
+    margin: 0.25rem 0 0.5rem;
+  }
+  .bm-suggest {
+    margin-block: 0.25rem 0;
+  }
+  .bm-page-found {
+    display: flex;
+    align-items: center;
+    margin: 0.375rem 0 0;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+}

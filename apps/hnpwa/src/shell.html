@@ -1,0 +1,14 @@
+<div class="swb-suite-account-owner">
+  {{view:suite-account:./account-view.html}}
+  {{view:muze-solid-ui-capability-dialog:../../../packages/solid-app-ui/src/capability-dialog.html}}
+  {{view:muze-solid-ui-account-dialog:../../../packages/solid-app-ui/src/account-dialog.html}}
+  {{view:solid-toast:../../../packages/solid-design/src/toast.html}}
+</div>
+
+<main class="swb-suite-main">
+  <div class="swb-app-content swb-{{appName}}-layout {{appLayout}}">
+    {{content}}
+  </div>
+</main>
+
+{{include:../../../packages/solid-app-ui/src/inspector/dock.html}}

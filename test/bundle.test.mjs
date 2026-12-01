@@ -60,7 +60,8 @@ test('readable and minified apps preserve isolated module graphs', async () => {
       'viewer',
       'presenter',
       'notebook',
-      'documents'
+      'documents',
+      'hnpwa'
     ];
     assert.deepEqual(
       [...chunks.keys()].sort(),

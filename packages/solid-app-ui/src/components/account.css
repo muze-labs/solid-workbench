@@ -174,4 +174,9 @@
     margin: 0;
     padding: 0;
   }
+  /* The shared account menu items also carry .solid-button, which centers flex
+     children. Keep menu items start-aligned across migrated apps. */
+  .swb-account-link.solid-menu-item {
+    justify-content: start;
+  }
 }

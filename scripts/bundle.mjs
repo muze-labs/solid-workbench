@@ -14,7 +14,8 @@ const appNames = [
   'viewer',
   'presenter',
   'notebook',
-  'documents'
+  'documents',
+  'hnpwa'
 ];
 
 function entryOwners(id, getModuleInfo) {

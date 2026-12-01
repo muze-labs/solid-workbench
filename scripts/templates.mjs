@@ -8,6 +8,9 @@ export function applicationTitle(appName) {
   if (appName === 'people') {
     return 'People';
   }
+  if (appName === 'hnpwa') {
+    return 'Hacker News';
+  }
   return appName[0].toUpperCase() + appName.slice(1);
 }
 

@@ -63,7 +63,8 @@ const designAppExamples = {
   preferences: 'preferences-example',
   account: 'account-example',
   files: 'files-example',
-  viewer: 'viewer-example'
+  viewer: 'viewer-example',
+  hnpwa: 'bookmarks-example'
 };
 const migratedDesignApps = Object.keys(designAppExamples);
 const designLicense = await readFile(path.join(designSources, 'LICENSE'), 'utf8');
@@ -156,7 +157,8 @@ for (const name of [
   'viewer',
   'presenter',
   'notebook',
-  'documents'
+  'documents',
+  'hnpwa'
 ]) {
   const route = name === 'launcher' ? 'workbench' : name;
   const title = applicationTitle(name);
@@ -172,7 +174,9 @@ for (const name of [
         ? 'apps/people/src/shell.html'
         : name === 'files'
           ? 'apps/files/src/shell.html'
-          : 'packages/solid-app-ui/src/shell.html'
+          : name === 'hnpwa'
+            ? 'apps/hnpwa/src/shell.html'
+            : 'packages/solid-app-ui/src/shell.html'
     ),
     { appName: name }
   );
@@ -269,7 +273,7 @@ await writeFile(
 await cp(path.join(root, 'catalog'), path.join(root, 'www/catalog'), {
   recursive: true
 });
-console.log('Built all ten apps and static catalog in www/');
+console.log('Built all eleven apps and static catalog in www/');
 const outputs = Object.fromEntries(
   bundles
     .filter((item) => item.type === 'chunk')
@@ -314,7 +318,8 @@ function appSizes(suffix) {
     'viewer',
     'presenter',
     'notebook',
-    'documents'
+    'documents',
+    'hnpwa'
   ]) {
     const files = importGraph(`www/assets/${name}/src/index${suffix}.js`);
     importGraph('www/assets/redirect' + suffix + '.js', files);
