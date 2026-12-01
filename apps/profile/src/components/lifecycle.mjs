@@ -52,9 +52,13 @@ export const lifecycle = {
       this.runtime.launchPending =
         Boolean(this.runtime.host.launch.resource) && !this.runtime.host.task;
       this.runtime.launchAttempted = false;
-      this.runtime.contactId = new URL(location.href).searchParams.get(
+      const contactRoute = this.api.readFragmentRoute(location.href, [
         'contact'
-      );
+      ]);
+      if (contactRoute.migrated && contactRoute.url !== location.href) {
+        history.replaceState(history.state, '', contactRoute.url);
+      }
+      this.runtime.contactId = contactRoute.values.contact || null;
       if (this.runtime.contactId && this.runtime.launchPending) {
         this.runtime.launchPending = false;
         this.runtime.host.message(

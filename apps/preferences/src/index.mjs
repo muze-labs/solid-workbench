@@ -2,6 +2,7 @@ import '@muze-labs/solid-app-data/simply-runtime.mjs';
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import { providerCapabilities } from '@muze-labs/solid-preferences/providers.mjs';
 import { viewResourceCapability } from '@muze-labs/solid-app-data/embedded-view.mjs';
+import { readFragmentRoute } from '@muze-labs/solid-app-data/launch.mjs';
 import {
   loadDocument,
   createSolidMetroClient,
@@ -120,6 +121,7 @@ const definition = {
   },
   api: {
     viewResourceCapability,
+    readFragmentRoute,
     providerCapabilities,
     loadDocument,
     createSolidMetroClient,

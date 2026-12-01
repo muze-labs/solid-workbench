@@ -643,6 +643,24 @@ try {
     null
   );
 
+  await visit('profile/?' + launchFragment);
+  await wait(
+    'window.solidProfile?.host.session && document.querySelector(".swb-profile-card h2")?.textContent==="Launch Alice"'
+  );
+  assert.equal(
+    await evaluate('return location.search;'),
+    '',
+    'legacy ?webid=&resource= launch is rewritten out of query string'
+  );
+  assert.deepEqual(
+    await evaluate(
+      'const params = new URLSearchParams(location.hash.slice(1));' +
+        'return { webId: params.get("webid"), resource: params.get("resource") };'
+    ),
+    { webId, resource: launchResource },
+    'legacy ?webid=&resource= launch migrates intact to fragment'
+  );
+
   for (const fragment of [
     'resource=javascript%3Aalert(1)',
     'foo?resource=javascript%3Aalert(1)',
@@ -898,6 +916,20 @@ try {
     'return window.solidPeople.store.collection.list()[0].id;'
   );
   await visit('profile/?contact=' + encodeURIComponent(localContactId));
+  await wait(
+    'document.querySelector(".swb-profile-card h2")?.textContent==="Edited contact"'
+  );
+  assert.equal(
+    await evaluate('return location.search;'),
+    '',
+    'legacy ?contact= is rewritten out of query string'
+  );
+  assert.equal(
+    await evaluate('return new URLSearchParams(location.hash.slice(1)).get("contact");'),
+    localContactId,
+    'legacy ?contact= migrates to fragment'
+  );
+  await visit('profile/#contact=' + encodeURIComponent(localContactId));
   await wait(
     'document.querySelector(".swb-profile-card h2")?.textContent==="Edited contact"'
   );

@@ -38,7 +38,8 @@ import {
 import { prefixes, valueAt, idOf, httpUrl } from '@muze-labs/solid-app-data';
 import {
   launchUrl,
-  parseLaunchUrl
+  parseLaunchUrl,
+  readFragmentRoute
 } from '@muze-labs/solid-app-data/launch.mjs';
 import {
   shortcutOrder,
@@ -162,6 +163,7 @@ const definition = {
     httpUrl,
     launchUrl,
     parseLaunchUrl,
+    readFragmentRoute,
     launcherGroups: { ...launcherGroups },
     shortcutMetadata,
     shortcutOrder,

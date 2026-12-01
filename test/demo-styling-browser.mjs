@@ -549,7 +549,15 @@ try {
       label: link.textContent.trim(), href: link.href, current: link.getAttribute('aria-current')
     }))`);
   assert.deepEqual(crumbs.slice(1).map((item) => item.label), ['Parent', 'Child']);
-  assert.ok(crumbs.every((item) => new URL(item.href).searchParams.has('folder')));
+  assert.ok(
+    crumbs.every((item) => {
+      const parsed = new URL(item.href);
+      return (
+        parsed.search === '' &&
+        new URLSearchParams(parsed.hash.slice(1)).has('folder')
+      );
+    })
+  );
   assert.equal(crumbs.at(-1).current, 'location');
   assert.equal(await evaluate(`(() => {
     const header = document.querySelector('.swb-suite-header');
@@ -561,7 +569,8 @@ try {
   await click('.muze-solid-files-breadcrumbs a:not([aria-current])');
   await wait(`document.activeElement.matches('.muze-solid-files-breadcrumbs a[aria-current]') &&
     document.activeElement.textContent.trim() === 'Parent' &&
-    new URL(location.href).searchParams.get('folder').endsWith('/Parent/')`);
+    location.search === '' &&
+    new URLSearchParams(location.hash.slice(1)).get('folder').endsWith('/Parent/')`);
   const longFolder = 'Current-folder-with-a-name-long-enough-to-be-truncated';
   await evaluate(`solidFiles.ui.actions.muzeSolidFilesNavigateFolder(
     location.origin + '/storage/Grandparent-folder/Another-ancestor/Parent-directory/${longFolder}/'

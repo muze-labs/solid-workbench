@@ -41,8 +41,15 @@ export const lifecycle = {
         return;
       }
       const route = this.runtime.host.task
-        ? new URLSearchParams() : new URL(location.href).searchParams;
-      const folder = route.get('folder') || this.runtime.restoredFolder ||
+        ? { values: { folder: '', file: '' }, migrated: false, url: location.href }
+        : this.api.readFragmentRoute(location.href, ['folder', 'file']);
+      if (route.migrated && route.url !== location.href) {
+        history.replaceState(history.state, '', route.url);
+      }
+      this.runtime.lastHistoryUrl = location.href;
+      const folder =
+        route.values.folder ||
+        this.runtime.restoredFolder ||
         this.actions.locationValue();
       if (!folder) {
         return;
@@ -51,7 +58,7 @@ export const lifecycle = {
       if (openFolder && !(await this.actions.browse(folder))) {
         return;
       }
-      const file = route.get('file');
+      const file = route.values.file;
       if (openFolder || (file && file !== this.runtime.detailsResource)) {
         await this.actions.muzeSolidFilesOpenRouteFile();
       }

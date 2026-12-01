@@ -617,6 +617,16 @@ try {
   );
   await run('location.href="/preferences/?app=files";');
   await wait('window.swbPreferencesApp?.runtime.section==="files-storage"');
+  assert.equal(
+    await run('return location.search;'),
+    '',
+    'legacy ?app=files is rewritten out of query string'
+  );
+  assert.equal(
+    await run('return location.hash;'),
+    '#app=files',
+    'legacy ?app=files migrates to fragment'
+  );
   await wait(
     `!document.querySelector('[data-simply-field="swb_panels.files-storage"]').hidden`
   );

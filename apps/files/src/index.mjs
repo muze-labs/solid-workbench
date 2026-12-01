@@ -7,7 +7,11 @@ import {
 import { WorkspaceBroker } from '@muze-labs/solid-app-data/workspace-broker.mjs';
 import { readRecipient } from '@muze-labs/solid-app-data/recipient.mjs';
 import { readProfile } from '@muze-labs/solid-profile';
-import { launchUrl } from '@muze-labs/solid-app-data/launch.mjs';
+import {
+  launchUrl,
+  readFragmentRoute,
+  writeFragmentRoute
+} from '@muze-labs/solid-app-data/launch.mjs';
 import { solidDialog, solidToast } from '@muze-labs/solid-design';
 import fileDataSource from './data.mjs?source';
 import {
@@ -155,6 +159,8 @@ const definition = {
     readRecipient,
     readProfile,
     launchUrl,
+    readFragmentRoute,
+    writeFragmentRoute,
     httpUrl,
     linkState,
     markResourceDeleted,

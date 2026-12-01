@@ -585,7 +585,10 @@ try {
   );
   const note = base + '/storage/notes/note.ttl';
   await click(files, '.swb-file-name[href*="note.ttl"]');
-  await wait(files, `new URLSearchParams(location.search).get('file') === ${JSON.stringify(note)}`);
+  await wait(
+    files,
+    `location.search === '' && new URLSearchParams(location.hash.slice(1)).get('file') === ${JSON.stringify(note)}`
+  );
   const listingsBeforeReload = rootListings;
   await reload(files);
   await wait(
