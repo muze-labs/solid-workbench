@@ -26,6 +26,18 @@
     </div>
     <button
       type="button"
+      class="solid-button solid-toast-action"
+      data-simply-command="solidToastAction"
+      data-simply-field="solidNotice.action"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+      hidden
+    ><span
+        data-simply-field="solidNotice.actionLabel"
+        data-simply-transform="escape_html"
+      ></span></button>
+    <button
+      type="button"
       class="ds-button ds-button-naked swb-toast-dismiss solid-toast-dismiss"
       data-simply-command="solidDismissToast"
       aria-label="Dismiss notification"
@@ -34,5 +46,26 @@
         <use href="../assets/feather-icons.svg#x"></use>
       </svg>
     </button>
+    <progress
+      class="solid-progress-bar solid-toast-progress"
+      hidden
+      data-simply-field="solidNotice.progressBar"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden value max"
+    ></progress>
+    <div
+      class="solid-progress solid-toast-progress"
+      aria-hidden="true"
+      hidden
+      data-simply-field="solidNotice.progressDots"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+    </div>
   </aside>
 </div>

@@ -1,8 +1,5 @@
+import { SolidAdapter, requireOk, valueAt } from '@muze-labs/solid-app-data';
 import {
-  SolidAdapter, requireOk, strongETag, valueAt
-} from '@muze-labs/solid-app-data';
-import {
-  descriptionLink,
   loadContainerMetadata
 } from '@muze-labs/solid-app-data/link-metadata.mjs';
 import { reportedWriteAccess } from '@muze-labs/solid-app-data/wac-allow.mjs';
@@ -11,37 +8,36 @@ import { reportedWriteAccess } from '@muze-labs/solid-app-data/wac-allow.mjs';
 // check with the Pod instead of reusing an older copy, which can happen for
 // a public folder and would hide a folder or file the user just added. When
 // nothing changed, the Pod answers 304 without sending the listing again.
+// After a write or delete, 'reload' bypasses conditional cache reuse so a
+// coarse-grained container ETag (such as 1-second mtime) cannot serve a
+// stale 304 listing.
 const current = { cache: 'no-cache' };
+const reloaded = { cache: 'reload' };
 
-export async function listFolder(session, root, url) {
+export async function listFolder(session, root, url, { fresh = false } = {}) {
+  const mode = fresh ? reloaded : current;
   const adapter = new SolidAdapter(root, {
     metroClient: session.client,
     // SolidAdapter.list() takes no request options; pass ours to contains().
     solid: {
       contains: (folder, options) =>
-        session.solid.contains(folder, { ...options, ...current })
+        session.solid.contains(folder, { ...options, ...mode })
     }
   });
   const entries = await adapter.list(url);
   // Ask as the signed-in user, so a public folder reports the user's access.
   const { result: response, asUser } = await session.sendAsUser(
-    (client) => client.head(url, current)
+    (client) => client.head(url, mode)
   );
+  // Link metadata marks deleted items, which Files hides.
   let metadata = null;
-  let deleteMode = null;
   const permissions = response.ok && asUser
     ? response.headers.get('WAC-Allow') : null;
   if (![403, 405].includes(response.status)) {
     try {
       metadata = await loadContainerMetadata(session.client, url, {
-        response, ...current
+        response, ...mode
       });
-      if (metadata) {
-        deleteMode = 'tombstone';
-      }
-      else if (reportedWriteAccess(permissions, 'replace') !== false) {
-        deleteMode = 'permanent';
-      }
     }
     catch (error) {
       if ((error.status ?? error.cause?.status) !== 403) {
@@ -51,36 +47,7 @@ export async function listFolder(session, root, url) {
   }
   // The container can allow new members. The Pod checks the new URI on PUT.
   const readOnly = reportedWriteAccess(permissions, 'add-member') === false;
-  return { entries, metadata, readOnly, deleteMode };
-}
-
-export async function permanentlyDeleteFile(session, parent, url) {
-  // Absence must still be confirmed before a destructive request.
-  const { result: parentResponse, asUser } = await session.sendAsUser(
-    (client) => client.head(parent, { cache: 'no-cache', redirect: 'error' })
-  );
-  requireOk(parentResponse);
-  if (descriptionLink(parentResponse.headers.get('Link'), parent)) {
-    throw new Error('files: Link metadata is now advertised. Reopen the folder.');
-  }
-  const permissions = asUser ? parentResponse.headers.get('WAC-Allow') : null;
-  if (reportedWriteAccess(permissions, 'replace') === false) {
-    throw new Error('files: This folder does not allow deletion.');
-  }
-  const fileResponse = await session.client.head(url, {
-    cache: 'no-cache', redirect: 'error'
-  });
-  const headers = {};
-  if (![403, 405].includes(fileResponse.status)) {
-    requireOk(fileResponse);
-    const etag = fileResponse.headers.get('ETag');
-    if (strongETag(etag)) {
-      headers['If-Match'] = etag;
-    }
-  }
-  return requireOk(
-    await session.client.delete(url, { redirect: 'error', headers })
-  );
+  return { entries, metadata, readOnly };
 }
 
 const formats = [

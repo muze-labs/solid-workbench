@@ -50,11 +50,4 @@
       padding-inline: 0.25rem;
     }
   }
-  .muze-solid-files-delete-note {
-    margin: 0;
-    text-transform: none;
-  }
-  .muze-solid-files-delete-note:empty {
-    display: none;
-  }
 }

@@ -3,6 +3,13 @@ export const lifecycle = {
   actions: {
     async initialize() {
       this.actions.initializeFiles();
+      // Deletes made while not connected are carried out on reconnecting.
+      this.runtime.pendingDeletesEffect = simply.effect(() => {
+        if (this.runtime.host.connection.permitsPodRequests) {
+          queueMicrotask(() => this.actions.processPendingDeletes()
+            .catch((error) => this.runtime.host.message(error)));
+        }
+      });
       this.runtime.container =
         this.runtime.host.main.querySelector('.swb-file-controls');
       this.runtime.current = '';
@@ -34,6 +41,7 @@ export const lifecycle = {
     cleanup() {
       simply.destroy(this.runtime.listEffect);
       simply.destroy(this.runtime.filesWriteEffect);
+      simply.destroy(this.runtime.pendingDeletesEffect);
       this.runtime.files.destroy();
     },
     async muzeSolidFilesRestoreLocation({ refresh = false } = {}) {

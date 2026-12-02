@@ -1,0 +1,24 @@
+@layer page {
+  /* Trash notices inside the Trash dialog. */
+  .muze-solid-files-trash-notice {
+    margin-block: 0 var(--solid-gap);
+  }
+  /* Keep the Trash status line unobtrusive when empty. */
+  .muze-solid-files-trash-status:empty {
+    display: none;
+  }
+  /* A trash entry: its checkbox beside the name, destination and date below. */
+  .muze-solid-files-trash-entry {
+    align-items: start;
+    padding-block: 0.5rem;
+  }
+  .muze-solid-files-trash-entry > .solid-choice-input {
+    margin-block-start: 0.125rem;
+  }
+  .muze-solid-files-trash-text {
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}

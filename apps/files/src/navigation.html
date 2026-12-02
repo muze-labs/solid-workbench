@@ -104,11 +104,19 @@
                       >
                         Delete
                       </button>
-                      <p
-                        class="solid-menu-heading solid-row-note muze-solid-files-delete-note"
-                        data-simply-field="deleteNote"
-                        data-simply-transform="escape_html"
-                      ></p>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        class="solid-menu-item"
+                        data-simply-command="removePermanently"
+                        data-simply-value=":value.url"
+                        data-simply-field="permanentTool"
+                        data-simply-transform="attributes"
+                        data-simply-attributes="disabled"
+                      >
+                        Delete permanently
+                      </button>
                     </li>
                   </ul>
                 </div>

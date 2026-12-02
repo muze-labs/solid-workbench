@@ -1,0 +1,76 @@
+<dialog
+  class="solid-form-dialog solid-frame-dialog solid-confirm-dialog"
+  role="alertdialog"
+  data-simply-behavior="solidConfirm"
+  aria-labelledby="solid-confirm-title"
+  aria-describedby="solid-confirm-message"
+>
+  <div class="solid-app solid-app-fit solid-confirm-frame">
+    <div class="solid-app-corner">
+      <button
+        type="button"
+        class="solid-corner-button"
+        data-simply-command="solidCancelConfirm"
+        aria-label="Close confirmation"
+      >
+        <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#x"></use>
+        </svg>
+      </button>
+    </div>
+    <div class="solid-app-scroll">
+      <header class="solid-app-header">
+        <p
+          class="solid-context solid-confirm-context"
+          data-simply-field="solidConfirm.context"
+          data-simply-transform="escape_html"
+        ></p>
+        <h2
+          id="solid-confirm-title"
+          class="solid-title"
+          data-simply-field="solidConfirm.title"
+          data-simply-transform="escape_html"
+        ></h2>
+      </header>
+      <div class="solid-app-content solid-confirm-body">
+        <p
+          id="solid-confirm-message"
+          class="solid-confirm-message"
+          data-simply-field="solidConfirm.message"
+          data-simply-transform="escape_html"
+        ></p>
+        <p
+          class="solid-confirm-detail"
+          hidden
+          data-simply-field="solidConfirm.detailState"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        ><span
+            data-simply-field="solidConfirm.detail"
+            data-simply-transform="escape_html"
+          ></span></p>
+      </div>
+    </div>
+    <footer class="solid-confirm-actions">
+      <button
+        type="button"
+        class="solid-button solid-button-primary solid-confirm-accept"
+        data-simply-command="solidAcceptConfirm"
+        data-simply-field="solidConfirm.accept"
+        data-simply-transform="attributes"
+        data-simply-attributes="class"
+      ><span
+          data-simply-field="solidConfirm.confirmLabel"
+          data-simply-transform="escape_html"
+        ></span></button>
+      <button
+        type="button"
+        class="solid-button solid-confirm-cancel"
+        data-simply-command="solidCancelConfirm"
+      ><span
+          data-simply-field="solidConfirm.cancelLabel"
+          data-simply-transform="escape_html"
+        ></span></button>
+    </footer>
+  </div>
+</dialog>

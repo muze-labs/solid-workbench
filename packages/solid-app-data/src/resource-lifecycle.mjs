@@ -1,9 +1,12 @@
 import { local } from '@muze-labs/solid-workspace';
-import { requireOk, strongETag, saveDocument, prefixes } from './index.mjs';
+import { requireOk, strongETag, copyDocument, oldm, prefixes } from './index.mjs';
+import { copyBytes, digest, readFile } from './file-copy.mjs';
 import { StateGraph, named, literal } from './state-rdf.mjs';
 import { httpUrl } from './url.mjs';
 import { resourceMetadata, metadataState } from './resource-resolution.mjs';
-import { loadContainerMetadata, parentContainer } from './link-metadata.mjs';
+import {
+  loadContainerMetadata, parentContainer, saveLinkMetadata
+} from './link-metadata.mjs';
 const ns = 'https://vocab.muze.nl/collections#';
 const root = named('urn:muze:solid-apps:file-operation');
 const fields = [
@@ -25,57 +28,6 @@ function file(value) {
     );
   }
   return url.href;
-}
-async function digest(bytes) {
-  const hash = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(hash)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
-async function readFile(client, url) {
-  const response = await client.get(url, {
-    redirect: 'error',
-    headers: { Accept: '*/*' }
-  });
-  if (response.status === 404) {
-    return null;
-  }
-  requireOk(response);
-  const etag = response.headers.get('ETag');
-  if (!strongETag(etag)) {
-    throw new Error(
-      'resource-lifecycle: This server supplies no strong file validator. No content was removed.'
-    );
-  }
-  const type =
-    response.headers.get('Content-Type') || 'application/octet-stream';
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  return { bytes, etag, type, digest: await digest(bytes) };
-}
-function copyBytes(content, operation) {
-  const type = content.type.split(';')[0].trim().toLowerCase();
-  if (type === 'text/turtle') {
-    const graph = new StateGraph(
-      new TextDecoder('utf-8', { fatal: true }).decode(content.bytes),
-      operation.source
-    );
-    graph.base = operation.target;
-    return new TextEncoder().encode(graph.write());
-  }
-  if (
-    [
-      'text/n3',
-      'application/trig',
-      'application/n-quads',
-      'application/rdf+xml',
-      'application/ld+json'
-    ].includes(type)
-  ) {
-    throw new Error(
-      'resource-lifecycle: This RDF format cannot be relocated safely here. The source is retained.'
-    );
-  }
-  return content.bytes;
 }
 export class ResourceLifecycle {
   constructor({ owner, session, store }) {
@@ -389,19 +341,15 @@ export class ResourceLifecycle {
         );
       }
       if (!current) {
-        const graph = new StateGraph(metadata.source || '', metadata.url);
-        graph.set(
-          named(operation.source),
+        const draft = await copyDocument(metadata);
+        draft.graph.set(
+          operation.source,
           prefixes.lm + expected,
           operation.kind === 'move'
-            ? named(operation.target)
-            : literal('Permanently deleted by the user')
+            ? new oldm.NamedNode(operation.target, draft.graph)
+            : 'Permanently deleted by the user'
         );
-        await saveDocument(
-          client,
-          { ...metadata, graph },
-          { redirect: 'error' }
-        );
+        await saveLinkMetadata(client, draft, { redirect: 'error' });
       }
       await this.record({ stage: 'complete' });
     }

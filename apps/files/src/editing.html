@@ -70,4 +70,158 @@
       {{include:../../../packages/solid-design/src/toast.html}}
     </div>
   </dialog>
+  <dialog
+    class="solid-form-dialog solid-frame-dialog muze-solid-files-trash-dialog"
+    data-simply-behavior="solidDialog"
+    aria-labelledby="muze-solid-files-trash-title"
+  >
+    <div class="solid-app">
+      <div class="solid-app-corner">
+        <button
+          type="button"
+          class="solid-corner-button"
+          data-simply-command="solidCloseDialog"
+          aria-label="Close trash"
+        >
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
+        </button>
+      </div>
+      <div class="solid-app-scroll">
+        <header class="solid-app-header">
+          <p class="solid-context">Files</p>
+          <h2 id="muze-solid-files-trash-title" class="solid-title">trash</h2>
+        </header>
+        <div class="solid-app-content">
+          <div
+            class="solid-alert solid-alert-error muze-solid-files-trash-notice"
+            role="alert"
+            hidden
+            data-simply-field="muzeSolidFilesTrashError"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+          >
+            <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+              <use href="../assets/feather-icons.svg#alert-circle"></use>
+            </svg>
+            <div class="solid-alert-body">
+              <p
+                class="solid-alert-text"
+                data-simply-field="muzeSolidFilesTrashErrorText"
+                data-simply-transform="escape_html"
+              ></p>
+            </div>
+          </div>
+          <div
+            class="solid-alert solid-alert-success muze-solid-files-trash-notice muze-solid-files-trash-restored"
+            role="status"
+            aria-live="polite"
+            hidden
+            data-simply-field="muzeSolidFilesTrashRestored"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+          >
+            <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+              <use href="../assets/feather-icons.svg#check-circle"></use>
+            </svg>
+            <div class="solid-alert-body">
+              <p
+                class="solid-alert-text"
+                data-simply-field="muzeSolidFilesTrashRestoredText"
+                data-simply-transform="escape_html"
+              ></p>
+            </div>
+            <div
+              class="solid-alert-actions"
+              hidden
+              data-simply-field="muzeSolidFilesTrashRestoredAction"
+              data-simply-transform="attributes"
+              data-simply-attributes="hidden"
+            >
+              <button
+                type="button"
+                class="solid-button solid-button-primary"
+                data-simply-command="muzeSolidFilesOpenRestored"
+              ><span
+                  data-simply-field="muzeSolidFilesTrashRestoredActionLabel"
+                  data-simply-transform="escape_html"
+                ></span></button>
+            </div>
+          </div>
+          <p
+            class="solid-status muze-solid-files-trash-status"
+            role="status"
+            data-simply-field="muzeSolidFilesTrashStatus"
+            data-simply-transform="escape_html"
+          ></p>
+          <ul
+            class="solid-list muze-solid-files-trash-list"
+            aria-labelledby="muze-solid-files-trash-title"
+            data-simply-list="muzeSolidFilesTrashEntries"
+          >
+            <template>
+              <li class="solid-row-item">
+                <label class="solid-choice muze-solid-files-trash-entry">
+                  <input
+                    class="solid-choice-input"
+                    type="checkbox"
+                    name="trash-entry"
+                    data-simply-field="choice"
+                    data-simply-transform="attributes"
+                    data-simply-attributes="value"
+                  />
+                  <span class="muze-solid-files-trash-text">
+                    <span
+                      data-simply-field="name"
+                      data-simply-transform="escape_html"
+                    ></span>
+                    <span
+                      class="solid-row-note"
+                      data-simply-field="note"
+                      data-simply-transform="escape_html"
+                    ></span>
+                  </span>
+                </label>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </div>
+      <nav class="solid-command-bar solid-app-bar" aria-label="Trash actions">
+        <button
+          type="button"
+          class="solid-command"
+          data-simply-command="muzeSolidFilesRestoreSelected"
+        >
+          <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#rotate-ccw"></use>
+          </svg>
+          Restore
+        </button>
+        <button
+          type="button"
+          class="solid-command"
+          data-simply-command="muzeSolidFilesDeleteSelected"
+        >
+          <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#trash-2"></use>
+          </svg>
+          Delete permanently
+        </button>
+        <button
+          type="button"
+          class="solid-command"
+          data-simply-command="solidCloseDialog"
+        >
+          <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
+          Close
+        </button>
+      </nav>
+      {{include:../../../packages/solid-design/src/toast.html}}
+    </div>
+  </dialog>
+  {{view:solid-confirm:../../../packages/solid-design/src/confirm.html}}
 </div>

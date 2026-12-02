@@ -57,6 +57,13 @@
   .solid-toast-title:empty {
     display: none;
   }
+  .solid-toast-action {
+    flex: none;
+  }
+  /* The button's own display would otherwise override [hidden]. */
+  .solid-toast-action[hidden] {
+    display: none;
+  }
   .swb-toast-dismiss {
     display: inline-flex;
     align-items: center;
@@ -65,5 +72,26 @@
     margin: 0;
     min-width: 2.75rem;
     min-height: 2.75rem;
+  }
+}
+
+@layer solid-design {
+  /* Allow a progress bar to span the bottom edge of a toast. */
+  .solid-toast {
+    flex-wrap: wrap;
+  }
+  .solid-toast-progress {
+    flex: 1 0 100%;
+    margin-block-start: 0.25rem;
+  }
+  .solid-toast-progress[hidden] {
+    display: none;
+  }
+  /* Inside a frame dialog, anchor toasts in the same top-right slot. */
+  .solid-frame-dialog .solid-toasts {
+    position: absolute;
+    inset: var(--solid-toast-top, 4rem) auto auto;
+    inset-inline-end: 1rem;
+    inline-size: min(24rem, calc(100% - 2rem));
   }
 }

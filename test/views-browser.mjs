@@ -42,12 +42,52 @@ function wantsHtmlView(accept = '') {
   return textWeight === 1;
 }
 const writes = [];
-let deletionMetadata = null;
-let deletionValidator = false;
-let deletionFileExists = true;
+// The deletion folder and the trash: an in-memory part of the Pod that
+// behaves like Solid for deleting (writes with If-None-Match: * never
+// overwrite, a non-empty folder refuses DELETE, If-Match protects deletes).
+// Its folder description accepts N3 Patch, like Community Solid Server.
 const deletionFolder = '/storage/delete-check/';
 const deletionFile = deletionFolder + 'record.txt';
+const trashFolder = '/storage/.trash/';
+const inPodStore = (path) =>
+  path.startsWith(deletionFolder) || path.startsWith(trashFolder);
+const podStore = new Map();
+let podVersion = 0;
+let deletionMetadata = null;
 const deletionWrites = [];
+function storeResource(path, body, type = 'text/plain') {
+  // Like a Pod, writing into a folder creates the folders above it.
+  const parent = path.replace(/[^/]+\/?$/, '');
+  if (inPodStore(parent) && !podStore.has(parent)) {
+    storeResource(parent);
+  }
+  podStore.set(path, path.endsWith('/')
+    ? { folder: true }
+    : { body, type, etag: '"v' + (++podVersion) + '"' });
+}
+function resetDeletionPod(files = { [deletionFile]: 'Fixture file' }) {
+  podStore.clear();
+  storeResource(deletionFolder);
+  for (const [path, body] of Object.entries(files)) {
+    storeResource(path, body);
+  }
+}
+resetDeletionPod();
+const podChildren = (folder) => [...podStore.keys()].filter((path) =>
+  path !== folder && path.startsWith(folder) &&
+  !path.slice(folder.length).replace(/\/$/, '').includes('/'));
+// Applies a simple N3 Patch: its statements are added or removed exactly as
+// written. The description declares the same lm: prefix as the patch.
+function applyPatch(turtle, patch) {
+  const statements = (name) => (patch.match(
+    new RegExp('solid:' + name + '\\s*\\{([^}]*)\\}')
+  )?.[1] ?? '').split('\n').map((line) => line.trim()).filter(Boolean);
+  let result = turtle;
+  for (const statement of statements('deletes')) {
+    result = result.replace(statement, '');
+  }
+  return [result, ...statements('inserts')].join('\n');
+}
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, origin);
   if (
@@ -72,45 +112,83 @@ const server = createServer(async (request, response) => {
       <http://www.w3.org/ns/pim/space#storage> <${origin}/storage/>.`);
     return;
   }
-  if (url.pathname === deletionFolder) {
-    response.setHeader('Content-Type', 'text/turtle');
-    if (deletionMetadata !== null) {
-      response.setHeader('Link', '<.meta>; rel="describes"');
-    }
-    const contained = deletionFileExists
-      ? `<${url.href}> <http://www.w3.org/ns/ldp#contains> <${origin}${deletionFile}>.`
-      : '';
-    response.end(`<${url.href}> a <http://www.w3.org/ns/ldp#BasicContainer>.
-      ${contained}`);
-    return;
-  }
   if (url.pathname === deletionFolder + '.meta') {
     response.setHeader('Content-Type', 'text/turtle');
-    if (deletionValidator) {
-      response.setHeader('ETag', '"meta"');
-    }
-    if (request.method === 'PUT') {
-      assert.equal(request.headers['if-match'], '"meta"');
-      let data = '';
-      for await (const chunk of request) {
-        data += chunk;
+    response.setHeader('Accept-Patch', 'text/n3');
+    if (request.method === 'PATCH') {
+      // Community Solid Server has no ETag on .meta and rejects If-Match with 412.
+      if (request.headers['if-match']) {
+        response.writeHead(412).end();
+        return;
       }
-      deletionMetadata = data;
-      deletionWrites.push(request.method);
+      let patch = '';
+      for await (const chunk of request) {
+        patch += chunk;
+      }
+      deletionMetadata = applyPatch(deletionMetadata, patch);
+      deletionWrites.push('PATCH .meta');
+      response.writeHead(205).end();
+      return;
     }
     response.end(deletionMetadata);
     return;
   }
-  if (url.pathname === deletionFile && deletionFileExists) {
+  if (inPodStore(url.pathname)) {
+    const path = url.pathname;
+    const item = podStore.get(path);
+    if (request.method === 'PUT') {
+      const chunks = [];
+      for await (const chunk of request) {
+        chunks.push(chunk);
+      }
+      if (request.headers['if-none-match'] === '*' && item) {
+        response.writeHead(412).end();
+        return;
+      }
+      storeResource(path, Buffer.concat(chunks).toString(),
+        request.headers['content-type']);
+      deletionWrites.push('PUT ' + path);
+      response.writeHead(201).end();
+      return;
+    }
     if (request.method === 'DELETE') {
-      assert.equal(request.headers['if-match'], '"record"');
-      deletionWrites.push(request.method);
-      deletionFileExists = false;
+      if (!item) {
+        response.writeHead(404).end();
+        return;
+      }
+      if (item.folder && podChildren(path).length) {
+        response.writeHead(409).end();
+        return;
+      }
+      if (request.headers['if-match'] &&
+          request.headers['if-match'] !== item.etag) {
+        response.writeHead(412).end();
+        return;
+      }
+      podStore.delete(path);
+      deletionWrites.push('DELETE ' + path);
       response.writeHead(204).end();
       return;
     }
-    response.setHeader('ETag', '"record"');
-    response.end('Fixture file');
+    if (!item) {
+      response.writeHead(404).end();
+      return;
+    }
+    if (item.folder) {
+      response.setHeader('Content-Type', 'text/turtle');
+      if (path === deletionFolder && deletionMetadata !== null) {
+        response.setHeader('Link', '<.meta>; rel="describedby"');
+      }
+      const contained = podChildren(path).map((child) =>
+        `<${url.href}> <http://www.w3.org/ns/ldp#contains> <${origin}${child}>.`
+      ).join('\n');
+      response.end(`<${url.href}> a <http://www.w3.org/ns/ldp#BasicContainer>.
+        ${contained}`);
+      return;
+    }
+    response.setHeader('Content-Type', item.type);
+    response.setHeader('ETag', item.etag);
+    response.end(item.body);
     return;
   }
   if (url.pathname === '/storage/') {
@@ -1374,45 +1452,337 @@ try {
     true,
     'reloading a migrated Files URL sends no route query parameters'
   );
-  async function answerDelete(expected, accept) {
-    const prompt = page.once('Page.javascriptDialogOpening');
-    const click = run(page, `document.querySelector('.muze-solid-files-entry-more').click();
-      document.querySelector(${JSON.stringify(rowDelete)}).click();`);
-    assert.match((await prompt).message, expected);
-    await page.send('Page.handleJavaScriptDialog', { accept });
-    await click;
+  // Opens an item's menu, chooses a command and answers the custom confirmation dialog.
+  await run(page, `
+    window.__nativeConfirmCalls = 0;
+    window.confirm = () => { window.__nativeConfirmCalls += 1; return false; };
+  `);
+  async function answerConfirm(expected, accept, { danger = false, capture = '' } = {}) {
+    await until(page, 'document.querySelector(".solid-confirm-dialog")?.open');
+    const dialog = await run(page, `
+      const el = document.querySelector('.solid-confirm-dialog');
+      const acceptButton = el.querySelector('.solid-confirm-accept');
+      const cancelButton = el.querySelector('.solid-confirm-cancel');
+      const box = el.getBoundingClientRect();
+      return {
+        text: el.textContent,
+        danger: acceptButton.classList.contains('solid-confirm-danger'),
+        focused: document.activeElement === cancelButton ? 'cancel'
+          : document.activeElement === acceptButton ? 'accept' : 'other',
+        fits: box.right <= innerWidth + 1 && box.left >= -1 && box.height <= innerHeight + 1
+      };
+    `);
+    assert.match(dialog.text, expected);
+    assert.equal(dialog.danger, danger);
+    assert.equal(dialog.focused, danger ? 'cancel' : 'accept');
+    assert.equal(dialog.fits, true, 'Confirm dialog fits viewport');
+    if (capture) {
+      await until(page, `getComputedStyle(
+        document.querySelector('.solid-confirm-dialog')
+      ).opacity === '1'`);
+      await screenshot(capture);
+    }
+    await run(page, `document.querySelector(${JSON.stringify(
+      accept ? '.solid-confirm-accept' : '.solid-confirm-cancel'
+    )}).click();`);
+    await until(page, '!document.querySelector(".solid-confirm-dialog").open');
+  }
+  async function screenshot(name) {
+    if (process.env.FILES_SCREENSHOTS) {
+      await writeFile(process.env.FILES_SCREENSHOTS + '/' + name + '.png',
+        Buffer.from((await page.send('Page.captureScreenshot',
+          { format: 'png' })).data, 'base64'));
+    }
+  }
+  async function answerItem(item, command, expected, accept, options = {}) {
+    const menu = 'muze-solid-files-entry-menu-' +
+      encodeURIComponent(origin + item);
+    await until(page, `document.querySelector('[popovertarget="${menu}"]')`)
+      .catch(() => assert.fail('No menu for ' + item));
+    await run(page, `
+      document.querySelector('[popovertarget="${menu}"]').click();
+      document.getElementById(${JSON.stringify(menu)})
+        .querySelector('[data-simply-command=${command}]').click();`);
+    await answerConfirm(expected, accept, options);
     await until(page, '!solidFiles.ui.runtime.busy');
   }
-  await answerDelete(/Permanently delete.*record\.txt/, false);
-  assert.deepEqual(deletionWrites, []);
-  deletionMetadata = '<urn:sibling> <urn:value> "preserve".';
-  await answerDelete(/Permanently delete/, true);
-  await until(page, `document.querySelector('.solid-toast:not([hidden])')
-    ?.textContent.includes('Link metadata is now advertised')`);
-  assert.deepEqual(deletionWrites, []);
+  const trashed = () => [...podStore.keys()].filter((path) =>
+    path.startsWith(trashFolder) && path !== trashFolder);
+  await answerItem(deletionFile, 'remove',
+    /Move “record\.txt” to the trash\?[\s\S]*You can restore it for 30 days/, false,
+    { capture: 'files-phone-confirm-move' });
+  assert.deepEqual(deletionWrites, [], 'Cancelling writes nothing.');
+
+  // Pressing Escape also cancels the custom confirm dialog cleanly.
+  const recordMenu = 'muze-solid-files-entry-menu-' +
+    encodeURIComponent(origin + deletionFile);
+  await run(page, `
+    document.querySelector('[popovertarget="${recordMenu}"]').click();
+    document.getElementById(${JSON.stringify(recordMenu)})
+      .querySelector('[data-simply-command=remove]').click();
+  `);
+  await until(page, 'document.querySelector(".solid-confirm-dialog")?.open');
+  await page.send('Input.dispatchKeyEvent', {
+    type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27
+  });
+  await page.send('Input.dispatchKeyEvent', {
+    type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27
+  });
+  await until(page, '!document.querySelector(".solid-confirm-dialog").open && !solidFiles.ui.runtime.busy');
+  assert.deepEqual(deletionWrites, [], 'Escape cancels confirmation without writing.');
+
+  // Delete moves the file into .trash/ and marks the original deleted.
+  deletionMetadata = '@prefix lm: <https://purl.org/pdsinterop/link-metadata#> .\n' +
+    '<urn:sibling> <urn:value> "preserve" .';
   await run(page, `await solidFiles.ui.actions.browse(${JSON.stringify(folderUrl)});`);
-  await answerDelete(/contents will be retained/, true);
-  await until(page, `document.querySelector('.solid-toast:not([hidden])')
-    ?.textContent.includes('version information needed for a safe save')`);
-  assert.equal(await run(page, `return solidFiles.host.view.runtime.solidToastPersistent &&
-    document.querySelector('.swb-suite-status').textContent === '';`), true);
-  assert.deepEqual(deletionWrites, []);
-  await run(page, "document.querySelector('.solid-toast-dismiss').click();");
-  await until(page, 'document.querySelector(".solid-toast").hidden');
-  deletionValidator = true;
-  await answerDelete(/contents will be retained/, true);
+  await answerItem(deletionFile, 'remove', /Move “record\.txt” to the trash/, true);
   await until(page, '!document.querySelector(".swb-file-name")');
-  assert.deepEqual(deletionWrites, ['PUT']);
+  assert(!podStore.has(deletionFile), 'The original is gone.');
+  const [trashedFile] = trashed().filter((path) => path.endsWith('/record.txt'));
+  assert.equal(podStore.get(trashedFile).body, 'Fixture file');
+  assert(trashed().some((path) => path.endsWith('.ttl')), 'A restore record is kept.');
   assert.match(deletionMetadata, /preserve/);
-  assert.match(deletionMetadata, /deleted/);
-  assert.equal(deletionFileExists, true);
-  deletionMetadata = null;
+  assert.match(deletionMetadata, /record\.txt> lm:deleted/);
+  assert(deletionWrites.includes('PATCH .meta'), 'The mark is an N3 Patch.');
+  const undoToast = await run(page, `
+    const toast = [...document.querySelectorAll('.solid-toast:not([hidden])')]
+      .find((el) => el.checkVisibility());
+    return toast ? toast.textContent : '';
+  `);
+  assert.match(undoToast,
+    /Moved “record\.txt” to the trash\.\s*The trash in this storage can be read by others/);
+
+  // Undo puts it back and removes the mark.
+  await run(page, `
+    const toast = [...document.querySelectorAll('.solid-toast:not([hidden])')]
+      .find((el) => el.checkVisibility());
+    toast.querySelector('.solid-toast-action').click();
+  `);
+  await until(page, '!solidFiles.ui.runtime.busy && ' +
+    'document.querySelector(".swb-file-name")?.textContent.includes("record.txt")');
+  assert.equal(podStore.get(deletionFile).body, 'Fixture file');
+  assert.deepEqual(trashed(), [], 'The trash entry is gone.');
+  assert.doesNotMatch(deletionMetadata, /lm:deleted/);
+  assert.match(deletionMetadata, /preserve/);
+
+  // The trash view keeps a fixed height, shows full restore paths, restores
+  // and offers to go to the restored file (opening it).
+  async function openTrash() {
+    await run(page, `document.querySelector(
+      '[data-simply-command=muzeSolidFilesOpenTrash]').click();`);
+    await until(page, '!solidFiles.ui.runtime.busy && ' +
+      'document.querySelector(".muze-solid-files-trash-dialog").open');
+  }
+  async function chooseInTrash(command, confirmation, options = {}) {
+    await run(page, `
+      const dialog = document.querySelector('.muze-solid-files-trash-dialog');
+      dialog.querySelector('input[name="trash-entry"]').click();
+      dialog.querySelector('[data-simply-command=${command}]').click();`);
+    if (confirmation) {
+      await answerConfirm(confirmation, true, options);
+    }
+    await until(page, '!solidFiles.ui.runtime.busy');
+  }
+  await answerItem(deletionFile, 'remove', /to the trash/, true);
+  // Move to the storage root first so restoring can prove cross-folder navigation.
+  await run(page, `await solidFiles.ui.actions.browse(${JSON.stringify(origin + '/storage/')});`);
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 1280, height: 900, deviceScaleFactor: 1, mobile: false
+  });
+  await openTrash();
+  const trashBoxBefore = await run(page, `
+    const box = document.querySelector('.muze-solid-files-trash-dialog').getBoundingClientRect();
+    return { width: Math.round(box.width), height: Math.round(box.height) };
+  `);
+  assert.match(await run(page, `return document.querySelector(
+    '.muze-solid-files-trash-list').textContent;`), /record\.txt[\s\S]*Restores to \/delete-check\//);
+  // Clicking Restore with nothing selected adds a status message without resizing the dialog.
+  await run(page, `document.querySelector(
+    '.muze-solid-files-trash-dialog [data-simply-command=muzeSolidFilesRestoreSelected]'
+  ).click();`);
+  await until(page, `document.querySelector(
+    '.muze-solid-files-trash-dialog .solid-status'
+  )?.textContent.includes('Choose what to restore')`);
+  const trashBoxAfterStatus = await run(page, `
+    const box = document.querySelector('.muze-solid-files-trash-dialog').getBoundingClientRect();
+    return { width: Math.round(box.width), height: Math.round(box.height) };
+  `);
+  assert.deepEqual(trashBoxAfterStatus, trashBoxBefore,
+    'Trash dialog keeps a fixed size when a message appears');
+  await screenshot('files-desktop-trash');
+  await chooseInTrash('muzeSolidFilesRestoreSelected');
+  await until(page, `!solidFiles.ui.runtime.busy &&
+    document.querySelector('.muze-solid-files-trash-restored')?.checkVisibility()`);
+  assert.equal(podStore.get(deletionFile).body, 'Fixture file');
+  const restoredBanner = await run(page, `return document.querySelector(
+    '.muze-solid-files-trash-restored').textContent;`);
+  assert.match(restoredBanner, /Restored “record\.txt” to \/delete-check\//);
+  assert.match(restoredBanner, /Open file/);
+  const trashBoxAfterRestore = await run(page, `
+    const box = document.querySelector('.muze-solid-files-trash-dialog').getBoundingClientRect();
+    return { width: Math.round(box.width), height: Math.round(box.height) };
+  `);
+  assert.deepEqual(trashBoxAfterRestore, trashBoxBefore,
+    'Trash dialog keeps its fixed size after restoring');
+  await screenshot('files-desktop-trash-restored');
+  // Clicking Open file closes Trash, navigates to /delete-check/ and opens record.txt.
+  await run(page, `document.querySelector(
+    '[data-simply-command=muzeSolidFilesOpenRestored]').click();`);
+  await until(page, `!document.querySelector('.muze-solid-files-trash-dialog').open &&
+    solidFiles.ui.runtime.current === ${JSON.stringify(folderUrl)} &&
+    solidFiles.ui.runtime.detailsResource === ${JSON.stringify(origin + deletionFile)} &&
+    solidFiles.ui.runtime.resourceView?.support?.ready`);
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+  });
   await run(page, `await solidFiles.ui.actions.browse(${JSON.stringify(folderUrl)});`);
-  await answerDelete(/Permanently delete/, true);
+  await answerItem(deletionFile, 'remove', /to the trash/, true);
+  await openTrash();
+  await chooseInTrash('muzeSolidFilesDeleteSelected',
+    /Permanently delete this item from the trash\?[\s\S]*This cannot be undone/,
+    { danger: true, capture: 'files-phone-confirm-trash-delete' });
+  assert.deepEqual(trashed(), [], 'Deleting from the trash removes it for good.');
+  assert(!podStore.has(deletionFile));
+  await run(page, `document.querySelector('.muze-solid-files-trash-dialog')
+    .querySelector('[data-simply-command=solidCloseDialog]').click();`);
+  await until(page, '!document.querySelector(".muze-solid-files-trash-dialog").open');
+
+  // Delete permanently: a file, a folder with contents, an empty folder.
+  // Recreated directly on the Pod, so the old deletion mark goes too.
+  deletionMetadata = null;
+  resetDeletionPod({
+    [deletionFile]: 'Fixture file',
+    [deletionFolder + 'full/a.txt']: 'A',
+    [deletionFolder + 'empty/']: ''
+  });
+  await run(page, `await solidFiles.ui.actions.browse(${JSON.stringify(folderUrl)});`);
+  deletionWrites.length = 0;
+  await answerItem(deletionFile, 'removePermanently',
+    /Permanently delete “record\.txt”\?[\s\S]*This cannot be undone/, true,
+    { danger: true });
+  assert.deepEqual(deletionWrites, ['DELETE ' + deletionFile]);
+  await answerItem(deletionFolder + 'full/', 'removePermanently',
+    /Permanently delete “full” and everything in it \(0 folders and 1 file\)\?[\s\S]*This cannot be undone/, true,
+    { danger: true });
+  assert.deepEqual(deletionWrites.slice(1), [
+    'DELETE ' + deletionFolder + 'full/a.txt',
+    'DELETE ' + deletionFolder + 'full/'
+  ], 'Contents are deleted first.');
+  await answerItem(deletionFolder + 'empty/', 'remove',
+    /Delete the empty folder “empty”\?/, true, { danger: true });
+  assert.equal(deletionWrites.at(-1), 'DELETE ' + deletionFolder + 'empty/');
+  assert.deepEqual(trashed(), [], 'An empty folder is not moved to the trash.');
+
+  // Progress toast renders in the top-right slot on the main page and inside dialogs.
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 1280, height: 900, deviceScaleFactor: 1, mobile: false
+  });
+  await run(page, `
+    solidFiles.ui.actions.setProgress('list', 'Moving “later.txt” to the trash…', { done: 1, total: 2 });
+  `);
+  await until(page, `(() => {
+    const toast = [...document.querySelectorAll('.solid-toast:not([hidden])')]
+      .find((el) => el.checkVisibility());
+    const bar = toast?.querySelector('.solid-toast-progress.solid-progress-bar');
+    return Boolean(bar && !bar.hidden && bar.value === 1 && bar.max === 2);
+  })()`);
+  const listToastPos = await run(page, `
+    const toast = [...document.querySelectorAll('.solid-toast:not([hidden])')]
+      .find((el) => el.checkVisibility());
+    const box = toast.getBoundingClientRect();
+    return { rightAligned: box.left > innerWidth / 2, topSlot: box.top >= 48 && box.top <= 96 };
+  `);
+  assert.deepEqual(listToastPos, { rightAligned: true, topSlot: true },
+    'Main progress toast appears in the top-right slot');
+  await screenshot('files-desktop-progress-toast');
+  await run(page, `solidFiles.ui.actions.setProgress('list', '');`);
+  await until(page, '[...document.querySelectorAll(".solid-toast")].every((el) => el.hidden)');
+
+  // Inside the Trash dialog, progress uses the same top-right slot without resizing the dialog.
+  await openTrash();
+  await run(page, `
+    solidFiles.ui.actions.setProgress('trash', 'Restoring “later.txt”…', { done: 1, total: 2 });
+  `);
+  await until(page, `(() => {
+    const dialog = document.querySelector('.muze-solid-files-trash-dialog');
+    const toast = dialog.querySelector('.solid-toast:not([hidden])');
+    const bar = toast?.querySelector('.solid-toast-progress.solid-progress-bar');
+    return Boolean(toast?.checkVisibility() && bar && !bar.hidden && bar.value === 1);
+  })()`);
+  const dialogToastPos = await run(page, `
+    const dialog = document.querySelector('.muze-solid-files-trash-dialog');
+    const dbox = dialog.getBoundingClientRect();
+    const tbox = dialog.querySelector('.solid-toast:not([hidden])').getBoundingClientRect();
+    return {
+      inside: tbox.left >= dbox.left && tbox.right <= dbox.right + 1 &&
+        tbox.top >= dbox.top && tbox.bottom <= dbox.bottom + 1,
+      rightAligned: tbox.right >= dbox.right - 24
+    };
+  `);
+  assert.deepEqual(dialogToastPos, { inside: true, rightAligned: true },
+    'Trash dialog progress toast appears in the dialog top-right slot');
+  await screenshot('files-desktop-trash-progress-toast');
+  await run(page, `solidFiles.ui.actions.setProgress('trash', '');`);
+  await until(page, '[...document.querySelectorAll(".solid-toast")].every((el) => el.hidden)');
+  await run(page, `document.querySelector('.muze-solid-files-trash-dialog')
+    .querySelector('[data-simply-command=solidCloseDialog]').click();`);
+  await until(page, '!document.querySelector(".muze-solid-files-trash-dialog").open');
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+  });
+
+  // Not connected: the move waits on this device and runs once connected.
+  const later = deletionFolder + 'later.txt';
+  storeResource(later, 'Later');
+  await run(page, `await solidFiles.ui.actions.browse(${JSON.stringify(folderUrl)});`);
+  await page.send('Network.enable');
+  async function setOffline(offline) {
+    await page.send('Network.emulateNetworkConditions', {
+      offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1
+    });
+    await until(page, 'solidFiles.host.connection.permitsPodRequests === ' +
+      String(!offline));
+  }
+  await setOffline(true);
+  await answerItem(later, 'remove', /Move “later\.txt” to the trash/, true);
   await until(page, '!document.querySelector(".swb-file-name")');
-  assert.deepEqual(deletionWrites, ['PUT', 'DELETE']);
-  assert.equal(deletionFileExists, false);
-  console.log('PASS: confirmed permanent file deletion, conditional tombstones and persistent failure feedback.');
+  assert.equal(podStore.get(later)?.body, 'Later', 'Nothing changed on the Pod yet.');
+  assert.match(await run(page,
+    'return [...document.querySelectorAll(".solid-toast:not([hidden])")].find((el) => el.checkVisibility())?.textContent || "";'),
+  /Will move “later\.txt” to the trash when you are connected/);
+  assert.equal(await run(page, `return document.querySelector(
+    '[data-simply-command=muzeSolidFilesUpload]').disabled;`), true,
+  'Upload still needs a connection.');
+  await setOffline(false);
+  await until(page, '!solidFiles.ui.runtime.processingDeletes && ' +
+    '!Object.keys(localStorage).some((key) => ' +
+    'key.startsWith("solid-files.pending-deletes:"))');
+  assert(!podStore.has(later), 'The move ran after reconnecting.');
+  assert(trashed().some((path) => path.endsWith('/later.txt')));
+
+  // On a phone the folder commands, now with Trash, still fit.
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+  });
+  const commandBar = await run(page, `const bar = document.querySelector(
+    '.muze-solid-files-command-bar');
+    return { scroll: bar.scrollWidth, width: bar.clientWidth,
+      page: document.documentElement.scrollWidth, viewport: innerWidth };`);
+  assert(commandBar.scroll <= commandBar.width + 1 &&
+    commandBar.page <= commandBar.viewport,
+  'Folder commands fit on a phone: ' + JSON.stringify(commandBar));
+  await screenshot('files-phone-list');
+  await openTrash();
+  await run(page, 'solidFiles.host.view.actions.solidHideToast();');
+  await until(page, '[...document.querySelectorAll(".solid-toast")]' +
+    '.every((toast) => toast.hidden)');
+  await screenshot('files-phone-trash');
+  await run(page, `document.querySelector('.muze-solid-files-trash-dialog')
+    .querySelector('[data-simply-command=solidCloseDialog]').click();`);
+  await until(page, '!document.querySelector(".muze-solid-files-trash-dialog").open');
+  assert.equal(await run(page, 'return window.__nativeConfirmCalls'), 0,
+    'Files uses custom WP8 confirm dialogs instead of window.confirm');
+  console.log('PASS: Delete moves to the trash with visible Undo, progress bar, custom WP8 confirm dialogs, fixed-size Trash with restore paths and Open file.');
   assert.equal(authoringRequests, 0, 'Normal workflows never request authoring sources');
   console.log(
     'PASS: Files phone view, finite ready, text/image rendering, unsupported refusal, refresh preservation, appearance reset, independent guarded transition, rapid selection, scoped denial, disconnect/discard and standalone viewing.'

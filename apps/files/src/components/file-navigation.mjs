@@ -255,12 +255,18 @@ export const fileNavigation = {
       }
     },
     muzeSolidFilesUpdateWriteTools() {
-      // Writes need an available session and a displayed, writable folder.
-      // If the Pod has not advertised access, the write response decides.
-      const disabled = !this.runtime.host.connection.permitsPodRequests ||
-        !this.runtime.current || this.runtime.folderReadOnly ||
-        this.runtime.folderReadFailed;
-      this.data.muzeSolidFilesWriteTools = { disabled: disabled ? '' : null };
+      // Writes need a displayed, writable folder. If the Pod has not
+      // advertised access, the write response decides.
+      const writable = Boolean(this.runtime.current) &&
+        !this.runtime.folderReadOnly && !this.runtime.folderReadFailed;
+      const connected = this.runtime.host.connection.permitsPodRequests;
+      this.data.muzeSolidFilesWriteTools = {
+        disabled: writable && connected ? null : ''
+      };
+      // Moving to the trash can wait for a connection; see pending deletes.
+      this.data.muzeSolidFilesDeleteTools = {
+        disabled: writable && this.runtime.host.session ? null : ''
+      };
     },
     muzeSolidFilesRenderLocation(url) {
       const folder = new URL(url);
@@ -315,7 +321,7 @@ export const fileNavigation = {
       }
       return normalized;
     },
-    browse: async function (url) {
+    browse: async function (url, { fresh = false } = {}) {
       const session = this.runtime.host.requireSession();
       this.runtime.root = this.actions.locationValue();
       if (!this.runtime.root) {
@@ -327,7 +333,9 @@ export const fileNavigation = {
       }
       let listing;
       try {
-        listing = await this.api.listFolder(session, this.runtime.root, url);
+        listing = await this.api.listFolder(session, this.runtime.root, url, {
+          fresh
+        });
       }
       catch (error) {
         if (!this.runtime.current || url === this.runtime.current) {
@@ -346,7 +354,7 @@ export const fileNavigation = {
           'Ask the owner for access. You can send them the folder address.';
         return false;
       }
-      const { entries, metadata, readOnly, deleteMode } = listing;
+      const { entries, metadata, readOnly } = listing;
       if (this.runtime.current !== url) {
         if (!(await this.actions.muzeSolidFilesReleaseView())) {
           return false;
@@ -365,10 +373,8 @@ export const fileNavigation = {
         new URL(url).host;
       this.runtime.folderReadFailed = false;
       this.runtime.folderReadOnly = readOnly;
-      this.data.muzeSolidFilesDeleteMode = deleteMode;
-      this.data.muzeSolidFilesDeleteTool = { disabled: deleteMode ? null : '' };
-      this.data.muzeSolidFilesDeleteNote = deleteMode
-        ? '' : 'Deletion is unavailable in this folder.';
+      // Kept to notice when a new item takes a deleted item's address.
+      this.runtime.folderMetadata = metadata;
       this.data.muzeSolidFilesFolderState = { hidden: '' };
       this.actions.muzeSolidFilesUpdateWriteTools();
       this.actions.muzeSolidFilesRenderLocation(url);
@@ -395,6 +401,10 @@ export const fileNavigation = {
       }
       this.runtime.host.managed
         ?.publish()
+        .catch((error) => this.runtime.host.message(error));
+      this.actions.showPendingDeletes();
+      // The folder loaded, so the Pod is reachable: finish waiting deletes.
+      this.actions.processPendingDeletes?.()
         .catch((error) => this.runtime.host.message(error));
       return true;
     },
@@ -452,7 +462,9 @@ export const fileNavigation = {
       const owner = this;
       const list = simply.model({
         data: [],
-        options: { picker: false, pickerMode: 'resource', query: '' }
+        options: {
+          picker: false, pickerMode: 'resource', query: '', pendingDeletes: []
+        }
       });
       list.addEffect(function (input) {
         return simply.effect(() => {
@@ -460,9 +472,13 @@ export const fileNavigation = {
           const mode = this.state.options.pickerMode;
           const selected = this.state.options.selected;
           const query = picking ? '' : this.state.options.query;
+          // Items waiting to be moved to the trash are already gone for
+          // the user.
+          const pending = this.state.options.pendingDeletes;
           return jaqt
             .from(input.current)
             .where(owner.actions.visibleFile)
+            .where((entry) => !pending.includes(entry.url))
             .where((entry) => entry.name.toLowerCase().includes(query))
             .select((entry) =>
               owner.actions.fileRow(entry, picking, selected, mode)
@@ -503,14 +519,21 @@ export const fileNavigation = {
           : '';
       });
     },
+    // Hides items that wait to be moved to the trash.
+    showPendingDeletes() {
+      const session = this.runtime.host.session;
+      const pending = session ? this.api.loadPendingDeletes(session.webId) : [];
+      this.runtime.files.state.options.pendingDeletes =
+        pending.map((item) => item.url);
+    },
     visibleFile(entry) {
-      return !entry.deleted;
+      // The trash folder is opened with the Trash command, not browsed.
+      const isTrash = entry.type === 'folder' && entry.name === '.trash';
+      return !entry.deleted && !isTrash;
     },
     fileRow(entry, picking, selected, mode = 'resource') {
       const menuId =
         'muze-solid-files-entry-menu-' + encodeURIComponent(entry.url);
-      const canDeleteFolder = this.data.muzeSolidFilesDeleteMode === 'tombstone';
-      const folderFallback = entry.type === 'folder' && !canDeleteFolder;
       return {
         pickerChoice: {
           disabled: entry.type === 'file' && mode === 'save' ? '' : null
@@ -518,9 +541,9 @@ export const fileNavigation = {
         note: entry.type === 'file' && picking && mode === 'save'
           ? 'Choose a folder to save a new file.'
           : entry.note || entry.type,
-        deleteTool: folderFallback ? { disabled: '' } : this.data.muzeSolidFilesDeleteTool,
-        deleteNote: folderFallback
-          ? 'Folder deletion requires link metadata.' : this.data.muzeSolidFilesDeleteNote,
+        // Deleting needs the same access as adding to the folder.
+        deleteTool: this.data.muzeSolidFilesDeleteTools,
+        permanentTool: this.data.muzeSolidFilesWriteTools,
         icon: {
           href:
             '../assets/feather-icons.svg#' +

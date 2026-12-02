@@ -43,7 +43,8 @@ export function descriptionLink(header, base, { strict = false } = {}) {
 export async function loadContainerMetadata(client, container, options = {}) {
   const response = requireOk(
     options.response ?? await client.head(container, {
-      ...(options.redirect ? { redirect: options.redirect } : {})
+      ...(options.redirect ? { redirect: options.redirect } : {}),
+      ...(options.cache ? { cache: options.cache } : {})
     })
   );
   const url = descriptionLink(
@@ -65,20 +66,83 @@ export function linkState(document, uri) {
     destination: valueAt(node, prefixes.lm + 'redirectPermanent')
   };
 }
+function linkMetadataUnsupported(message, cause) {
+  const error = new Error('link-metadata: ' + message, { cause });
+  error.code = 'link_metadata_unsupported';
+  return error;
+}
+function acceptsN3Patch(acceptPatch) {
+  return (acceptPatch || '')
+    .toLowerCase()
+    .split(',')
+    .some((format) => format.split(';')[0].trim() === 'text/n3');
+}
+// Saves a changed copy (copyDocument) of a folder description. Where the
+// description accepts Solid N3 Patch (Solid Protocol 0.11 §5.3.1), only the
+// changed statements are sent. The Pod applies them in one step, so other
+// statements are kept and no version tag (ETag) or If-Match precondition is
+// sent (Community Solid Server rejects If-Match: * with 412 on ETag-less
+// .meta auxiliary resources). Otherwise the whole description is replaced
+// with a conditional PUT, which needs a strong ETag. A Pod that refuses both
+// cannot keep link metadata here: the error then has code
+// 'link_metadata_unsupported'. Access denial and conflicts keep their own
+// errors.
+export async function saveLinkMetadata(client, draft, { redirect } = {}) {
+  try {
+    if (acceptsN3Patch(draft.acceptPatch)) {
+      requireOk(await client.patch(draft.url, {
+        ...(redirect ? { redirect } : {}),
+        body: await draft.graph.patch(),
+        headers: { 'Content-Type': 'text/n3' }
+      }));
+      return;
+    }
+    await saveDocument(client, draft, redirect ? { redirect } : {});
+  }
+  catch (error) {
+    // 405 method not allowed, 415 media type, 422 patch refused (for example
+    // statements a server keeps for itself), 501 not implemented.
+    const refused = [405, 415, 422, 501].includes(error.status);
+    if (refused || error.code === 'validator_missing') {
+      throw linkMetadataUnsupported(
+        'This Pod does not keep link metadata for this folder.', error
+      );
+    }
+    throw error;
+  }
+}
 export async function markResourceDeleted(client, url) {
   url = documentUrl(url);
-  const metadata = await loadContainerMetadata(client, parentContainer(url));
+  const metadata = await loadContainerMetadata(client, parentContainer(url), {
+    cache: 'no-cache'
+  });
   if (!metadata) {
-    throw new Error(
-      'link-metadata: The parent folder does not advertise a description resource. Deletion was not performed.'
+    throw linkMetadataUnsupported(
+      'The parent folder does not advertise a description resource. ' +
+        'Deletion was not performed.'
     );
   }
   const draft = await copyDocument(metadata);
   draft.graph.set(url, prefixes.lm + 'deleted', 'Deleted by the user');
-  await saveDocument(client, draft);
+  await saveLinkMetadata(client, draft);
   // Basic deletion is a durable tombstone, not physical removal. Do not follow
   // a redirected DELETE or remove the only remaining forwarding metadata.
   return { url, status: 'marked-deleted', contentRemoved: false };
+}
+// Restores a marked delete by removing its lm:deleted statement. Other
+// statements about the resource, such as a forwarding address, are kept.
+export async function unmarkResourceDeleted(client, url) {
+  url = documentUrl(url);
+  const metadata = await loadContainerMetadata(client, parentContainer(url), {
+    cache: 'no-cache'
+  });
+  if (!metadata || !linkState(metadata, url).deleted) {
+    return { url, status: 'not-marked' };
+  }
+  const draft = await copyDocument(metadata);
+  draft.graph.delete(url, prefixes.lm + 'deleted');
+  await saveLinkMetadata(client, draft);
+  return { url, status: 'restored' };
 }
 
 const predicates = [

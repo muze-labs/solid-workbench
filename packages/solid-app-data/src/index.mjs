@@ -69,6 +69,7 @@ export async function loadDocument(
       url,
       missing: true,
       etag: null,
+      acceptPatch: response.headers.get('Accept-Patch'),
       graph: oldm.context({ prefixes }).parse('', url, 'text/turtle')
     };
   }

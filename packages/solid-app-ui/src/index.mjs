@@ -159,7 +159,12 @@ export function shell({
       muzeSolidUiConnection: { permitsPodRequests: false },
       // Capture the app heading before its tab follows the active content.
       muzeSolidUiTitle: document.title,
-      solidNotice: { title: '', text: '', visibility: { hidden: '' } },
+      solidNotice: {
+        title: '', text: '', visibility: { hidden: '' },
+        action: { hidden: '' }, actionLabel: '',
+        progressBar: { hidden: '', value: '0', max: '1' },
+        progressDots: { hidden: '' }
+      },
       muzeSolidUiEmbedded: { hidden: host.embedded ? null : '' },
       muzeSolidUiHeader: {
         'data-muze-solid-ui-content-view':
@@ -233,6 +238,7 @@ export function shell({
     'manage',
     'message',
     'notify',
+    'clearProgress',
     'run',
     'resource',
     'requireSession'
