@@ -1,0 +1,90 @@
+/*! MIT License
+
+Copyright (c) 2026 Muze.nl
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ */
+@layer solid-design {
+/* Example pages only: the Account app (account.html). */
+@layer page {
+  .account-lead {
+    max-inline-size: 34rem;
+    font-size: 1.25rem;
+    font-weight: var(--solid-light);
+    line-height: 1.4;
+  }
+  .account-view .solid-app-content > p:not([class]) {
+    max-inline-size: 34rem;
+  }
+  /* The ways on from the welcome are the page's main content: large rows,
+   * flush with the text above. */
+  .account-ways {
+    margin-block: 1.5rem 0;
+    margin-inline: -0.75rem;
+  }
+  .account-ways .solid-row {
+    font-size: 1.625rem;
+  }
+  .account-known {
+    margin-block-end: 1.5rem;
+  }
+  .account-known .solid-list {
+    margin-block-start: 0.5rem;
+  }
+  .account-other,
+  .account-facts {
+    margin-block-start: 1.5rem;
+  }
+  .account-view .solid-action-rows {
+    margin-inline: -0.75rem;
+  }
+  .account-view .solid-record-aside .solid-sync {
+    margin: 0;
+  }
+  .account-steps {
+    max-inline-size: 34rem;
+    padding-inline-start: 1.25rem;
+    line-height: 1.5;
+  }
+  .account-steps > li + li {
+    margin-block-start: 0.5rem;
+  }
+  /* Waiting for the provider: the dots, then what to do there. */
+  [data-account-view="waiting"] .solid-app-content {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+  }
+  [data-account-view="waiting"] .solid-progress {
+    justify-self: stretch;
+  }
+  [data-account-view="waiting"] :is(p, .solid-status) {
+    margin: 0;
+    max-inline-size: 34rem;
+  }
+}
+@layer page {
+  /* A step's title takes focus so a screen reader starts there; the
+   * outline would only distract. */
+  .account-view .solid-title:focus {
+    outline: none;
+  }
+}
+
+}

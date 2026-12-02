@@ -23,6 +23,12 @@ const definition = {
     swb_accountViews: {},
     swb_accountKnown: [],
     swb_accountKnownVisibility: { hidden: '' },
+    swb_accountProviders: [],
+    swb_accountProviderError: { hidden: '' },
+    swb_chosenProviderName: '',
+    swb_chosenProviderAddress: '',
+    swb_openProviderLabel: '',
+    swb_accountMadeVisibility: { hidden: '' },
     swbInspectVisibility: { hidden: window.top === window ? null : '' }
   },
   commands: {

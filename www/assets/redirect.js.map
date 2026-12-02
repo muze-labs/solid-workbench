@@ -1,0 +1,1 @@
+{"version":3,"file":"redirect.js","sources":["../../packages/solid-app-data/src/redirect.mjs"],"sourcesContent":["import { popupHandleRedirect } from '@muze-labs/jsfs-solid';\npopupHandleRedirect();\n"],"names":["popupHandleRedirect"],"mappings":";;AACAA,cAAmB,EAAE"}

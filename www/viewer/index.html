@@ -1,0 +1,983 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Viewer</title><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" href="../assets/solid-design.css"><link rel="stylesheet" href="../assets/viewer-design.css"></head><body class="ds-darkmode-auto swb-viewer" data-swb-app="viewer"><div id="app" class="swb-root solid-theme"><div class="swb-suite-account-owner">
+  <div style="display:contents" data-feature="suite-account" data-simply-field="layout"><template id="suite-account"><header
+  class="swb-suite-header solid-app-header ds-panels-heading"
+  data-simply-field="muzeSolidUiHeader"
+  data-simply-transform="attributes"
+  data-simply-attributes="data-muze-solid-ui-content-view data-muze-solid-ui-header-layout"
+>
+  <span
+    class="muze-solid-ui-embedded"
+    hidden
+    data-simply-field="muzeSolidUiEmbedded"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  ></span>
+  <nav
+  class="solid-app-context solid-breadcrumbs muze-solid-viewer-location"
+  aria-label="File location"
+>
+  <span
+    class="solid-crumb muze-solid-viewer-pod"
+    data-simply-field="muzeSolidViewerPod"
+    data-simply-transform="attributes"
+    data-simply-attributes="aria-current"
+  ><span
+    data-simply-field="muzeSolidViewerPodName"
+    data-simply-transform="escape_html"
+  ></span></span>
+  <div
+    class="solid-breadcrumbs solid-scrollable-breadcrumbs solid-chevron-breadcrumbs solid-crumbs-after-pod muze-solid-viewer-trail"
+  >
+    <ol data-simply-list="muzeSolidViewerBreadcrumbs">
+      <template>
+        <li>
+          <a
+            class="solid-crumb"
+            data-simply-field="link"
+            data-simply-transform="attributes"
+            data-simply-attributes="href aria-current"
+          ><span
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></span></a>
+        </li>
+      </template>
+    </ol>
+  </div>
+</nav>
+
+  <h1
+    class="ds-panels-title swb-header-title solid-title"
+    tabindex="-1"
+    data-simply-field="muzeSolidUiTitle"
+    data-simply-transform="escape_html"
+  >
+    Viewer
+  </h1>
+  <nav
+    class="solid-toolbar muze-solid-ui-app-toolbar"
+    aria-label="Application actions"
+    data-simply-field="muzeSolidUiAppToolbar"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <div style="display: contents" data-simply-list="muzeSolidUiAppTools">
+      <template
+        ><button
+          type="button"
+          class="solid-tool"
+          data-simply-command="muzeSolidUiAppAction"
+          data-simply-value=":value.command"
+          data-simply-field="attributes"
+          data-simply-transform="attributes"
+          data-simply-attributes="disabled hidden title aria-label aria-pressed data-muze-solid-action popovertarget"
+        >
+          <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+            <use
+              data-simply-field="icon"
+              data-simply-transform="attributes"
+              data-simply-attributes="href"
+            ></use>
+          </svg>
+          <span
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></span></button
+      ></template>
+    </div>
+  </nav>
+    <div
+    class="swb-account solid-app-corner solid-menu-scope ds-dropdown solid-dropdown"
+    data-simply-shortcuts="solidDropdown"
+    hidden
+    data-simply-field="muzeSolidUiMenuVisibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <button
+      type="button"
+      data-simply-command="muzeSolidUiOwnProfile"
+      class="swb-account-name solid-corner-name"
+      title="View and edit your profile"
+      aria-haspopup="dialog"
+      data-simply-field="muzeSolidUiProfileButton"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden aria-label"
+    >
+      <span
+        data-simply-field="accountName"
+        data-simply-transform="escape_html"
+      ></span>
+    </button>
+    <button
+      type="button"
+      class="solid-button-quiet solid-button ds-button ds-button-naked muze-solid-ui-account-status solid-corner-button"
+      data-simply-command="connectDialog"
+      data-simply-field="muzeSolidUiStatusButton"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden aria-label title class"
+      aria-haspopup="dialog"
+    >
+      <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+        <use
+          data-simply-field="muzeSolidUiStatusIcon"
+          data-simply-transform="attributes"
+          data-simply-attributes="href"
+        ></use>
+      </svg>
+    </button>
+    <button type="button" class="swb-account-name solid-corner-name"
+      data-simply-command="connectDialog" aria-haspopup="dialog"
+      title="Sign in, or get a pod"
+      data-simply-field="muzeSolidUiSignInButton"
+      data-simply-transform="attributes" data-simply-attributes="hidden">
+      sign in
+    </button>
+    <button
+      type="button"
+      class="ds-button ds-button-naked solid-marker-button swb-account-button solid-corner-button solid-corner-marker solid-menu-trigger"
+      popovertarget="muze-solid-ui-account-menu"
+      aria-label="Account and preferences"
+      title="Account and preferences"
+    >
+      <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+        <use href="../assets/feather-icons.svg#user"></use>
+      </svg>
+    </button>
+    <nav
+      id="muze-solid-ui-account-menu"
+      class="solid-popup ds-dropdown-nav ds-dropdown-right swb-account-menu solid-menu swb-dropdown-menu"
+      popover="auto"
+      aria-label="Account"
+    >
+      <ul class="ds-dropdown-list swb-dropdown-list">
+        <li class="ds-dropdown-item swb-dropdown-item" hidden
+          data-simply-field="logoutVisibility"
+          data-simply-transform="attributes" data-simply-attributes="hidden">
+          <button
+            type="button"
+            class="solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link"
+            data-simply-command="muzeSolidUiOwnProfile"
+          >
+            profile
+          </button>
+        </li>
+        <li class="ds-dropdown-item swb-dropdown-item">
+          <button
+            type="button"
+            class="solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link"
+            data-simply-command="connectDialog"
+          >
+            account
+          </button>
+        </li>
+        <li class="ds-dropdown-item swb-dropdown-item">
+          <button
+            type="button"
+            class="solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link"
+            data-simply-command="preferences"
+          >
+            preferences
+          </button>
+        </li>
+        <li class="ds-dropdown-item swb-dropdown-item" hidden
+          data-simply-field="swbInspectVisibility"
+          data-simply-transform="attributes" data-simply-attributes="hidden">
+          <button
+            type="button"
+            class="solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link"
+            data-simply-command="swbInspectApp"
+          >
+            inspect
+          </button>
+        </li>
+        
+      </ul>
+    </nav>
+  </div>
+  <p
+    class="swb-suite-status"
+    role="status"
+    data-simply-field="headerMessage"
+    data-simply-transform="escape_html"
+  ></p>
+  <dialog
+    class="ds-dialog solid-dialog muze-solid-ui-recovery-dialog"
+    data-simply-behavior="muzeSolidUiRecoveryDialog"
+    aria-labelledby="muze-solid-ui-recovery-title"
+    aria-describedby="muze-solid-ui-recovery-description"
+  >
+    <header class="solid-dialog-header">
+      <h2 class="swb-dialog-title" id="muze-solid-ui-recovery-title">
+        Sign in again
+      </h2>
+      <button
+        type="button"
+        class="ds-button solid-marker-button solid-dialog-close"
+        data-simply-command="muzeSolidUiCancelSignIn"
+        aria-label="Close sign-in dialog"
+      >
+        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#x"></use>
+        </svg>
+      </button>
+    </header>
+    <div class="solid-dialog-content swb-recovery-content">
+      <p id="muze-solid-ui-recovery-description">
+        Your Solid session needs a new sign-in. Your edits are retained. Sign in
+        to continue the pending request, or cancel and try later.
+      </p>
+      <p
+        role="status"
+        data-simply-field="muzeSolidUiRecoveryError"
+        data-simply-transform="escape_html"
+      ></p>
+    </div>
+    <footer class="solid-dialog-footer">
+      <button
+        type="button"
+        class="solid-button ds-button ds-button-primary solid-button-primary"
+        data-simply-command="muzeSolidUiSignInAgain"
+        data-simply-field="muzeSolidUiRecoveryButton"
+        data-simply-transform="attributes"
+        data-simply-attributes="disabled"
+      >
+        Sign in again
+      </button>
+      <button
+        type="button"
+        class="solid-button ds-button"
+        data-simply-command="muzeSolidUiCancelSignIn"
+      >
+        Cancel
+      </button>
+    </footer>
+  </dialog>
+
+</header>
+</template></div>
+  <div style="display:contents" data-feature="muze-solid-ui-capability-dialog" data-simply-field="layout"><template id="muze-solid-ui-capability-dialog"><dialog
+  class="solid-theme solid-form-dialog solid-frame-dialog solid-dialog-wide muze-solid-ui-capability-dialog"
+  aria-label="App task"
+>
+  <div class="solid-app">
+    <div class="solid-app-corner">
+      <form method="dialog">
+        <button type="button" class="solid-corner-button"
+          aria-label="Close dialog" data-simply-command="muzeSolidUiCloseCapability"
+          data-simply-field="muzeSolidUiDialog.close"
+          data-simply-transform="attributes" data-simply-attributes="aria-label">
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
+        </button>
+      </form>
+    </div>
+    <header class="solid-app-header"
+      data-simply-field="muzeSolidUiDialog.header"
+      data-simply-transform="attributes" data-simply-attributes="hidden">
+      <p class="solid-context" data-simply-field="muzeSolidUiDialog.context"
+        data-simply-transform="escape_html"></p>
+      <h2
+        class="solid-title"
+        data-simply-field="muzeSolidUiDialog.title"
+        data-simply-transform="escape_html"
+      ></h2>
+    </header>
+    <div class="solid-view swb-capability-content">
+      <div class="solid-alert solid-alert-error swb-capability-status">
+        <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#alert-circle"></use>
+        </svg>
+        <div class="solid-alert-body" role="status">
+          <p class="solid-alert-title" data-simply-field="muzeSolidUiDialog.failureTitle"
+            data-simply-transform="escape_html"></p>
+          <p class="solid-alert-text" data-simply-field="muzeSolidUiDialog.message"
+            data-simply-transform="escape_html"></p>
+        </div>
+        <div class="solid-alert-actions">
+          <a class="solid-button"
+            data-simply-command="muzeSolidUiOpenCapabilityTab"
+            target="_blank" rel="opener"
+            data-simply-field="muzeSolidUiDialog.fallback"
+            data-simply-transform="attributes" data-simply-attributes="href hidden"
+            hidden><span data-simply-field="muzeSolidUiDialog.fallbackLabel"
+              data-simply-transform="escape_html"></span></a>
+        </div>
+      </div>
+      <div class="muze-solid-ui-capability-stage">
+        <div
+          class="solid-view-loading muze-solid-ui-capability-loading"
+          role="status"
+          hidden
+          data-simply-field="muzeSolidUiDialog.loading"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden data-muze-solid-ui-fading aria-hidden"
+        >
+          <div class="solid-progress" aria-hidden="true">
+  <span class="solid-progress-dot"></span><span class="solid-progress-dot"></span>
+  <span class="solid-progress-dot"></span><span class="solid-progress-dot"></span>
+  <span class="solid-progress-dot"></span>
+</div>
+
+          <p class="solid-status"
+            data-simply-field="muzeSolidUiDialog.loadingText"
+            data-simply-transform="escape_html"
+          ></p>
+        </div>
+        <iframe
+          title="Capability provider"
+          class="solid-view-frame muze-solid-ui-capability-frame"
+          data-simply-field="muzeSolidUiDialog.frame"
+          data-simply-transform="attributes"
+          data-simply-attributes="src hidden inert aria-hidden aria-busy data-muze-solid-ui-loading"
+          src="about:blank"
+          hidden
+        ></iframe>
+      </div>
+    </div>
+    <footer
+      class="solid-dialog-footer"
+      hidden
+      data-simply-field="muzeSolidUiDialog.discard"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <p class="swb-dialog-message">
+        Closing this task will discard the unsaved edits in it.
+      </p>
+      <button
+        type="button"
+        class="solid-button ds-button"
+        data-simply-command="muzeSolidUiKeepCapability"
+      >
+        Keep editing
+      </button>
+      <button
+        type="button"
+        class="solid-button ds-button"
+        data-simply-command="muzeSolidUiDiscardCapability"
+      >
+        Discard and close
+      </button>
+    </footer>
+  </div>
+</dialog>
+</template></div>
+  <div style="display:contents" data-feature="muze-solid-ui-account-dialog" data-simply-field="layout"><template id="muze-solid-ui-account-dialog"><dialog class="solid-theme solid-form-dialog solid-frame-dialog connect-dialog muze-solid-ui-account-dialog"
+  data-simply-behavior="muzeSolidUiConnectionDialog" aria-label="Account">
+  <div class="solid-app">
+    <div class="solid-app-corner">
+      <form method="dialog">
+        <button type="button" class="solid-corner-button"
+          data-simply-command="closeConnect" aria-label="Close account">
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
+        </button>
+      </form>
+    </div>
+    <div class="solid-view swb-account-stage" data-solid-view="loading"
+      data-simply-field="muzeSolidUiAccountView" data-simply-transform="attributes"
+      data-simply-attributes="data-solid-view">
+      <iframe class="solid-view-frame muze-solid-ui-account-frame"
+        title="Account controls" data-simply-behavior="muzeSolidUiAccountFrame"
+        data-simply-field="muzeSolidUiAccountFrame" data-simply-transform="attributes"
+        data-simply-attributes="src hidden" src="about:blank" hidden></iframe>
+      <div class="solid-view-loading" role="status">
+        <div class="solid-progress" aria-hidden="true">
+  <span class="solid-progress-dot"></span><span class="solid-progress-dot"></span>
+  <span class="solid-progress-dot"></span><span class="solid-progress-dot"></span>
+  <span class="solid-progress-dot"></span>
+</div>
+
+        <p class="solid-status">loading account…</p>
+      </div>
+      <div class="solid-alert solid-alert-error solid-view-failed" role="status">
+        <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#alert-circle"></use>
+        </svg>
+        <div class="solid-alert-body">
+          <p class="solid-alert-title">Account did not load</p>
+          <p class="solid-alert-text">Your edits are kept on this device.</p>
+        </div>
+        <div class="solid-alert-actions">
+          <button type="button" class="solid-button"
+            data-simply-command="connectDialog">try again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+</template></div>
+  <div style="display:contents" data-feature="solid-toast" data-simply-field="layout"><template id="solid-toast"><div
+  class="solid-toasts"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  <aside
+    class="ds-toast solid-toast"
+    data-simply-behavior="solidToast"
+    hidden
+    data-simply-field="solidNotice.visibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden inert data-solid-closing data-solid-toast-closing"
+  >
+    <div class="solid-toast-body">
+      <p
+        class="solid-toast-title"
+        data-simply-field="solidNotice.title"
+        data-simply-transform="escape_html"
+      ></p>
+      <p
+        class="swb-toast-text solid-toast-text"
+        data-simply-field="solidNotice.text"
+        data-simply-transform="escape_html"
+      ></p>
+    </div>
+    <button
+      type="button"
+      class="solid-button solid-toast-action"
+      data-simply-command="solidToastAction"
+      data-simply-field="solidNotice.action"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+      hidden
+    ><span
+        data-simply-field="solidNotice.actionLabel"
+        data-simply-transform="escape_html"
+      ></span></button>
+    <button
+      type="button"
+      class="ds-button ds-button-naked swb-toast-dismiss solid-toast-dismiss"
+      data-simply-command="solidDismissToast"
+      aria-label="Dismiss notification"
+    >
+      <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+        <use href="../assets/feather-icons.svg#x"></use>
+      </svg>
+    </button>
+    <progress
+      class="solid-progress-bar solid-toast-progress"
+      hidden
+      data-simply-field="solidNotice.progressBar"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden value max"
+    ></progress>
+    <div
+      class="solid-progress solid-toast-progress"
+      aria-hidden="true"
+      hidden
+      data-simply-field="solidNotice.progressDots"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+    </div>
+  </aside>
+</div>
+</template></div>
+</div>
+
+<main class="swb-suite-main">
+  <div class="swb-app-content swb-viewer-layout ">
+    <section class="muze-solid-viewer">
+  <div
+    data-simply-field="muzeSolidViewerDisplay"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+    class="muze-solid-viewer-display"
+  >
+    <div style="display:contents" data-feature="muze-solid-viewer" data-simply-field="layout"><template id="muze-solid-viewer"><div style="display: contents">
+  <form
+    class="muze-solid-viewer-open"
+    data-simply-command="muzeSolidViewerOpen"
+    data-simply-field="muzeSolidViewerStandalone"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <label class="solid-field">
+      <span class="solid-label">Resource URL</span>
+      <input
+        class="solid-control"
+        type="url"
+        name="resource"
+        required
+        data-simply-field="muzeSolidViewerResource"
+        data-simply-transform="escape_html"
+      />
+    </label>
+    <button class="solid-button solid-button-primary" type="submit">
+      View resource
+    </button>
+    <button
+      class="solid-button"
+      type="button"
+      data-simply-command="muzeSolidTextNew"
+    >
+      Write text
+    </button>
+  </form>
+  <div
+    class="solid-actions solid-actions-start muze-solid-viewer-actions"
+    hidden
+    data-simply-field="muzeSolidViewerActions"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <a
+      class="solid-button solid-button-primary"
+      target="_blank"
+      rel="noopener"
+      hidden
+      data-simply-field="muzeSolidViewerOpenLink"
+      data-simply-transform="attributes"
+      data-simply-attributes="href hidden"
+    >
+      <span
+        data-simply-field="muzeSolidViewerOpenLabel"
+        data-simply-transform="escape_html"
+      ></span>
+    </a>
+    <button
+      class="solid-button"
+      type="button"
+      data-simply-command="muzeSolidViewerDownload"
+      data-simply-field="muzeSolidViewerDownloadButton"
+      data-simply-transform="attributes"
+      data-simply-attributes="class"
+    >
+      Download
+    </button>
+    <div class="solid-menu-scope">
+      <button
+        class="solid-button solid-menu-trigger"
+        type="button"
+        popovertarget="muze-solid-viewer-more"
+      >
+        More
+      </button>
+      <div class="solid-menu" id="muze-solid-viewer-more" popover>
+        <ul role="list">
+          <li>
+            <a
+              class="solid-menu-item"
+              data-simply-field="muzeSolidViewerFolder"
+              data-simply-transform="attributes"
+              data-simply-attributes="href"
+              >Show folder</a
+            >
+          </li>
+          <li>
+            <button
+              class="solid-menu-item"
+              type="button"
+              data-simply-command="muzeSolidViewerCopy"
+            >
+              Copy address
+            </button>
+          </li>
+          <li>
+            <button
+              class="solid-menu-item"
+              type="button"
+              data-simply-command="muzeSolidViewerOpenAnother"
+            >
+              Open another file
+            </button>
+          </li>
+          <li>
+            <button
+              class="solid-menu-item"
+              type="button"
+              data-simply-command="muzeSolidTextNew"
+            >
+              Write text
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div
+    class="muze-solid-viewer-message"
+    data-simply-field="muzeSolidViewerStatusStyle"
+    data-simply-transform="attributes"
+    data-simply-attributes="data-muze-solid-viewer-state"
+  >
+    <div class="solid-progress muze-solid-viewer-progress" aria-hidden="true">
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+    </div>
+    <p
+      class="solid-status muze-solid-viewer-status"
+      data-simply-field="muzeSolidViewerLoadingStatus"
+      data-simply-transform="escape_html"
+      role="status"
+    ></p>
+    <div
+      hidden
+      data-simply-field="muzeSolidViewerAlert"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden class"
+    >
+      <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+        <use
+          data-simply-field="muzeSolidViewerAlertIcon"
+          data-simply-transform="attributes"
+          data-simply-attributes="href"
+        ></use>
+      </svg>
+      <div class="solid-alert-body" role="status">
+        <p
+          class="solid-alert-title"
+          data-simply-field="muzeSolidViewerAlertTitle"
+          data-simply-transform="escape_html"
+        ></p>
+        <p
+          class="solid-alert-text"
+          data-simply-field="muzeSolidViewerStatus"
+          data-simply-transform="escape_html"
+        ></p>
+      </div>
+      <div class="solid-alert-actions">
+        <button
+          type="button"
+          class="solid-button"
+          data-simply-command="muzeSolidViewerSignIn"
+          data-simply-field="muzeSolidViewerSignIn"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+          hidden
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          class="solid-button"
+          data-simply-command="muzeSolidViewerTryAgain"
+          data-simply-field="muzeSolidViewerRetry"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+          hidden
+        >
+          Try again
+        </button>
+        <button
+          type="button"
+          class="solid-button solid-button-quiet"
+          data-simply-command="muzeSolidViewerCopy"
+          data-simply-field="muzeSolidViewerCopyAction"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+          hidden
+        >
+          Copy address
+        </button>
+      </div>
+    </div>
+    <div
+      class="solid-empty"
+      hidden
+      data-simply-field="muzeSolidViewerMissing"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <p class="solid-empty-title">nothing here</p>
+      <p
+        class="solid-empty-text"
+        role="status"
+        data-simply-field="muzeSolidViewerStatus"
+        data-simply-transform="escape_html"
+      ></p>
+      <a
+        class="solid-button"
+        data-simply-field="muzeSolidViewerFolder"
+        data-simply-transform="attributes"
+        data-simply-attributes="href hidden"
+        >Show folder</a
+      >
+    </div>
+  </div>
+  <div
+    class="muze-solid-viewer-surface"
+    data-simply-field="muzeSolidViewerAppearance"
+    data-simply-transform="attributes"
+    data-simply-attributes="style data-muze-solid-viewer-bounded data-muze-solid-viewer-fit"
+  >
+    <pre
+      class="muze-solid-viewer-text"
+      data-simply-field="muzeSolidViewerText"
+      data-simply-transform="escape_html"
+    ></pre>
+    <img
+      class="muze-solid-viewer-image"
+      data-simply-field="muzeSolidViewerImage"
+      data-simply-transform="attributes"
+      data-simply-attributes="src alt hidden"
+      hidden
+    />
+  </div>
+</div>
+</template></div>
+  </div>
+  <div style="display:contents" data-feature="muze-solid-text-editor" data-simply-field="layout"><template id="muze-solid-text-editor"><section
+  class="muze-solid-text-editor"
+  hidden
+  data-simply-field="muzeSolidTextVisibility"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden"
+>
+  <h2
+    data-simply-field="muzeSolidTextTitle"
+    data-simply-transform="escape_html"
+  ></h2>
+  <label class="solid-label"
+    >Text
+    <textarea
+      class="solid-control solid-textarea muze-solid-text-input"
+      rows="10"
+      data-simply-field="muzeSolidTextDraft"
+      data-simply-transform="escape_html"
+    ></textarea>
+  </label>
+  <p
+    role="status"
+    data-simply-field="muzeSolidTextStatus"
+    data-simply-transform="escape_html"
+  ></p>
+  <button
+    type="button"
+    class="solid-button ds-button"
+    data-simply-command="muzeSolidTextApply"
+  >
+    Use text
+  </button>
+  <button
+    type="button"
+    class="solid-button ds-button"
+    data-simply-command="muzeSolidTextCancel"
+  >
+    Cancel
+  </button>
+</section>
+</template></div>
+  <div style="display:contents" data-feature="muze-solid-cobalt-editor" data-simply-field="layout"><template id="muze-solid-cobalt-editor"><section
+  class="muze-solid-cobalt"
+  hidden
+  data-simply-field="muzeSolidCobaltVisibility"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden data-readonly"
+>
+  <div
+    class="muze-solid-cobalt-edit"
+    role="textbox"
+    aria-label="Slide text"
+    aria-multiline="true"
+    spellcheck="true"
+  ></div>
+  <div
+    class="muze-solid-cobalt-read"
+    data-simply-field="muzeSolidCobaltFragment"
+    data-simply-transform="muzeSolidCobaltRender"
+  ></div>
+  <div
+    class="muze-solid-cobalt-tools"
+    data-simply-field="muzeSolidCobaltTools"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden style data-docked"
+  >
+    <div
+      class="solid-toolbar"
+      role="group"
+      aria-label="Text formatting"
+    >
+      <button
+        type="button"
+        class="solid-tool solid-tool-stacked"
+        data-simply-command="muzeSolidCobaltFormat"
+        data-simply-value="strong"
+        data-simply-field="muzeSolidCobaltBold"
+        data-simply-transform="attributes"
+        data-simply-attributes="aria-pressed"
+      >
+        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#bold"></use></svg
+        >Bold
+      </button>
+      <button
+        type="button"
+        class="solid-tool solid-tool-stacked"
+        data-simply-command="muzeSolidCobaltFormat"
+        data-simply-value="em"
+        data-simply-field="muzeSolidCobaltItalic"
+        data-simply-transform="attributes"
+        data-simply-attributes="aria-pressed"
+      >
+        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#italic"></use></svg
+        >Italic
+      </button>
+      <button
+        type="button"
+        class="solid-tool solid-tool-stacked"
+        data-simply-command="muzeSolidCobaltLink"
+      >
+        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#link"></use></svg
+        >Link
+      </button>
+      <button
+        type="button"
+        class="solid-tool solid-tool-stacked"
+        data-simply-command="muzeSolidCobaltDock"
+      >
+        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#layout"></use>
+        </svg>
+        <span
+          data-simply-field="muzeSolidCobaltDockLabel"
+          data-simply-transform="escape_html"
+          >Dock</span
+        >
+      </button>
+    </div>
+    <form
+      class="muze-solid-cobalt-link"
+      data-simply-command="muzeSolidCobaltApplyLink"
+      hidden
+      data-simply-field="muzeSolidCobaltLinkPanel"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <label class="solid-label"
+        >Link address<input
+          class="solid-control"
+          type="url"
+          name="href"
+          required
+          placeholder="https://…"
+      /></label>
+      <button class="solid-tool" type="submit">Apply</button>
+      <button
+        class="solid-tool"
+        type="button"
+        data-simply-command="muzeSolidCobaltUnlink"
+      >
+        Remove link
+      </button>
+    </form>
+  </div>
+  <button
+    class="solid-tool muze-solid-cobalt-open-tools"
+    data-simply-command="muzeSolidCobaltTools"
+    aria-label="Text tools (Ctrl+Space)"
+    title="Text tools (Ctrl+Space)"
+  >
+    <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+      <use href="../assets/feather-icons.svg#type"></use>
+    </svg>
+  </button>
+  <p
+    class="muze-solid-cobalt-status"
+    role="status"
+    data-simply-field="muzeSolidCobaltStatus"
+    data-simply-transform="escape_html"
+  ></p>
+</section>
+</template></div>
+</section>
+
+  </div>
+</main>
+
+<dialog class="swb-inspector-dock" aria-label="Inspector" data-swb-inspector-dock>
+  <div class="swb-inspector-resize" role="separator" tabindex="0"
+    aria-label="Inspector width" aria-orientation="vertical"
+    aria-controls="swb-inspector-dock-content"
+    data-swb-inspector-field="widthAttributes"
+    data-swb-inspector-transform="attributes"
+    data-swb-inspector-attributes="aria-valuemin aria-valuemax aria-valuenow"></div>
+  <div id="swb-inspector-dock-content" style="display: contents"
+    data-swb-inspector-field="frame">
+    <template><iframe title="App inspector"></iframe></template>
+  </div>
+</dialog>
+<style>
+  @layer component {
+    .swb-root {
+      --swb-inspector-width: 28rem;
+    }
+    .swb-inspector-dock {
+      position: fixed;
+      inset-block: 0;
+      inset-inline: auto 0;
+      z-index: 120;
+      box-sizing: border-box;
+      inline-size: min(var(--swb-inspector-width), 100vi);
+      block-size: 100dvb;
+      max-inline-size: none;
+      max-block-size: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-inline-start: 1px solid var(--swb-ui-border, transparent);
+    }
+    .swb-inspector-dock iframe {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      border: 0;
+    }
+    .swb-inspector-resize {
+      display: none;
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: 1;
+      inline-size: 12px;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .swb-inspector-resize:hover,
+    .swb-inspector-resize:focus-visible {
+      border-inline-start: 3px solid var(--ds-primary, currentColor);
+      outline-offset: -2px;
+    }
+    @media (min-width: 40rem) {
+      .swb-root {
+        --swb-inspector-width: var(--swb-inspector-resized-width, 28rem);
+      }
+      .swb-inspector-resize {
+        display: block;
+      }
+    }
+  }
+  @layer page {
+    @media (min-width: 75rem) {
+      .swb-root:has(> .swb-inspector-dock[open]) {
+        --swb-app-end-inset: var(--swb-inspector-width);
+        padding-inline-end: var(--swb-app-end-inset);
+      }
+    }
+  }
+  @layer utility {
+    .swb-root[data-swb-inspector-picking],
+    .swb-root[data-swb-inspector-picking] :not(.swb-inspector-dock, .swb-inspector-dock *) {
+      cursor: crosshair;
+    }
+    .swb-root[data-swb-inspector-picking] iframe:not(.swb-inspector-dock iframe) {
+      filter: brightness(55%);
+    }
+  }
+</style>
+
+</div><script type="module" src="../assets/viewer/src/index.min.js"></script></body></html>

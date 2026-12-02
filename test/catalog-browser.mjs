@@ -199,6 +199,7 @@ try {
     downloadThroughput: 51200,
     uploadThroughput: 51200
   });
+  await evaluate("localStorage.setItem('solid-apps.onboarding', 'local')");
   await page.send('Page.navigate', { url: origin + '/workbench/' });
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 390,

@@ -7,4 +7,8 @@
   .swb-account-controls :is(.solid-context, .swb-account-message):empty {
     display: none;
   }
+  .swb-account-controls [data-swb-account-view] > p:not([class]),
+  .swb-account-controls [data-swb-account-view] > form > p:not([class]) {
+    max-inline-size: 34rem;
+  }
 }

@@ -1,0 +1,373 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Account</title><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" href="../assets/solid-design.css"><link rel="stylesheet" href="../assets/account-design.css"></head><body class="ds-darkmode-auto swb-account" data-swb-app="account"><div id="app" class="swb-root solid-theme"><button type="button" class="solid-button" hidden
+  data-simply-command="swbInspectApp" data-simply-field="swbInspectVisibility"
+  data-simply-transform="attributes" data-simply-attributes="hidden">
+  Inspect
+</button>
+<div style="display:contents" data-feature="swb-account-controls" data-simply-field="layout"><template id="swb-account-controls"><div class="solid-app account-view swb-account-controls"
+  data-simply-field="swb_accountView" data-simply-transform="attributes"
+  data-simply-attributes="style data-account-view">
+  <div class="solid-app-scroll">
+    <header class="solid-app-header">
+      <p class="solid-context" data-simply-field="swb_accountContext"
+        data-simply-transform="escape_html">Solid Workbench</p>
+      <h1 class="solid-title" tabindex="-1" data-simply-field="swb_accountTitle"
+        data-simply-transform="escape_html">account</h1>
+    </header>
+    <div class="solid-app-content">
+
+      <section data-swb-account-view="standalone" data-simply-field="swb_accountViews.standalone"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <p>Open Account from the corner of a Workbench app.</p>
+        <p><a class="solid-button" href="../workbench/">open Workbench</a></p>
+      </section>
+
+      <section data-swb-account-view="welcome" data-simply-field="swb_accountViews.welcome"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <p class="account-lead">Workbench keeps your things, such as contacts, files and notes, in a pod: storage on the web that is yours.</p>
+        <p>You choose who keeps your pod and who may see what in it. Any Solid app can work with it, and Workbench keeps nothing itself.</p>
+        <ul class="solid-list account-ways">
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountGo"
+            data-simply-value="signin">
+            <svg class="ds-icon ds-icon-feather solid-row-icon" aria-hidden="true">
+              <use href="../assets/feather-icons.svg#log-in"></use>
+            </svg>sign in<span class="solid-row-note">with the pod you have</span>
+          </button></li>
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountGo"
+            data-simply-value="getpod">
+            <svg class="ds-icon ds-icon-feather solid-row-icon" aria-hidden="true">
+              <use href="../assets/feather-icons.svg#plus-circle"></use>
+            </svg>get a pod<span class="solid-row-note">choose who keeps your things</span>
+          </button></li>
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountLocal">
+            <svg class="ds-icon ds-icon-feather solid-row-icon" aria-hidden="true">
+              <use href="../assets/feather-icons.svg#hard-drive"></use>
+            </svg>not now<span class="solid-row-note">start on this device, and move your things to a pod later</span>
+          </button></li>
+        </ul>
+      </section>
+
+      <section data-swb-account-view="connection" data-simply-field="swb_accountViews.connection"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <header class="solid-record-head">
+          <span class="solid-record-picture" aria-hidden="true"
+            data-simply-field="swb_accountInitials" data-simply-transform="attributes"
+            data-simply-attributes="data-initials style"></span>
+          <div class="solid-record-titles">
+            <p class="solid-context" data-simply-field="swb_accountKind"
+              data-simply-transform="escape_html"></p>
+            <h2 class="solid-section-title" data-simply-field="swb_accountName"
+              data-simply-transform="escape_html"></h2>
+            <p class="solid-record-subtitle" data-simply-field="swb_accountOwner"
+              data-simply-transform="escape_html"></p>
+            <p class="solid-record-aside" role="status">
+              <span class="solid-sync" data-simply-field="swb_accountStatusClass"
+                data-simply-transform="attributes" data-simply-attributes="class">
+                <svg class="ds-icon ds-icon-feather solid-sync-icon" aria-hidden="true">
+                  <use data-simply-field="swb_accountStatusIcon" data-simply-transform="attributes"
+                    data-simply-attributes="href"></use>
+                </svg>
+                <span class="solid-sync-text" data-simply-field="swb_accountStatus"
+                  data-simply-transform="escape_html"></span>
+              </span>
+            </p>
+          </div>
+        </header>
+        <div class="solid-alert solid-alert-warning" data-simply-field="swb_accountOffline"
+          data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+          <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#cloud-off"></use>
+          </svg>
+          <div class="solid-alert-body">
+            <p class="solid-alert-title">Working offline</p>
+            <p class="solid-alert-text">Your changes are kept on this device.</p>
+          </div>
+        </div>
+        <ul class="solid-list solid-action-rows swb-logout-section"
+          data-simply-field="swb_accountControls"
+          data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountProfile">
+            view your public profile<span class="solid-row-note">What anyone can read about you. You can edit it here.</span>
+          </button></li>
+          <li data-simply-field="swb_accountConnectRow" data-simply-transform="attributes"
+            data-simply-attributes="hidden" hidden>
+            <button type="button" class="solid-row" data-simply-command="swb_accountUseCurrent">
+              connect<span class="solid-row-note">Sync with your pod again.</span>
+            </button>
+          </li>
+          <li data-simply-field="swb_accountDisconnectRow" data-simply-transform="attributes"
+            data-simply-attributes="hidden">
+            <button type="button" class="solid-row" data-simply-command="swb_accountDisconnect">
+              disconnect<span class="solid-row-note">Pause syncing on this device. Your changes stay here until you connect.</span>
+            </button>
+          </li>
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountGo"
+            data-simply-value="signin">
+            switch account<span class="solid-row-note">Sign in as someone else. Each account keeps its own things, here and in its pod.</span>
+          </button></li>
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountGo"
+            data-simply-value="logout">
+            log out<span class="solid-row-note">Log out of Solid Workbench on this device.</span>
+          </button></li>
+        </ul>
+        <dl class="solid-properties account-facts">
+          <div class="solid-property" data-simply-field="swb_accountStorageVisibility"
+            data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+            <dt>your pod</dt><dd data-simply-field="swb_accountStorage"
+              data-simply-transform="escape_html"></dd>
+          </div>
+          <div class="solid-property" data-simply-field="swb_accountIssuerVisibility"
+            data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+            <dt>signed in at</dt><dd data-simply-field="swb_accountIssuer"
+              data-simply-transform="escape_html"></dd>
+          </div>
+          <div class="solid-property"><dt>on this device</dt>
+            <dd>Your local data is kept with this WebID.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section data-swb-account-view="signin" data-simply-field="swb_accountViews.signin"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <div class="account-known" data-simply-field="swb_accountKnownVisibility"
+          data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+          <h2 class="solid-legend" id="swb-account-known">used on this device</h2>
+          <ul class="solid-list" aria-labelledby="swb-account-known"
+            data-simply-list="swb_accountKnown">
+            <template>
+              <li><button type="button" class="solid-row"
+                data-simply-command="swb_accountUseKnown" data-simply-value=":value.webId">
+                <span class="solid-row-picture" aria-hidden="true" data-simply-field="picture"
+                  data-simply-transform="attributes" data-simply-attributes="data-initials style"></span>
+                <span data-simply-field="name" data-simply-transform="escape_html"></span>
+                <span class="solid-row-note" data-simply-field="address"
+                  data-simply-transform="escape_html"></span>
+              </button></li>
+            </template>
+          </ul>
+        </div>
+        <form class="solid-fields" data-simply-command="swb_accountConnect">
+          <div class="solid-field">
+            <label class="solid-label" for="swb-account-webid">Your WebID, or where your pod is</label>
+            <input class="solid-control" type="text" inputmode="url" name="webId"
+              id="swb-account-webid" data-simply-field="webId" required
+              autocomplete="url" autocapitalize="off" spellcheck="false"
+              placeholder="sam.example" aria-describedby="swb-account-address-hint">
+            <p class="solid-hint" id="swb-account-address-hint">
+              Your provider gave you this when you got your pod: your own address, such as sam.example, or your provider’s, such as pods.example.
+            </p>
+          </div>
+          <p class="solid-actions solid-actions-start">
+            <button class="solid-button solid-button-primary">Sign in</button>
+            <button type="button" class="solid-button" data-simply-command="swb_accountBack" data-simply-field="swb_accountBackLabel"
+              data-simply-transform="escape_html">Back</button>
+          </p>
+        </form>
+        <ul class="solid-list solid-action-rows account-other">
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountGo"
+            data-simply-value="getpod">new to Solid? get a pod<span class="solid-row-note">choose who keeps your things</span></button></li>
+        </ul>
+      </section>
+
+      <section data-swb-account-view="getpod" data-simply-field="swb_accountViews.getpod"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <form class="solid-fields" data-simply-command="swb_accountChooseProvider" novalidate>
+          <p>Choose who keeps your pod. Apps work the same with each of them, and you can move your things to another later.</p>
+          <fieldset class="solid-choices">
+            <legend class="solid-legend">Keep my pod with</legend>
+            <ul class="solid-checklist" data-simply-list="swb_accountProviders">
+              <template>
+                <li>
+                  <label class="solid-check-row">
+                    <input class="solid-choice-input" type="radio" name="provider"
+                      data-simply-field="input" data-simply-transform="attributes"
+                      data-simply-attributes="value">
+                    <span class="solid-check-text">
+                      <span data-simply-field="name" data-simply-transform="escape_html"></span>
+                      <span class="solid-row-note"><a target="_blank" rel="noopener"
+                        data-simply-field="link" data-simply-transform="attributes"
+                        data-simply-attributes="href aria-label hidden"><span
+                          data-simply-field="displayHost" data-simply-transform="escape_html"></span></a><span
+                        data-simply-field="details" data-simply-transform="escape_html"></span></span>
+                    </span>
+                  </label>
+                </li>
+              </template>
+            </ul>
+            <p class="solid-error" id="swb-account-provider-error" role="alert"
+              data-simply-field="swb_accountProviderError"
+              data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+              Choose who keeps your pod.
+            </p>
+          </fieldset>
+          <p class="solid-caption">Listed from <a href="https://solidproject.org/get_a_pod" target="_blank" rel="noopener">solidproject.org/get_a_pod</a> in random order. Workbench is not one of them, and doesn’t choose for you.</p>
+          <p class="solid-actions solid-actions-start">
+            <button type="submit" class="solid-button solid-button-primary">Continue</button>
+            <button type="button" class="solid-button" data-simply-command="swb_accountBack">Back</button>
+          </p>
+        </form>
+      </section>
+
+      <section data-swb-account-view="handoff" data-simply-field="swb_accountViews.handoff"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <ol class="account-steps">
+          <li>Make your account at <span data-simply-field="swb_chosenProviderName"
+            data-simply-transform="escape_html"></span>, in a new tab: a name and a password.</li>
+          <li>Note your WebID, the address of your profile. You sign in with it, here and in other Solid apps.</li>
+          <li>Come back to this tab and sign in. Anything you started on this device moves to your new pod.</li>
+        </ol>
+        <p class="solid-actions solid-actions-start">
+          <button type="button" class="solid-button solid-button-primary"
+            data-simply-command="swb_accountOpenProvider"
+            data-simply-field="swb_openProviderLabel"
+            data-simply-transform="escape_html">Open provider</button>
+          <button type="button" class="solid-button" data-simply-command="swb_accountBack">Back</button>
+        </p>
+        <ul class="solid-list solid-action-rows" data-simply-field="swb_accountMadeVisibility"
+          data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountMadeSignIn">
+            I have my account: sign in<span class="solid-row-note"
+              data-simply-field="swb_chosenProviderAddress"
+              data-simply-transform="escape_html"></span>
+          </button></li>
+        </ul>
+      </section>
+
+      <section data-swb-account-view="signin-again" data-simply-field="swb_accountViews.signin-again"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <p>Your sign-in has ended, so your pod can’t take changes from this device for now.</p>
+        <p class="solid-sync solid-sync-pending">
+          <svg class="ds-icon ds-icon-feather solid-sync-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#upload-cloud"></use>
+          </svg>
+          <span class="solid-sync-text">Your changes are kept on this device.</span>
+        </p>
+        <p class="solid-actions solid-actions-start">
+          <button type="button" class="solid-button solid-button-primary"
+            data-simply-command="swb_accountUseCurrent">Sign in</button>
+          <button type="button" class="solid-button" data-simply-command="swb_accountClose">Not now</button>
+        </p>
+        <ul class="solid-list solid-action-rows">
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountGo"
+            data-simply-value="signin">use another account
+            <span class="solid-row-note">These changes wait on this device until you sign in again.</span>
+          </button></li>
+        </ul>
+      </section>
+
+      <section class="solid-fields" data-swb-account-view="logout" data-simply-field="swb_accountViews.logout"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <p>Signing out ends your connection on this device. Your synced data stays in your pod.</p>
+        <p>Your local changes stay on this device with your WebID. Sign in with the same WebID to sync them.</p>
+        <p class="solid-actions solid-actions-start">
+          <button type="button" class="solid-button solid-button-primary"
+            data-simply-command="swb_accountLogout">Log out</button>
+          <button type="button" class="solid-button" data-simply-command="swb_accountBack">Cancel</button>
+        </p>
+      </section>
+
+      <section style="display: contents" data-swb-account-view="waiting" data-simply-field="swb_accountViews.waiting"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <div class="solid-progress" aria-hidden="true">
+  <span class="solid-progress-dot"></span><span class="solid-progress-dot"></span>
+  <span class="solid-progress-dot"></span><span class="solid-progress-dot"></span>
+  <span class="solid-progress-dot"></span>
+</div>
+
+        <p class="solid-status" role="status" data-simply-field="swb_waitingStatus"
+          data-simply-transform="escape_html"></p>
+        <p class="solid-caption">No window? Allow pop-ups for this site, then open it again.</p>
+        <p class="solid-actions solid-actions-start">
+          <button type="button" class="solid-button" data-simply-command="swb_accountReopen"
+            data-simply-field="swb_accountReopenVisibility" data-simply-transform="attributes"
+            data-simply-attributes="hidden" hidden>Open it again</button>
+          <button type="button" class="solid-button" data-simply-command="swb_accountClose">Cancel</button>
+        </p>
+      </section>
+      <p class="swb-account-message" role="status" data-simply-field="swb_accountMessage"
+        data-simply-transform="escape_html"></p>
+    </div>
+  </div>
+</div>
+</template></div>
+<dialog class="swb-inspector-dock" aria-label="Inspector" data-swb-inspector-dock>
+  <div class="swb-inspector-resize" role="separator" tabindex="0"
+    aria-label="Inspector width" aria-orientation="vertical"
+    aria-controls="swb-inspector-dock-content"
+    data-swb-inspector-field="widthAttributes"
+    data-swb-inspector-transform="attributes"
+    data-swb-inspector-attributes="aria-valuemin aria-valuemax aria-valuenow"></div>
+  <div id="swb-inspector-dock-content" style="display: contents"
+    data-swb-inspector-field="frame">
+    <template><iframe title="App inspector"></iframe></template>
+  </div>
+</dialog>
+<style>
+  @layer component {
+    .swb-root {
+      --swb-inspector-width: 28rem;
+    }
+    .swb-inspector-dock {
+      position: fixed;
+      inset-block: 0;
+      inset-inline: auto 0;
+      z-index: 120;
+      box-sizing: border-box;
+      inline-size: min(var(--swb-inspector-width), 100vi);
+      block-size: 100dvb;
+      max-inline-size: none;
+      max-block-size: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-inline-start: 1px solid var(--swb-ui-border, transparent);
+    }
+    .swb-inspector-dock iframe {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      border: 0;
+    }
+    .swb-inspector-resize {
+      display: none;
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: 1;
+      inline-size: 12px;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .swb-inspector-resize:hover,
+    .swb-inspector-resize:focus-visible {
+      border-inline-start: 3px solid var(--ds-primary, currentColor);
+      outline-offset: -2px;
+    }
+    @media (min-width: 40rem) {
+      .swb-root {
+        --swb-inspector-width: var(--swb-inspector-resized-width, 28rem);
+      }
+      .swb-inspector-resize {
+        display: block;
+      }
+    }
+  }
+  @layer page {
+    @media (min-width: 75rem) {
+      .swb-root:has(> .swb-inspector-dock[open]) {
+        --swb-app-end-inset: var(--swb-inspector-width);
+        padding-inline-end: var(--swb-app-end-inset);
+      }
+    }
+  }
+  @layer utility {
+    .swb-root[data-swb-inspector-picking],
+    .swb-root[data-swb-inspector-picking] :not(.swb-inspector-dock, .swb-inspector-dock *) {
+      cursor: crosshair;
+    }
+    .swb-root[data-swb-inspector-picking] iframe:not(.swb-inspector-dock iframe) {
+      filter: brightness(55%);
+    }
+  }
+</style>
+
+</div><script type="module" src="../assets/account/src/index.min.js"></script></body></html>

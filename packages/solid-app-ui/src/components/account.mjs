@@ -118,6 +118,10 @@ export const account = {
           localStorage.removeItem('solid-apps.webId');
         }
         localStorage.setItem('solid-apps.logout:' + owner, crypto.randomUUID());
+        try {
+          localStorage.setItem('solid-apps.onboarding', 'signed-out');
+        }
+        catch {}
         this.actions.muzeSolidUiSignedOut();
       });
     }
@@ -412,6 +416,7 @@ export const account = {
         this.data.logoutVisibility = { hidden: null };
         try {
           localStorage.setItem('solid-apps.webId', webId);
+          localStorage.removeItem('solid-apps.onboarding');
         }
         catch {}
         this.runtime.preferences.reset();

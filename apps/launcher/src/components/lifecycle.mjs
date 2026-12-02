@@ -51,6 +51,10 @@ export const lifecycle = {
         await this.runtime.host.beforeAccountLeave();
         await this.runtime.workspace?.closeApps();
         localStorage.setItem('solid-apps.webId', session.webId);
+        try {
+          localStorage.removeItem('solid-apps.onboarding');
+        }
+        catch {}
         window.location.reload();
       };
       this.runtime.host.onConnect = async (session, localAccount) => {
@@ -127,6 +131,23 @@ export const lifecycle = {
       };
       this.runtime.exitAttempted = false;
       this.eventBindings.start();
+      this.actions.swb_maybeOpenOnboarding();
+    },
+    swb_maybeOpenOnboarding() {
+      const host = this.runtime.host;
+      if (window !== window.top || host.task || host.session ||
+          host.selectedWebId || host.launchError) {
+        return;
+      }
+      let onboarding = '';
+      try {
+        onboarding = localStorage.getItem('solid-apps.onboarding') || '';
+      }
+      catch {}
+      if (onboarding === 'local') {
+        return;
+      }
+      host.openAccount();
     },
     cleanup() {
       clearTimeout(this.runtime.shortcutPreviewTimer);
