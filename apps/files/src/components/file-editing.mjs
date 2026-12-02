@@ -110,7 +110,7 @@ export const fileEditing = {
       }
       else {
         const response = await this.api.permanentlyDeleteFile(
-          session.client, parent, resource
+          session, parent, resource
         );
         message = response.status === 202 ? 'Deletion requested.' : 'File deleted.';
       }

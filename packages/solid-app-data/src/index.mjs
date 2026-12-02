@@ -36,6 +36,11 @@ export function profileSubject(document, resource) {
   return subject;
 }
 
+// Requests that may change a resource. Every other method only reads.
+function isWrite(request) {
+  return !['GET', 'HEAD', 'OPTIONS'].includes(request.method.toUpperCase());
+}
+
 export function requireOk(response) {
   if (response.status < 200 || response.status >= 300) {
     const error = new Error(
@@ -258,7 +263,6 @@ export async function connectSession(
     webid: webId,
     oidc: Boolean(profile.issuer),
     oldm: false,
-    forceAuthorizationForWrites: true,
     client_info: {
       client_name: 'Muze Solid Apps',
       redirect_uris: [new URL('../redirect.html', location.href).href]
@@ -316,8 +320,19 @@ export async function connectSession(
     error.code = 'cancelled';
     return error;
   }
-  function sessionClient(forceAuthorization = false) {
+  // When a request carries the user's login (Solid-OIDC access token):
+  // - 'writes': writes always carry it, so each write and its body are sent
+  //   once. Reads carry it only after the server asks (401 or 403), so
+  //   public reads do not reveal who the user is.
+  // - 'challenge': only after the server asks. Used for inbox notifications
+  //   (Linked Data Notifications), whose senders need not sign in.
+  // - 'always': every request carries it.
+  // With askToSignIn false, a request that needs a new sign-in fails with
+  // sign_in_required instead of asking the user.
+  function sessionClient({ login = 'writes', askToSignIn = true } = {}) {
     return metro.client(base).with(async (request) => {
+      const sendsLogin = login === 'always' ||
+        (login === 'writes' && isWrite(request));
       const generation = cancellationGeneration;
       function requireCurrentAttempt() {
         requireActive();
@@ -351,9 +366,13 @@ export async function connectSession(
       const authorized = createSolidMetroClient(base, {
         ...options,
         client: transport,
-        authorize_callback: (url) =>
-          options.authorize_callback(url, completion),
-        force_authorization: forceAuthorization
+        authorize_callback: (url) => {
+          if (!askToSignIn) {
+            throw signInRequired();
+          }
+          return options.authorize_callback(url, completion);
+        },
+        force_authorization: sendsLogin
       });
       try {
         const response = await recoverRequest(request, (retry) =>
@@ -369,6 +388,8 @@ export async function connectSession(
     });
   }
   const client = sessionClient();
+  const inboxClient = sessionClient({ login: 'challenge' });
+  const signedInClient = sessionClient({ login: 'always', askToSignIn: false });
   async function recoverRequest(request, next) {
     requireActive();
     const retry = request.clone();
@@ -396,6 +417,33 @@ export async function connectSession(
     issuer: profile.issuer,
     client,
     solid: metro.solidApi(client),
+    // Send notifications to an inbox with this client: like reads, it adds
+    // the login only when the inbox asks for it.
+    inboxClient,
+    // A WAC-Allow header describes the agent that sent the request (WAC
+    // §6.1), so for an anonymous request it describes nobody in particular.
+    // Use this for requests whose WAC-Allow decides what the user may do.
+    // send(client) makes the request. It carries the login when that works
+    // without asking the user to sign in. Otherwise it is sent as usual and
+    // asUser is false: the response does not tell the user's own access.
+    async sendAsUser(send) {
+      // Fall back to session.client, so wrappers an app adds to it still apply.
+      if (!profile.issuer) {
+        // Without an issuer there is no login: requests are always the user's.
+        return { result: await send(session.client), asUser: true };
+      }
+      if (session.hasStoredAuthorization) {
+        try {
+          return { result: await send(signedInClient), asUser: true };
+        }
+        catch (error) {
+          if (error.code !== 'sign_in_required') {
+            throw error;
+          }
+        }
+      }
+      return { result: await send(session.client), asUser: false };
+    },
     preferencesUrl: idOf(
       many(valueAt(profile.profile, prefixes.pim + 'preferencesFile'))[0]
     ),
@@ -458,7 +506,7 @@ export async function connectSession(
       // A forced authorized GET validates renewal even for a public profile.
       // It does not reload app state or replay any application operation.
       return session.perform(async () => {
-        const probe = sessionClient(true);
+        const probe = sessionClient({ login: 'always' });
         requireOk(await probe.get(documentUrl(webId)));
       });
     },

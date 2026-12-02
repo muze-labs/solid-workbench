@@ -7,19 +7,35 @@ import {
 } from '@muze-labs/solid-app-data/link-metadata.mjs';
 import { reportedWriteAccess } from '@muze-labs/solid-app-data/wac-allow.mjs';
 
+// A folder view shows what is on the Pod now. 'no-cache' makes the browser
+// check with the Pod instead of reusing an older copy, which can happen for
+// a public folder and would hide a folder or file the user just added. When
+// nothing changed, the Pod answers 304 without sending the listing again.
+const current = { cache: 'no-cache' };
+
 export async function listFolder(session, root, url) {
   const adapter = new SolidAdapter(root, {
     metroClient: session.client,
-    solid: session.solid
+    // SolidAdapter.list() takes no request options; pass ours to contains().
+    solid: {
+      contains: (folder, options) =>
+        session.solid.contains(folder, { ...options, ...current })
+    }
   });
   const entries = await adapter.list(url);
-  const response = await session.client.head(url);
+  // Ask as the signed-in user, so a public folder reports the user's access.
+  const { result: response, asUser } = await session.sendAsUser(
+    (client) => client.head(url, current)
+  );
   let metadata = null;
   let deleteMode = null;
-  const permissions = response.ok ? response.headers.get('WAC-Allow') : null;
+  const permissions = response.ok && asUser
+    ? response.headers.get('WAC-Allow') : null;
   if (![403, 405].includes(response.status)) {
     try {
-      metadata = await loadContainerMetadata(session.client, url, { response });
+      metadata = await loadContainerMetadata(session.client, url, {
+        response, ...current
+      });
       if (metadata) {
         deleteMode = 'tombstone';
       }
@@ -38,18 +54,20 @@ export async function listFolder(session, root, url) {
   return { entries, metadata, readOnly, deleteMode };
 }
 
-export async function permanentlyDeleteFile(client, parent, url) {
+export async function permanentlyDeleteFile(session, parent, url) {
   // Absence must still be confirmed before a destructive request.
-  const parentResponse = requireOk(await client.head(parent, {
-    cache: 'no-cache', redirect: 'error'
-  }));
+  const { result: parentResponse, asUser } = await session.sendAsUser(
+    (client) => client.head(parent, { cache: 'no-cache', redirect: 'error' })
+  );
+  requireOk(parentResponse);
   if (descriptionLink(parentResponse.headers.get('Link'), parent)) {
     throw new Error('files: Link metadata is now advertised. Reopen the folder.');
   }
-  if (reportedWriteAccess(parentResponse.headers.get('WAC-Allow'), 'replace') === false) {
+  const permissions = asUser ? parentResponse.headers.get('WAC-Allow') : null;
+  if (reportedWriteAccess(permissions, 'replace') === false) {
     throw new Error('files: This folder does not allow deletion.');
   }
-  const fileResponse = await client.head(url, {
+  const fileResponse = await session.client.head(url, {
     cache: 'no-cache', redirect: 'error'
   });
   const headers = {};
@@ -60,7 +78,9 @@ export async function permanentlyDeleteFile(client, parent, url) {
       headers['If-Match'] = etag;
     }
   }
-  return requireOk(await client.delete(url, { redirect: 'error', headers }));
+  return requireOk(
+    await session.client.delete(url, { redirect: 'error', headers })
+  );
 }
 
 const formats = [
