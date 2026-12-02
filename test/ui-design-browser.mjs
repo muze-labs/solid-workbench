@@ -815,7 +815,7 @@ try {
       );
       const bounds = [...commands].map(command => command.getBoundingClientRect());
       return {
-        fits: bounds.length === 4 && bounds.every(box =>
+        fits: bounds.length === 5 && bounds.every(box =>
           box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1 &&
           box.top >= 0 && box.bottom <= innerHeight + 1),
         oneRow: new Set(bounds.map(box => box.top)).size === 1

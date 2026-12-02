@@ -3,6 +3,9 @@ export const sessionServices = {
     notify(text, options) {
       this.actions.solidNotify(text, options);
     },
+    clearProgress() {
+      this.actions.solidClearProgress();
+    },
     message(text) {
       // Account state is already exposed by the toolbar. Keep unrelated errors.
       if (text?.code === 'sign_in_required' ||

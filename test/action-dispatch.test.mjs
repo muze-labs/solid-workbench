@@ -5,12 +5,15 @@ import { fileNavigation } from '../apps/files/src/components/file-navigation.mjs
 import { resourcePicker } from '../apps/files/src/components/resource-picker.mjs';
 import { httpUrl } from '../packages/solid-app-data/src/url.mjs';
 import { uploadFiles } from '../apps/files/src/data.mjs';
+import { linkState } from '../packages/solid-app-data/src/link-metadata.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actions } from '@muze-labs/simplyflow-app/action';
 import { accountLifecycle } from '../packages/solid-app-ui/src/components/account-lifecycle.mjs';
 import { lifecycle as filesLifecycle } from '../apps/files/src/components/lifecycle.mjs';
 import { solidToast } from '../packages/solid-design/src/components/toast.mjs';
+import { solidConfirm } from '../packages/solid-design/src/components/confirm.mjs';
+import { parentContainer } from '../packages/solid-app-data/src/link-metadata.mjs';
 import { AppState } from '../packages/solid-app-data/src/app-state.mjs';
 
 function ownerFor(definitions, properties = {}) {
@@ -167,6 +170,7 @@ test('existing managed Files callbacks retain state, arguments, promises and fai
       runtime: {
         host: {
           main: { querySelector: () => ({}) },
+          connection: { permitsPodRequests: false },
           manage(options) {
             managed = options;
           }
@@ -301,7 +305,7 @@ test('later callbacks in an upload use the current action without replaying writ
           notify() {}
         }
       },
-      api: { uploadFiles }
+      api: { uploadFiles, linkState }
     }
   );
   const files = ['a', 'b'].map((name) => new File(['retained bytes'], name));
@@ -328,4 +332,93 @@ test('later callbacks in an upload use the current action without replaying writ
   );
   assert.equal(await writes[0].options.body.text(), 'retained bytes');
   assert.equal(await writes[1].options.body.text(), 'retained bytes');
+});
+
+test('solidConfirm resolves accept/cancel and focuses cancel for danger prompts', async () => {
+  const focused = [];
+  const acceptButton = { focus: () => focused.push('accept') };
+  const cancelButton = { focus: () => focused.push('cancel') };
+  const dialog = Object.assign(new EventTarget(), {
+    open: false,
+    getAnimations: () => [],
+    querySelector: (selector) =>
+      selector === '.solid-confirm-cancel' ? cancelButton : acceptButton
+  });
+  const owner = ownerFor(
+    {
+      ...solidConfirm.actions,
+      solidOpenDialog(target) {
+        target.open = true;
+      },
+      solidCloseDialog(target) {
+        target.open = false;
+        target.dispatchEvent(new Event('close'));
+      }
+    },
+    { data: {}, runtime: {} }
+  );
+  const cleanup = solidConfirm.behaviors.solidConfirm.call(owner, dialog);
+  const accepted = owner.actions.solidConfirm({
+    context: 'Files',
+    title: 'move to trash',
+    message: 'Move “a.txt” to the trash?',
+    confirmLabel: 'Move to trash'
+  });
+  await Promise.resolve();
+  assert.equal(focused.at(-1), 'accept');
+  assert.match(owner.data.solidConfirm.accept.class, /solid-button-primary/);
+  await solidConfirm.commands.solidAcceptConfirm.call(owner);
+  assert.equal(await accepted, true);
+
+  const cancelled = owner.actions.solidConfirm({
+    context: 'Files',
+    title: 'delete permanently',
+    message: 'Permanently delete “a.txt”?',
+    danger: true
+  });
+  await Promise.resolve();
+  assert.equal(focused.at(-1), 'cancel');
+  assert.match(owner.data.solidConfirm.accept.class, /solid-confirm-danger/);
+  const cancelEvent = new Event('cancel', { cancelable: true });
+  dialog.dispatchEvent(cancelEvent);
+  assert.equal(cancelEvent.defaultPrevented, true);
+  assert.equal(await cancelled, false);
+  cleanup();
+});
+
+test('trashFolderPath formats storage-relative restore paths', () => {
+  const owner = ownerFor(
+    { trashFolderPath: fileEditing.actions.trashFolderPath },
+    { api: { parentContainer } }
+  );
+  const root = 'https://pod.example/auke/';
+  assert.equal(owner.actions.trashFolderPath(root, root + 'a.txt'), '/');
+  assert.equal(
+    owner.actions.trashFolderPath(root, root + 'docs/my%20notes/a.txt'),
+    '/docs/my notes/'
+  );
+});
+
+test('solidToast supports determinate and indeterminate progress without auto-expiring', () => {
+  const owner = ownerFor(solidToast.actions, {
+    data: { solidNotice: { text: '', visibility: { hidden: '' } } }
+  });
+  owner.actions.solidNotify('Moving file…', { progress: true });
+  assert.equal(owner.data.solidNotice.progressDots.hidden, null);
+  assert.equal(owner.data.solidNotice.progressBar.hidden, '');
+  assert.equal(owner.runtime.solidToastProgress, true);
+
+  owner.actions.solidNotify('Moving file…', { progress: { value: 1, max: 2 } });
+  assert.equal(owner.data.solidNotice.progressDots.hidden, '');
+  assert.equal(owner.data.solidNotice.progressBar.hidden, null);
+  assert.equal(owner.data.solidNotice.progressBar.value, '1');
+  assert.equal(owner.data.solidNotice.progressBar.max, '2');
+
+  // A completion notice replaces progress; later clearProgress is a no-op.
+  owner.actions.solidNotify('Moved file.', { persistent: true });
+  assert.equal(owner.data.solidNotice.progressBar.hidden, '');
+  assert.equal(owner.runtime.solidToastProgress, false);
+  owner.actions.solidClearProgress();
+  assert.equal(owner.data.solidNotice.text, 'Moved file.');
+  assert.equal(owner.data.solidNotice.visibility.hidden, null);
 });

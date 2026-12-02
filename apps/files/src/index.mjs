@@ -12,10 +12,10 @@ import {
   readFragmentRoute,
   writeFragmentRoute
 } from '@muze-labs/solid-app-data/launch.mjs';
-import { solidDialog, solidToast } from '@muze-labs/solid-design';
+import { solidConfirm, solidDialog, solidToast } from '@muze-labs/solid-design';
 import fileDataSource from './data.mjs?source';
 import {
-  describeEntry, listFolder, permanentlyDeleteFile, readDownload, uploadFiles
+  describeEntry, listFolder, readDownload, uploadFiles
 } from './data.mjs';
 import accountTemplate from './account-view.html?template' with { type: 'text' };
 import { AppState } from '@muze-labs/solid-app-data/app-state.mjs';
@@ -29,9 +29,26 @@ import {
 import { httpUrl } from '@muze-labs/solid-app-data';
 import {
   linkState,
-  markResourceDeleted,
-  parentContainer
+  parentContainer,
+  unmarkResourceDeleted
 } from '@muze-labs/solid-app-data/link-metadata.mjs';
+import trashSource from './trash.mjs?source';
+import {
+  loadPendingDeletes,
+  savePendingDeletes
+} from './pending-deletes.mjs';
+import {
+  daysKept,
+  deletePermanently,
+  deletionSummary,
+  moveToTrash,
+  newEntryId,
+  prepareTrash,
+  removeEntry,
+  restoreEntry,
+  storageRoot,
+  trashEntries
+} from './trash.mjs';
 import {
   muzeSolidFileDetails,
   swbFileSharing,
@@ -63,6 +80,7 @@ const definition = {
   container: host.main,
   components: {
     solidDialog,
+    solidConfirm,
     solidToast,
     muzeSolidFileDetails,
     swbFileSharing,
@@ -72,7 +90,22 @@ const definition = {
     lifecycle
   },
   data: {
-    solidNotice: { title: '', text: '', visibility: { hidden: '' } },
+    solidNotice: {
+      title: '', text: '', visibility: { hidden: '' },
+      action: { hidden: '' }, actionLabel: '',
+      progressBar: { hidden: '', value: '0', max: '1' },
+      progressDots: { hidden: '' }
+    },
+    solidConfirm: {
+      context: '',
+      title: '',
+      message: '',
+      detail: '',
+      detailState: { hidden: '' },
+      confirmLabel: 'Confirm',
+      cancelLabel: 'Cancel',
+      accept: { class: 'solid-button solid-button-primary solid-confirm-accept' }
+    },
     muzeSolidFilesHeaderLocation: { hidden: '' },
     muzeSolidFilesPodName: '',
     muzeSolidFilesPodLink: {},
@@ -90,15 +123,21 @@ const definition = {
     muzeSolidFilesSearchQuery: '',
     muzeSolidFilesSearchResults: '',
     muzeSolidFilesWriteTools: { disabled: '' },
+    muzeSolidFilesDeleteTools: { disabled: '' },
+    muzeSolidFilesTrashEntries: [],
+    muzeSolidFilesTrashStatus: '',
+    muzeSolidFilesTrashRestored: { hidden: '' },
+    muzeSolidFilesTrashRestoredText: '',
+    muzeSolidFilesTrashRestoredAction: { hidden: '' },
+    muzeSolidFilesTrashRestoredActionLabel: '',
+    muzeSolidFilesTrashError: { hidden: '' },
+    muzeSolidFilesTrashErrorText: '',
     muzeSolidFilesLocation: { 'data-muze-solid-files-detail': null },
     muzeSolidFilesDetails: { 'data-solid-current': null },
     muzeSolidFilesDetailName: '',
     muzeSolidFilesTitle: {},
     muzeSolidFilesDetailContext: '',
     muzeSolidFilesDetailContextState: { 'aria-hidden': 'true' },
-    muzeSolidFilesDeleteTool: { disabled: '' },
-    muzeSolidFilesDeleteMode: null,
-    muzeSolidFilesDeleteNote: '',
     muzeSolidFilesLoadingText: '',
     muzeSolidFilesOpenLabel: 'Open in app',
     muzeSolidFilesViewerLink: {},
@@ -146,7 +185,6 @@ const definition = {
     WorkspaceBroker,
     viewResourceCapability,
     listFolder,
-    permanentlyDeleteFile,
     describeEntry,
     readDownload,
     uploadFiles,
@@ -163,8 +201,20 @@ const definition = {
     writeFragmentRoute,
     httpUrl,
     linkState,
-    markResourceDeleted,
-    parentContainer
+    parentContainer,
+    unmarkResourceDeleted,
+    daysKept,
+    deletePermanently,
+    deletionSummary,
+    moveToTrash,
+    newEntryId,
+    prepareTrash,
+    removeEntry,
+    restoreEntry,
+    storageRoot,
+    trashEntries,
+    loadPendingDeletes,
+    savePendingDeletes
   },
   runtime: { host }
 };
@@ -178,6 +228,16 @@ ui.definition.modules = {
     dependencies: [
       '@muze-labs/solid-app-data',
       '@muze-labs/solid-app-data/link-metadata.mjs'
+    ]
+  },
+  trash: {
+    sourceUrl: trashSource,
+    origin: 'apps/files/src/trash.mjs',
+    dependencies: [
+      '@muze-labs/solid-app-data',
+      '@muze-labs/solid-app-data/link-metadata.mjs',
+      '@muze-labs/solid-app-data/file-copy.mjs',
+      '@muze-labs/solid-app-data/state-rdf.mjs'
     ]
   }
 };

@@ -170,12 +170,18 @@ snapshots or persistence baselines. This is an explicit interoperability test,
 not a preferred persistence pattern: the maintainer considers JSON embedded in
 Turtle undesirable and expects objections to it.
 
-Delete/move semantics must follow PDS Interop link metadata when advertised.
-Files writes a conditional tombstone to the advertised parent-container
-description and retains bytes. If a parent confirms no description link,
-Files may send HTTP DELETE for a regular file after explicit confirmation.
-Never send HTTP DELETE in response to a failed metadata read or tombstone write.
-Moves are not implemented.
+Deleting in Files moves the file or folder into `.trash/` at the root of the
+storage it lives in, with a Turtle record of its original location so it can
+be restored there; restoring never overwrites. In the user's own storage,
+`.trash/` gets an owner-only access rule; Files warns when it cannot verify the
+trash is private. Where the Pod keeps PDS Interop link metadata, the original
+location also gets `lm:deleted`. Link metadata is written with N3 Patch where
+the description accepts it, otherwise with a conditional PUT. While not
+connected, a move to the trash is remembered on the device and carried out
+once connected. Permanent deletion (HTTP DELETE, deepest first for folders)
+happens only when the user explicitly chooses it and confirms what it removes;
+an empty folder gets a plain confirmed delete. Never delete in response to a
+failure. Other moves are not implemented.
 
 Keep app-specific assumptions in this monorepo until independent reuse justifies
 a lower library. External dependencies must be npm versions, not sibling links.

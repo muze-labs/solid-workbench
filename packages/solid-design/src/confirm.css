@@ -1,0 +1,56 @@
+@layer solid-design {
+  /* Confirmation dialog in the flat Solid Workbench / WP8 frame style. */
+  .solid-confirm-dialog {
+    inline-size: min(30rem, calc(100% - 2rem));
+  }
+  @media (max-width: 480px) {
+    .solid-confirm-dialog {
+      inline-size: 100%;
+    }
+  }
+  .solid-confirm-context:empty {
+    display: none;
+  }
+  .solid-confirm-body {
+    display: grid;
+    gap: 0.5rem;
+    padding-block-end: 0.75rem;
+  }
+  .solid-confirm-message,
+  .solid-confirm-detail {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .solid-confirm-detail {
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+  }
+  .solid-confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem var(--solid-inset) var(--solid-inset);
+    background: var(--solid-surface);
+  }
+  .solid-confirm-accept,
+  .solid-confirm-cancel {
+    flex: 1 1 8.5rem;
+  }
+  .solid-confirm-danger {
+    border-color: var(--solid-error);
+    background: var(--solid-error);
+    color: var(--solid-on-accent);
+  }
+  .solid-confirm-danger:hover {
+    background: color-mix(
+      in srgb,
+      var(--solid-error) 85%,
+      oklch(from var(--solid-on-accent) calc(1 - l) 0 0)
+    );
+  }
+  @media (forced-colors: active) {
+    .solid-confirm-danger {
+      border-color: ButtonText;
+    }
+  }
+}

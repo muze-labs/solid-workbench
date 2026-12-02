@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../packages/solid-app-data/src/metro-runtime.mjs';
-import { listFolder, permanentlyDeleteFile } from '../apps/files/src/data.mjs';
+import { listFolder } from '../apps/files/src/data.mjs';
 
 const folder = 'https://pod.example/storage/public/';
 
@@ -31,11 +31,9 @@ test('a public folder is read-only only when the user\'s own access says so', as
   );
   assert.equal(anonymous.readOnly, false,
     'An anonymous WAC-Allow says nothing about the signed-in user.');
-  assert.equal(anonymous.deleteMode, 'permanent');
 
   const own = await listFolder(fixture({ asUser: true }).session, folder, folder);
   assert.equal(own.readOnly, true, 'The user\'s own read-only access is shown.');
-  assert.equal(own.deleteMode, null);
 });
 
 test('a folder listing asks the Pod again instead of reusing a cached copy', async () => {
@@ -70,20 +68,12 @@ test('a folder listing asks the Pod again instead of reusing a cached copy', asy
     ['HEAD', folder, 'no-cache'],
     ['GET', description, 'no-cache']
   ]);
-});
 
-test('permanent deletion refuses only on the user\'s own read-only access', async () => {
-  const file = folder + 'old.txt';
-  const anonymous = fixture({ asUser: false });
-  await permanentlyDeleteFile(anonymous.session, folder, file);
-  assert.equal(anonymous.requests.at(-1), 'DELETE ' + file,
-    'The Pod decides on the delete.');
-
-  const own = fixture({ asUser: true });
-  await assert.rejects(
-    permanentlyDeleteFile(own.session, folder, file),
-    /does not allow deletion/
-  );
-  assert(!own.requests.some((request) => request.startsWith('DELETE')),
-    'No DELETE is sent.');
+  requests.length = 0;
+  await listFolder(session, folder, folder, { fresh: true });
+  assert.deepEqual(requests, [
+    ['GET', folder, 'reload'],
+    ['HEAD', folder, 'reload'],
+    ['GET', description, 'reload']
+  ]);
 });
