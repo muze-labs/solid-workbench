@@ -79,6 +79,75 @@ function formatSize(bytes) {
   }).format(size);
 }
 
+export const sortOrders = {
+  'name-asc': { sortBy: 'name', direction: 'asc', label: 'Name (A–Z)' },
+  'name-desc': { sortBy: 'name', direction: 'desc', label: 'Name (Z–A)' },
+  'modified-desc': {
+    sortBy: 'modified', direction: 'desc', label: 'Newest first'
+  },
+  'modified-asc': {
+    sortBy: 'modified', direction: 'asc', label: 'Oldest first'
+  }
+};
+
+const nameCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: 'base'
+});
+
+// Solid Protocol 0.11 §4.3.1: servers SHOULD include dcterms:modified and/or
+// stat:mtime (Unix seconds) on contained resources, unless inapplicable.
+export function entryModifiedTime(resource) {
+  const modified = valueAt(resource, 'http://purl.org/dc/terms/modified');
+  if (modified != null && modified !== '') {
+    const time = modified instanceof Date
+      ? modified.getTime()
+      : Date.parse(String(modified));
+    if (Number.isFinite(time)) {
+      return time;
+    }
+  }
+  const mtime = valueAt(resource, 'http://www.w3.org/ns/posix/stat#mtime');
+  if (mtime != null && mtime !== '') {
+    const seconds = Number(mtime);
+    if (Number.isFinite(seconds)) {
+      return seconds * 1000;
+    }
+  }
+  return null;
+}
+
+export function compareEntries(
+  left,
+  right,
+  { sortBy = 'name', direction = 'asc' } = {}
+) {
+  const leftFolder = left.type === 'folder' ? 0 : 1;
+  const rightFolder = right.type === 'folder' ? 0 : 1;
+  if (leftFolder !== rightFolder) {
+    return leftFolder - rightFolder;
+  }
+  if (sortBy === 'modified') {
+    const leftKnown = Number.isFinite(left.modified);
+    const rightKnown = Number.isFinite(right.modified);
+    if (leftKnown !== rightKnown) {
+      return leftKnown ? -1 : 1;
+    }
+    if (leftKnown && left.modified !== right.modified) {
+      return direction === 'asc'
+        ? left.modified - right.modified
+        : right.modified - left.modified;
+    }
+  }
+  const byName =
+    nameCollator.compare(left.name, right.name) ||
+    left.name.localeCompare(right.name);
+  if (sortBy === 'name' && direction === 'desc') {
+    return -byName;
+  }
+  return byName;
+}
+
 export function describeEntry(entry, name) {
   const format = valueAt(entry.resource, 'http://purl.org/dc/terms/format');
   const type = format?.id ?? format;
@@ -88,22 +157,17 @@ export function describeEntry(entry, name) {
       formats.find((format) => format.name.test(name)) ||
       { kind: 'File', icon: 'file' };
   const size = valueAt(entry.resource, 'http://www.w3.org/ns/posix/stat#size');
-  const timestamp =
-    valueAt(entry.resource, 'http://purl.org/dc/terms/modified') ??
-    valueAt(entry.resource, 'http://www.w3.org/ns/posix/stat#mtime');
-  const date = typeof timestamp === 'number'
-    ? new Date(timestamp * 1000)
-    : new Date(timestamp);
+  const modified = entryModifiedTime(entry.resource);
   const note = [kind];
   if (size != null && Number.isFinite(Number(size)) && Number(size) >= 0) {
     note.push(formatSize(Number(size)));
   }
-  if (Number.isFinite(date.getTime())) {
+  if (modified !== null) {
     note.push(new Intl.DateTimeFormat(undefined, {
       dateStyle: 'medium'
-    }).format(date));
+    }).format(new Date(modified)));
   }
-  return { kind, icon, note: note.join(' · ') };
+  return { kind, icon, note: note.join(' · '), modified };
 }
 
 export async function readDownload(session, url) {
@@ -113,10 +177,11 @@ export async function readDownload(session, url) {
   return response.blob();
 }
 
-export async function uploadFiles(session, files, urlFor) {
+export async function uploadFiles(session, files, urlFor, { onProgress } = {}) {
   let saved = 0;
   try {
     for (const file of files) {
+      onProgress?.({ phase: 'start', done: saved, total: files.length, file });
       requireOk(await session.client.put(urlFor(file.name), {
         body: file,
         headers: {
@@ -125,11 +190,15 @@ export async function uploadFiles(session, files, urlFor) {
         }
       }));
       saved++;
+      onProgress?.({ phase: 'done', done: saved, total: files.length, file });
     }
   }
   catch (error) {
-    throw new Error(
-      `files: ${saved} of ${files.length} files uploaded. ${error.message}`);
+    const wrapped = new Error(
+      `files: ${saved} of ${files.length} files uploaded. ${error.message}`
+    );
+    wrapped.saved = saved;
+    throw wrapped;
   }
   return saved;
 }

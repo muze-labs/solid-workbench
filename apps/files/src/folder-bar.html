@@ -106,5 +106,87 @@
         <use href="../assets/feather-icons.svg#search"></use></svg
       >Search
     </button>
+    <div class="solid-menu-scope">
+      <button
+        type="button"
+        class="solid-command solid-menu-trigger"
+        popovertarget="muze-solid-files-sort-menu"
+        aria-haspopup="menu"
+        aria-label="Sort folder"
+        data-simply-field="muzeSolidFilesSortButton"
+        data-simply-transform="attributes"
+        data-simply-attributes="aria-label title"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-command-icon"
+          aria-hidden="true"
+        >
+          <use href="../assets/feather-icons.svg#sliders"></use></svg
+        >Sort
+      </button>
+      <div
+        id="muze-solid-files-sort-menu"
+        class="solid-menu muze-solid-files-sort-menu"
+        popover
+      >
+        <p class="solid-menu-heading" id="muze-solid-files-sort-heading">
+          sort by
+        </p>
+        <ul role="list" aria-labelledby="muze-solid-files-sort-heading">
+          <li>
+            <button
+              type="button"
+              class="solid-menu-item"
+              data-simply-command="muzeSolidFilesSetSort"
+              data-simply-value="name-asc"
+              data-simply-field="muzeSolidFilesSortNameAsc"
+              data-simply-transform="attributes"
+              data-simply-attributes="aria-current"
+            >
+              Name (A–Z)
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              class="solid-menu-item"
+              data-simply-command="muzeSolidFilesSetSort"
+              data-simply-value="name-desc"
+              data-simply-field="muzeSolidFilesSortNameDesc"
+              data-simply-transform="attributes"
+              data-simply-attributes="aria-current"
+            >
+              Name (Z–A)
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              class="solid-menu-item"
+              data-simply-command="muzeSolidFilesSetSort"
+              data-simply-value="modified-desc"
+              data-simply-field="muzeSolidFilesSortModifiedDesc"
+              data-simply-transform="attributes"
+              data-simply-attributes="aria-current disabled"
+            >
+              Newest first
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              class="solid-menu-item"
+              data-simply-command="muzeSolidFilesSetSort"
+              data-simply-value="modified-asc"
+              data-simply-field="muzeSolidFilesSortModifiedAsc"
+              data-simply-transform="attributes"
+              data-simply-attributes="aria-current disabled"
+            >
+              Oldest first
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
   </nav>
 </div>

@@ -1,7 +1,7 @@
 import { w as breadcrumbs, x as componentSources4$1, q as shell, e as readProfile, y as solidToast, z as solidConfirm, v as solidDialog } from '../../shared/ui.js';
 import { E as requireOk, v as valueAt, a6 as SolidAdapter, N as loadContainerMetadata, a7 as reportedWriteAccess, S as StateGraph, a as apps, n as named, b as literal, Q as xsd, K as parentContainer, a8 as unmarkResourceDeleted, D as createSolidMetroClient, a9 as markResourceDeleted, U as readFile, V as copyBytes, g as prepareDefinition, aa as linkState, h as httpUrl, w as writeFragmentRoute, ab as readFragmentRoute, f as launchUrl, ac as readRecipient, $ as selectRecipientCapability, ad as browseRequest, a0 as browseCapability, ae as AppState, af as viewResourceCapability, W as WorkspaceBroker, ag as EmbeddedView, y as exposeDefinition } from '../../shared/data.js';
 
-var fileDataSource = new URL('../../authoring/data.module-source-B4eG8L1t.js', import.meta.url).href;
+var fileDataSource = new URL('../../authoring/data.module-source-Cprs4Q6S.js', import.meta.url).href;
 
 // A folder view shows what is on the Pod now. 'no-cache' makes the browser
 // check with the Pod instead of reusing an older copy, which can happen for
@@ -78,6 +78,75 @@ function formatSize(bytes) {
   }).format(size);
 }
 
+const sortOrders = {
+  'name-asc': { sortBy: 'name', direction: 'asc', label: 'Name (A–Z)' },
+  'name-desc': { sortBy: 'name', direction: 'desc', label: 'Name (Z–A)' },
+  'modified-desc': {
+    sortBy: 'modified', direction: 'desc', label: 'Newest first'
+  },
+  'modified-asc': {
+    sortBy: 'modified', direction: 'asc', label: 'Oldest first'
+  }
+};
+
+const nameCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: 'base'
+});
+
+// Solid Protocol 0.11 §4.3.1: servers SHOULD include dcterms:modified and/or
+// stat:mtime (Unix seconds) on contained resources, unless inapplicable.
+function entryModifiedTime(resource) {
+  const modified = valueAt(resource, 'http://purl.org/dc/terms/modified');
+  if (modified != null && modified !== '') {
+    const time = modified instanceof Date
+      ? modified.getTime()
+      : Date.parse(String(modified));
+    if (Number.isFinite(time)) {
+      return time;
+    }
+  }
+  const mtime = valueAt(resource, 'http://www.w3.org/ns/posix/stat#mtime');
+  if (mtime != null && mtime !== '') {
+    const seconds = Number(mtime);
+    if (Number.isFinite(seconds)) {
+      return seconds * 1000;
+    }
+  }
+  return null;
+}
+
+function compareEntries(
+  left,
+  right,
+  { sortBy = 'name', direction = 'asc' } = {}
+) {
+  const leftFolder = left.type === 'folder' ? 0 : 1;
+  const rightFolder = right.type === 'folder' ? 0 : 1;
+  if (leftFolder !== rightFolder) {
+    return leftFolder - rightFolder;
+  }
+  if (sortBy === 'modified') {
+    const leftKnown = Number.isFinite(left.modified);
+    const rightKnown = Number.isFinite(right.modified);
+    if (leftKnown !== rightKnown) {
+      return leftKnown ? -1 : 1;
+    }
+    if (leftKnown && left.modified !== right.modified) {
+      return direction === 'asc'
+        ? left.modified - right.modified
+        : right.modified - left.modified;
+    }
+  }
+  const byName =
+    nameCollator.compare(left.name, right.name) ||
+    left.name.localeCompare(right.name);
+  if (sortBy === 'name' && direction === 'desc') {
+    return -byName;
+  }
+  return byName;
+}
+
 function describeEntry(entry, name) {
   const format = valueAt(entry.resource, 'http://purl.org/dc/terms/format');
   const type = format?.id ?? format;
@@ -87,22 +156,17 @@ function describeEntry(entry, name) {
       formats.find((format) => format.name.test(name)) ||
       { kind: 'File', icon: 'file' };
   const size = valueAt(entry.resource, 'http://www.w3.org/ns/posix/stat#size');
-  const timestamp =
-    valueAt(entry.resource, 'http://purl.org/dc/terms/modified') ??
-    valueAt(entry.resource, 'http://www.w3.org/ns/posix/stat#mtime');
-  const date = typeof timestamp === 'number'
-    ? new Date(timestamp * 1000)
-    : new Date(timestamp);
+  const modified = entryModifiedTime(entry.resource);
   const note = [kind];
   if (size != null && Number.isFinite(Number(size)) && Number(size) >= 0) {
     note.push(formatSize(Number(size)));
   }
-  if (Number.isFinite(date.getTime())) {
+  if (modified !== null) {
     note.push(new Intl.DateTimeFormat(undefined, {
       dateStyle: 'medium'
-    }).format(date));
+    }).format(new Date(modified)));
   }
-  return { kind, icon, note: note.join(' · ') };
+  return { kind, icon, note: note.join(' · '), modified };
 }
 
 async function readDownload(session, url) {
@@ -112,10 +176,11 @@ async function readDownload(session, url) {
   return response.blob();
 }
 
-async function uploadFiles(session, files, urlFor) {
+async function uploadFiles(session, files, urlFor, { onProgress } = {}) {
   let saved = 0;
   try {
     for (const file of files) {
+      onProgress?.({ phase: 'start', done: saved, total: files.length, file });
       requireOk(await session.client.put(urlFor(file.name), {
         body: file,
         headers: {
@@ -124,11 +189,15 @@ async function uploadFiles(session, files, urlFor) {
         }
       }));
       saved++;
+      onProgress?.({ phase: 'done', done: saved, total: files.length, file });
     }
   }
   catch (error) {
-    throw new Error(
-      `files: ${saved} of ${files.length} files uploaded. ${error.message}`);
+    const wrapped = new Error(
+      `files: ${saved} of ${files.length} files uploaded. ${error.message}`
+    );
+    wrapped.saved = saved;
+    throw wrapped;
   }
   return saved;
 }
@@ -1153,9 +1222,9 @@ const swbFileSharing = {
   }
 };
 
-var styles$2 = "@layer page {\n  .swb-files {\n    --swb-main-padding: 0;\n    --swb-main-display: flex;\n    --swb-main-overflow: hidden;\n    --swb-content-flex: 1;\n    --swb-content-min-height: 0;\n    --swb-content-overflow: hidden;\n  }\n  .swb-files .muze-solid-files-header {\n    flex: none;\n    background: var(--swb-header-background, var(--solid-surface));\n  }\n  .swb-files .swb-header-title {\n    overflow-wrap: anywhere;\n    padding-inline: 0;\n    text-transform: lowercase;\n  }\n  .swb-file-controls {\n    display: flex;\n    flex-direction: column;\n    block-size: 100%;\n    min-block-size: 0;\n    min-inline-size: 0;\n  }\n  .muze-solid-files-location {\n    flex-basis: 100%;\n  }\n  .muze-solid-files-pod-name {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n  .muze-solid-files-location .files-pod-name {\n    max-inline-size: min(20ch, 40vw);\n  }\n  .muze-solid-files-folder-status {\n    padding-inline: var(--solid-inset);\n    max-block-size: 30%;\n    overflow: auto;\n  }\n  .muze-solid-files-command-bar {\n    flex-wrap: wrap;\n  }\n  @media (max-width: 55rem) {\n    .muze-solid-files-command-bar {\n      padding-inline: 0.25rem;\n    }\n    .muze-solid-files-command-bar .solid-command {\n      padding-inline: 0.25rem;\n    }\n  }\n}\n";
+var styles$2 = "@layer page {\n  .swb-files {\n    --swb-main-padding: 0;\n    --swb-main-display: flex;\n    --swb-main-overflow: hidden;\n    --swb-content-flex: 1;\n    --swb-content-min-height: 0;\n    --swb-content-overflow: hidden;\n  }\n  .swb-files .muze-solid-files-header {\n    flex: none;\n    background: var(--swb-header-background, var(--solid-surface));\n  }\n  .swb-files .swb-header-title {\n    overflow-wrap: anywhere;\n    padding-inline: 0;\n    text-transform: lowercase;\n  }\n  .swb-file-controls {\n    display: flex;\n    flex-direction: column;\n    block-size: 100%;\n    min-block-size: 0;\n    min-inline-size: 0;\n  }\n  .muze-solid-files-location {\n    flex-basis: 100%;\n  }\n  .muze-solid-files-pod-name {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n  .muze-solid-files-location .files-pod-name {\n    max-inline-size: min(20ch, 40vw);\n  }\n  .muze-solid-files-folder-status {\n    padding-inline: var(--solid-inset);\n    max-block-size: 30%;\n    overflow: auto;\n  }\n  .muze-solid-files-command-bar {\n    flex-wrap: wrap;\n  }\n  @media (max-width: 55rem) {\n    .muze-solid-files-command-bar {\n      padding-inline: 0.125rem;\n    }\n    .muze-solid-files-command-bar .solid-command {\n      min-inline-size: 2.5rem;\n      padding-inline: 0.125rem;\n      text-align: center;\n    }\n  }\n}\n";
 
-var sourceFolderBar = "<div class=\"solid-pane-end muze-solid-files-folder-bar\">\n  <search\n    id=\"muze-solid-files-search\"\n    class=\"solid-search-bar\"\n    hidden\n    data-simply-field=\"muzeSolidFilesSearchPanel\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <label class=\"solid-search\">\n      <svg class=\"ds-icon ds-icon-feather solid-search-icon\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#search\"></use>\n      </svg>\n      <input\n        class=\"solid-control solid-search-input\"\n        type=\"search\"\n        aria-label=\"Search this folder\"\n        aria-controls=\"muze-solid-files-rows\"\n        autocomplete=\"off\"\n        data-simply-field=\"muzeSolidFilesSearchQuery\"\n        data-simply-command=\"muzeSolidFilesSearch\"\n        data-simply-immediate=\"true\"\n      />\n    </label>\n    <p\n      class=\"solid-status\"\n      role=\"status\"\n      data-simply-field=\"muzeSolidFilesSearchResults\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </search>\n  <nav class=\"solid-command-bar solid-app-bar muze-solid-files-command-bar\" aria-label=\"Folder actions\">\n    <a\n      class=\"solid-command\"\n      data-muze-solid-files-row\n      data-simply-field=\"muzeSolidFilesParent\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"href aria-disabled\"\n      aria-disabled=\"true\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#arrow-up\"></use></svg\n      >Up\n    </a>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidFilesNewFolder\"\n      data-simply-field=\"muzeSolidFilesWriteTools\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"disabled\"\n      disabled\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#folder-plus\"></use></svg\n      >New folder\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidFilesUpload\"\n      data-simply-field=\"muzeSolidFilesWriteTools\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"disabled\"\n      disabled\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#upload\"></use></svg\n      >Upload\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidFilesOpenTrash\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#trash-2\"></use></svg\n      >Trash\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidFilesToggleSearch\"\n      aria-controls=\"muze-solid-files-search\"\n      aria-expanded=\"false\"\n      data-simply-field=\"muzeSolidFilesSearchButton\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"aria-expanded\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#search\"></use></svg\n      >Search\n    </button>\n  </nav>\n</div>\n";
+var sourceFolderBar = "<div class=\"solid-pane-end muze-solid-files-folder-bar\">\n  <search\n    id=\"muze-solid-files-search\"\n    class=\"solid-search-bar\"\n    hidden\n    data-simply-field=\"muzeSolidFilesSearchPanel\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <label class=\"solid-search\">\n      <svg class=\"ds-icon ds-icon-feather solid-search-icon\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#search\"></use>\n      </svg>\n      <input\n        class=\"solid-control solid-search-input\"\n        type=\"search\"\n        aria-label=\"Search this folder\"\n        aria-controls=\"muze-solid-files-rows\"\n        autocomplete=\"off\"\n        data-simply-field=\"muzeSolidFilesSearchQuery\"\n        data-simply-command=\"muzeSolidFilesSearch\"\n        data-simply-immediate=\"true\"\n      />\n    </label>\n    <p\n      class=\"solid-status\"\n      role=\"status\"\n      data-simply-field=\"muzeSolidFilesSearchResults\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </search>\n  <nav class=\"solid-command-bar solid-app-bar muze-solid-files-command-bar\" aria-label=\"Folder actions\">\n    <a\n      class=\"solid-command\"\n      data-muze-solid-files-row\n      data-simply-field=\"muzeSolidFilesParent\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"href aria-disabled\"\n      aria-disabled=\"true\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#arrow-up\"></use></svg\n      >Up\n    </a>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidFilesNewFolder\"\n      data-simply-field=\"muzeSolidFilesWriteTools\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"disabled\"\n      disabled\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#folder-plus\"></use></svg\n      >New folder\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidFilesUpload\"\n      data-simply-field=\"muzeSolidFilesWriteTools\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"disabled\"\n      disabled\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#upload\"></use></svg\n      >Upload\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidFilesOpenTrash\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#trash-2\"></use></svg\n      >Trash\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidFilesToggleSearch\"\n      aria-controls=\"muze-solid-files-search\"\n      aria-expanded=\"false\"\n      data-simply-field=\"muzeSolidFilesSearchButton\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"aria-expanded\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#search\"></use></svg\n      >Search\n    </button>\n    <div class=\"solid-menu-scope\">\n      <button\n        type=\"button\"\n        class=\"solid-command solid-menu-trigger\"\n        popovertarget=\"muze-solid-files-sort-menu\"\n        aria-haspopup=\"menu\"\n        aria-label=\"Sort folder\"\n        data-simply-field=\"muzeSolidFilesSortButton\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"aria-label title\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#sliders\"></use></svg\n        >Sort\n      </button>\n      <div\n        id=\"muze-solid-files-sort-menu\"\n        class=\"solid-menu muze-solid-files-sort-menu\"\n        popover\n      >\n        <p class=\"solid-menu-heading\" id=\"muze-solid-files-sort-heading\">\n          sort by\n        </p>\n        <ul role=\"list\" aria-labelledby=\"muze-solid-files-sort-heading\">\n          <li>\n            <button\n              type=\"button\"\n              class=\"solid-menu-item\"\n              data-simply-command=\"muzeSolidFilesSetSort\"\n              data-simply-value=\"name-asc\"\n              data-simply-field=\"muzeSolidFilesSortNameAsc\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"aria-current\"\n            >\n              Name (A–Z)\n            </button>\n          </li>\n          <li>\n            <button\n              type=\"button\"\n              class=\"solid-menu-item\"\n              data-simply-command=\"muzeSolidFilesSetSort\"\n              data-simply-value=\"name-desc\"\n              data-simply-field=\"muzeSolidFilesSortNameDesc\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"aria-current\"\n            >\n              Name (Z–A)\n            </button>\n          </li>\n          <li>\n            <button\n              type=\"button\"\n              class=\"solid-menu-item\"\n              data-simply-command=\"muzeSolidFilesSetSort\"\n              data-simply-value=\"modified-desc\"\n              data-simply-field=\"muzeSolidFilesSortModifiedDesc\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"aria-current disabled\"\n            >\n              Newest first\n            </button>\n          </li>\n          <li>\n            <button\n              type=\"button\"\n              class=\"solid-menu-item\"\n              data-simply-command=\"muzeSolidFilesSetSort\"\n              data-simply-value=\"modified-asc\"\n              data-simply-field=\"muzeSolidFilesSortModifiedAsc\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"aria-current disabled\"\n            >\n              Oldest first\n            </button>\n          </li>\n        </ul>\n      </div>\n    </div>\n  </nav>\n</div>\n";
 
 var sourceFilesNavigation = "<div style=\"display: contents\">\n  <div\n    id=\"muze-solid-files-rows\"\n    class=\"swb-file-list\"\n    data-simply-list=\"muzeSolidFilesGroups\"\n  >\n    <template>\n      <section>\n        <h2\n          class=\"solid-group-title\"\n          data-simply-field=\"title\"\n          data-simply-transform=\"escape_html\"\n        ></h2>\n        <ul class=\"solid-list\" data-simply-list=\"rows\">\n          <template>\n            <li class=\"muze-solid-files-entry solid-row-item\">\n              <a\n                class=\"swb-file-name solid-row\"\n                data-muze-solid-files-row\n                data-simply-field=\"selected\"\n                data-simply-transform=\"attributes\"\n                data-simply-attributes=\"href aria-current title\"\n              >\n                <svg\n                  class=\"ds-icon ds-icon-feather solid-row-icon\"\n                  aria-hidden=\"true\"\n                >\n                  <use\n                    data-simply-field=\"icon\"\n                    data-simply-transform=\"attributes\"\n                    data-simply-attributes=\"href\"\n                  ></use>\n                </svg>\n                <span\n                  class=\"muze-solid-files-entry-name\"\n                  data-simply-field=\"name\"\n                  data-simply-transform=\"escape_html\"\n                ></span>\n                <span\n                  class=\"solid-row-note\"\n                  data-simply-field=\"note\"\n                  data-simply-transform=\"escape_html\"\n                ></span>\n              </a>\n              <div class=\"solid-menu-scope solid-row-actions\">\n                <button\n                  type=\"button\"\n                  class=\"solid-row-action solid-menu-trigger muze-solid-files-entry-more\"\n                  data-simply-field=\"menuButton\"\n                  data-simply-transform=\"attributes\"\n                  data-simply-attributes=\"popovertarget aria-label\"\n                >\n                  <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n                    <use href=\"../assets/feather-icons.svg#more-vertical\"></use>\n                  </svg>\n                </button>\n                <div\n                  class=\"solid-menu muze-solid-files-entry-menu\"\n                  popover\n                  data-simply-field=\"menu\"\n                  data-simply-transform=\"attributes\"\n                  data-simply-attributes=\"id\"\n                >\n                  <ul role=\"list\">\n                    <li>\n                      <a\n                        class=\"solid-menu-item\"\n                        data-muze-solid-files-row\n                        data-simply-field=\"selected\"\n                        data-simply-transform=\"attributes\"\n                        data-simply-attributes=\"href\"\n                        >Open</a\n                      >\n                    </li>\n                    <li>\n                      <button\n                        type=\"button\"\n                        class=\"solid-menu-item\"\n                        data-simply-command=\"swb_shareResource\"\n                        data-simply-value=\":value.url\"\n                      >\n                        Share…\n                      </button>\n                    </li>\n                    <li>\n                      <button\n                        type=\"button\"\n                        class=\"solid-menu-item\"\n                        data-simply-command=\"muzeSolidFilesCopyAddress\"\n                        data-simply-value=\":value.url\"\n                      >\n                        Copy address\n                      </button>\n                    </li>\n                    <li>\n                      <button\n                        type=\"button\"\n                        class=\"solid-menu-item\"\n                        data-simply-command=\"remove\"\n                        data-simply-value=\":value.url\"\n                        data-simply-field=\"deleteTool\"\n                        data-simply-transform=\"attributes\"\n                        data-simply-attributes=\"disabled\"\n                      >\n                        Delete\n                      </button>\n                    </li>\n                    <li>\n                      <button\n                        type=\"button\"\n                        class=\"solid-menu-item\"\n                        data-simply-command=\"removePermanently\"\n                        data-simply-value=\":value.url\"\n                        data-simply-field=\"permanentTool\"\n                        data-simply-transform=\"attributes\"\n                        data-simply-attributes=\"disabled\"\n                      >\n                        Delete permanently\n                      </button>\n                    </li>\n                  </ul>\n                </div>\n              </div>\n            </li>\n          </template>\n        </ul>\n      </section>\n    </template>\n  </div>\n  <div\n    class=\"solid-empty\"\n    hidden\n    data-simply-field=\"muzeSolidFilesEmpty\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <p\n      class=\"solid-empty-title\"\n      data-simply-field=\"muzeSolidFilesEmptyTitle\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <p\n      class=\"solid-empty-text\"\n      data-simply-field=\"muzeSolidFilesEmptyText\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </div>\n</div>\n";
 
@@ -1190,6 +1259,26 @@ const fileNavigation = {
   commands: {
     muzeSolidFilesSearch(input) {
       this.actions.muzeSolidFilesSetSearch(input.value);
+    },
+    muzeSolidFilesSetSort(button, order) {
+      const orders = this.api?.sortOrders || sortOrders;
+      const choice = orders[order];
+      if (!choice) {
+        return;
+      }
+      if (choice.sortBy === 'modified' && !this.runtime.folderHasModified) {
+        return;
+      }
+      button?.closest?.('[popover]')?.hidePopover();
+      this.runtime.sortPreference = order;
+      try {
+        localStorage.setItem('solid-apps.files.sort', order);
+      }
+      catch {}
+      this.actions.muzeSolidFilesApplySort();
+      this.container
+        .querySelector('[popovertarget="muze-solid-files-sort-menu"]')
+        ?.focus();
     },
     async muzeSolidFilesToggleSearch(button) {
       const open = this.data.muzeSolidFilesSearchPanel.hidden !== null;
@@ -1611,12 +1700,74 @@ const fileNavigation = {
         .finally(() => (this.runtime.busy = false));
     },
 
+    muzeSolidFilesReadSort() {
+      const orders = this.api?.sortOrders || sortOrders;
+      try {
+        const stored = localStorage.getItem('solid-apps.files.sort') || '';
+        if (Object.hasOwn(orders, stored)) {
+          return stored;
+        }
+      }
+      catch {}
+      return 'name-asc';
+    },
+    muzeSolidFilesApplySort() {
+      const orders = this.api?.sortOrders || sortOrders;
+      const hasModified = Boolean(this.runtime.folderHasModified);
+      const preferred = this.runtime.sortPreference || 'name-asc';
+      const preferredOrder = orders[preferred] || orders['name-asc'];
+      const activeKey =
+        preferredOrder.sortBy === 'modified' && !hasModified
+          ? 'name-asc'
+          : preferred;
+      const active = orders[activeKey];
+      const sort = this.runtime.files?.state.options.sort;
+      if (sort) {
+        if (sort.sortBy !== active.sortBy) {
+          sort.sortBy = active.sortBy;
+        }
+        if (sort.direction !== active.direction) {
+          sort.direction = active.direction;
+        }
+      }
+      const label = 'Sort folder: ' + active.label;
+      this.data.muzeSolidFilesSortButton = {
+        'aria-label': label,
+        title: label
+      };
+      this.data.muzeSolidFilesSortNameAsc = {
+        'aria-current': activeKey === 'name-asc' ? 'true' : null
+      };
+      this.data.muzeSolidFilesSortNameDesc = {
+        'aria-current': activeKey === 'name-desc' ? 'true' : null
+      };
+      this.data.muzeSolidFilesSortModifiedDesc = {
+        'aria-current': activeKey === 'modified-desc' ? 'true' : null,
+        disabled: hasModified ? null : ''
+      };
+      this.data.muzeSolidFilesSortModifiedAsc = {
+        'aria-current': activeKey === 'modified-asc' ? 'true' : null,
+        disabled: hasModified ? null : ''
+      };
+    },
     initializeFiles() {
       const owner = this;
+      const orders = this.api?.sortOrders || sortOrders;
+      const compare = this.api?.compareEntries || compareEntries;
+      this.runtime.sortPreference = this.actions.muzeSolidFilesReadSort();
+      this.runtime.folderHasModified = false;
+      const initialSort = orders['name-asc'];
       const list = simply.model({
         data: [],
         options: {
-          picker: false, pickerMode: 'resource', query: '', pendingDeletes: []
+          picker: false,
+          pickerMode: 'resource',
+          query: '',
+          pendingDeletes: [],
+          sort: {
+            sortBy: initialSort.sortBy,
+            direction: initialSort.direction
+          }
         }
       });
       list.addEffect(function (input) {
@@ -1625,6 +1776,10 @@ const fileNavigation = {
           const mode = this.state.options.pickerMode;
           const selected = this.state.options.selected;
           const query = picking ? '' : this.state.options.query;
+          const sort = {
+            sortBy: this.state.options.sort.sortBy,
+            direction: this.state.options.sort.direction
+          };
           // Items waiting to be moved to the trash are already gone for
           // the user.
           const pending = this.state.options.pendingDeletes;
@@ -1633,6 +1788,9 @@ const fileNavigation = {
             .where(owner.actions.visibleFile)
             .where((entry) => !pending.includes(entry.url))
             .where((entry) => entry.name.toLowerCase().includes(query))
+            .orderBy({
+              entry: (left, right) => compare(left, right, sort)
+            })
             .select((entry) =>
               owner.actions.fileRow(entry, picking, selected, mode)
             )
@@ -1640,6 +1798,17 @@ const fileNavigation = {
         });
       });
       this.runtime.files = list;
+      this.runtime.filesSortEffect = simply.effect(() => {
+        const pending = list.state.options.pendingDeletes;
+        const hasModified = list.state.data.some(
+          (entry) =>
+            owner.actions.visibleFile(entry) &&
+            !pending.includes(entry.url) &&
+            Number.isFinite(entry.modified)
+        );
+        this.runtime.folderHasModified = hasModified;
+        this.actions.muzeSolidFilesApplySort();
+      });
       this.runtime.filesWriteEffect = simply.effect(() =>
         this.actions.muzeSolidFilesUpdateWriteTools()
       );
@@ -1851,10 +2020,10 @@ const fileEditing = {
     setProgress(scope, text, { done, total } = {}) {
       if (!text) {
         if (scope === 'trash') {
-          this.actions.solidClearProgress();
+          this.actions.solidClearProgress?.();
         }
         else {
-          this.runtime.host.clearProgress();
+          this.runtime.host.clearProgress?.();
         }
         return;
       }
@@ -1915,16 +2084,51 @@ const fileEditing = {
       await this.actions.browse(this.runtime.current, { fresh: true });
     },
     async uploadFiles(files) {
-      const saved = await this.api.uploadFiles(
-        this.runtime.host.requireSession(),
-        files,
-        (...args) => this.actions.child(...args)
-      );
-      for (const file of files) {
-        await this.actions.clearDeletedMark(this.actions.child(file.name));
+      if (!files.length) {
+        return;
       }
-      await this.actions.browse(this.runtime.current, { fresh: true });
-      this.runtime.host.notify(saved + ' files uploaded.');
+      const total = files.length;
+      const onProgress = ({ phase, done, file }) => {
+        if (total === 1) {
+          if (phase === 'start') {
+            this.actions.setProgress('list', 'Uploading “' + file.name + '”…');
+          }
+          return;
+        }
+        const label = phase === 'done'
+          ? 'Uploaded ' + done + ' of ' + total + ' files…'
+          : 'Uploading ' + (done + 1) + ' of ' + total + ': “' + file.name + '”…';
+        this.actions.setProgress('list', label, { done, total });
+      };
+      let saved = 0;
+      let failed = null;
+      try {
+        saved = await this.api.uploadFiles(
+          this.runtime.host.requireSession(),
+          files,
+          (...args) => this.actions.child(...args),
+          { onProgress }
+        );
+      }
+      catch (error) {
+        saved = error.saved ?? 0;
+        failed = error;
+      }
+      finally {
+        this.actions.setProgress('list', '');
+      }
+      if (saved > 0) {
+        for (const file of files.slice(0, saved)) {
+          await this.actions.clearDeletedMark(this.actions.child(file.name));
+        }
+        await this.actions.browse(this.runtime.current, { fresh: true });
+      }
+      if (failed) {
+        throw failed;
+      }
+      this.runtime.host.notify(
+        saved === 1 ? '1 file uploaded.' : saved + ' files uploaded.'
+      );
     },
     // A new item may take the address of a deleted one. Remove the old
     // deletion mark, or Files and other apps would keep hiding it.
@@ -2752,6 +2956,7 @@ const lifecycle = {
     },
     cleanup() {
       simply.destroy(this.runtime.listEffect);
+      simply.destroy(this.runtime.filesSortEffect);
       simply.destroy(this.runtime.filesWriteEffect);
       simply.destroy(this.runtime.pendingDeletesEffect);
       this.runtime.files.destroy();
@@ -2849,13 +3054,13 @@ var componentSources0 = { "muzeSolidFileDetails": { url: new URL('../../authorin
 
 var componentSources1 = { "swbFileSharing": { url: new URL('../../authoring/file-sharing-swbFileSharing.entries-B4xEuryh.js', import.meta.url).href } };
 
-var componentSources2 = { "fileNavigation": { url: new URL('../../authoring/file-navigation-fileNavigation.entries-4H7vs2N7.js', import.meta.url).href } };
+var componentSources2 = { "fileNavigation": { url: new URL('../../authoring/file-navigation-fileNavigation.entries-DWAXwhvM.js', import.meta.url).href } };
 
-var componentSources3 = { "fileEditing": { url: new URL('../../authoring/file-editing-fileEditing.entries-B4qmeFbD.js', import.meta.url).href } };
+var componentSources3 = { "fileEditing": { url: new URL('../../authoring/file-editing-fileEditing.entries-C--NkEGD.js', import.meta.url).href } };
 
 var componentSources4 = { "resourcePicker": { url: new URL('../../authoring/resource-picker-resourcePicker.entries-C_S2xFec.js', import.meta.url).href } };
 
-var componentSources5 = { "lifecycle": { url: new URL('../../authoring/lifecycle-lifecycle.entries--oytQr-l.js', import.meta.url).href } };
+var componentSources5 = { "lifecycle": { url: new URL('../../authoring/lifecycle-lifecycle.entries-Bln1-YgJ.js', import.meta.url).href } };
 
 var sources = { "muzeSolidFileDetails": componentSources0["muzeSolidFileDetails"], "swbFileSharing": componentSources1["swbFileSharing"], "fileNavigation": componentSources2["fileNavigation"], "fileEditing": componentSources3["fileEditing"], "resourcePicker": componentSources4["resourcePicker"], "lifecycle": componentSources5["lifecycle"], "solidDialog": componentSources4$1["solidDialog"] };
 
@@ -2919,6 +3124,14 @@ const definition = {
     muzeSolidFilesSearchButton: { 'aria-expanded': 'false' },
     muzeSolidFilesSearchQuery: '',
     muzeSolidFilesSearchResults: '',
+    muzeSolidFilesSortButton: {
+      'aria-label': 'Sort folder: Name (A–Z)',
+      title: 'Sort folder: Name (A–Z)'
+    },
+    muzeSolidFilesSortNameAsc: { 'aria-current': 'true' },
+    muzeSolidFilesSortNameDesc: { 'aria-current': null },
+    muzeSolidFilesSortModifiedDesc: { 'aria-current': null, disabled: '' },
+    muzeSolidFilesSortModifiedAsc: { 'aria-current': null, disabled: '' },
     muzeSolidFilesWriteTools: { disabled: '' },
     muzeSolidFilesDeleteTools: { disabled: '' },
     muzeSolidFilesTrashEntries: [],
@@ -2983,6 +3196,8 @@ const definition = {
     viewResourceCapability,
     listFolder,
     describeEntry,
+    compareEntries,
+    sortOrders,
     readDownload,
     uploadFiles,
     AppState,

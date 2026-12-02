@@ -112,10 +112,10 @@ export const fileEditing = {
     setProgress(scope, text, { done, total } = {}) {
       if (!text) {
         if (scope === 'trash') {
-          this.actions.solidClearProgress();
+          this.actions.solidClearProgress?.();
         }
         else {
-          this.runtime.host.clearProgress();
+          this.runtime.host.clearProgress?.();
         }
         return;
       }
@@ -176,16 +176,51 @@ export const fileEditing = {
       await this.actions.browse(this.runtime.current, { fresh: true });
     },
     async uploadFiles(files) {
-      const saved = await this.api.uploadFiles(
-        this.runtime.host.requireSession(),
-        files,
-        (...args) => this.actions.child(...args)
-      );
-      for (const file of files) {
-        await this.actions.clearDeletedMark(this.actions.child(file.name));
+      if (!files.length) {
+        return;
       }
-      await this.actions.browse(this.runtime.current, { fresh: true });
-      this.runtime.host.notify(saved + ' files uploaded.');
+      const total = files.length;
+      const onProgress = ({ phase, done, file }) => {
+        if (total === 1) {
+          if (phase === 'start') {
+            this.actions.setProgress('list', 'Uploading “' + file.name + '”…');
+          }
+          return;
+        }
+        const label = phase === 'done'
+          ? 'Uploaded ' + done + ' of ' + total + ' files…'
+          : 'Uploading ' + (done + 1) + ' of ' + total + ': “' + file.name + '”…';
+        this.actions.setProgress('list', label, { done, total });
+      };
+      let saved = 0;
+      let failed = null;
+      try {
+        saved = await this.api.uploadFiles(
+          this.runtime.host.requireSession(),
+          files,
+          (...args) => this.actions.child(...args),
+          { onProgress }
+        );
+      }
+      catch (error) {
+        saved = error.saved ?? 0;
+        failed = error;
+      }
+      finally {
+        this.actions.setProgress('list', '');
+      }
+      if (saved > 0) {
+        for (const file of files.slice(0, saved)) {
+          await this.actions.clearDeletedMark(this.actions.child(file.name));
+        }
+        await this.actions.browse(this.runtime.current, { fresh: true });
+      }
+      if (failed) {
+        throw failed;
+      }
+      this.runtime.host.notify(
+        saved === 1 ? '1 file uploaded.' : saved + ' files uploaded.'
+      );
     },
     // A new item may take the address of a deleted one. Remove the old
     // deletion mark, or Files and other apps would keep hiding it.

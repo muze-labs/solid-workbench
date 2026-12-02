@@ -15,7 +15,7 @@ import {
 import { solidConfirm, solidDialog, solidToast } from '@muze-labs/solid-design';
 import fileDataSource from './data.mjs?source';
 import {
-  describeEntry, listFolder, readDownload, uploadFiles
+  compareEntries, describeEntry, listFolder, readDownload, sortOrders, uploadFiles
 } from './data.mjs';
 import accountTemplate from './account-view.html?template' with { type: 'text' };
 import { AppState } from '@muze-labs/solid-app-data/app-state.mjs';
@@ -122,6 +122,14 @@ const definition = {
     muzeSolidFilesSearchButton: { 'aria-expanded': 'false' },
     muzeSolidFilesSearchQuery: '',
     muzeSolidFilesSearchResults: '',
+    muzeSolidFilesSortButton: {
+      'aria-label': 'Sort folder: Name (A–Z)',
+      title: 'Sort folder: Name (A–Z)'
+    },
+    muzeSolidFilesSortNameAsc: { 'aria-current': 'true' },
+    muzeSolidFilesSortNameDesc: { 'aria-current': null },
+    muzeSolidFilesSortModifiedDesc: { 'aria-current': null, disabled: '' },
+    muzeSolidFilesSortModifiedAsc: { 'aria-current': null, disabled: '' },
     muzeSolidFilesWriteTools: { disabled: '' },
     muzeSolidFilesDeleteTools: { disabled: '' },
     muzeSolidFilesTrashEntries: [],
@@ -186,6 +194,8 @@ const definition = {
     viewResourceCapability,
     listFolder,
     describeEntry,
+    compareEntries,
+    sortOrders,
     readDownload,
     uploadFiles,
     AppState,
