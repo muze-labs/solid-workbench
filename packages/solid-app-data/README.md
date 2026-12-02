@@ -77,6 +77,21 @@ an operation, closing it afterward. Interactive operations must start from a
 user gesture. Background operations pass `interactive:false` and never open one.
 See the suite README for known scope and manual sign-in verification still needed.
 
+`session.client` sends the login (Solid-OIDC access token) with every write
+(PUT, POST, PATCH, DELETE), so each write and its body are sent once. Reads
+add the login only after the server answers 401 or 403, so public reads do not
+identify the user. Send notifications to a Linked Data Notifications inbox with
+`session.inboxClient`, which adds the login only on such a challenge.
+
+A `WAC-Allow` header describes the agent that sent the request (WAC §6.1), so
+an anonymous response to a public resource does not show the signed-in user's
+access. Make requests whose `WAC-Allow` decides what the user may do through
+`session.sendAsUser((client) => client.head(url))`. It returns
+`{ result, asUser }`: the request carries the login when one is stored and
+usable without asking the user to sign in. Otherwise it is sent as usual and
+`asUser` is `false`; treat the reported access as unknown and let the Pod
+decide when the user writes.
+
 `session.logout()` disables that session/client, closes its reserved popup and
 clears the account's OAuth2/ID-token values through Metro's public stores. It
 preserves issuer discovery/client registration, other accounts and user data.

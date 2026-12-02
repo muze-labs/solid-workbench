@@ -83,10 +83,13 @@ export class LinkedAddressBook {
         );
       }
       let document;
+      let asUser;
       try {
-        document = await session.perform(() =>
-          loadDocument(session.client, url)
-        );
+        // Read as the signed-in user, so a public card reports the user's
+        // own access in WAC-Allow.
+        ({ result: document, asUser } = await session.perform(() =>
+          session.sendAsUser((client) => loadDocument(client, url))
+        ));
       }
       catch (error) {
         if (!(error instanceof TypeError) || !(await source.load())) {
@@ -96,7 +99,7 @@ export class LinkedAddressBook {
       }
       new StateGraph(document.source, url).assertWritable();
       await source.save(document.source);
-      await this.rememberAccess(url, document.wacAllow);
+      await this.rememberAccess(url, asUser ? document.wacAllow : null);
       return document.graph;
     }
     const text = await source.load();
@@ -135,11 +138,15 @@ export class LinkedAddressBook {
       throw new Error('people: Reconnect to this book to check access.');
     }
     const url = documentUrl(id);
-    const response = await session.perform(() => session.client.head(url));
+    const { result: response, asUser } = await session.perform(() =>
+      session.sendAsUser((client) => client.head(url))
+    );
     if (!response.ok) {
       throw new Error('people: Could not check access to this card.');
     }
-    await this.rememberAccess(url, response.headers.get('WAC-Allow'));
+    await this.rememberAccess(
+      url, asUser ? response.headers.get('WAC-Allow') : null
+    );
   }
 
   async open(session) {

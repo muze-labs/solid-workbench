@@ -23,6 +23,24 @@ textContent += Array.from(
 let unavailable = false;
 let blocked = false;
 let readOnly = false;
+// Like a Community Solid Server with SolidOS: when a request accepts HTML at
+// full preference through text/html or text/*, it answers with its own HTML
+// interface instead of the file. */* alone gets the file.
+function wantsHtmlView(accept = '') {
+  let textWeight = 0;
+  for (const part of accept.split(',')) {
+    const [range, ...parameters] = part.split(';').map((value) => value.trim());
+    const quality = parameters.find((parameter) => parameter.startsWith('q='));
+    const weight = quality ? Number(quality.slice(2)) : 1;
+    if (range === 'text/html') {
+      return weight === 1;
+    }
+    if (range === 'text/*') {
+      textWeight = weight;
+    }
+  }
+  return textWeight === 1;
+}
 const writes = [];
 let deletionMetadata = null;
 let deletionValidator = false;
@@ -126,6 +144,11 @@ const server = createServer(async (request, response) => {
     }
     if (unavailable) {
       response.writeHead(503).end('Unavailable');
+      return;
+    }
+    if (wantsHtmlView(request.headers.accept)) {
+      response.setHeader('Content-Type', 'text/html');
+      response.end('<!doctype html><title>SolidOS</title>');
       return;
     }
     response.setHeader('Content-Type', 'text/plain');

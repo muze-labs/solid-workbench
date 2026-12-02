@@ -37,6 +37,11 @@ function fixture() {
   const session = {
     webId: owner,
     perform: (operation) => operation(),
+    // A session without an issuer: every request is the user's own.
+    signedIn: true,
+    sendAsUser: async (send) => ({
+      result: await send(session.client), asUser: session.signedIn
+    }),
     client: {
       head: async () => new Response(null),
       get: async (url) =>
@@ -493,6 +498,26 @@ test('reported read-only card access survives reload and can be checked again', 
   session.client.head = async () => new Response(null, { headers: { 'WAC-Allow': 'future="unknown", user="read write"' } });
   await next.checkAccess(cardId, session);
   assert.equal(next.canEdit(cardId), true);
+});
+
+test('a public card read without the login leaves its access unknown, not read-only', async () => {
+  const { book, session } = fixture();
+  // The login is unavailable, so the Pod describes an anonymous reader.
+  session.signedIn = false;
+  const get = session.client.get;
+  session.client.get = async (url) => {
+    const response = await get(url);
+    response.headers.set('WAC-Allow', 'public="read", user="read"');
+    return response;
+  };
+  session.client.head = async () => new Response(null, {
+    headers: { 'WAC-Allow': 'public="read", user="read"' }
+  });
+  await book.open(session);
+  await book.card(cardId, session);
+  assert.equal(book.canEdit(cardId), true, 'The Pod decides on the write.');
+  await book.checkAccess(cardId, session);
+  assert.equal(book.canEdit(cardId), true);
 });
 
 test('new named organisations and their later edits survive offline reopening', async () => {

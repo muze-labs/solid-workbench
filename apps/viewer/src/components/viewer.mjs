@@ -315,10 +315,14 @@ export const muzeSolidViewer = {
           this.api.requireOk(
             await client.get(url, {
               headers: {
-                // A text wildcard also permits a server's HTML view of RDF.
+                // Rank HTML below other text: a Pod with its own HTML
+                // interface (such as SolidOS) sends that interface instead of
+                // the file when HTML is as welcome as the file's own type.
+                // An HTML file still arrives, as its only representation.
                 Accept: new URL(url).pathname.toLowerCase().endsWith('.ttl')
                   ? 'text/turtle'
-                  : 'text/*,image/png,image/jpeg,image/gif,image/webp'
+                  : 'text/*,text/html;q=0.1,' +
+                    'image/png,image/jpeg,image/gif,image/webp'
               }
             })
           );

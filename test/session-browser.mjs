@@ -170,6 +170,32 @@ const server = createServer(async (request, response) => {
       });
       return;
     }
+    if (path.startsWith('/fixture/public/')) {
+      // A public folder the user may write to. As on a WAC Pod, its
+      // WAC-Allow describes whoever sent the request.
+      const authorized =
+        access.has(request.headers.authorization?.slice(5)) &&
+        validProof(request);
+      calls.push({ path, method: request.method, authorized, public: true });
+      const reads = ['GET', 'HEAD'].includes(request.method);
+      if (!reads && !authorized) {
+        response.writeHead(401, { 'WWW-Authenticate': 'DPoP' }).end();
+        return;
+      }
+      response.setHeader('WAC-Allow', authorized
+        ? 'user="read write append", public="read"'
+        : 'user="read", public="read"');
+      if (request.method === 'PUT') {
+        for await (const _chunk of request) {
+          // Read the whole upload before answering.
+        }
+        response.writeHead(201).end();
+        return;
+      }
+      response.setHeader('Content-Type', 'text/turtle');
+      response.end('<> a <http://www.w3.org/ns/ldp#BasicContainer>.');
+      return;
+    }
     if (path.startsWith('/fixture/')) {
       const authorized =
         access.has(request.headers.authorization?.slice(5)) &&
@@ -616,6 +642,44 @@ try {
   assert.equal(
     calls.filter((call) => call.grant === 'refresh_token').length,
     1
+  );
+
+  // A signed-in user's access to a public folder comes from a request that
+  // carries the login. Ordinary reads stay anonymous, and an upload is sent
+  // once, with the login.
+  const beforePublic = calls.length;
+  const publicAccess = await page.evaluate(async () => {
+    const folder = location.origin + '/fixture/public/';
+    const session = window.solidProfile.host.session;
+    const read = await session.perform(() => session.client.get(folder));
+    const { result, asUser } = await session.perform(() =>
+      session.sendAsUser((client) => client.head(folder))
+    );
+    const upload = await session.perform(() =>
+      session.client.put(folder + 'upload.txt', {
+        body: 'Uploaded once',
+        headers: { 'Content-Type': 'text/plain' }
+      })
+    );
+    return {
+      readAccess: read.headers.get('WAC-Allow'),
+      userAccess: result.headers.get('WAC-Allow'),
+      asUser,
+      uploadStatus: upload.status
+    };
+  });
+  assert.deepEqual(publicAccess, {
+    readAccess: 'user="read", public="read"',
+    userAccess: 'user="read write append", public="read"',
+    asUser: true,
+    uploadStatus: 201
+  });
+  assert.deepEqual(
+    calls.slice(beforePublic)
+      .filter((call) => call.public)
+      .map(({ method, authorized }) => [method, authorized]),
+    [['GET', false], ['HEAD', true], ['PUT', true]],
+    'Only the access check and the write carry the login; the upload is sent once.'
   );
 
   // A rejected refresh restarts only the pending conditional write.

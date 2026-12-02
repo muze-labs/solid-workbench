@@ -332,6 +332,74 @@ To do: add that line (a test change, so in a cycle), and find which earlier
 step leaves the page without focus, in case other steps depend on focus
 events too.
 
+## Next: Files deletion choices and undo
+
+Maintainer direction, 2 December 2026, while reviewing
+[CYC383](../.spiral/cycles/CYC-20261202-QG24H-383.md) on a Community Solid
+Server Pod. Folder deletion failed there: the root advertises a `.meta`
+description resource, but writing the `lm:deleted` marker to it is refused
+("Your Pod is not providing the version information needed for a safe save").
+The maintainer chose a separate cycle for this, after CYC383.
+
+> If a folder is empty, just delete it. If a server doesn't support
+> link-metadata, note that once and ask the user permission to do a normal
+> delete. If a folder has contents, ask for permission to remove all contents.
+
+> destructive deletes only after confirmation, and only if link metadata is
+> not supplied. Destructive deletes should always be an option, even if link
+> metadata is available
+
+> I think for delete, we could store a copy locally, so the user does have an
+> undo option, even after destructive delete.
+
+Decisions confirmed by the maintainer:
+
+- **Default delete** writes the link-metadata deletion marker when the
+  folder's description resource accepts it. Write the marker as an N3 Patch
+  insert where `Accept-Patch` lists `text/n3` (Solid Protocol 0.11 §5.3.1),
+  so no strong ETag is needed; fall back to the conditional PUT.
+- **Link metadata unsupported** means no description resource is advertised,
+  or the marker write is refused or impossible. Remember this per storage,
+  tell the user once, and offer a normal delete after confirmation. Never
+  delete automatically after a failure.
+- **Permanent delete is always available**, also where link metadata works,
+  and always confirmed.
+- **An empty folder** gets a plain delete with a normal confirmation, also
+  where link metadata works.
+- **A folder with contents** is removed only after the user permits removing
+  everything inside. Servers refuse DELETE on a non-empty container with 409
+  (Solid Protocol 0.11 §5.4), so Files deletes deepest first and stops at the
+  first failure, reporting what remains. The storage root cannot be deleted
+  (405).
+- **Undo:** keep a local copy of what a destructive delete removes, so it can
+  be restored. To design: browser storage limits for large or recursive
+  deletes, how long copies are kept and where the user finds them, and what a
+  restore can bring back (contents and type, not access rules or
+  server-managed metadata; never overwrite a resource created since).
+
+This revises the deletion rules in `AGENTS.md` (Files physically deleting only
+regular files, and never sending DELETE after a failed metadata write); update
+that text in the cycle.
+
+## Next Files list cycle: sorting and upload progress
+
+Reported by the maintainer on 2 December 2026 during the CYC383 review, to
+follow the deletion cycle or be grouped with it as the maintainer chooses:
+
+- **Sorting.** *"the order of files and folders is rather random. I think
+  sorting by alphabet by default, and option to sort by mtime if available
+  would be nice"*. Today the list keeps the order of the parsed
+  `ldp:contains` triples; the Files list model filters but never sorts.
+  Confirmed: folders first, then files, each group in the chosen order.
+  Default alphabetical (proposed: case-insensitive and number-aware, so
+  "file2" precedes "file10"); optional sort by modified time
+  (`dcterms:modified` or `stat:mtime`, which Files already reads), proposed
+  newest first with entries lacking a time last. Add the order as a model
+  option with a jaqt ordering in the existing model effect; a labelled native
+  control; proposed to remember the choice on the device.
+- **Upload progress.** *"upload does work, but doesn't show a progress bar
+  during upload, or any indication."*
+
 ## Applications
 
 ### Calendar
@@ -1107,6 +1175,14 @@ recovery states that currently show text beside the marker.
 Reduce avoidable challenge-first requests while the user is signed in. Current
 sessions force authorization for writes; reads can still encounter a 401 before
 authorization is attempted. The maintainer reports many visible 401 responses.
+
+Correction, 2 December 2026
+([CYC383](../.spiral/cycles/CYC-20261202-QG24H-383.md)): writes were not
+forced before CYC383. The session's `forceAuthorizationForWrites` option was
+read by no installed library, so writes were also sent anonymously first.
+CYC383 sends the login with every write (except inbox notifications) and with
+access checks whose `WAC-Allow` decides what the user may do. Ordinary reads
+still wait for a challenge; the proposal below remains open.
 
 Evaluate Metro force authorization for requests to the current storage Pod. A
 preferred candidate to investigate is remembering which origins return a 401

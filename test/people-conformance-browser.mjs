@@ -353,6 +353,10 @@ try {
     const session = {
       webId: owner,
       perform: (operation) => operation(),
+      // A session without an issuer: every request is the user's own.
+      sendAsUser: async (send) => ({
+        result: await send(session.client), asUser: true
+      }),
       client: {
         get: async (target) =>
           new Response(bodies.get(target), {
