@@ -203,6 +203,12 @@ try {
   await page.send('Runtime.enable');
   await page.ready();
   await wait('window.solidLauncher?.store');
+  await evaluate(`(async () => {
+    localStorage.setItem('solid-apps.onboarding', 'local');
+    if (document.querySelector('.connect-dialog')?.open) {
+      await solidLauncher.host.view.commands.call('closeConnect');
+    }
+  })()`);
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 390,
     height: 844,
@@ -445,6 +451,12 @@ try {
   await page.send('Page.reload');
   await page.ready();
   await wait('window.solidLauncher?.store');
+  await evaluate(`(async () => {
+    localStorage.setItem('solid-apps.onboarding', 'local');
+    if (document.querySelector('.connect-dialog')?.open) {
+      await solidLauncher.host.view.commands.call('closeConnect');
+    }
+  })()`);
   await wait(
     'document.querySelectorAll(".muze-solid-launcher-screen:not([hidden])").length===2'
   );
@@ -633,6 +645,12 @@ try {
   await page.send('Page.reload');
   await page.ready();
   await wait('window.solidLauncher?.store');
+  await evaluate(`(async () => {
+    localStorage.setItem('solid-apps.onboarding', 'local');
+    if (document.querySelector('.connect-dialog')?.open) {
+      await solidLauncher.host.view.commands.call('closeConnect');
+    }
+  })()`);
   await wait('solidLauncher.ui.data.shortcuts.length===5');
   assert.deepEqual(
     await evaluate(
@@ -739,6 +757,12 @@ try {
   await page.send('Page.reload');
   await page.ready();
   await wait('window.solidLauncher?.store');
+  await evaluate(`(async () => {
+    localStorage.setItem('solid-apps.onboarding', 'local');
+    if (document.querySelector('.connect-dialog')?.open) {
+      await solidLauncher.host.view.commands.call('closeConnect');
+    }
+  })()`);
   await wait('solidLauncher.ui.runtime.launcherScreens.state.data.length===1');
   await evaluate(`solidLauncher.ui.actions.swbMoveShortcut(
     solidLauncher.ui.data.shortcuts.find(row=>row.group).id,null,false,'')`);

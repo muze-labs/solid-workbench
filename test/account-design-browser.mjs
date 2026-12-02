@@ -44,7 +44,11 @@ const server = createServer(async (req, res) => {
         ? 'text/css'
         : path.endsWith('.svg')
           ? 'image/svg+xml'
-          : 'text/html';
+          : path.endsWith('.jpg')
+            ? 'image/jpeg'
+            : path.endsWith('.ttl')
+              ? 'text/turtle'
+              : 'text/html';
     res.setHeader('Content-Type', type);
     res.end(await readFile(file));
   }
@@ -100,10 +104,13 @@ try {
       language: 'en' }
   };
   const show = (state) => evalJs('swbAccountApp.actions.swb_accountState(' +
-    JSON.stringify(state) + ');');
-  const waitForView = (view) => waitFor(
-    '!document.querySelector("[data-swb-account-view=' + view + ']")?.hidden'
-  );
+    JSON.stringify(state) + '); await swbAccountApp.binding.whenIdle();');
+  const waitForView = async (view) => {
+    await waitFor(
+      '!document.querySelector("[data-swb-account-view=' + view + ']")?.hidden'
+    );
+    await evalJs('await swbAccountApp.binding.whenIdle();');
+  };
   const stepTitle = () => evalJs(
     'return document.querySelector(".solid-title").textContent.trim();'
   );
@@ -112,14 +119,110 @@ try {
   await waitForView('standalone');
   assert.deepEqual(await evalJs(visibleView), ['standalone']);
 
-  // Signed out: one step that accepts a WebID or a provider address.
+  // First visit: welcome with three ways on, get a pod with 6 providers, handoff.
   await show({ ...baseState, owner: '', webId: '', status: 'Sign in',
-    connection: 'signed-out', hasSession: false, name: '', controls: { hidden: '' } });
+    connection: 'signed-out', signedOut: false, hasSession: false, name: '',
+    controls: { hidden: '' } });
+  await waitForView('welcome');
+  assert.deepEqual(await evalJs(visibleView), ['welcome']);
+  assert.equal(await stepTitle(), 'welcome');
+  const welcomeInfo = await evalJs(`
+    const view = document.querySelector('[data-swb-account-view=welcome]');
+    return {
+      rows: [...view.querySelectorAll('.account-ways .solid-row')]
+        .map((row) => row.textContent.replace(/\\s+/g, ' ').trim()),
+      overflowX: document.documentElement.scrollWidth > innerWidth
+    };
+  `);
+  assert.equal(welcomeInfo.rows.length, 3);
+  assert.match(welcomeInfo.rows[0], /^sign in/);
+  assert.match(welcomeInfo.rows[1], /^get a pod/);
+  assert.match(welcomeInfo.rows[2], /^not now/);
+  assert.equal(welcomeInfo.overflowX, false, 'Welcome fits a 390px phone.');
+
+  // Get a pod: randomized 6 providers + organisation + own, never preselected.
+  await evalJs('document.querySelector("[data-swb-account-view=welcome] [data-simply-value=getpod]").click();');
+  await waitForView('getpod');
+  assert.equal(await stepTitle(), 'get a pod');
+  await waitFor('document.querySelectorAll("[data-swb-account-view=getpod] input[name=provider]").length === 8');
+  const getpodInfo = await evalJs(`
+    const view = document.querySelector('[data-swb-account-view=getpod]');
+    const inputs = [...view.querySelectorAll('input[name=provider]')];
+    const links = [...view.querySelectorAll('.solid-checklist a:not([hidden])')];
+    return {
+      values: inputs.map((input) => input.value),
+      anyChecked: inputs.some((input) => input.checked),
+      linkCount: links.length,
+      linksNewTab: links.every((link) => link.target === '_blank' && link.rel.includes('noopener')),
+      overflowX: document.documentElement.scrollWidth > innerWidth
+    };
+  `);
+  assert.equal(getpodInfo.anyChecked, false, 'No provider is preselected.');
+  assert.equal(getpodInfo.linkCount, 6);
+  assert.equal(getpodInfo.linksNewTab, true);
+  assert.equal(getpodInfo.overflowX, false, 'Get a pod fits a 390px phone.');
+  assert.deepEqual(getpodInfo.values.slice(-2), ['organisation', 'own']);
+  assert.deepEqual(
+    [...getpodInfo.values.slice(0, 6)].sort(),
+    [
+      'brolly.id',
+      'data-pod',
+      'inrupt-pod-spaces',
+      'privatedatapod.com',
+      'redpencil.io',
+      'solid.openlinksw.com'
+    ]
+  );
+
+  // Submitting get a pod without choosing shows the error and focuses the first radio.
+  await evalJs('document.querySelector("[data-swb-account-view=getpod] button[type=submit]").click();');
+  await waitFor('!document.querySelector("#swb-account-provider-error").hidden');
+  assert.equal(await evalJs('return document.activeElement.name;'), 'provider');
+
+  // Selecting my work or school goes to sign in; Back returns to get a pod.
+  await evalJs(`
+    const radio = document.querySelector('input[name=provider][value=organisation]');
+    radio.click();
+    document.querySelector('[data-swb-account-view=getpod] button[type=submit]').click();
+  `);
+  await waitForView('signin');
+  await evalJs('document.querySelector("[data-swb-account-view=signin] [data-simply-command=swb_accountBack]").click();');
+  await waitForView('getpod');
+
+  // Selecting a hosted provider goes to handoff, opens in a new tab, and prefills sign in.
+  await evalJs(`
+    window.__opened = [];
+    window.open = (url, target, features) => {
+      window.__opened.push({ url, target, features });
+      return null;
+    };
+    const radio = document.querySelector('input[name=provider][value="redpencil.io"]');
+    radio.click();
+    document.querySelector('[data-swb-account-view=getpod] button[type=submit]').click();
+  `);
+  await waitForView('handoff');
+  assert.equal(await stepTitle(), 'at redpencil.io');
+  assert.equal(await evalJs('return document.querySelector("[data-simply-field=swb_accountMadeVisibility]").hidden;'), true);
+  await evalJs('document.querySelector("[data-simply-command=swb_accountOpenProvider]").click();');
+  await waitFor('!document.querySelector("[data-simply-field=swb_accountMadeVisibility]").hidden');
+  assert.deepEqual(await evalJs('return window.__opened;'), [{
+    url: 'https://solid.redpencil.io/', target: '_blank', features: 'noopener'
+  }]);
+  await evalJs('document.querySelector("[data-simply-command=swb_accountMadeSignIn]").click();');
+  await waitForView('signin');
+  assert.equal(await evalJs('return document.querySelector("[name=webId]").value;'), 'solid.redpencil.io');
+
+  // Signed out after logging out: opens directly on sign in with get a pod link.
+  await show({ ...baseState, owner: '', webId: '', status: 'Sign in',
+    connection: 'signed-out', signedOut: true, hasSession: false, name: '',
+    controls: { hidden: '' } });
   await waitForView('signin');
   assert.deepEqual(await evalJs(visibleView), ['signin']);
   assert.equal(await stepTitle(), 'sign in');
   assert.equal(await evalJs('return document.querySelector(' +
-    '"[data-swb-account-view=signin] [data-simply-command=swb_accountBack]").textContent.trim();'), 'Cancel');
+    '"[data-swb-account-view=signin] [data-simply-command=swb_accountBack]").textContent.trim();'), 'Back');
+  assert.match(await evalJs('return document.querySelector(' +
+    '"[data-swb-account-view=signin] .account-other").textContent;'), /new to Solid\? get a pod/);
 
   await evalJs('await swbAccountApp.actions.swb_focusAccountView();');
   assert.equal(await evalJs('return document.activeElement.name;'), 'webId');
@@ -181,9 +284,15 @@ try {
   assert.equal(await evalJs('return document.querySelector("[name=webId]").value;'), owner);
 
   // The account corner: profile, account and preferences.
+  // Non-Workbench apps do not auto-open onboarding on first visit.
   await page.send('Page.navigate', { url: origin + '/people/' });
   await page.ready();
   await waitFor('window.solidPeople?.host?.view');
+  assert.equal(
+    await evalJs('return Boolean(document.querySelector(".connect-dialog")?.open);'),
+    false,
+    'Non-Workbench apps do not auto-open onboarding.'
+  );
   const corner = await evalJs(`
     const menu = document.querySelector('#muze-solid-ui-account-menu');
     return {
@@ -198,7 +307,54 @@ try {
   await evalJs('solidPeople.host.view.data.logoutVisibility = { hidden: null };');
   await waitFor('document.querySelector("#muze-solid-ui-account-menu li:not([hidden]) .solid-menu-item")?.textContent.trim() === "profile"');
 
-  console.log('PASS: Account views, log-out review, switch account, phone fit and account corner menu.');
+  // Workbench first visit: auto-opens Account on welcome; "not now" remembers locally.
+  await evalJs('localStorage.clear();');
+  await page.send('Page.navigate', { url: origin + '/workbench/' });
+  await page.ready();
+  await waitFor(`
+    (() => {
+      const dialog = document.querySelector('.connect-dialog');
+      const frame = document.querySelector('.muze-solid-ui-account-frame');
+      return Boolean(
+        dialog?.open && frame && !frame.hidden &&
+        frame.contentWindow?.swbAccountApp?.runtime.accountView === 'welcome'
+      );
+    })()
+  `);
+  await evalJs(`
+    const frame = document.querySelector('.muze-solid-ui-account-frame');
+    frame.contentDocument.querySelector('[data-simply-command=swb_accountLocal]').click();
+  `);
+  await waitFor('!document.querySelector(".connect-dialog").open');
+  assert.equal(await evalJs('return localStorage.getItem("solid-apps.onboarding");'), 'local');
+  await waitFor('document.querySelector(".solid-toast:not([hidden])")?.textContent.includes("Working on this device")');
+
+  // Reloading Workbench after "not now" does not auto-open onboarding.
+  await page.send('Page.navigate', { url: origin + '/workbench/' });
+  await page.ready();
+  await waitFor('window.solidLauncher?.store');
+  assert.equal(
+    await evalJs('return Boolean(document.querySelector(".connect-dialog")?.open);'),
+    false,
+    'Workbench does not reopen onboarding after choosing not now.'
+  );
+
+  // Logged-out visitor on Workbench gets sign in directly.
+  await evalJs('localStorage.setItem("solid-apps.onboarding", "signed-out");');
+  await page.send('Page.navigate', { url: origin + '/workbench/' });
+  await page.ready();
+  await waitFor(`
+    (() => {
+      const dialog = document.querySelector('.connect-dialog');
+      const frame = document.querySelector('.muze-solid-ui-account-frame');
+      return Boolean(
+        dialog?.open && frame && !frame.hidden &&
+        frame.contentWindow?.swbAccountApp?.runtime.accountView === 'signin'
+      );
+    })()
+  `);
+
+  console.log('PASS: Account onboarding, welcome, get a pod, handoff, log-out review, phone fit and Workbench first-visit auto-open.');
 }
 finally {
   await browser.close();

@@ -1,11 +1,15 @@
 import template from '../controls.html?template' with { type: 'text' };
 import styles from './account.css' with { type: 'text' };
+import { findProvider, shuffledProviders } from '../providers.mjs';
 import { pictureColorStyle, profileInitials } from '@muze-labs/solid-profile/colours.mjs';
 const views = {
   standalone: 'account',
+  welcome: 'welcome',
   connection: 'account',
   signin: 'sign in',
   'signin-again': 'sign in again',
+  getpod: 'get a pod',
+  handoff: 'get a pod',
   logout: 'log out',
   waiting: 'signing in'
 };
@@ -39,6 +43,12 @@ export const swbAccount = {
       },
       type: 'input', action: 'swb_accountDraft'
     },
+    swbAccountProviderChange: {
+      target() {
+        return this.container;
+      },
+      type: 'change', action: 'swb_accountProviderChange'
+    },
     swbAccountEscape: {
       target: 'window', type: 'keydown', action: 'swb_accountEscape'
     },
@@ -61,10 +71,70 @@ export const swbAccount = {
         return;
       }
       this.data.swb_accountMessage = '';
-      if (view === 'signin' && this.runtime.accountHome !== 'signin') {
+      if (this.runtime.accountView && this.runtime.accountView !== view) {
+        this.runtime.accountTrail.push(this.runtime.accountView);
+      }
+      if (view === 'signin' && this.runtime.hasAccount) {
         this.data.webId = '';
       }
+      if (view === 'getpod') {
+        this.actions.swb_prepareProviders();
+      }
       this.actions.swb_showAccountView(view, true);
+    },
+    swb_accountLocal() {
+      if (this.runtime.busy) {
+        return;
+      }
+      return this.runtime.peer?.call('local', null);
+    },
+    swb_accountChooseProvider(form) {
+      if (this.runtime.busy) {
+        return;
+      }
+      const checked = form.querySelector('input[name=provider]:checked');
+      const choice = checked ? checked.value : '';
+      if (!choice) {
+        this.data.swb_accountProviderError = { hidden: null };
+        form.querySelector('input[name=provider]')?.focus();
+        return;
+      }
+      this.data.swb_accountProviderError = { hidden: '' };
+      this.runtime.accountTrail.push('getpod');
+      if (choice === 'organisation' || choice === 'own') {
+        this.runtime.draftChanged = true;
+        this.data.webId = '';
+        this.actions.swb_showAccountView('signin', true);
+        return;
+      }
+      const provider = findProvider(choice);
+      if (!provider) {
+        return;
+      }
+      this.runtime.chosenProvider = provider;
+      this.data.swb_chosenProviderName = provider.name;
+      this.data.swb_openProviderLabel = 'Open ' + provider.name;
+      this.data.swb_chosenProviderAddress = displayAddress(provider.issuer);
+      this.data.swb_accountMadeVisibility = { hidden: '' };
+      this.actions.swb_showAccountView('handoff', true);
+    },
+    swb_accountOpenProvider() {
+      const provider = this.runtime.chosenProvider;
+      if (!provider) {
+        return;
+      }
+      window.open(provider.url, '_blank', 'noopener');
+      this.data.swb_accountMadeVisibility = { hidden: null };
+    },
+    swb_accountMadeSignIn() {
+      const provider = this.runtime.chosenProvider;
+      if (!provider || this.runtime.busy) {
+        return;
+      }
+      this.runtime.accountTrail.push('handoff');
+      this.runtime.draftChanged = true;
+      this.data.webId = displayAddress(provider.issuer);
+      this.actions.swb_showAccountView('signin', true);
     },
     swb_accountProfile() {
       return this.runtime.peer?.call('profile', { owner: this.runtime.owner });
@@ -78,12 +148,26 @@ export const swbAccount = {
       if (this.runtime.busy) {
         return;
       }
-      if (this.runtime.accountHome === 'signin') {
-        return this.commands.call('swb_accountClose');
+      this.data.swb_accountMessage = '';
+      this.data.swb_accountProviderError = { hidden: '' };
+      const previous = this.runtime.accountTrail.pop();
+      if (previous) {
+        if (previous === 'connection' || previous === 'signin-again') {
+          this.runtime.draftChanged = false;
+          this.data.webId = this.runtime.owner || '';
+        }
+        return this.actions.swb_showAccountView(previous, true);
       }
-      this.runtime.draftChanged = false;
-      this.data.webId = this.runtime.owner || '';
-      this.actions.swb_showAccountView(this.runtime.accountHome, true);
+      if (this.runtime.accountHome === 'connection' ||
+          this.runtime.accountHome === 'signin-again') {
+        this.runtime.draftChanged = false;
+        this.data.webId = this.runtime.owner || '';
+        return this.actions.swb_showAccountView(this.runtime.accountHome, true);
+      }
+      if (this.runtime.accountView !== 'welcome') {
+        return this.actions.swb_showAccountView('welcome', true);
+      }
+      return this.commands.call('swb_accountClose');
     },
     swb_accountDisconnect() {
       return this.actions.swb_accountOperation('disconnect');
@@ -97,10 +181,57 @@ export const swbAccount = {
   },
   actions: {
     swb_initializeAccount() {
+      this.runtime.accountTrail = [];
+      this.runtime.chosenProvider = null;
       this.eventBindings.start();
-      this.actions.swb_showAccountView(parent === window ? 'standalone' : 'signin');
+      this.actions.swb_showAccountView(parent === window ? 'standalone' : 'welcome');
       if (parent !== window) {
         parent.postMessage({ type: 'solid-apps:account-ready' }, location.origin);
+      }
+    },
+    async swb_prepareProviders() {
+      const items = shuffledProviders().map((provider) => ({
+        input: { value: provider.id },
+        name: provider.name,
+        link: {
+          href: provider.url,
+          'aria-label': provider.displayHost + ', ' + provider.name +
+            ' website, in a new tab',
+          hidden: null
+        },
+        displayHost: provider.displayHost,
+        details: ' · ' + provider.organization + ' · ' + provider.location
+      }));
+      items.push(
+        {
+          input: { value: 'organisation' },
+          name: 'my work or school',
+          link: { href: '', 'aria-label': '', hidden: '' },
+          displayHost: '',
+          details: 'If they give you a pod, ask them for its address and ' +
+            'sign in with it.'
+        },
+        {
+          input: { value: 'own' },
+          name: 'my own server',
+          link: { href: '', 'aria-label': '', hidden: '' },
+          displayHost: '',
+          details: 'Install a Solid server where you like, then sign in ' +
+            'with its address.'
+        }
+      );
+      this.data.swb_accountProviders = items;
+      this.data.swb_accountProviderError = { hidden: '' };
+      await this.binding.whenIdle();
+      for (const radio of this.container.querySelectorAll(
+        'input[name=provider]'
+      )) {
+        radio.checked = false;
+      }
+    },
+    swb_accountProviderChange(event) {
+      if (event.target.name === 'provider') {
+        this.data.swb_accountProviderError = { hidden: '' };
       }
     },
     async swb_accountOffer(event) {
@@ -140,7 +271,7 @@ export const swbAccount = {
         return;
       }
       this.runtime.accountView = view;
-      const switching = view === 'signin' && this.runtime.accountHome !== 'signin';
+      const switching = view === 'signin' && Boolean(this.runtime.hasAccount);
       this.data.swb_accountKnownVisibility = {
         hidden: !switching && this.data.swb_accountKnown.length ? null : ''
       };
@@ -156,7 +287,8 @@ export const swbAccount = {
       }
     },
     swb_accountHeading() {
-      const { accountView, owner, accountProvider } = this.runtime;
+      const { accountView, hasAccount, accountProvider, chosenProvider } =
+        this.runtime;
       let context = 'Solid Workbench';
       let title = views[accountView];
       if (accountView === 'logout' || accountView === 'signin-again') {
@@ -164,7 +296,16 @@ export const swbAccount = {
       }
       else if (accountView === 'signin') {
         context = this.runtime.signedOut ? 'logged out' :
-          owner ? 'switch account' : 'Solid Workbench';
+          hasAccount ? 'switch account' : 'welcome';
+      }
+      else if (accountView === 'getpod') {
+        context = 'welcome';
+      }
+      else if (accountView === 'handoff') {
+        context = 'get a pod';
+        if (chosenProvider) {
+          title = 'at ' + chosenProvider.name;
+        }
       }
       else if (accountView === 'waiting' && accountProvider) {
         context = 'sign in';
@@ -191,24 +332,19 @@ export const swbAccount = {
       this.runtime.signedOut = state.signedOut;
       this.runtime.accountIssuer = state.issuer;
       const hasAccount = state.controls.hidden === null;
+      this.runtime.hasAccount = hasAccount;
       const needsSignIn = state.connection === 'sign-in-again';
       const canConnect = state.connection === 'disconnected' ||
         state.connection === 'not-authorized';
       const previousHome = this.runtime.accountHome;
       this.runtime.accountHome = hasAccount
-        ? (needsSignIn ? 'signin-again' : 'connection') : 'signin';
-      if (!this.runtime.busy && (!previousHome ||
-          this.runtime.accountView === previousHome)) {
-        this.actions.swb_showAccountView(
-          this.runtime.accountHome, Boolean(previousHome && previousHome !== this.runtime.accountHome)
-        );
-      }
-      if (!this.runtime.draftChanged && this.runtime.accountHome === 'signin') {
+        ? (needsSignIn ? 'signin-again' : 'connection')
+        : (state.signedOut || Boolean(state.webId) ? 'signin' : 'welcome');
+      if (!this.runtime.draftChanged && !hasAccount) {
         this.data.webId = state.webId || '';
       }
       this.data.swb_accountOwner = hasAccount ? displayAddress(state.owner, true) : '';
       this.data.swb_accountName = state.name || state.owner;
-      this.actions.swb_accountHeading();
       this.data.swb_accountInitials = {
         'data-initials': profileInitials(state.name || state.owner),
         style: pictureColorStyle(state.backgroundColor, state.highlightColor)
@@ -234,7 +370,7 @@ export const swbAccount = {
         hidden: state.issuer && state.connection !== 'not-authorized' ? null : ''
       };
       this.data.swb_accountControls = state.controls;
-      this.data.swb_accountBackLabel = hasAccount ? 'Back' : 'Cancel';
+      this.data.swb_accountBackLabel = 'Back';
       this.data.swb_accountConnectRow = { hidden: canConnect ? null : '' };
       this.data.swb_accountDisconnectRow = {
         hidden: state.hasSession && state.connection !== 'disconnected'
@@ -248,11 +384,21 @@ export const swbAccount = {
             style: pictureStyle
           }
         }));
-        const switching = this.runtime.accountView === 'signin' &&
-          this.runtime.accountHome !== 'signin';
+        const switching = this.runtime.accountView === 'signin' && hasAccount;
         this.data.swb_accountKnownVisibility = {
           hidden: !switching && state.accounts.length ? null : ''
         };
+      }
+      if (!this.runtime.busy && (!previousHome ||
+          this.runtime.accountView === previousHome)) {
+        this.runtime.accountTrail = [];
+        this.actions.swb_showAccountView(
+          this.runtime.accountHome,
+          Boolean(previousHome && previousHome !== this.runtime.accountHome)
+        );
+      }
+      else {
+        this.actions.swb_accountHeading();
       }
       this.api.applyPreferences(state.settings);
       this.actions.swb_syncAccountTitleSize();
@@ -330,8 +476,8 @@ export const swbAccount = {
         this.runtime.busy = false;
         if (method === 'connect') {
           this.runtime.accountProvider = '';
-          const next = this.runtime.accountHome === 'signin' || view === 'waiting'
-            ? 'signin' : view;
+          const next = this.runtime.hasAccount && view !== 'waiting'
+            ? view : 'signin';
           this.actions.swb_showAccountView(next, true);
         }
       }

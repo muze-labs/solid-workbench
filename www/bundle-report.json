@@ -1,0 +1,1700 @@
+{
+  "www/assets/account/src/index.js": {
+    "gzipBytes": 8451,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/account/src/controls.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/account/src/components/account.css",
+      "apps/account/src/providers.mjs",
+      "apps/account/src/components/account.mjs",
+      "apps/account/src/components/account.mjs?entries",
+      "apps/account/src/features.mjs?entries",
+      "apps/account/src/index.mjs"
+    ]
+  },
+  "www/assets/documents/src/index.js": {
+    "gzipBytes": 53023,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js",
+      "documents/html.js"
+    ],
+    "modules": [
+      "apps/documents/src/annotations.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/documents/src/documents.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/documents/src/documents.css",
+      "apps/documents/src/component.mjs",
+      "apps/documents/src/navigation.mjs",
+      "apps/documents/src/reader-state.mjs",
+      "apps/documents/src/reader-state.mjs?source",
+      "apps/documents/src/component.mjs?entries",
+      "apps/documents/src/features.mjs?entries",
+      "apps/documents/src/annotations.mjs?source",
+      "apps/documents/src/pdf.mjs?source",
+      "apps/documents/src/note-editor.mjs?source",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/documents/src/account-view.html?template",
+      "apps/documents/src/index.mjs"
+    ]
+  },
+  "www/assets/files/src/index.js": {
+    "gzipBytes": 32896,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js"
+    ],
+    "modules": [
+      "apps/files/src/data.mjs?source",
+      "apps/files/src/data.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/account-view.html?template",
+      "apps/files/src/trash.mjs?source",
+      "apps/files/src/pending-deletes.mjs",
+      "apps/files/src/trash.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/resource.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/details.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/file-details.css",
+      "apps/files/src/components/file-details.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/sharing.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/file-sharing.css",
+      "apps/files/src/components/file-sharing.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/file-navigation.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/folder-bar.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/navigation.html",
+      "apps/files/src/components/file-navigation.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/editing.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/file-editing.css",
+      "apps/files/src/components/file-editing.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/resource-picker.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/picker.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/picker-actions.html",
+      "apps/files/src/components/resource-picker.mjs",
+      "apps/files/src/components/lifecycle.mjs",
+      "apps/files/src/components/file-details.mjs?entries",
+      "apps/files/src/components/file-sharing.mjs?entries",
+      "apps/files/src/components/file-navigation.mjs?entries",
+      "apps/files/src/components/file-editing.mjs?entries",
+      "apps/files/src/components/resource-picker.mjs?entries",
+      "apps/files/src/components/lifecycle.mjs?entries",
+      "apps/files/src/features.mjs?entries",
+      "apps/files/src/index.mjs"
+    ]
+  },
+  "www/assets/files/src/settings-entry.js": {
+    "gzipBytes": 2675,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/settings-view.html?template",
+      "apps/files/src/settings-view.mjs",
+      "apps/files/src/settings-view.mjs?entries",
+      "apps/files/src/settings-entry.mjs"
+    ]
+  },
+  "www/assets/hnpwa/src/index.js": {
+    "gzipBytes": 16819,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/account-view.html?template",
+      "apps/hnpwa/src/data.mjs?source",
+      "apps/hnpwa/src/data.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/components/hnpwa-navigation.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/list.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/list-bar.html",
+      "apps/hnpwa/src/components/hnpwa-navigation.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/detail.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/detail-head.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/components/hnpwa-detail.css",
+      "apps/hnpwa/src/components/hnpwa-detail.mjs",
+      "apps/hnpwa/src/components/lifecycle.mjs",
+      "apps/hnpwa/src/components/hnpwa-navigation.mjs?entries",
+      "apps/hnpwa/src/components/hnpwa-detail.mjs?entries",
+      "apps/hnpwa/src/components/lifecycle.mjs?entries",
+      "apps/hnpwa/src/features.mjs?entries",
+      "apps/hnpwa/src/index.mjs"
+    ]
+  },
+  "www/assets/launcher/src/index.js": {
+    "gzipBytes": 46765,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js",
+      "shared/backgrounds.js"
+    ],
+    "modules": [
+      "apps/launcher/src/shortcut-metadata.mjs",
+      "apps/launcher/src/shortcut-metadata.mjs?source",
+      "apps/launcher/src/shortcuts.mjs",
+      "apps/launcher/src/groups.mjs",
+      "apps/launcher/src/groups.mjs?source",
+      "apps/launcher/src/manifests.mjs",
+      "apps/launcher/src/catalog.mjs",
+      "apps/launcher/src/catalog.mjs?source",
+      "apps/launcher/src/backgrounds.mjs?source",
+      "apps/launcher/src/manifests.mjs?source",
+      "packages/solid-app-data/src/workspace-rdf.mjs",
+      "packages/solid-app-data/src/workspace-directory.mjs",
+      "apps/launcher/src/shortcuts.mjs?source",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/account-view.html?template",
+      "packages/solid-app-data/src/workspace-state.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/background.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/background.css",
+      "apps/launcher/src/components/background.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/workspace-home.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/workspace-home.css",
+      "apps/launcher/src/components/workspace-home.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/workspace-controls.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/workspace.html",
+      "apps/launcher/src/components/workspace-controls.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/resource-selection.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/resource-selection.html",
+      "apps/launcher/src/components/resource-selection.mjs",
+      "apps/launcher/src/components/screens.mjs",
+      "apps/launcher/src/components/shortcut-menu.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/shortcuts.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/navigation.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/shortcuts.html?template",
+      "apps/launcher/src/components/shortcuts.mjs",
+      "apps/launcher/src/components/lifecycle.mjs",
+      "apps/launcher/src/components/workspace-settings-service.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/catalog.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/catalog.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/catalog-manual.html",
+      "apps/launcher/src/components/catalog.mjs",
+      "apps/launcher/src/components/background.mjs?entries",
+      "apps/launcher/src/components/workspace-home.mjs?entries",
+      "apps/launcher/src/components/workspace-controls.mjs?entries",
+      "apps/launcher/src/components/resource-selection.mjs?entries",
+      "apps/launcher/src/components/shortcuts.mjs?entries",
+      "apps/launcher/src/components/lifecycle.mjs?entries",
+      "apps/launcher/src/components/workspace-settings-service.mjs?entries",
+      "apps/launcher/src/components/catalog.mjs?entries",
+      "apps/launcher/src/features.mjs?entries",
+      "apps/launcher/src/index.mjs"
+    ]
+  },
+  "www/assets/notebook/src/index.js": {
+    "gzipBytes": 28971,
+    "imports": [
+      "shared/ui.js",
+      "shared/cobalt.js",
+      "notebook/controller.js",
+      "shared/data.js",
+      "shared/document-session.js",
+      "shared/cobalt-html.js",
+      "shared/document-collections.js",
+      "shared/collection-browser.js",
+      "shared/collection-discovery.js"
+    ],
+    "modules": [
+      "apps/notebook/src/document.mjs",
+      "apps/notebook/src/document.mjs?source",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/title.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/title.css",
+      "apps/notebook/src/title.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/notebook.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/notebook.css",
+      "apps/notebook/src/component.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/block-tools.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/block-tools.css",
+      "apps/notebook/src/block-tools.mjs",
+      "apps/notebook/src/rich-text-tools.mjs",
+      "apps/notebook/src/interactions.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/collections.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/collections.css",
+      "apps/notebook/src/collections.mjs",
+      "apps/notebook/src/title.mjs?entries",
+      "apps/notebook/src/component.mjs?entries",
+      "apps/notebook/src/block-tools.mjs?entries",
+      "apps/notebook/src/rich-text-tools.mjs?entries",
+      "apps/notebook/src/interactions.mjs?entries",
+      "apps/notebook/src/collections.mjs?entries",
+      "apps/notebook/src/features.mjs?entries",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/account-view.html?template",
+      "apps/notebook/src/index.mjs"
+    ]
+  },
+  "www/assets/people/src/index.js": {
+    "gzipBytes": 54141,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js",
+      "shared/collection-discovery.js",
+      "shared/profile.js"
+    ],
+    "modules": [
+      "apps/people/src/contact-kinds.mjs",
+      "apps/people/src/phone-import.mjs",
+      "apps/people/src/discover-address-books.mjs",
+      "apps/people/src/book-groups.mjs",
+      "apps/people/src/people-records.mjs",
+      "apps/people/src/address-book-changes.mjs",
+      "apps/people/src/linked-address-book.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/account-view.html?template",
+      "apps/people/src/people-vocabulary.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/person.html?template",
+      "apps/people/src/components/people-editor.mjs",
+      "apps/people/src/components/people-properties.mjs",
+      "apps/people/src/components/people-books.mjs",
+      "apps/people/src/components/people-navigation.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/book-groups.html",
+      "apps/people/src/components/book-groups.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/phone-import.html",
+      "apps/people/src/components/phone-import.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/recipient-picker.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/components/recipient-picker.css",
+      "apps/people/src/components/recipient-picker.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/components/contact-list.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/list.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/toolbar.html?template",
+      "apps/people/src/components/contact-list.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/details.html",
+      "apps/people/src/components/contact-editing.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/components/contact-session.css",
+      "apps/people/src/components/contact-session.mjs",
+      "apps/people/src/components/people-organizations.mjs",
+      "apps/people/src/components/people-editor.mjs?entries",
+      "apps/people/src/components/people-properties.mjs?entries",
+      "apps/people/src/components/people-books.mjs?entries",
+      "apps/people/src/components/people-navigation.mjs?entries",
+      "apps/people/src/components/book-groups.mjs?entries",
+      "apps/people/src/components/phone-import.mjs?entries",
+      "apps/people/src/components/recipient-picker.mjs?entries",
+      "apps/people/src/components/contact-list.mjs?entries",
+      "apps/people/src/components/contact-editing.mjs?entries",
+      "apps/people/src/components/contact-session.mjs?entries",
+      "apps/people/src/components/people-organizations.mjs?entries",
+      "apps/people/src/features.mjs?entries",
+      "packages/solid-app-data/src/collection.mjs?source",
+      "apps/people/src/index.mjs"
+    ]
+  },
+  "www/assets/preferences/src/index.js": {
+    "gzipBytes": 21085,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js",
+      "shared/backgrounds.js"
+    ],
+    "modules": [
+      "apps/preferences/src/components/preferences.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/components/contributions.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/components/contributions.css",
+      "apps/preferences/src/components/contributions.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/components/sections.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/sections.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/settings.html?template",
+      "apps/launcher/src/components/settings-editor.mjs",
+      "apps/launcher/src/settings-sections.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/settings.html?template",
+      "apps/people/src/settings-sections.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/settings.html?template",
+      "apps/files/src/settings-sections.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/profile/src/settings.html?template",
+      "apps/profile/src/settings-sections.mjs",
+      "apps/preferences/src/components/sections.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/components/providers.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/provider.html",
+      "apps/preferences/src/components/providers.mjs",
+      "apps/preferences/src/components/preferences.mjs?entries",
+      "apps/preferences/src/components/sections.mjs?entries",
+      "apps/launcher/src/components/settings-editor.mjs?entries",
+      "apps/launcher/src/settings-sections.mjs?entries",
+      "apps/people/src/settings-sections.mjs?entries",
+      "apps/files/src/settings-sections.mjs?entries",
+      "apps/profile/src/settings-sections.mjs?entries",
+      "apps/preferences/src/components/providers.mjs?entries",
+      "apps/preferences/src/components/contributions.mjs?entries",
+      "apps/preferences/src/features.mjs?entries",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/account-view.html?template",
+      "apps/preferences/src/index.mjs"
+    ]
+  },
+  "www/assets/presenter/src/index.js": {
+    "gzipBytes": 31564,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js",
+      "shared/cobalt.js",
+      "shared/document-collections.js",
+      "shared/document-session.js",
+      "shared/cobalt-html.js",
+      "shared/collection-browser.js",
+      "shared/collection-discovery.js"
+    ],
+    "modules": [
+      "apps/presenter/src/deck-data.mjs",
+      "apps/presenter/src/deck-drafts.mjs",
+      "apps/presenter/src/deck-drafts.mjs?source",
+      "apps/presenter/src/deck-data.mjs?source",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/account-view.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/presenter.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/thumbnail.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/components/presenter.css",
+      "apps/presenter/src/components/presenter.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/regions.html",
+      "apps/presenter/src/components/regions.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/collections.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/collections.css",
+      "apps/presenter/src/previews.mjs",
+      "apps/presenter/src/collections.mjs",
+      "apps/presenter/src/components/presenter.mjs?entries",
+      "apps/presenter/src/components/regions.mjs?entries",
+      "apps/presenter/src/collections.mjs?entries",
+      "apps/presenter/src/previews.mjs?entries",
+      "apps/presenter/src/features.mjs?entries",
+      "apps/presenter/src/index.mjs"
+    ]
+  },
+  "www/assets/profile/src/index.js": {
+    "gzipBytes": 10626,
+    "imports": [
+      "shared/ui.js",
+      "shared/profile.js",
+      "shared/data.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/profile/src/account-view.html?template",
+      "apps/profile/src/public-profile.mjs",
+      "apps/profile/src/save-public-profile.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/profile/src/components/profile-resource.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/profile/src/resource.html",
+      "apps/profile/src/components/profile-resource.mjs",
+      "apps/profile/src/components/lifecycle.mjs",
+      "apps/profile/src/components/profile-capability.mjs",
+      "apps/profile/src/components/profile-resource.mjs?entries",
+      "apps/profile/src/components/lifecycle.mjs?entries",
+      "apps/profile/src/components/profile-capability.mjs?entries",
+      "apps/profile/src/features.mjs?entries",
+      "apps/profile/src/index.mjs"
+    ]
+  },
+  "www/assets/viewer/src/index.js": {
+    "gzipBytes": 16207,
+    "imports": [
+      "shared/ui.js",
+      "shared/cobalt.js",
+      "shared/data.js",
+      "shared/cobalt-html.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/account-view.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/viewer.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/components/viewer.css",
+      "apps/viewer/src/components/viewer.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/text-editor.html",
+      "apps/viewer/src/components/text-editor.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/cobalt-editor.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/components/cobalt-editor.css",
+      "apps/viewer/src/components/cobalt-editor.mjs",
+      "apps/viewer/src/components/viewer.mjs?entries",
+      "apps/viewer/src/components/text-editor.mjs?entries",
+      "apps/viewer/src/components/cobalt-editor.mjs?entries",
+      "apps/viewer/src/features.mjs?entries",
+      "apps/viewer/src/index.mjs"
+    ]
+  },
+  "www/assets/redirect.js": {
+    "gzipBytes": 115,
+    "imports": [
+      "shared/data.js"
+    ],
+    "modules": [
+      "packages/solid-app-data/src/redirect.mjs"
+    ]
+  },
+  "www/assets/inspector/panel.js": {
+    "gzipBytes": 1917,
+    "imports": [
+      "shared/ui.js",
+      "inspector/host.js",
+      "shared/data.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/inspector/panel.css",
+      "packages/solid-app-ui/src/inspector/panel.mjs"
+    ]
+  },
+  "www/assets/design-examples/simplyflow.js": {
+    "gzipBytes": 604,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js"
+    ],
+    "modules": [
+      "packages/solid-design/examples/simplyflow.mjs"
+    ]
+  },
+  "www/assets/shared/ui.js": {
+    "gzipBytes": 90308,
+    "imports": [
+      "shared/data.js"
+    ],
+    "modules": [
+      "node_modules/@muze-labs/simplyflow-state/src/symbols.mjs",
+      "node_modules/@muze-labs/simplyflow-state/src/index.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/item-key.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/render.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/dom.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/transformers.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/index.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/suggest.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/route.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/path.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/command.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/action.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/shortcut.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/dragdrop.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/behavior.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/include.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/composition.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/index.mjs",
+      "node_modules/@muze-labs/simplyflow/src/app.mjs",
+      "node_modules/@muze-labs/simplyflow/src/bind.mjs",
+      "node_modules/@muze-labs/simplyflow-model/src/index.mjs",
+      "node_modules/@muze-labs/simplyflow/src/model.mjs",
+      "node_modules/@muze-labs/simplyflow/src/state.mjs",
+      "packages/simplyflow-events/src/index.mjs",
+      "packages/solid-app-data/src/simply-runtime.mjs",
+      "packages/solid-preferences/src/providers.mjs",
+      "packages/solid-preferences/src/index.mjs",
+      "packages/solid-app-ui/src/inspector/presentation.mjs",
+      "packages/solid-app-ui/src/inspector-entry.mjs",
+      "packages/solid-profile/src/colours.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/components/suite-appearance.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/dialog.css",
+      "packages/solid-design/src/components/dialog.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/confirm.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/confirm.css",
+      "packages/solid-design/src/components/confirm.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/list-details.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/search.css",
+      "packages/solid-design/src/components/list-details.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/dropdown.css",
+      "packages/solid-design/src/components/dropdown.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/toast.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/toast.css",
+      "packages/solid-design/src/components/toast.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/toolbar.css",
+      "packages/solid-design/src/components/toolbar.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/theme.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/anchored-menu.css",
+      "packages/solid-design/src/components/theme.mjs",
+      "packages/solid-design/src/features.mjs",
+      "packages/solid-app-ui/src/components/suite-appearance.mjs",
+      "packages/solid-app-ui/src/components/suite-appearance.mjs?entries",
+      "packages/solid-profile/src/value-preservation.mjs",
+      "packages/solid-profile/src/names.mjs",
+      "packages/solid-profile/src/addresses.mjs",
+      "packages/solid-profile/src/index.mjs",
+      "packages/solid-preferences/src/state.mjs",
+      "packages/solid-preferences/src/consumer.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/components/account.css",
+      "packages/solid-app-ui/src/components/account.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/components/compact-header.css",
+      "packages/solid-app-ui/src/components/app-toolbar.mjs",
+      "packages/solid-app-ui/src/components/session-services.mjs",
+      "packages/solid-app-ui/src/components/account-lifecycle.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/components/capability-dialog.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/capability-dialog.html?template",
+      "packages/solid-app-ui/src/components/capability-dialog.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/components/session-recovery.css",
+      "packages/solid-app-ui/src/components/session-recovery.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/account-dialog.html?template",
+      "packages/solid-app-ui/src/components/account-presenter.mjs",
+      "packages/solid-app-ui/src/components/popover-lifecycle.mjs",
+      "packages/solid-app-ui/src/features.mjs",
+      "packages/solid-app-ui/src/components/account.mjs?entries",
+      "packages/solid-app-ui/src/components/app-toolbar.mjs?entries",
+      "packages/solid-app-ui/src/components/session-services.mjs?entries",
+      "packages/solid-app-ui/src/components/account-lifecycle.mjs?entries",
+      "packages/solid-app-ui/src/components/capability-dialog.mjs?entries",
+      "packages/solid-design/src/components/dialog.mjs?entries",
+      "packages/solid-design/src/components/confirm.mjs?entries",
+      "packages/solid-design/src/components/list-details.mjs?entries",
+      "packages/solid-design/src/components/dropdown.mjs?entries",
+      "packages/solid-design/src/components/toast.mjs?entries",
+      "packages/solid-design/src/components/toolbar.mjs?entries",
+      "packages/solid-design/src/components/theme.mjs?entries",
+      "packages/solid-design/src/features.mjs?entries",
+      "packages/solid-app-ui/src/components/session-recovery.mjs?entries",
+      "packages/solid-app-ui/src/components/account-presenter.mjs?entries",
+      "packages/solid-app-ui/src/components/popover-lifecycle.mjs?entries",
+      "packages/solid-app-ui/src/features.mjs?entries",
+      "packages/solid-app-ui/src/index.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/scrollable-breadcrumbs.css",
+      "packages/solid-preferences/src/drafts.mjs",
+      "node_modules/@muze-labs/simplysolid/src/index.mjs",
+      "packages/solid-app-data/src/simply-solid-runtime.mjs",
+      "packages/solid-app-data/src/collection.mjs"
+    ]
+  },
+  "www/assets/inspector/host.js": {
+    "gzipBytes": 5768,
+    "imports": [
+      "shared/ui.js"
+    ],
+    "modules": [
+      "packages/solid-app-ui/src/inspector/bridge.mjs",
+      "packages/solid-app-ui/src/inspector/data-preview.mjs",
+      "packages/solid-app-ui/src/sidebar-resize.mjs",
+      "packages/solid-app-ui/src/inspector/relationships.mjs",
+      "packages/solid-app-ui/src/inspector/host.mjs"
+    ]
+  },
+  "www/assets/shared/data.js": {
+    "gzipBytes": 127476,
+    "imports": [],
+    "modules": [
+      "packages/solid-app-data/src/capabilities.mjs",
+      "packages/solid-app-data/src/definition.mjs",
+      "node_modules/@muze-nl/oldm-core/src/iri.mjs",
+      "node_modules/@muze-nl/oldm-core/src/oldm.mjs",
+      "node_modules/@muze-labs/oldm-turtle/src/oldm-turtle.mjs",
+      "packages/solid-app-data/src/oldm.mjs",
+      "packages/solid-app-data/src/workspace-settings.mjs",
+      "node_modules/@muze-nl/metro-core/src/metro.mjs",
+      "node_modules/@muze-nl/metro-core/src/index.mjs",
+      "node_modules/@muze-nl/metro-oauth2/node_modules/@muze-nl/assert/src/assert-core.mjs",
+      "node_modules/@muze-nl/metro-oauth2/node_modules/@muze-nl/assert/src/assert.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/tokenstore.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/oauth2.mjs",
+      "node_modules/dpop/build/index.js",
+      "node_modules/@muze-nl/metro-oauth2/src/keysstore.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/oauth2.dpop.mjs",
+      "node_modules/@muze-nl/metro-oidc/node_modules/@muze-nl/assert/src/assert-core.mjs",
+      "node_modules/@muze-nl/metro-oidc/node_modules/@muze-nl/assert/src/assert.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/json.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/thrower.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/oidc.util.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/oidc.discovery.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/oidc.register.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/oidc.store.mjs",
+      "node_modules/jose/dist/webapi/lib/buffer_utils.js",
+      "node_modules/jose/dist/webapi/util/errors.js",
+      "node_modules/jose/dist/webapi/util/base64url.js",
+      "node_modules/jose/dist/webapi/lib/validate.js",
+      "node_modules/jose/dist/webapi/lib/key.js",
+      "node_modules/jose/dist/webapi/lib/content_encryption.js",
+      "node_modules/jose/dist/webapi/lib/key_descriptor.js",
+      "node_modules/jose/dist/webapi/lib/jwe_algorithms.js",
+      "node_modules/jose/dist/webapi/lib/key_management.js",
+      "node_modules/jose/dist/webapi/lib/deflate.js",
+      "node_modules/jose/dist/webapi/lib/jwe_decrypt.js",
+      "node_modules/jose/dist/webapi/jwe/compact/decrypt.js",
+      "node_modules/jose/dist/webapi/jwe/flattened/decrypt.js",
+      "node_modules/jose/dist/webapi/jwe/general/decrypt.js",
+      "node_modules/jose/dist/webapi/lib/jwe_encrypt.js",
+      "node_modules/jose/dist/webapi/jwe/general/encrypt.js",
+      "node_modules/jose/dist/webapi/lib/jws_algorithms.js",
+      "node_modules/jose/dist/webapi/lib/jws_verify.js",
+      "node_modules/jose/dist/webapi/jws/compact/verify.js",
+      "node_modules/jose/dist/webapi/jws/flattened/verify.js",
+      "node_modules/jose/dist/webapi/jws/general/verify.js",
+      "node_modules/jose/dist/webapi/lib/jwt_claims_set.js",
+      "node_modules/jose/dist/webapi/jwt/verify.js",
+      "node_modules/jose/dist/webapi/jwt/decrypt.js",
+      "node_modules/jose/dist/webapi/jwe/compact/encrypt.js",
+      "node_modules/jose/dist/webapi/jwe/flattened/encrypt.js",
+      "node_modules/jose/dist/webapi/lib/jws_sign.js",
+      "node_modules/jose/dist/webapi/jws/compact/sign.js",
+      "node_modules/jose/dist/webapi/jws/flattened/sign.js",
+      "node_modules/jose/dist/webapi/jws/general/sign.js",
+      "node_modules/jose/dist/webapi/jwt/sign.js",
+      "node_modules/jose/dist/webapi/jwt/encrypt.js",
+      "node_modules/jose/dist/webapi/lib/key_algorithm.js",
+      "node_modules/jose/dist/webapi/lib/asn1.js",
+      "node_modules/jose/dist/webapi/key/export.js",
+      "node_modules/jose/dist/webapi/jwk/thumbprint.js",
+      "node_modules/jose/dist/webapi/jwk/embedded.js",
+      "node_modules/jose/dist/webapi/jwks/local.js",
+      "node_modules/jose/dist/webapi/jwks/remote.js",
+      "node_modules/jose/dist/webapi/jwt/unsecured.js",
+      "node_modules/jose/dist/webapi/key/import.js",
+      "node_modules/jose/dist/webapi/util/decode_protected_header.js",
+      "node_modules/jose/dist/webapi/util/decode_jwt.js",
+      "node_modules/jose/dist/webapi/key/generate_key_pair.js",
+      "node_modules/jose/dist/webapi/key/generate_secret.js",
+      "node_modules/jose/dist/webapi/index.js",
+      "node_modules/@muze-nl/metro-oidc/src/oidc.jwt.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/oidcmw.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/index.mjs",
+      "node_modules/@muze-nl/metro-trace/src/tracegraph.mjs",
+      "node_modules/@muze-nl/metro-trace/src/index.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/getdata.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/_trace.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/backoff.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/retry.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/abort.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/timeout.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/echo.mock.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/error.mock.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/index.mjs",
+      "node_modules/@muze-nl/metro-api/src/index.mjs",
+      "node_modules/@muze-nl/metro-hashparams/src/index.mjs",
+      "node_modules/@muze-nl/metro-formdata/src/index.mjs",
+      "node_modules/@muze-nl/metro/src/index.mjs",
+      "node_modules/@muze-nl/metro-oldm/src/oldmmw.mjs",
+      "node_modules/@muze-nl/metro-oldm/src/index.mjs",
+      "node_modules/@muze-nl/jaqt/src/jaqt.mjs",
+      "node_modules/@muze-nl/assert/src/assert-core.mjs",
+      "node_modules/@muze-nl/assert/src/assert.mjs",
+      "node_modules/@muze-labs/metro-solid/src/client.mjs",
+      "node_modules/@muze-labs/metro-solid/src/errors.mjs",
+      "node_modules/@muze-labs/metro-solid/src/index.mjs",
+      "packages/solid-app-data/src/metro-runtime.mjs",
+      "packages/solid-app-data/src/url.mjs",
+      "packages/solid-app-data/src/state-rdf.mjs",
+      "packages/solid-app-data/src/authorization.mjs",
+      "node_modules/@muze-nl/jsfs/src/Path.mjs",
+      "node_modules/@muze-nl/jsfs/src/FileSystem.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/oauth2.discovery.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/oauth2.popup.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/index.mjs",
+      "node_modules/@muze-labs/jsfs-solid/src/metro.mjs",
+      "node_modules/@muze-labs/jsfs-solid/src/paths.mjs",
+      "node_modules/@muze-labs/jsfs-solid/src/SolidAdapter.js",
+      "node_modules/@muze-labs/jsfs-solid/src/index.mjs",
+      "packages/solid-app-data/src/index.mjs",
+      "packages/solid-app-data/src/provider-login.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/graphs.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/replicas.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/collection.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/sources.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/working-graphs.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/status.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/source-io.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/operations.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/replica-sync.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/writes.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/workspace.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/indexeddb.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/local.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/index.mjs",
+      "packages/solid-app-data/src/local-account-index.mjs",
+      "packages/solid-app-data/src/launch.mjs",
+      "packages/solid-app-data/src/jaqt-runtime.mjs",
+      "packages/solid-app-data/src/workspace-broker.mjs",
+      "packages/solid-app-data/src/link-metadata.mjs",
+      "packages/solid-app-data/src/cobalt-fragment.mjs",
+      "packages/solid-app-data/src/embedded-view.mjs",
+      "packages/solid-app-data/src/recipient.mjs",
+      "packages/solid-app-data/src/wac-allow.mjs",
+      "packages/solid-app-data/src/app-state.mjs",
+      "packages/solid-app-data/src/file-copy.mjs",
+      "packages/solid-app-data/src/preference-sections.mjs",
+      "packages/solid-app-data/src/text-capabilities.mjs"
+    ]
+  },
+  "www/assets/documents/html.js": {
+    "gzipBytes": 21101,
+    "imports": [],
+    "modules": [
+      "node_modules/dompurify/dist/purify.es.mjs"
+    ]
+  },
+  "www/assets/shared/backgrounds.js": {
+    "gzipBytes": 1713,
+    "imports": [
+      "shared/data.js"
+    ],
+    "modules": [
+      "apps/launcher/src/backgrounds.mjs"
+    ]
+  },
+  "www/assets/shared/cobalt.js": {
+    "gzipBytes": 11717,
+    "imports": [],
+    "modules": [
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/fragment.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/commands.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/registry.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/editor-state.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/clipboard.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/runs.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/render.js",
+      "node_modules/@muze-labs/cobalt-note-core/dist/selection.js",
+      "node_modules/@muze-labs/cobalt-note-core/dist/index.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/editor.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/import-html.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/index.js"
+    ]
+  },
+  "www/assets/notebook/controller.js": {
+    "gzipBytes": 3490,
+    "imports": [],
+    "modules": [
+      "node_modules/@muze-labs/cobalt-notebook/dist/notebook.js",
+      "node_modules/@muze-labs/cobalt-notebook/dist/index.js"
+    ]
+  },
+  "www/assets/shared/document-session.js": {
+    "gzipBytes": 1394,
+    "imports": [
+      "shared/data.js"
+    ],
+    "modules": [
+      "packages/solid-app-data/src/document-session.mjs",
+      "packages/solid-app-data/src/document-session.mjs?source"
+    ]
+  },
+  "www/assets/shared/cobalt-html.js": {
+    "gzipBytes": 768,
+    "imports": [
+      "shared/cobalt.js",
+      "shared/data.js"
+    ],
+    "modules": [
+      "packages/solid-app-data/src/cobalt-html.mjs"
+    ]
+  },
+  "www/assets/shared/document-collections.js": {
+    "gzipBytes": 9305,
+    "imports": [
+      "shared/data.js"
+    ],
+    "modules": [
+      "packages/solid-app-data/src/resource-resolution.mjs",
+      "packages/solid-app-data/src/document-collection-rdf.mjs",
+      "packages/solid-app-data/src/document-collection.mjs",
+      "packages/solid-app-data/src/collection-preference.mjs",
+      "packages/solid-app-data/src/resource-lifecycle.mjs",
+      "packages/solid-app-data/src/collection-file-operation.mjs",
+      "packages/solid-app-data/src/collection-file-operation.mjs?source"
+    ]
+  },
+  "www/assets/shared/collection-browser.js": {
+    "gzipBytes": 3896,
+    "imports": [
+      "shared/ui.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/collection-browser.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/collection-browser.css",
+      "packages/solid-app-ui/src/components/collection-browser.mjs",
+      "packages/solid-app-ui/src/components/collection-browser.mjs?entries"
+    ]
+  },
+  "www/assets/shared/collection-discovery.js": {
+    "gzipBytes": 3043,
+    "imports": [
+      "shared/data.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/collection-discovery.html?template",
+      "packages/solid-app-data/src/registered-resources.mjs",
+      "packages/solid-app-ui/src/components/collection-discovery.mjs"
+    ]
+  },
+  "www/assets/shared/profile.js": {
+    "gzipBytes": 10318,
+    "imports": [
+      "shared/ui.js",
+      "shared/data.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-profile/src/components/profile-details.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-profile/src/editor.html?template",
+      "packages/solid-profile/src/components/profile-details.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-profile/src/components/profile-editing.css",
+      "packages/solid-profile/src/components/profile-editing.mjs",
+      "packages/solid-profile/src/features.mjs",
+      "packages/solid-profile/src/components/profile-details.mjs?entries",
+      "packages/solid-profile/src/components/profile-editing.mjs?entries",
+      "packages/solid-profile/src/features.mjs?entries",
+      "packages/solid-profile/src/view.mjs",
+      "packages/solid-profile/src/state.mjs"
+    ]
+  },
+  "www/assets/documents/pdf-engine.js": {
+    "gzipBytes": 224425,
+    "imports": [],
+    "modules": [
+      "node_modules/pdfjs-dist/legacy/build/pdf.mjs"
+    ]
+  },
+  "www/assets/people/vcard-parser.js": {
+    "gzipBytes": 62285,
+    "imports": [],
+    "modules": [
+      "node_modules/ical.js/dist/ical.js"
+    ]
+  },
+  "www/assets/pdf.js": {
+    "gzipBytes": 4341,
+    "imports": [
+      "documents/pdf-engine.js",
+      "shared/data.js"
+    ],
+    "modules": [
+      "apps/documents/src/pdf.mjs"
+    ]
+  },
+  "www/assets/note-editor.js": {
+    "gzipBytes": 330,
+    "imports": [
+      "shared/ui.js",
+      "shared/cobalt.js",
+      "shared/data.js",
+      "shared/cobalt-html.js"
+    ],
+    "modules": [
+      "apps/documents/src/note-editor.mjs"
+    ]
+  },
+  "www/assets/account/src/index.min.js": {
+    "gzipBytes": 7317,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/account/src/controls.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/account/src/components/account.css",
+      "apps/account/src/providers.mjs",
+      "apps/account/src/components/account.mjs",
+      "apps/account/src/components/account.mjs?entries",
+      "apps/account/src/features.mjs?entries",
+      "apps/account/src/index.mjs"
+    ]
+  },
+  "www/assets/documents/src/index.min.js": {
+    "gzipBytes": 40035,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js",
+      "documents/html.min.js"
+    ],
+    "modules": [
+      "apps/documents/src/annotations.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/documents/src/documents.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/documents/src/documents.css",
+      "apps/documents/src/component.mjs",
+      "apps/documents/src/navigation.mjs",
+      "apps/documents/src/reader-state.mjs",
+      "apps/documents/src/reader-state.mjs?source",
+      "apps/documents/src/component.mjs?entries",
+      "apps/documents/src/features.mjs?entries",
+      "apps/documents/src/annotations.mjs?source",
+      "apps/documents/src/pdf.mjs?source",
+      "apps/documents/src/note-editor.mjs?source",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/documents/src/account-view.html?template",
+      "apps/documents/src/index.mjs"
+    ]
+  },
+  "www/assets/files/src/index.min.js": {
+    "gzipBytes": 25092,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "apps/files/src/data.mjs?source",
+      "apps/files/src/data.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/account-view.html?template",
+      "apps/files/src/trash.mjs?source",
+      "apps/files/src/pending-deletes.mjs",
+      "apps/files/src/trash.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/resource.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/details.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/file-details.css",
+      "apps/files/src/components/file-details.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/sharing.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/file-sharing.css",
+      "apps/files/src/components/file-sharing.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/file-navigation.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/folder-bar.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/navigation.html",
+      "apps/files/src/components/file-navigation.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/editing.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/file-editing.css",
+      "apps/files/src/components/file-editing.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/resource-picker.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/picker.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/picker-actions.html",
+      "apps/files/src/components/resource-picker.mjs",
+      "apps/files/src/components/lifecycle.mjs",
+      "apps/files/src/components/file-details.mjs?entries",
+      "apps/files/src/components/file-sharing.mjs?entries",
+      "apps/files/src/components/file-navigation.mjs?entries",
+      "apps/files/src/components/file-editing.mjs?entries",
+      "apps/files/src/components/resource-picker.mjs?entries",
+      "apps/files/src/components/lifecycle.mjs?entries",
+      "apps/files/src/features.mjs?entries",
+      "apps/files/src/index.mjs"
+    ]
+  },
+  "www/assets/files/src/settings-entry.min.js": {
+    "gzipBytes": 2273,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/settings-view.html?template",
+      "apps/files/src/settings-view.mjs",
+      "apps/files/src/settings-view.mjs?entries",
+      "apps/files/src/settings-entry.mjs"
+    ]
+  },
+  "www/assets/hnpwa/src/index.min.js": {
+    "gzipBytes": 14046,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/account-view.html?template",
+      "apps/hnpwa/src/data.mjs?source",
+      "apps/hnpwa/src/data.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/components/hnpwa-navigation.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/list.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/list-bar.html",
+      "apps/hnpwa/src/components/hnpwa-navigation.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/detail.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/detail-head.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/hnpwa/src/components/hnpwa-detail.css",
+      "apps/hnpwa/src/components/hnpwa-detail.mjs",
+      "apps/hnpwa/src/components/lifecycle.mjs",
+      "apps/hnpwa/src/components/hnpwa-navigation.mjs?entries",
+      "apps/hnpwa/src/components/hnpwa-detail.mjs?entries",
+      "apps/hnpwa/src/components/lifecycle.mjs?entries",
+      "apps/hnpwa/src/features.mjs?entries",
+      "apps/hnpwa/src/index.mjs"
+    ]
+  },
+  "www/assets/launcher/src/index.min.js": {
+    "gzipBytes": 37022,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js",
+      "shared/backgrounds.min.js"
+    ],
+    "modules": [
+      "apps/launcher/src/shortcut-metadata.mjs",
+      "apps/launcher/src/shortcut-metadata.mjs?source",
+      "apps/launcher/src/shortcuts.mjs",
+      "apps/launcher/src/groups.mjs",
+      "apps/launcher/src/groups.mjs?source",
+      "apps/launcher/src/manifests.mjs",
+      "apps/launcher/src/catalog.mjs",
+      "apps/launcher/src/catalog.mjs?source",
+      "apps/launcher/src/backgrounds.mjs?source",
+      "apps/launcher/src/manifests.mjs?source",
+      "packages/solid-app-data/src/workspace-rdf.mjs",
+      "packages/solid-app-data/src/workspace-directory.mjs",
+      "apps/launcher/src/shortcuts.mjs?source",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/account-view.html?template",
+      "packages/solid-app-data/src/workspace-state.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/background.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/background.css",
+      "apps/launcher/src/components/background.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/workspace-home.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/workspace-home.css",
+      "apps/launcher/src/components/workspace-home.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/workspace-controls.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/workspace.html",
+      "apps/launcher/src/components/workspace-controls.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/resource-selection.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/resource-selection.html",
+      "apps/launcher/src/components/resource-selection.mjs",
+      "apps/launcher/src/components/screens.mjs",
+      "apps/launcher/src/components/shortcut-menu.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/shortcuts.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/navigation.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/shortcuts.html?template",
+      "apps/launcher/src/components/shortcuts.mjs",
+      "apps/launcher/src/components/lifecycle.mjs",
+      "apps/launcher/src/components/workspace-settings-service.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/catalog.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/components/catalog.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/catalog-manual.html",
+      "apps/launcher/src/components/catalog.mjs",
+      "apps/launcher/src/components/background.mjs?entries",
+      "apps/launcher/src/components/workspace-home.mjs?entries",
+      "apps/launcher/src/components/workspace-controls.mjs?entries",
+      "apps/launcher/src/components/resource-selection.mjs?entries",
+      "apps/launcher/src/components/shortcuts.mjs?entries",
+      "apps/launcher/src/components/lifecycle.mjs?entries",
+      "apps/launcher/src/components/workspace-settings-service.mjs?entries",
+      "apps/launcher/src/components/catalog.mjs?entries",
+      "apps/launcher/src/features.mjs?entries",
+      "apps/launcher/src/index.mjs"
+    ]
+  },
+  "www/assets/notebook/src/index.min.js": {
+    "gzipBytes": 22650,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/cobalt.min.js",
+      "notebook/controller.min.js",
+      "shared/data.min.js",
+      "shared/document-session.min.js",
+      "shared/cobalt-html.min.js",
+      "shared/document-collections.min.js",
+      "shared/collection-browser.min.js",
+      "shared/collection-discovery.min.js"
+    ],
+    "modules": [
+      "apps/notebook/src/document.mjs",
+      "apps/notebook/src/document.mjs?source",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/title.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/title.css",
+      "apps/notebook/src/title.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/notebook.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/notebook.css",
+      "apps/notebook/src/component.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/block-tools.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/block-tools.css",
+      "apps/notebook/src/block-tools.mjs",
+      "apps/notebook/src/rich-text-tools.mjs",
+      "apps/notebook/src/interactions.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/collections.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/collections.css",
+      "apps/notebook/src/collections.mjs",
+      "apps/notebook/src/title.mjs?entries",
+      "apps/notebook/src/component.mjs?entries",
+      "apps/notebook/src/block-tools.mjs?entries",
+      "apps/notebook/src/rich-text-tools.mjs?entries",
+      "apps/notebook/src/interactions.mjs?entries",
+      "apps/notebook/src/collections.mjs?entries",
+      "apps/notebook/src/features.mjs?entries",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/notebook/src/account-view.html?template",
+      "apps/notebook/src/index.mjs"
+    ]
+  },
+  "www/assets/people/src/index.min.js": {
+    "gzipBytes": 42712,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js",
+      "shared/collection-discovery.min.js",
+      "shared/profile.min.js"
+    ],
+    "modules": [
+      "apps/people/src/contact-kinds.mjs",
+      "apps/people/src/phone-import.mjs",
+      "apps/people/src/discover-address-books.mjs",
+      "apps/people/src/book-groups.mjs",
+      "apps/people/src/people-records.mjs",
+      "apps/people/src/address-book-changes.mjs",
+      "apps/people/src/linked-address-book.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/account-view.html?template",
+      "apps/people/src/people-vocabulary.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/person.html?template",
+      "apps/people/src/components/people-editor.mjs",
+      "apps/people/src/components/people-properties.mjs",
+      "apps/people/src/components/people-books.mjs",
+      "apps/people/src/components/people-navigation.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/book-groups.html",
+      "apps/people/src/components/book-groups.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/phone-import.html",
+      "apps/people/src/components/phone-import.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/recipient-picker.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/components/recipient-picker.css",
+      "apps/people/src/components/recipient-picker.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/components/contact-list.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/list.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/toolbar.html?template",
+      "apps/people/src/components/contact-list.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/details.html",
+      "apps/people/src/components/contact-editing.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/components/contact-session.css",
+      "apps/people/src/components/contact-session.mjs",
+      "apps/people/src/components/people-organizations.mjs",
+      "apps/people/src/components/people-editor.mjs?entries",
+      "apps/people/src/components/people-properties.mjs?entries",
+      "apps/people/src/components/people-books.mjs?entries",
+      "apps/people/src/components/people-navigation.mjs?entries",
+      "apps/people/src/components/book-groups.mjs?entries",
+      "apps/people/src/components/phone-import.mjs?entries",
+      "apps/people/src/components/recipient-picker.mjs?entries",
+      "apps/people/src/components/contact-list.mjs?entries",
+      "apps/people/src/components/contact-editing.mjs?entries",
+      "apps/people/src/components/contact-session.mjs?entries",
+      "apps/people/src/components/people-organizations.mjs?entries",
+      "apps/people/src/features.mjs?entries",
+      "packages/solid-app-data/src/collection.mjs?source",
+      "apps/people/src/index.mjs"
+    ]
+  },
+  "www/assets/preferences/src/index.min.js": {
+    "gzipBytes": 16912,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js",
+      "shared/backgrounds.min.js"
+    ],
+    "modules": [
+      "apps/preferences/src/components/preferences.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/components/contributions.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/components/contributions.css",
+      "apps/preferences/src/components/contributions.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/components/sections.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/sections.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/launcher/src/settings.html?template",
+      "apps/launcher/src/components/settings-editor.mjs",
+      "apps/launcher/src/settings-sections.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/settings.html?template",
+      "apps/people/src/settings-sections.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/settings.html?template",
+      "apps/files/src/settings-sections.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/profile/src/settings.html?template",
+      "apps/profile/src/settings-sections.mjs",
+      "apps/preferences/src/components/sections.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/components/providers.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/provider.html",
+      "apps/preferences/src/components/providers.mjs",
+      "apps/preferences/src/components/preferences.mjs?entries",
+      "apps/preferences/src/components/sections.mjs?entries",
+      "apps/launcher/src/components/settings-editor.mjs?entries",
+      "apps/launcher/src/settings-sections.mjs?entries",
+      "apps/people/src/settings-sections.mjs?entries",
+      "apps/files/src/settings-sections.mjs?entries",
+      "apps/profile/src/settings-sections.mjs?entries",
+      "apps/preferences/src/components/providers.mjs?entries",
+      "apps/preferences/src/components/contributions.mjs?entries",
+      "apps/preferences/src/features.mjs?entries",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/preferences/src/account-view.html?template",
+      "apps/preferences/src/index.mjs"
+    ]
+  },
+  "www/assets/presenter/src/index.min.js": {
+    "gzipBytes": 24808,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js",
+      "shared/cobalt.min.js",
+      "shared/document-collections.min.js",
+      "shared/document-session.min.js",
+      "shared/cobalt-html.min.js",
+      "shared/collection-browser.min.js",
+      "shared/collection-discovery.min.js"
+    ],
+    "modules": [
+      "apps/presenter/src/deck-data.mjs",
+      "apps/presenter/src/deck-drafts.mjs",
+      "apps/presenter/src/deck-drafts.mjs?source",
+      "apps/presenter/src/deck-data.mjs?source",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/account-view.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/presenter.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/thumbnail.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/components/presenter.css",
+      "apps/presenter/src/components/presenter.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/regions.html",
+      "apps/presenter/src/components/regions.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/collections.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/presenter/src/collections.css",
+      "apps/presenter/src/previews.mjs",
+      "apps/presenter/src/collections.mjs",
+      "apps/presenter/src/components/presenter.mjs?entries",
+      "apps/presenter/src/components/regions.mjs?entries",
+      "apps/presenter/src/collections.mjs?entries",
+      "apps/presenter/src/previews.mjs?entries",
+      "apps/presenter/src/features.mjs?entries",
+      "apps/presenter/src/index.mjs"
+    ]
+  },
+  "www/assets/profile/src/index.min.js": {
+    "gzipBytes": 8708,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/profile.min.js",
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/profile/src/account-view.html?template",
+      "apps/profile/src/public-profile.mjs",
+      "apps/profile/src/save-public-profile.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/profile/src/components/profile-resource.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/profile/src/resource.html",
+      "apps/profile/src/components/profile-resource.mjs",
+      "apps/profile/src/components/lifecycle.mjs",
+      "apps/profile/src/components/profile-capability.mjs",
+      "apps/profile/src/components/profile-resource.mjs?entries",
+      "apps/profile/src/components/lifecycle.mjs?entries",
+      "apps/profile/src/components/profile-capability.mjs?entries",
+      "apps/profile/src/features.mjs?entries",
+      "apps/profile/src/index.mjs"
+    ]
+  },
+  "www/assets/viewer/src/index.min.js": {
+    "gzipBytes": 13203,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/cobalt.min.js",
+      "shared/data.min.js",
+      "shared/cobalt-html.min.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/account-view.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/viewer.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/components/viewer.css",
+      "apps/viewer/src/components/viewer.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/text-editor.html",
+      "apps/viewer/src/components/text-editor.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/cobalt-editor.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/viewer/src/components/cobalt-editor.css",
+      "apps/viewer/src/components/cobalt-editor.mjs",
+      "apps/viewer/src/components/viewer.mjs?entries",
+      "apps/viewer/src/components/text-editor.mjs?entries",
+      "apps/viewer/src/components/cobalt-editor.mjs?entries",
+      "apps/viewer/src/features.mjs?entries",
+      "apps/viewer/src/index.mjs"
+    ]
+  },
+  "www/assets/redirect.min.js": {
+    "gzipBytes": 103,
+    "imports": [
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "packages/solid-app-data/src/redirect.mjs"
+    ]
+  },
+  "www/assets/inspector/panel.min.js": {
+    "gzipBytes": 1696,
+    "imports": [
+      "shared/ui.min.js",
+      "inspector/host.min.js",
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/inspector/panel.css",
+      "packages/solid-app-ui/src/inspector/panel.mjs"
+    ]
+  },
+  "www/assets/design-examples/simplyflow.min.js": {
+    "gzipBytes": 517,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "packages/solid-design/examples/simplyflow.mjs"
+    ]
+  },
+  "www/assets/shared/ui.min.js": {
+    "gzipBytes": 59956,
+    "imports": [
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "node_modules/@muze-labs/simplyflow-state/src/symbols.mjs",
+      "node_modules/@muze-labs/simplyflow-state/src/index.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/item-key.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/render.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/dom.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/transformers.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/index.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/suggest.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/route.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/path.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/command.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/action.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/shortcut.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/dragdrop.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/behavior.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/include.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/composition.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/index.mjs",
+      "node_modules/@muze-labs/simplyflow/src/app.mjs",
+      "node_modules/@muze-labs/simplyflow/src/bind.mjs",
+      "node_modules/@muze-labs/simplyflow-model/src/index.mjs",
+      "node_modules/@muze-labs/simplyflow/src/model.mjs",
+      "node_modules/@muze-labs/simplyflow/src/state.mjs",
+      "packages/simplyflow-events/src/index.mjs",
+      "packages/solid-app-data/src/simply-runtime.mjs",
+      "packages/solid-preferences/src/providers.mjs",
+      "packages/solid-preferences/src/index.mjs",
+      "packages/solid-app-ui/src/inspector/presentation.mjs",
+      "packages/solid-app-ui/src/inspector-entry.mjs",
+      "packages/solid-profile/src/colours.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/components/suite-appearance.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/dialog.css",
+      "packages/solid-design/src/components/dialog.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/confirm.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/confirm.css",
+      "packages/solid-design/src/components/confirm.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/list-details.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/search.css",
+      "packages/solid-design/src/components/list-details.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/dropdown.css",
+      "packages/solid-design/src/components/dropdown.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/toast.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/toast.css",
+      "packages/solid-design/src/components/toast.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/toolbar.css",
+      "packages/solid-design/src/components/toolbar.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/theme.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/anchored-menu.css",
+      "packages/solid-design/src/components/theme.mjs",
+      "packages/solid-design/src/features.mjs",
+      "packages/solid-app-ui/src/components/suite-appearance.mjs",
+      "packages/solid-app-ui/src/components/suite-appearance.mjs?entries",
+      "packages/solid-profile/src/value-preservation.mjs",
+      "packages/solid-profile/src/names.mjs",
+      "packages/solid-profile/src/addresses.mjs",
+      "packages/solid-profile/src/index.mjs",
+      "packages/solid-preferences/src/state.mjs",
+      "packages/solid-preferences/src/consumer.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/components/account.css",
+      "packages/solid-app-ui/src/components/account.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/components/compact-header.css",
+      "packages/solid-app-ui/src/components/app-toolbar.mjs",
+      "packages/solid-app-ui/src/components/session-services.mjs",
+      "packages/solid-app-ui/src/components/account-lifecycle.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/components/capability-dialog.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/capability-dialog.html?template",
+      "packages/solid-app-ui/src/components/capability-dialog.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/components/session-recovery.css",
+      "packages/solid-app-ui/src/components/session-recovery.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/account-dialog.html?template",
+      "packages/solid-app-ui/src/components/account-presenter.mjs",
+      "packages/solid-app-ui/src/components/popover-lifecycle.mjs",
+      "packages/solid-app-ui/src/features.mjs",
+      "packages/solid-app-ui/src/components/account.mjs?entries",
+      "packages/solid-app-ui/src/components/app-toolbar.mjs?entries",
+      "packages/solid-app-ui/src/components/session-services.mjs?entries",
+      "packages/solid-app-ui/src/components/account-lifecycle.mjs?entries",
+      "packages/solid-app-ui/src/components/capability-dialog.mjs?entries",
+      "packages/solid-design/src/components/dialog.mjs?entries",
+      "packages/solid-design/src/components/confirm.mjs?entries",
+      "packages/solid-design/src/components/list-details.mjs?entries",
+      "packages/solid-design/src/components/dropdown.mjs?entries",
+      "packages/solid-design/src/components/toast.mjs?entries",
+      "packages/solid-design/src/components/toolbar.mjs?entries",
+      "packages/solid-design/src/components/theme.mjs?entries",
+      "packages/solid-design/src/features.mjs?entries",
+      "packages/solid-app-ui/src/components/session-recovery.mjs?entries",
+      "packages/solid-app-ui/src/components/account-presenter.mjs?entries",
+      "packages/solid-app-ui/src/components/popover-lifecycle.mjs?entries",
+      "packages/solid-app-ui/src/features.mjs?entries",
+      "packages/solid-app-ui/src/index.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-design/src/scrollable-breadcrumbs.css",
+      "packages/solid-preferences/src/drafts.mjs",
+      "node_modules/@muze-labs/simplysolid/src/index.mjs",
+      "packages/solid-app-data/src/simply-solid-runtime.mjs",
+      "packages/solid-app-data/src/collection.mjs"
+    ]
+  },
+  "www/assets/inspector/host.min.js": {
+    "gzipBytes": 4303,
+    "imports": [
+      "shared/ui.min.js"
+    ],
+    "modules": [
+      "packages/solid-app-ui/src/inspector/bridge.mjs",
+      "packages/solid-app-ui/src/inspector/data-preview.mjs",
+      "packages/solid-app-ui/src/sidebar-resize.mjs",
+      "packages/solid-app-ui/src/inspector/relationships.mjs",
+      "packages/solid-app-ui/src/inspector/host.mjs"
+    ]
+  },
+  "www/assets/shared/data.min.js": {
+    "gzipBytes": 78240,
+    "imports": [],
+    "modules": [
+      "packages/solid-app-data/src/capabilities.mjs",
+      "packages/solid-app-data/src/definition.mjs",
+      "node_modules/@muze-nl/oldm-core/src/iri.mjs",
+      "node_modules/@muze-nl/oldm-core/src/oldm.mjs",
+      "node_modules/@muze-labs/oldm-turtle/src/oldm-turtle.mjs",
+      "packages/solid-app-data/src/oldm.mjs",
+      "packages/solid-app-data/src/workspace-settings.mjs",
+      "node_modules/@muze-nl/metro-core/src/metro.mjs",
+      "node_modules/@muze-nl/metro-core/src/index.mjs",
+      "node_modules/@muze-nl/metro-oauth2/node_modules/@muze-nl/assert/src/assert-core.mjs",
+      "node_modules/@muze-nl/metro-oauth2/node_modules/@muze-nl/assert/src/assert.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/tokenstore.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/oauth2.mjs",
+      "node_modules/dpop/build/index.js",
+      "node_modules/@muze-nl/metro-oauth2/src/keysstore.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/oauth2.dpop.mjs",
+      "node_modules/@muze-nl/metro-oidc/node_modules/@muze-nl/assert/src/assert-core.mjs",
+      "node_modules/@muze-nl/metro-oidc/node_modules/@muze-nl/assert/src/assert.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/json.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/thrower.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/oidc.util.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/oidc.discovery.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/oidc.register.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/oidc.store.mjs",
+      "node_modules/jose/dist/webapi/lib/buffer_utils.js",
+      "node_modules/jose/dist/webapi/util/errors.js",
+      "node_modules/jose/dist/webapi/util/base64url.js",
+      "node_modules/jose/dist/webapi/lib/validate.js",
+      "node_modules/jose/dist/webapi/lib/key.js",
+      "node_modules/jose/dist/webapi/lib/content_encryption.js",
+      "node_modules/jose/dist/webapi/lib/key_descriptor.js",
+      "node_modules/jose/dist/webapi/lib/jwe_algorithms.js",
+      "node_modules/jose/dist/webapi/lib/key_management.js",
+      "node_modules/jose/dist/webapi/lib/deflate.js",
+      "node_modules/jose/dist/webapi/lib/jwe_decrypt.js",
+      "node_modules/jose/dist/webapi/jwe/compact/decrypt.js",
+      "node_modules/jose/dist/webapi/jwe/flattened/decrypt.js",
+      "node_modules/jose/dist/webapi/jwe/general/decrypt.js",
+      "node_modules/jose/dist/webapi/lib/jwe_encrypt.js",
+      "node_modules/jose/dist/webapi/jwe/general/encrypt.js",
+      "node_modules/jose/dist/webapi/lib/jws_algorithms.js",
+      "node_modules/jose/dist/webapi/lib/jws_verify.js",
+      "node_modules/jose/dist/webapi/jws/compact/verify.js",
+      "node_modules/jose/dist/webapi/jws/flattened/verify.js",
+      "node_modules/jose/dist/webapi/jws/general/verify.js",
+      "node_modules/jose/dist/webapi/lib/jwt_claims_set.js",
+      "node_modules/jose/dist/webapi/jwt/verify.js",
+      "node_modules/jose/dist/webapi/jwt/decrypt.js",
+      "node_modules/jose/dist/webapi/jwe/compact/encrypt.js",
+      "node_modules/jose/dist/webapi/jwe/flattened/encrypt.js",
+      "node_modules/jose/dist/webapi/lib/jws_sign.js",
+      "node_modules/jose/dist/webapi/jws/compact/sign.js",
+      "node_modules/jose/dist/webapi/jws/flattened/sign.js",
+      "node_modules/jose/dist/webapi/jws/general/sign.js",
+      "node_modules/jose/dist/webapi/jwt/sign.js",
+      "node_modules/jose/dist/webapi/jwt/encrypt.js",
+      "node_modules/jose/dist/webapi/lib/key_algorithm.js",
+      "node_modules/jose/dist/webapi/lib/asn1.js",
+      "node_modules/jose/dist/webapi/key/export.js",
+      "node_modules/jose/dist/webapi/jwk/thumbprint.js",
+      "node_modules/jose/dist/webapi/jwk/embedded.js",
+      "node_modules/jose/dist/webapi/jwks/local.js",
+      "node_modules/jose/dist/webapi/jwks/remote.js",
+      "node_modules/jose/dist/webapi/jwt/unsecured.js",
+      "node_modules/jose/dist/webapi/key/import.js",
+      "node_modules/jose/dist/webapi/util/decode_protected_header.js",
+      "node_modules/jose/dist/webapi/util/decode_jwt.js",
+      "node_modules/jose/dist/webapi/key/generate_key_pair.js",
+      "node_modules/jose/dist/webapi/key/generate_secret.js",
+      "node_modules/jose/dist/webapi/index.js",
+      "node_modules/@muze-nl/metro-oidc/src/oidc.jwt.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/oidcmw.mjs",
+      "node_modules/@muze-nl/metro-oidc/src/index.mjs",
+      "node_modules/@muze-nl/metro-trace/src/tracegraph.mjs",
+      "node_modules/@muze-nl/metro-trace/src/index.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/getdata.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/_trace.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/backoff.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/retry.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/abort.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/timeout.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/echo.mock.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/error.mock.mjs",
+      "node_modules/@muze-nl/metro-middleware/src/index.mjs",
+      "node_modules/@muze-nl/metro-api/src/index.mjs",
+      "node_modules/@muze-nl/metro-hashparams/src/index.mjs",
+      "node_modules/@muze-nl/metro-formdata/src/index.mjs",
+      "node_modules/@muze-nl/metro/src/index.mjs",
+      "node_modules/@muze-nl/metro-oldm/src/oldmmw.mjs",
+      "node_modules/@muze-nl/metro-oldm/src/index.mjs",
+      "node_modules/@muze-nl/jaqt/src/jaqt.mjs",
+      "node_modules/@muze-nl/assert/src/assert-core.mjs",
+      "node_modules/@muze-nl/assert/src/assert.mjs",
+      "node_modules/@muze-labs/metro-solid/src/client.mjs",
+      "node_modules/@muze-labs/metro-solid/src/errors.mjs",
+      "node_modules/@muze-labs/metro-solid/src/index.mjs",
+      "packages/solid-app-data/src/metro-runtime.mjs",
+      "packages/solid-app-data/src/url.mjs",
+      "packages/solid-app-data/src/state-rdf.mjs",
+      "packages/solid-app-data/src/authorization.mjs",
+      "node_modules/@muze-nl/jsfs/src/Path.mjs",
+      "node_modules/@muze-nl/jsfs/src/FileSystem.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/oauth2.discovery.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/oauth2.popup.mjs",
+      "node_modules/@muze-nl/metro-oauth2/src/index.mjs",
+      "node_modules/@muze-labs/jsfs-solid/src/metro.mjs",
+      "node_modules/@muze-labs/jsfs-solid/src/paths.mjs",
+      "node_modules/@muze-labs/jsfs-solid/src/SolidAdapter.js",
+      "node_modules/@muze-labs/jsfs-solid/src/index.mjs",
+      "packages/solid-app-data/src/index.mjs",
+      "packages/solid-app-data/src/provider-login.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/graphs.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/replicas.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/collection.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/sources.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/working-graphs.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/status.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/source-io.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/operations.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/replica-sync.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/writes.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/workspace.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/indexeddb.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/local.mjs",
+      "node_modules/@muze-labs/solid-workspace/src/index.mjs",
+      "packages/solid-app-data/src/local-account-index.mjs",
+      "packages/solid-app-data/src/launch.mjs",
+      "packages/solid-app-data/src/jaqt-runtime.mjs",
+      "packages/solid-app-data/src/workspace-broker.mjs",
+      "packages/solid-app-data/src/link-metadata.mjs",
+      "packages/solid-app-data/src/cobalt-fragment.mjs",
+      "packages/solid-app-data/src/embedded-view.mjs",
+      "packages/solid-app-data/src/recipient.mjs",
+      "packages/solid-app-data/src/wac-allow.mjs",
+      "packages/solid-app-data/src/app-state.mjs",
+      "packages/solid-app-data/src/file-copy.mjs",
+      "packages/solid-app-data/src/preference-sections.mjs",
+      "packages/solid-app-data/src/text-capabilities.mjs"
+    ]
+  },
+  "www/assets/documents/html.min.js": {
+    "gzipBytes": 12008,
+    "imports": [],
+    "modules": [
+      "node_modules/dompurify/dist/purify.es.mjs"
+    ]
+  },
+  "www/assets/shared/backgrounds.min.js": {
+    "gzipBytes": 1210,
+    "imports": [
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "apps/launcher/src/backgrounds.mjs"
+    ]
+  },
+  "www/assets/shared/cobalt.min.js": {
+    "gzipBytes": 8027,
+    "imports": [],
+    "modules": [
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/fragment.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/commands.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/registry.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/editor-state.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/clipboard.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/runs.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/render.js",
+      "node_modules/@muze-labs/cobalt-note-core/dist/selection.js",
+      "node_modules/@muze-labs/cobalt-note-core/dist/index.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/editor.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/import-html.js",
+      "node_modules/@muze-labs/cobalt-rich-text-note/dist/index.js"
+    ]
+  },
+  "www/assets/notebook/controller.min.js": {
+    "gzipBytes": 2728,
+    "imports": [],
+    "modules": [
+      "node_modules/@muze-labs/cobalt-notebook/dist/notebook.js",
+      "node_modules/@muze-labs/cobalt-notebook/dist/index.js"
+    ]
+  },
+  "www/assets/shared/document-session.min.js": {
+    "gzipBytes": 873,
+    "imports": [
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "packages/solid-app-data/src/document-session.mjs",
+      "packages/solid-app-data/src/document-session.mjs?source"
+    ]
+  },
+  "www/assets/shared/cobalt-html.min.js": {
+    "gzipBytes": 486,
+    "imports": [
+      "shared/cobalt.min.js",
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "packages/solid-app-data/src/cobalt-html.mjs"
+    ]
+  },
+  "www/assets/shared/document-collections.min.js": {
+    "gzipBytes": 6673,
+    "imports": [
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "packages/solid-app-data/src/resource-resolution.mjs",
+      "packages/solid-app-data/src/document-collection-rdf.mjs",
+      "packages/solid-app-data/src/document-collection.mjs",
+      "packages/solid-app-data/src/collection-preference.mjs",
+      "packages/solid-app-data/src/resource-lifecycle.mjs",
+      "packages/solid-app-data/src/collection-file-operation.mjs",
+      "packages/solid-app-data/src/collection-file-operation.mjs?source"
+    ]
+  },
+  "www/assets/shared/collection-browser.min.js": {
+    "gzipBytes": 3250,
+    "imports": [
+      "shared/ui.min.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/collection-browser.html?template",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/collection-browser.css",
+      "packages/solid-app-ui/src/components/collection-browser.mjs",
+      "packages/solid-app-ui/src/components/collection-browser.mjs?entries"
+    ]
+  },
+  "www/assets/shared/collection-discovery.min.js": {
+    "gzipBytes": 2360,
+    "imports": [
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-app-ui/src/collection-discovery.html?template",
+      "packages/solid-app-data/src/registered-resources.mjs",
+      "packages/solid-app-ui/src/components/collection-discovery.mjs"
+    ]
+  },
+  "www/assets/shared/profile.min.js": {
+    "gzipBytes": 8726,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-profile/src/components/profile-details.css",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-profile/src/editor.html?template",
+      "packages/solid-profile/src/components/profile-details.mjs",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-profile/src/components/profile-editing.css",
+      "packages/solid-profile/src/components/profile-editing.mjs",
+      "packages/solid-profile/src/features.mjs",
+      "packages/solid-profile/src/components/profile-details.mjs?entries",
+      "packages/solid-profile/src/components/profile-editing.mjs?entries",
+      "packages/solid-profile/src/features.mjs?entries",
+      "packages/solid-profile/src/view.mjs",
+      "packages/solid-profile/src/state.mjs"
+    ]
+  },
+  "www/assets/documents/pdf-engine.min.js": {
+    "gzipBytes": 156982,
+    "imports": [],
+    "modules": [
+      "node_modules/pdfjs-dist/legacy/build/pdf.mjs"
+    ]
+  },
+  "www/assets/people/vcard-parser.min.js": {
+    "gzipBytes": 23092,
+    "imports": [],
+    "modules": [
+      "node_modules/ical.js/dist/ical.js"
+    ]
+  },
+  "www/assets/pdf.min.js": {
+    "gzipBytes": 3029,
+    "imports": [
+      "documents/pdf-engine.min.js",
+      "shared/data.min.js"
+    ],
+    "modules": [
+      "apps/documents/src/pdf.mjs"
+    ]
+  },
+  "www/assets/note-editor.min.js": {
+    "gzipBytes": 258,
+    "imports": [
+      "shared/ui.min.js",
+      "shared/cobalt.min.js",
+      "shared/data.min.js",
+      "shared/cobalt-html.min.js"
+    ],
+    "modules": [
+      "apps/documents/src/note-editor.mjs"
+    ]
+  }
+}

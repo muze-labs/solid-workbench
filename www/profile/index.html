@@ -1,0 +1,1575 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Profile</title><link rel="icon" href="favicon.ico?v=maya2" sizes="16x16 24x24 32x32 48x48"><link rel="icon" href="favicon-32.png?v=maya2" type="image/png" sizes="32x32"><link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" href="../assets/solid-design.css"><link rel="stylesheet" href="../assets/profile-design.css"></head><body class="ds-darkmode-auto swb-profile" data-swb-app="profile"><div id="app" class="swb-root solid-theme"><div class="swb-suite-account-owner">
+  <div style="display:contents" data-feature="suite-account" data-simply-field="layout"><template id="suite-account"><header
+  class="swb-suite-header solid-app-header ds-panels-heading"
+  data-simply-field="muzeSolidUiHeader"
+  data-simply-transform="attributes"
+  data-simply-attributes="data-muze-solid-ui-content-view data-muze-solid-ui-header-layout"
+>
+  <span
+    class="muze-solid-ui-embedded"
+    hidden
+    data-simply-field="muzeSolidUiEmbedded"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  ></span>
+  <p
+  class="solid-app-context solid-context"
+  data-simply-field="muzeSolidUiContext"
+  data-simply-transform="escape_html"
+></p>
+
+  <h1
+    class="ds-panels-title swb-header-title solid-title"
+    tabindex="-1"
+    data-simply-field="muzeSolidUiTitle"
+    data-simply-transform="escape_html"
+  >
+    Profile
+  </h1>
+  <nav
+    class="solid-toolbar muze-solid-ui-app-toolbar"
+    aria-label="Application actions"
+    data-simply-field="muzeSolidUiAppToolbar"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <div style="display: contents" data-simply-list="muzeSolidUiAppTools">
+      <template
+        ><button
+          type="button"
+          class="solid-tool"
+          data-simply-command="muzeSolidUiAppAction"
+          data-simply-value=":value.command"
+          data-simply-field="attributes"
+          data-simply-transform="attributes"
+          data-simply-attributes="disabled hidden title aria-label aria-pressed data-muze-solid-action popovertarget"
+        >
+          <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+            <use
+              data-simply-field="icon"
+              data-simply-transform="attributes"
+              data-simply-attributes="href"
+            ></use>
+          </svg>
+          <span
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></span></button
+      ></template>
+    </div>
+  </nav>
+    <div
+    class="swb-account solid-app-corner solid-menu-scope ds-dropdown solid-dropdown"
+    data-simply-shortcuts="solidDropdown"
+    hidden
+    data-simply-field="muzeSolidUiMenuVisibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <button
+      type="button"
+      data-simply-command="muzeSolidUiOwnProfile"
+      class="swb-account-name solid-corner-name"
+      title="View and edit your profile"
+      aria-haspopup="dialog"
+      data-simply-field="muzeSolidUiProfileButton"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden aria-label"
+    >
+      <span
+        data-simply-field="accountName"
+        data-simply-transform="escape_html"
+      ></span>
+    </button>
+    <button
+      type="button"
+      class="solid-button-quiet solid-button ds-button ds-button-naked muze-solid-ui-account-status solid-corner-button"
+      data-simply-command="connectDialog"
+      data-simply-field="muzeSolidUiStatusButton"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden aria-label title class"
+      aria-haspopup="dialog"
+    >
+      <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+        <use
+          data-simply-field="muzeSolidUiStatusIcon"
+          data-simply-transform="attributes"
+          data-simply-attributes="href"
+        ></use>
+      </svg>
+    </button>
+    <button type="button" class="swb-account-name solid-corner-name"
+      data-simply-command="connectDialog" aria-haspopup="dialog"
+      title="Sign in, or get a pod"
+      data-simply-field="muzeSolidUiSignInButton"
+      data-simply-transform="attributes" data-simply-attributes="hidden">
+      sign in
+    </button>
+    <button
+      type="button"
+      class="ds-button ds-button-naked solid-marker-button swb-account-button solid-corner-button solid-corner-marker solid-menu-trigger"
+      popovertarget="muze-solid-ui-account-menu"
+      aria-label="Account and preferences"
+      title="Account and preferences"
+    >
+      <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+        <use href="../assets/feather-icons.svg#user"></use>
+      </svg>
+    </button>
+    <nav
+      id="muze-solid-ui-account-menu"
+      class="solid-popup ds-dropdown-nav ds-dropdown-right swb-account-menu solid-menu swb-dropdown-menu"
+      popover="auto"
+      aria-label="Account"
+    >
+      <ul class="ds-dropdown-list swb-dropdown-list">
+        <li class="ds-dropdown-item swb-dropdown-item" hidden
+          data-simply-field="logoutVisibility"
+          data-simply-transform="attributes" data-simply-attributes="hidden">
+          <button
+            type="button"
+            class="solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link"
+            data-simply-command="muzeSolidUiOwnProfile"
+          >
+            profile
+          </button>
+        </li>
+        <li class="ds-dropdown-item swb-dropdown-item">
+          <button
+            type="button"
+            class="solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link"
+            data-simply-command="connectDialog"
+          >
+            account
+          </button>
+        </li>
+        <li class="ds-dropdown-item swb-dropdown-item">
+          <button
+            type="button"
+            class="solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link"
+            data-simply-command="preferences"
+          >
+            preferences
+          </button>
+        </li>
+        <li class="ds-dropdown-item swb-dropdown-item" hidden
+          data-simply-field="swbInspectVisibility"
+          data-simply-transform="attributes" data-simply-attributes="hidden">
+          <button
+            type="button"
+            class="solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link"
+            data-simply-command="swbInspectApp"
+          >
+            inspect
+          </button>
+        </li>
+        
+      </ul>
+    </nav>
+  </div>
+  <p
+    class="swb-suite-status"
+    role="status"
+    data-simply-field="headerMessage"
+    data-simply-transform="escape_html"
+  ></p>
+  <dialog
+    class="ds-dialog solid-dialog muze-solid-ui-recovery-dialog"
+    data-simply-behavior="muzeSolidUiRecoveryDialog"
+    aria-labelledby="muze-solid-ui-recovery-title"
+    aria-describedby="muze-solid-ui-recovery-description"
+  >
+    <header class="solid-dialog-header">
+      <h2 class="swb-dialog-title" id="muze-solid-ui-recovery-title">
+        Sign in again
+      </h2>
+      <button
+        type="button"
+        class="ds-button solid-marker-button solid-dialog-close"
+        data-simply-command="muzeSolidUiCancelSignIn"
+        aria-label="Close sign-in dialog"
+      >
+        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#x"></use>
+        </svg>
+      </button>
+    </header>
+    <div class="solid-dialog-content swb-recovery-content">
+      <p id="muze-solid-ui-recovery-description">
+        Your Solid session needs a new sign-in. Your edits are retained. Sign in
+        to continue the pending request, or cancel and try later.
+      </p>
+      <p
+        role="status"
+        data-simply-field="muzeSolidUiRecoveryError"
+        data-simply-transform="escape_html"
+      ></p>
+    </div>
+    <footer class="solid-dialog-footer">
+      <button
+        type="button"
+        class="solid-button ds-button ds-button-primary solid-button-primary"
+        data-simply-command="muzeSolidUiSignInAgain"
+        data-simply-field="muzeSolidUiRecoveryButton"
+        data-simply-transform="attributes"
+        data-simply-attributes="disabled"
+      >
+        Sign in again
+      </button>
+      <button
+        type="button"
+        class="solid-button ds-button"
+        data-simply-command="muzeSolidUiCancelSignIn"
+      >
+        Cancel
+      </button>
+    </footer>
+  </dialog>
+
+</header>
+</template></div>
+  <div style="display:contents" data-feature="muze-solid-ui-capability-dialog" data-simply-field="layout"><template id="muze-solid-ui-capability-dialog"><dialog
+  class="solid-theme solid-form-dialog solid-frame-dialog solid-dialog-wide muze-solid-ui-capability-dialog"
+  aria-label="App task"
+>
+  <div class="solid-app">
+    <div class="solid-app-corner">
+      <form method="dialog">
+        <button type="button" class="solid-corner-button"
+          aria-label="Close dialog" data-simply-command="muzeSolidUiCloseCapability"
+          data-simply-field="muzeSolidUiDialog.close"
+          data-simply-transform="attributes" data-simply-attributes="aria-label">
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
+        </button>
+      </form>
+    </div>
+    <header class="solid-app-header"
+      data-simply-field="muzeSolidUiDialog.header"
+      data-simply-transform="attributes" data-simply-attributes="hidden">
+      <p class="solid-context" data-simply-field="muzeSolidUiDialog.context"
+        data-simply-transform="escape_html"></p>
+      <h2
+        class="solid-title"
+        data-simply-field="muzeSolidUiDialog.title"
+        data-simply-transform="escape_html"
+      ></h2>
+    </header>
+    <div class="solid-view swb-capability-content">
+      <div class="solid-alert solid-alert-error swb-capability-status">
+        <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#alert-circle"></use>
+        </svg>
+        <div class="solid-alert-body" role="status">
+          <p class="solid-alert-title" data-simply-field="muzeSolidUiDialog.failureTitle"
+            data-simply-transform="escape_html"></p>
+          <p class="solid-alert-text" data-simply-field="muzeSolidUiDialog.message"
+            data-simply-transform="escape_html"></p>
+        </div>
+        <div class="solid-alert-actions">
+          <a class="solid-button"
+            data-simply-command="muzeSolidUiOpenCapabilityTab"
+            target="_blank" rel="opener"
+            data-simply-field="muzeSolidUiDialog.fallback"
+            data-simply-transform="attributes" data-simply-attributes="href hidden"
+            hidden><span data-simply-field="muzeSolidUiDialog.fallbackLabel"
+              data-simply-transform="escape_html"></span></a>
+        </div>
+      </div>
+      <div class="muze-solid-ui-capability-stage">
+        <div
+          class="solid-view-loading muze-solid-ui-capability-loading"
+          role="status"
+          hidden
+          data-simply-field="muzeSolidUiDialog.loading"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden data-muze-solid-ui-fading aria-hidden"
+        >
+          <div class="solid-progress" aria-hidden="true">
+  <span class="solid-progress-dot"></span><span class="solid-progress-dot"></span>
+  <span class="solid-progress-dot"></span><span class="solid-progress-dot"></span>
+  <span class="solid-progress-dot"></span>
+</div>
+
+          <p class="solid-status"
+            data-simply-field="muzeSolidUiDialog.loadingText"
+            data-simply-transform="escape_html"
+          ></p>
+        </div>
+        <iframe
+          title="Capability provider"
+          class="solid-view-frame muze-solid-ui-capability-frame"
+          data-simply-field="muzeSolidUiDialog.frame"
+          data-simply-transform="attributes"
+          data-simply-attributes="src hidden inert aria-hidden aria-busy data-muze-solid-ui-loading"
+          src="about:blank"
+          hidden
+        ></iframe>
+      </div>
+    </div>
+    <footer
+      class="solid-dialog-footer"
+      hidden
+      data-simply-field="muzeSolidUiDialog.discard"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <p class="swb-dialog-message">
+        Closing this task will discard the unsaved edits in it.
+      </p>
+      <button
+        type="button"
+        class="solid-button ds-button"
+        data-simply-command="muzeSolidUiKeepCapability"
+      >
+        Keep editing
+      </button>
+      <button
+        type="button"
+        class="solid-button ds-button"
+        data-simply-command="muzeSolidUiDiscardCapability"
+      >
+        Discard and close
+      </button>
+    </footer>
+  </div>
+</dialog>
+</template></div>
+  <div style="display:contents" data-feature="muze-solid-ui-account-dialog" data-simply-field="layout"><template id="muze-solid-ui-account-dialog"><dialog class="solid-theme solid-form-dialog solid-frame-dialog connect-dialog muze-solid-ui-account-dialog"
+  data-simply-behavior="muzeSolidUiConnectionDialog" aria-label="Account">
+  <div class="solid-app">
+    <div class="solid-app-corner">
+      <form method="dialog">
+        <button type="button" class="solid-corner-button"
+          data-simply-command="closeConnect" aria-label="Close account">
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
+        </button>
+      </form>
+    </div>
+    <div class="solid-view swb-account-stage" data-solid-view="loading"
+      data-simply-field="muzeSolidUiAccountView" data-simply-transform="attributes"
+      data-simply-attributes="data-solid-view">
+      <iframe class="solid-view-frame muze-solid-ui-account-frame"
+        title="Account controls" data-simply-behavior="muzeSolidUiAccountFrame"
+        data-simply-field="muzeSolidUiAccountFrame" data-simply-transform="attributes"
+        data-simply-attributes="src hidden" src="about:blank" hidden></iframe>
+      <div class="solid-view-loading" role="status">
+        <div class="solid-progress" aria-hidden="true">
+  <span class="solid-progress-dot"></span><span class="solid-progress-dot"></span>
+  <span class="solid-progress-dot"></span><span class="solid-progress-dot"></span>
+  <span class="solid-progress-dot"></span>
+</div>
+
+        <p class="solid-status">loading account…</p>
+      </div>
+      <div class="solid-alert solid-alert-error solid-view-failed" role="status">
+        <svg class="ds-icon ds-icon-feather solid-alert-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#alert-circle"></use>
+        </svg>
+        <div class="solid-alert-body">
+          <p class="solid-alert-title">Account did not load</p>
+          <p class="solid-alert-text">Your edits are kept on this device.</p>
+        </div>
+        <div class="solid-alert-actions">
+          <button type="button" class="solid-button"
+            data-simply-command="connectDialog">try again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+</template></div>
+  <div style="display:contents" data-feature="solid-toast" data-simply-field="layout"><template id="solid-toast"><div
+  class="solid-toasts"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  <aside
+    class="ds-toast solid-toast"
+    data-simply-behavior="solidToast"
+    hidden
+    data-simply-field="solidNotice.visibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden inert data-solid-closing data-solid-toast-closing"
+  >
+    <div class="solid-toast-body">
+      <p
+        class="solid-toast-title"
+        data-simply-field="solidNotice.title"
+        data-simply-transform="escape_html"
+      ></p>
+      <p
+        class="swb-toast-text solid-toast-text"
+        data-simply-field="solidNotice.text"
+        data-simply-transform="escape_html"
+      ></p>
+    </div>
+    <button
+      type="button"
+      class="solid-button solid-toast-action"
+      data-simply-command="solidToastAction"
+      data-simply-field="solidNotice.action"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+      hidden
+    ><span
+        data-simply-field="solidNotice.actionLabel"
+        data-simply-transform="escape_html"
+      ></span></button>
+    <button
+      type="button"
+      class="ds-button ds-button-naked swb-toast-dismiss solid-toast-dismiss"
+      data-simply-command="solidDismissToast"
+      aria-label="Dismiss notification"
+    >
+      <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+        <use href="../assets/feather-icons.svg#x"></use>
+      </svg>
+    </button>
+    <progress
+      class="solid-progress-bar solid-toast-progress"
+      hidden
+      data-simply-field="solidNotice.progressBar"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden value max"
+    ></progress>
+    <div
+      class="solid-progress solid-toast-progress"
+      aria-hidden="true"
+      hidden
+      data-simply-field="solidNotice.progressDots"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+      <span class="solid-progress-dot"></span>
+    </div>
+  </aside>
+</div>
+</template></div>
+</div>
+
+<main class="swb-suite-main">
+  <div class="swb-app-content swb-profile-layout swb-fill-content">
+    <div style="display:contents" data-feature="profile-resource" data-simply-field="layout"><template id="profile-resource"><div style="display: contents">
+  <section
+    class="swb-profile-controls swb-app-toolbar"
+    aria-label="Profile actions"
+  >
+    <form class="swb-toolbar swb-profile-toolbar" data-simply-command="load">
+      <label class="solid-label swb-toolbar-label"
+        >Profile URL<input
+          class="solid-control swb-control swb-labeled-control"
+          name="url"
+          type="url"
+          required
+          data-simply-field="url"
+          placeholder="https://example.org/profile/card#me" /></label
+      ><button
+        class="solid-button ds-button ds-button-primary solid-button-primary swb-toolbar-button"
+      >
+        View profile
+      </button>
+      <button
+        type="button"
+        class="solid-button ds-button swb-toolbar-button"
+        data-simply-command="mine"
+      >
+        My Solid profile
+      </button>
+    </form>
+  </section>
+</div>
+</template></div>
+<div class="swb-profile-shell" data-simply-field="swb_profileShell"
+  data-simply-transform="attributes" data-simply-attributes="class style">
+  <div class="solid-app-scroll swb-profile-scroll">
+    <header class="solid-app-header swb-profile-task-header" hidden
+      data-simply-field="swb_profileTaskHeader" data-simply-transform="attributes"
+      data-simply-attributes="hidden">
+      <p class="solid-context">account</p>
+      <h1 class="solid-title">profile</h1>
+    </header>
+    <div class="swb-profile-content profile"><div style="display:contents" data-feature="profile-editor" data-simply-field="layout"><template id="profile-editor"><div style="display: contents">
+  <p
+    class="swb-empty solid-empty-text"
+    data-simply-field="profile.empty"
+    data-simply-transform="escape_html"
+  >
+    No profile selected.
+  </p>
+  <article
+    class="swb-profile-card contact-card"
+    hidden
+    data-simply-field="profile.visibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <section
+  class="swb-profile-details"
+  data-simply-field="profile.detailsVisibility"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden"
+>
+  <div class="solid-people-card-head contact-head solid-record-head">
+    <span
+    class="solid-people-card-picture contact-picture solid-record-picture"
+    aria-hidden="true"
+    data-simply-field="profile.pictureAttributes"
+    data-simply-transform="attributes"
+    data-simply-attributes="class style"
+  >
+    <span
+      data-simply-field="profile.initials"
+      data-simply-transform="escape_html"
+    ></span>
+    <img
+      alt=""
+      hidden
+      data-simply-field="profile.portrait"
+      data-simply-transform="attributes"
+      data-simply-attributes="src hidden"
+    />
+  </span>
+
+  <div class="contact-names solid-record-titles">
+    <p
+      class="solid-context"
+      data-simply-field="profile.contactKind"
+      data-simply-transform="escape_html"
+    ></p>
+    <h2
+      class="swb-profile-title solid-section-title"
+      data-simply-field="profile.title"
+      data-simply-transform="escape_html"
+    ></h2>
+    <p
+      class="contact-role solid-record-subtitle"
+      data-simply-field="profile.contactByline"
+      data-simply-transform="escape_html"
+    ></p>
+    <ul
+      class="solid-people-affiliations"
+      data-simply-list="solidPeopleOrganizations"
+    >
+      <template
+        ><li>
+          <a
+            class="swb-contact-select"
+            data-simply-field="link"
+            data-simply-transform="attributes"
+            data-simply-attributes="href data-person-id"
+          >
+            <span
+              data-simply-field="label"
+              data-simply-transform="escape_html"
+            ></span>
+          </a></li
+      ></template>
+    </ul>
+    <p
+      class="contact-pronouns solid-record-aside"
+      data-simply-field="profile.pronouns"
+      data-simply-transform="escape_html"
+    ></p>
+    <p
+      class="solid-record-aside profile-sync"
+      hidden
+      data-simply-field="profile.syncVisibility"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <span
+        class="solid-sync solid-sync-synced"
+        role="status"
+        data-simply-field="profile.syncAttributes"
+        data-simply-transform="attributes"
+        data-simply-attributes="class"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-sync-icon"
+          aria-hidden="true"
+        >
+          <use
+            data-simply-field="profile.syncIcon"
+            data-simply-transform="attributes"
+            data-simply-attributes="href"
+          ></use>
+        </svg>
+        <span
+          class="solid-sync-text"
+          data-simply-field="profile.syncText"
+          data-simply-transform="escape_html"
+        ></span>
+      </span>
+      <button
+        type="button"
+        class="solid-button solid-button-quiet profile-discard"
+        hidden
+        data-simply-command="swb_discardProfileDraft"
+        data-simply-field="profile.discardVisibility"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+      >
+        discard changes
+      </button>
+    </p>
+  </div>
+</div>
+
+  <p
+    class="profile-public"
+    hidden
+    data-simply-field="profile.publicVisibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+      <use href="../assets/feather-icons.svg#globe"></use>
+    </svg>
+    <span
+      data-simply-field="profile.publicNotice"
+      data-simply-transform="escape_html"
+    ></span>
+  </p>
+  <ul
+    class="solid-people-card-actions contact-actions solid-action-rows solid-list"
+    data-simply-list="profile.contactActions"
+  >
+    <template
+      ><li>
+        <a
+          class="solid-row"
+          data-simply-field="link"
+          data-simply-transform="attributes"
+          data-simply-attributes="href target"
+          ><span
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></span
+          ><small
+            class="solid-row-note"
+            data-simply-field="value"
+            data-simply-transform="escape_html"
+          ></small
+          ><small
+            class="solid-row-note"
+            data-simply-field="source"
+            data-simply-transform="escape_html"
+          ></small
+        ></a></li
+    ></template>
+  </ul>
+  <button
+    type="button"
+    class="solid-tool solid-button"
+    data-simply-command="swb_viewPhotos"
+    data-simply-field="profile.photoAction"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+    hidden
+  >
+    View profile photos
+  </button>
+  <div class="swb-profile-photos" data-simply-list="profile.photoViews">
+    <template
+      ><img
+        data-simply-field="image"
+        data-simply-transform="attributes"
+        data-simply-attributes="src alt"
+        alt=""
+    /></template>
+  </div>
+  <p
+    role="status"
+    data-simply-field="profile.photoStatus"
+    data-simply-transform="escape_html"
+  ></p>
+  <section class="contact-section solid-record-group solid-people-property-section">
+    <h3 class="contact-heading solid-record-heading">about</h3>
+    <dl
+      class="swb-profile-fields solid-properties"
+      data-simply-list="profile.details"
+    >
+      <template
+        ><div class="swb-profile-field solid-property">
+          <dt
+            class="swb-profile-label"
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></dt>
+          <dd
+            class="swb-profile-value"
+            data-simply-field="value"
+            data-simply-transform="escape_html"
+          ></dd></div
+      ></template>
+    </dl>
+  </section>
+  <section class="contact-section solid-record-group solid-people-property-section">
+    <h3 class="contact-heading solid-record-heading">more</h3>
+    <dl
+      class="swb-profile-fields solid-properties"
+      data-simply-list="solidPeoplePropertyDetails"
+    >
+      <template
+        ><div class="swb-profile-field solid-property">
+          <dt
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></dt>
+          <dd
+            class="swb-profile-value"
+            data-simply-field="value"
+            data-simply-transform="escape_html"
+          ></dd></div
+      ></template>
+    </dl>
+  </section>
+  <p
+    class="swb-empty solid-empty-text"
+    data-simply-field="profile.noDetails"
+    data-simply-transform="escape_html"
+  ></p>
+  <details class="muze-solid-profile-source">
+    <summary>Profile source</summary>
+    <p
+      class="swb-resource-url"
+      data-simply-field="profile.id"
+      data-simply-transform="escape_html"
+    ></p>
+    <p
+      class="swb-muted"
+      data-simply-field="profile.sourceLabel"
+      data-simply-transform="escape_html"
+    ></p>
+  </details>
+  <button
+    class="solid-tool solid-button muze-solid-profile-edit"
+    data-simply-command="editProfile"
+    hidden
+    data-simply-field="profile.editVisibility"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+  >
+    <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+      <use href="../assets/feather-icons.svg#edit"></use>
+    </svg>
+    Edit profile
+  </button>
+</section>
+
+    <form
+      class="swb-profile-form contact-edit"
+      hidden
+      data-simply-field="profile.formVisibility"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+      data-simply-command="saveProfile"
+    >
+      <div class="solid-people-editor-head">
+        <div class="solid-people-card-head contact-head solid-record-head">
+    <span
+    class="solid-people-card-picture contact-picture solid-record-picture"
+    aria-hidden="true"
+    data-simply-field="profile.pictureAttributes"
+    data-simply-transform="attributes"
+    data-simply-attributes="class style"
+  >
+    <span
+      data-simply-field="profile.initials"
+      data-simply-transform="escape_html"
+    ></span>
+    <img
+      alt=""
+      hidden
+      data-simply-field="profile.portrait"
+      data-simply-transform="attributes"
+      data-simply-attributes="src hidden"
+    />
+  </span>
+
+  <div class="contact-names solid-record-titles">
+    <p
+      class="solid-context"
+      data-simply-field="profile.contactKind"
+      data-simply-transform="escape_html"
+    ></p>
+    <h2
+      class="swb-profile-title solid-section-title"
+      data-simply-field="profile.title"
+      data-simply-transform="escape_html"
+    ></h2>
+    <p
+      class="contact-role solid-record-subtitle"
+      data-simply-field="profile.contactByline"
+      data-simply-transform="escape_html"
+    ></p>
+    <ul
+      class="solid-people-affiliations"
+      data-simply-list="solidPeopleOrganizations"
+    >
+      <template
+        ><li>
+          <a
+            class="swb-contact-select"
+            data-simply-field="link"
+            data-simply-transform="attributes"
+            data-simply-attributes="href data-person-id"
+          >
+            <span
+              data-simply-field="label"
+              data-simply-transform="escape_html"
+            ></span>
+          </a></li
+      ></template>
+    </ul>
+    <p
+      class="contact-pronouns solid-record-aside"
+      data-simply-field="profile.pronouns"
+      data-simply-transform="escape_html"
+    ></p>
+    <p
+      class="solid-record-aside profile-sync"
+      hidden
+      data-simply-field="profile.syncVisibility"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+    >
+      <span
+        class="solid-sync solid-sync-synced"
+        role="status"
+        data-simply-field="profile.syncAttributes"
+        data-simply-transform="attributes"
+        data-simply-attributes="class"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-sync-icon"
+          aria-hidden="true"
+        >
+          <use
+            data-simply-field="profile.syncIcon"
+            data-simply-transform="attributes"
+            data-simply-attributes="href"
+          ></use>
+        </svg>
+        <span
+          class="solid-sync-text"
+          data-simply-field="profile.syncText"
+          data-simply-transform="escape_html"
+        ></span>
+      </span>
+      <button
+        type="button"
+        class="solid-button solid-button-quiet profile-discard"
+        hidden
+        data-simply-command="swb_discardProfileDraft"
+        data-simply-field="profile.discardVisibility"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden"
+      >
+        discard changes
+      </button>
+    </p>
+  </div>
+</div>
+
+      </div>
+      <h2 class="swb-profile-title solid-section-title swb-profile-form-title">
+        Edit profile
+      </h2>
+      <div class="muze-solid-profile-body">
+        <p
+          data-simply-field="profile.sourceLabel"
+          data-simply-transform="escape_html"
+        ></p>
+        <p>Enter one email address, phone number or link per line.</p>
+        <fieldset class="swb-profile-group solid-form-group contact-edit-group">
+          <legend class="contact-heading">Identity</legend>
+          <label class="contact-edit-line solid-label"
+            ><span class="contact-edit-prop">given name</span>
+            <input
+              class="contact-edit-value solid-control"
+              name="givenName"
+              data-simply-field="profile.givenName"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="contact-edit-line solid-label"
+            ><span class="contact-edit-prop">family name</span>
+            <input
+              class="contact-edit-value solid-control"
+              name="familyName"
+              data-simply-field="profile.familyName"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Name</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
+              name="name"
+              data-simply-field="profile.name"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Nickname</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
+              name="nickname"
+              data-simply-field="profile.nickname"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Birthday</span>
+            <input
+              class="solid-control contact-edit-value"
+              name="birthday"
+              data-simply-field="profile.birthday"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Subject pronoun</span>
+            <input
+              class="solid-control contact-edit-value"
+              name="subjectPronoun"
+              data-simply-field="profile.subjectPronoun"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Object pronoun</span>
+            <input
+              class="solid-control contact-edit-value"
+              name="objectPronoun"
+              data-simply-field="profile.objectPronoun"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Relative pronoun</span>
+            <input
+              class="solid-control contact-edit-value"
+              name="relativePronoun"
+              data-simply-field="profile.relativePronoun"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Organization</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
+              name="organization"
+              data-simply-field="profile.organization"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Role</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
+              name="role"
+              data-simply-field="profile.role"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">About</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-notes"
+              name="notes"
+              data-simply-field="profile.notes"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="4"
+            ></textarea>
+          </label>
+        </fieldset>
+        <fieldset class="swb-profile-group solid-form-group contact-edit-group">
+          <legend class="contact-heading">Contact information</legend>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Email addresses</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
+              name="email"
+              data-simply-field="profile.email"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Phone numbers</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
+              name="phone"
+              data-simply-field="profile.phone"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Websites</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
+              name="website"
+              data-simply-field="profile.website"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+        </fieldset>
+        <fieldset class="swb-profile-group solid-form-group contact-edit-group">
+          <legend class="contact-heading">Postal addresses</legend>
+          <div data-simply-list="profile.addresses">
+            <template
+              ><fieldset
+                class="swb-profile-group solid-form-group contact-edit-group"
+              >
+                <legend
+                  data-simply-field="label"
+                  data-simply-transform="escape_html"
+                ></legend>
+                <label class="solid-label contact-edit-line"
+                  ><span class="contact-edit-prop">Street address</span>
+                  <input
+                    class="solid-control contact-edit-value"
+                    name="street"
+                    data-simply-field="street"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="solid-label contact-edit-line"
+                  ><span class="contact-edit-prop">City or town</span>
+                  <input
+                    class="solid-control contact-edit-value"
+                    name="city"
+                    data-simply-field="city"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="solid-label contact-edit-line"
+                  ><span class="contact-edit-prop">Region</span>
+                  <input
+                    class="solid-control contact-edit-value"
+                    name="region"
+                    data-simply-field="region"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="solid-label contact-edit-line"
+                  ><span class="contact-edit-prop">Postal code</span>
+                  <input
+                    class="solid-control contact-edit-value"
+                    name="postalCode"
+                    data-simply-field="postalCode"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <label class="solid-label contact-edit-line"
+                  ><span class="contact-edit-prop">Country</span>
+                  <input
+                    class="solid-control contact-edit-value"
+                    name="country"
+                    data-simply-field="country"
+                    data-simply-command="swb_addressChanged"
+                    data-simply-value=":value.key"
+                    data-simply-immediate="true"
+                  />
+                </label>
+                <button
+                  type="button"
+                  class="solid-tool solid-button"
+                  data-simply-command="swb_removeAddress"
+                  data-simply-value=":value.key"
+                >
+                  Remove address
+                </button>
+              </fieldset></template
+            >
+          </div>
+          <button
+            type="button"
+            class="solid-tool solid-button"
+            data-simply-command="swb_addAddress"
+          >
+            Add address
+          </button>
+        </fieldset>
+        <fieldset class="swb-profile-group solid-form-group contact-edit-group">
+          <legend class="contact-heading">Profile links</legend>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">WebID / public profile URL</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
+              name="webId"
+              data-simply-field="profile.webId"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Photo URLs</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
+              name="photos"
+              data-simply-field="profile.photos"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <button
+            type="button"
+            class="solid-tool solid-button"
+            data-simply-command="swb_chooseProfileLink"
+            data-simply-value="photos"
+            data-simply-field="profile.linkActions"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+            hidden
+          >
+            Choose photo from Files…
+          </button>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Public contact WebIDs</span>
+            <textarea
+              class="solid-control swb-control swb-labeled-control swb-profile-line contact-edit-value"
+              name="publicContacts"
+              data-simply-field="profile.publicContacts"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+              rows="1"
+            ></textarea>
+          </label>
+          <button
+            type="button"
+            class="solid-tool solid-button"
+            data-simply-command="swb_chooseProfileLink"
+            data-simply-value="publicContacts"
+            data-simply-field="profile.linkActions"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+            hidden
+          >
+            Choose from Contacts…
+          </button>
+        </fieldset>
+        <fieldset
+          hidden
+          class="swb-profile-group solid-form-group contact-edit-group"
+          data-simply-field="profile.additionalProperties"
+          data-simply-transform="attributes"
+          data-simply-attributes="hidden"
+        >
+          <legend class="contact-heading">More properties</legend>
+          <div
+            class="solid-people-property-inputs"
+            data-simply-list="solidPeoplePropertyInputs"
+          >
+            <template
+              ><label class="solid-label contact-edit-line">
+                <span
+                  class="contact-edit-prop"
+                  data-simply-field="label"
+                  data-simply-transform="escape_html"
+                ></span>
+                <textarea
+                  rows="1"
+                  class="solid-control contact-edit-value"
+                  data-simply-field="value"
+                  data-simply-command="solidPeoplePropertyChanged"
+                  data-simply-immediate="true"
+                  data-simply-value=":value.key"
+                ></textarea></label
+            ></template>
+          </div>
+          <details>
+            <summary>Add property</summary>
+            <ul data-simply-list="solidPeoplePropertyChoices">
+              <template
+                ><li>
+                  <button
+                    type="button"
+                    class="solid-tool solid-button"
+                    data-simply-command="solidPeopleAddProperty"
+                    data-simply-value=":value.key"
+                  >
+                    <span
+                      data-simply-field="label"
+                      data-simply-transform="escape_html"
+                    ></span>
+                  </button></li
+              ></template>
+            </ul>
+          </details>
+        </fieldset>
+        <fieldset class="swb-profile-group solid-form-group contact-edit-group">
+          <legend class="contact-heading solid-record-heading">Public profile colors</legend>
+          <fieldset class="solid-colour-picker profile-colours">
+            <legend class="solid-record-prop">background</legend>
+            <div class="solid-colours">
+              <div
+                style="display: contents"
+                data-simply-list="profile.backgroundTiles"
+              >
+                <template
+                  ><label
+                    class="solid-colour"
+                    data-simply-field="tileAttributes"
+                    data-simply-transform="attributes"
+                    data-simply-attributes="class style title"
+                    ><input
+                      type="radio"
+                      data-simply-field="inputAttributes"
+                      data-simply-transform="attributes"
+                      data-simply-attributes="name value aria-label checked"
+                      data-simply-command="swb_pickProfileColour"
+                      data-simply-value="backgroundColor"
+                  /></label
+                ></template>
+              </div>
+              <label
+                class="solid-colour solid-colour-other"
+                title="Other background colour…"
+                ><input
+                  type="color"
+                  aria-label="Other background colour…"
+                  data-simply-field="profile.backgroundColorPicker"
+                  data-simply-command="swb_pickProfileColour"
+                  data-simply-value="backgroundColor"
+                /><svg
+                  class="ds-icon ds-icon-feather"
+                  aria-hidden="true"
+                >
+                  <use href="../assets/feather-icons.svg#plus"></use></svg
+              ></label>
+            </div>
+          </fieldset>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Background color</span>
+            <input
+              class="solid-control contact-edit-value"
+              name="backgroundColor"
+              placeholder="#ffffff"
+              data-simply-field="profile.backgroundColor"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+          <fieldset class="solid-colour-picker profile-colours">
+            <legend class="solid-record-prop">highlight</legend>
+            <div class="solid-colours">
+              <div
+                style="display: contents"
+                data-simply-list="profile.highlightTiles"
+              >
+                <template
+                  ><label
+                    class="solid-colour"
+                    data-simply-field="tileAttributes"
+                    data-simply-transform="attributes"
+                    data-simply-attributes="class style title"
+                    ><input
+                      type="radio"
+                      data-simply-field="inputAttributes"
+                      data-simply-transform="attributes"
+                      data-simply-attributes="name value aria-label checked"
+                      data-simply-command="swb_pickProfileColour"
+                      data-simply-value="highlightColor"
+                  /></label
+                ></template>
+              </div>
+              <label
+                class="solid-colour solid-colour-other"
+                title="Other highlight colour…"
+                ><input
+                  type="color"
+                  aria-label="Other highlight colour…"
+                  data-simply-field="profile.highlightColorPicker"
+                  data-simply-command="swb_pickProfileColour"
+                  data-simply-value="highlightColor"
+                /><svg
+                  class="ds-icon ds-icon-feather"
+                  aria-hidden="true"
+                >
+                  <use href="../assets/feather-icons.svg#plus"></use></svg
+              ></label>
+            </div>
+          </fieldset>
+          <label class="solid-label contact-edit-line"
+            ><span class="contact-edit-prop">Highlight color</span>
+            <input
+              class="solid-control contact-edit-value"
+              name="highlightColor"
+              placeholder="#000000"
+              data-simply-field="profile.highlightColor"
+              data-simply-command="profileChanged"
+              data-simply-immediate="true"
+            />
+          </label>
+        </fieldset>
+      </div>
+      <p
+        class="solid-error"
+        role="alert"
+        data-simply-field="profile.error"
+        data-simply-transform="escape_html"
+      ></p>
+      <div
+        class="solid-toolbar solid-dialog-footer swb-profile-actions swb-dialog-footer-standalone"
+      >
+        <button
+          class="solid-button solid-button-primary"
+          data-simply-field="profile.buttons"
+          data-simply-transform="attributes"
+          data-simply-attributes="disabled"
+        >
+          Save profile</button
+        ><button
+          type="button"
+          class="solid-tool solid-button"
+          data-simply-command="cancelProfile"
+          data-simply-field="profile.buttons"
+          data-simply-transform="attributes"
+          data-simply-attributes="disabled"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  </article>
+</div>
+</template></div>
+</div>
+  </div>
+  <nav
+    class="solid-command-bar solid-app-bar swb-profile-bar"
+    aria-label="Profile"
+  >
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="swb_toggleProfileEdit"
+      data-simply-field="profileBarEdit"
+      data-simply-transform="attributes"
+      data-simply-attributes="disabled aria-pressed"
+      disabled
+      aria-pressed="false"
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#edit-2"></use></svg
+      >edit
+    </button>
+    <button
+      type="button"
+      class="solid-command"
+      data-simply-command="swb_openProfileShare"
+      data-simply-field="profileBarShare"
+      data-simply-transform="attributes"
+      data-simply-attributes="disabled"
+      disabled
+    >
+      <svg
+        class="ds-icon ds-icon-feather solid-command-icon"
+        aria-hidden="true"
+      >
+        <use href="../assets/feather-icons.svg#share-2"></use></svg
+      >share
+    </button>
+    <div class="solid-menu-scope">
+      <button class="solid-command solid-menu-trigger" type="button" popovertarget="swb-profile-more">
+        <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#more-horizontal"></use>
+        </svg>more
+      </button>
+      <div class="solid-menu" id="swb-profile-more" popover>
+        <ul>
+          <li class="swb-profile-own-command"><button type="button" class="solid-menu-item" data-simply-command="mine">my profile</button></li>
+          <li><button type="button" class="solid-menu-item" data-simply-command="swb_showProfileSource">profile source</button></li>
+          <li><button type="button" class="solid-menu-item" data-simply-command="swb_copyProfileWebId">copy WebID</button></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</div>
+<dialog
+  class="ds-dialog solid-dialog solid-form-dialog solid-frame-dialog swb-profile-share-dialog"
+  data-simply-behavior="solidDialog"
+  aria-labelledby="swb-profile-share-title"
+>
+  <form method="dialog" class="solid-app solid-app-fit">
+    <div class="solid-app-corner">
+      <button
+        type="button"
+        class="solid-corner-button solid-dialog-close"
+        data-simply-command="solidCloseDialog"
+        aria-label="Close share"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-close-icon"
+          aria-hidden="true"
+        >
+          <use href="../assets/feather-icons.svg#x"></use>
+        </svg>
+      </button>
+    </div>
+    <div class="solid-app-scroll">
+      <header class="solid-app-header">
+        <p class="solid-context">Profile</p>
+        <h2 class="solid-title" id="swb-profile-share-title">share</h2>
+      </header>
+      <div class="solid-app-content">
+        <p>
+          Anyone with this WebID address can read your public profile and add
+          you to their address book.
+        </p>
+        <p class="solid-caption">
+          WebID<br /><span
+            class="swb-resource-url"
+            data-simply-field="profile.id"
+            data-simply-transform="escape_html"
+          ></span>
+        </p>
+      </div>
+    </div>
+    <nav class="solid-command-bar solid-app-bar" aria-label="Share">
+      <button
+        type="button"
+        class="solid-command"
+        data-simply-command="swb_copyProfileWebId"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-command-icon"
+          aria-hidden="true"
+        >
+          <use href="../assets/feather-icons.svg#link"></use></svg
+        >copy address
+      </button>
+    </nav>
+  </form>
+</dialog>
+
+  </div>
+</main>
+
+<dialog class="swb-inspector-dock" aria-label="Inspector" data-swb-inspector-dock>
+  <div class="swb-inspector-resize" role="separator" tabindex="0"
+    aria-label="Inspector width" aria-orientation="vertical"
+    aria-controls="swb-inspector-dock-content"
+    data-swb-inspector-field="widthAttributes"
+    data-swb-inspector-transform="attributes"
+    data-swb-inspector-attributes="aria-valuemin aria-valuemax aria-valuenow"></div>
+  <div id="swb-inspector-dock-content" style="display: contents"
+    data-swb-inspector-field="frame">
+    <template><iframe title="App inspector"></iframe></template>
+  </div>
+</dialog>
+<style>
+  @layer component {
+    .swb-root {
+      --swb-inspector-width: 28rem;
+    }
+    .swb-inspector-dock {
+      position: fixed;
+      inset-block: 0;
+      inset-inline: auto 0;
+      z-index: 120;
+      box-sizing: border-box;
+      inline-size: min(var(--swb-inspector-width), 100vi);
+      block-size: 100dvb;
+      max-inline-size: none;
+      max-block-size: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-inline-start: 1px solid var(--swb-ui-border, transparent);
+    }
+    .swb-inspector-dock iframe {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      border: 0;
+    }
+    .swb-inspector-resize {
+      display: none;
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: 1;
+      inline-size: 12px;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .swb-inspector-resize:hover,
+    .swb-inspector-resize:focus-visible {
+      border-inline-start: 3px solid var(--ds-primary, currentColor);
+      outline-offset: -2px;
+    }
+    @media (min-width: 40rem) {
+      .swb-root {
+        --swb-inspector-width: var(--swb-inspector-resized-width, 28rem);
+      }
+      .swb-inspector-resize {
+        display: block;
+      }
+    }
+  }
+  @layer page {
+    @media (min-width: 75rem) {
+      .swb-root:has(> .swb-inspector-dock[open]) {
+        --swb-app-end-inset: var(--swb-inspector-width);
+        padding-inline-end: var(--swb-app-end-inset);
+      }
+    }
+  }
+  @layer utility {
+    .swb-root[data-swb-inspector-picking],
+    .swb-root[data-swb-inspector-picking] :not(.swb-inspector-dock, .swb-inspector-dock *) {
+      cursor: crosshair;
+    }
+    .swb-root[data-swb-inspector-picking] iframe:not(.swb-inspector-dock iframe) {
+      filter: brightness(55%);
+    }
+  }
+</style>
+
+</div><script type="module" src="../assets/profile/src/index.min.js"></script></body></html>

@@ -16,6 +16,31 @@
         <p><a class="solid-button" href="../workbench/">open Workbench</a></p>
       </section>
 
+      <section data-swb-account-view="welcome" data-simply-field="swb_accountViews.welcome"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <p class="account-lead">Workbench keeps your things, such as contacts, files and notes, in a pod: storage on the web that is yours.</p>
+        <p>You choose who keeps your pod and who may see what in it. Any Solid app can work with it, and Workbench keeps nothing itself.</p>
+        <ul class="solid-list account-ways">
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountGo"
+            data-simply-value="signin">
+            <svg class="ds-icon ds-icon-feather solid-row-icon" aria-hidden="true">
+              <use href="../assets/feather-icons.svg#log-in"></use>
+            </svg>sign in<span class="solid-row-note">with the pod you have</span>
+          </button></li>
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountGo"
+            data-simply-value="getpod">
+            <svg class="ds-icon ds-icon-feather solid-row-icon" aria-hidden="true">
+              <use href="../assets/feather-icons.svg#plus-circle"></use>
+            </svg>get a pod<span class="solid-row-note">choose who keeps your things</span>
+          </button></li>
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountLocal">
+            <svg class="ds-icon ds-icon-feather solid-row-icon" aria-hidden="true">
+              <use href="../assets/feather-icons.svg#hard-drive"></use>
+            </svg>not now<span class="solid-row-note">start on this device, and move your things to a pod later</span>
+          </button></li>
+        </ul>
+      </section>
+
       <section data-swb-account-view="connection" data-simply-field="swb_accountViews.connection"
         data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
         <header class="solid-record-head">
@@ -123,15 +148,83 @@
               autocomplete="url" autocapitalize="off" spellcheck="false"
               placeholder="sam.example" aria-describedby="swb-account-address-hint">
             <p class="solid-hint" id="swb-account-address-hint">
-              Enter your own address, such as sam.example, or your provider’s, such as pods.example.
+              Your provider gave you this when you got your pod: your own address, such as sam.example, or your provider’s, such as pods.example.
             </p>
           </div>
           <p class="solid-actions solid-actions-start">
             <button class="solid-button solid-button-primary">Sign in</button>
             <button type="button" class="solid-button" data-simply-command="swb_accountBack" data-simply-field="swb_accountBackLabel"
-              data-simply-transform="escape_html">Cancel</button>
+              data-simply-transform="escape_html">Back</button>
           </p>
         </form>
+        <ul class="solid-list solid-action-rows account-other">
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountGo"
+            data-simply-value="getpod">new to Solid? get a pod<span class="solid-row-note">choose who keeps your things</span></button></li>
+        </ul>
+      </section>
+
+      <section data-swb-account-view="getpod" data-simply-field="swb_accountViews.getpod"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <form class="solid-fields" data-simply-command="swb_accountChooseProvider" novalidate>
+          <p>Choose who keeps your pod. Apps work the same with each of them, and you can move your things to another later.</p>
+          <fieldset class="solid-choices">
+            <legend class="solid-legend">Keep my pod with</legend>
+            <ul class="solid-checklist" data-simply-list="swb_accountProviders">
+              <template>
+                <li>
+                  <label class="solid-check-row">
+                    <input class="solid-choice-input" type="radio" name="provider"
+                      data-simply-field="input" data-simply-transform="attributes"
+                      data-simply-attributes="value">
+                    <span class="solid-check-text">
+                      <span data-simply-field="name" data-simply-transform="escape_html"></span>
+                      <span class="solid-row-note"><a target="_blank" rel="noopener"
+                        data-simply-field="link" data-simply-transform="attributes"
+                        data-simply-attributes="href aria-label hidden"><span
+                          data-simply-field="displayHost" data-simply-transform="escape_html"></span></a><span
+                        data-simply-field="details" data-simply-transform="escape_html"></span></span>
+                    </span>
+                  </label>
+                </li>
+              </template>
+            </ul>
+            <p class="solid-error" id="swb-account-provider-error" role="alert"
+              data-simply-field="swb_accountProviderError"
+              data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+              Choose who keeps your pod.
+            </p>
+          </fieldset>
+          <p class="solid-caption">Listed from <a href="https://solidproject.org/get_a_pod" target="_blank" rel="noopener">solidproject.org/get_a_pod</a> in random order. Workbench is not one of them, and doesn’t choose for you.</p>
+          <p class="solid-actions solid-actions-start">
+            <button type="submit" class="solid-button solid-button-primary">Continue</button>
+            <button type="button" class="solid-button" data-simply-command="swb_accountBack">Back</button>
+          </p>
+        </form>
+      </section>
+
+      <section data-swb-account-view="handoff" data-simply-field="swb_accountViews.handoff"
+        data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+        <ol class="account-steps">
+          <li>Make your account at <span data-simply-field="swb_chosenProviderName"
+            data-simply-transform="escape_html"></span>, in a new tab: a name and a password.</li>
+          <li>Note your WebID, the address of your profile. You sign in with it, here and in other Solid apps.</li>
+          <li>Come back to this tab and sign in. Anything you started on this device moves to your new pod.</li>
+        </ol>
+        <p class="solid-actions solid-actions-start">
+          <button type="button" class="solid-button solid-button-primary"
+            data-simply-command="swb_accountOpenProvider"
+            data-simply-field="swb_openProviderLabel"
+            data-simply-transform="escape_html">Open provider</button>
+          <button type="button" class="solid-button" data-simply-command="swb_accountBack">Back</button>
+        </p>
+        <ul class="solid-list solid-action-rows" data-simply-field="swb_accountMadeVisibility"
+          data-simply-transform="attributes" data-simply-attributes="hidden" hidden>
+          <li><button type="button" class="solid-row" data-simply-command="swb_accountMadeSignIn">
+            I have my account: sign in<span class="solid-row-note"
+              data-simply-field="swb_chosenProviderAddress"
+              data-simply-transform="escape_html"></span>
+          </button></li>
+        </ul>
       </section>
 
       <section data-swb-account-view="signin-again" data-simply-field="swb_accountViews.signin-again"

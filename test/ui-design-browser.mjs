@@ -190,6 +190,12 @@ try {
   await page.ready();
   await wait('window.solidLauncher?.store');
   await evaluate(`(async () => {
+    localStorage.setItem('solid-apps.onboarding', 'local');
+    if (document.querySelector('.connect-dialog')?.open) {
+      await solidLauncher.host.view.commands.call('closeConnect');
+    }
+  })()`);
+  await evaluate(`(async () => {
     const app = solidLauncher.ui;
     for (const name of ['Alpha', 'Beta', 'Gamma',
       'An application with a deliberately long name that exceeds two lines']) {
@@ -299,6 +305,12 @@ try {
   await page.send('Page.reload');
   await page.ready();
   await wait('window.solidLauncher?.store');
+  await evaluate(`(async () => {
+    localStorage.setItem('solid-apps.onboarding', 'local');
+    if (document.querySelector('.connect-dialog')?.open) {
+      await solidLauncher.host.view.commands.call('closeConnect');
+    }
+  })()`);
   assert.deepEqual(await order(), offlineOrder);
   console.log(
     'PASS keyboard menu, local reorder, loaded-offline move and reload preservation'

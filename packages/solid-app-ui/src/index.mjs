@@ -246,6 +246,7 @@ export function shell({
     host[name] = (...args) => view.actions[name](...args);
   }
   host.view = view;
+  host.openAccount = () => view.actions.muzeSolidUiOpenAccount();
   host.readLocalPreferences = async () => {
     const state = await runtime.preferences.refresh();
     return { owner: state.owner, values: state.settings() };

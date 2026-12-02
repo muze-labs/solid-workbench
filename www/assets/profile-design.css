@@ -1,0 +1,86 @@
+/*! MIT License
+
+Copyright (c) 2026 Muze.nl
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ */
+@layer solid-design {
+@layer page {
+  /* Example only: the Profile example (profile.js). One column, as wide as
+   * a contact card. */
+  .profile {
+    max-inline-size: 44rem;
+  }
+  /* Public, and says so: a quiet line under the head. */
+  .profile-public {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-block: 0 1.25rem;
+    color: var(--solid-muted);
+  }
+  .profile-public > svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    translate: 0 0.15em;
+  }
+  .profile-sync {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+  .profile-discard {
+    min-block-size: auto;
+    padding: 0;
+  }
+  .profile-record {
+    margin-block: 1rem 2rem;
+  }
+  .profile-colours {
+    display: grid;
+    gap: 0.5rem;
+    margin-block: 0.5rem 1rem;
+    padding-inline-start: 0.375rem;
+  }
+  .profile-colours > legend {
+    float: left;
+    padding: 0;
+  }
+  .profile-swatch {
+    display: inline-block;
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin-inline-end: 0.5rem;
+    vertical-align: -0.125rem;
+    outline: 1px solid var(--solid-divider);
+  }
+  /* A QR code needs a light quiet zone to scan, also in dark mode. */
+  .profile-qr {
+    display: block;
+    inline-size: min(16rem, 100%);
+    block-size: auto;
+    margin-block: 1rem;
+    padding: 1rem;
+    background: #ffffff;
+  }
+}
+
+}

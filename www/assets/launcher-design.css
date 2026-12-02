@@ -1,0 +1,295 @@
+/*! MIT License
+
+Copyright (c) 2026 Muze.nl
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ */
+@layer solid-design {
+@layer page {
+  /* Example only: the Launcher's home screen, built on the design system's
+   * theme. Screens side by side, each four columns wide and at most
+   * about a phone's width, so a phone shows one screen and a wide display
+   * several. The row scrolls and snaps to screens.
+   *
+   *   <div class="launcher" id="launcher" aria-label="Home screens">
+   *     <section class="launcher-screen" aria-label="Screen 1">
+   *       <ul class="launcher-grid">
+   *         <li><a class="launcher-shortcut" href="…">
+   *           <span class="launcher-shortcut-icon">…icon…</span>
+   *           <span class="launcher-shortcut-label">Contacts</span>
+   *         </a></li>
+   *         <li class="launcher-widget" data-widget="…" data-embed="agenda/next"
+   *           data-source="…" data-size="wide"></li>
+   *       </ul>
+   *     </section>
+   *   </div>
+   *
+   * Every cell is square. A shortcut fills one: a transparent icon with its
+   * name below it. launcher-shortcut-tile colours the whole cell, with the name
+   * inside, centred: the accent colour, or any other with a solid-accent-<name> class
+   * on the shortcut. A widget is an app's embed (embeds.js, drawn by
+   * launcher.js) at one of the sizes it supports: small 1×1, medium 2×2,
+   * wide 4×2 or large 4×4 (data-size). It is on the accent colour, which the
+   * same classes change; launcher-widget-plain sets it on grey chrome. Items
+   * keep their order, except that smaller ones fill a gap a larger one
+   * leaves. */
+  /* The page: the workspace title above the screens, over the chosen
+   * background (launcher-image). */
+  .launcher-page.launcher-image {
+    background: #6a3fc4 url(images/backgrounds/bg6.jpg) center / cover;
+  }
+  /* The title scrolls with the screens rather than sticking over them. */
+  .launcher-page > .solid-app-scroll > .solid-app-header {
+    position: static;
+  }
+  .launcher-image > .solid-app-scroll > .solid-app-header {
+    background: transparent;
+  }
+  .launcher-image > .solid-app-scroll > .solid-app-header :is(.solid-context, .solid-title) {
+    color: #ffffff;
+    text-shadow: 0 0 1px #000000, 0 1px 4px #000000;
+  }
+  /* The screens scroll across the full width of the page; the margin lies
+   * inside their row, so it scrolls with them. */
+  .launcher-page > .solid-app-scroll {
+    box-sizing: border-box;
+    padding-block-end: var(--solid-inset);
+  }
+  /* Over the background, the name and status turn white with a dark edge. */
+  .launcher-image > .solid-app-corner > :not(.solid-menu-scope) {
+    color: #ffffff;
+    text-shadow: 0 0 1px #000000, 0 1px 4px #000000;
+  }
+  .launcher-image > .solid-app-corner > .solid-corner-button > svg {
+    filter: drop-shadow(0 1px 1px #000000) drop-shadow(0 0 1px #000000);
+  }
+
+  .launcher {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    /* Swiping and the arrows move between screens. */
+    scrollbar-width: none;
+    padding: 0.5rem var(--solid-inset);
+    /* Screens come to rest at the margin, in line with the title. */
+    scroll-padding-inline: var(--solid-inset);
+  }
+  .launcher-screen {
+    box-sizing: border-box;
+    flex: 0 0 min(var(--launcher-screen-size, 24rem), 100%);
+    min-inline-size: 0;
+    container-type: inline-size;
+    scroll-snap-align: start;
+  }
+  /* Square cells: rows are as tall as a column is wide, with the same gap
+   * both ways, so anything spanning cells stays on the grid. */
+  .launcher-grid {
+    --launcher-gap: 0.5rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: calc((100cqi - 3 * var(--launcher-gap)) / 4);
+    grid-auto-flow: dense;
+    align-content: start;
+    gap: var(--launcher-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .launcher-grid > li {
+    display: grid;
+    min-inline-size: 0;
+    min-block-size: 0;
+    margin: 0;
+  }
+
+  /* A shortcut fills its cell: the icon in the middle, the name at the bottom. */
+  .launcher-shortcut {
+    container-type: inline-size;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-block-size: 0;
+    overflow: hidden;
+    color: inherit;
+    text-decoration: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+  .launcher-shortcut:active {
+    scale: var(--solid-press);
+  }
+  .launcher-shortcut:not(.launcher-shortcut-tile):hover {
+    background: var(--solid-selected);
+  }
+  .launcher-shortcut-icon {
+    display: grid;
+    place-items: center;
+    min-block-size: 0;
+    color: var(--solid-text);
+  }
+  .launcher-shortcut-icon > :is(svg, img) {
+    inline-size: 44cqi;
+    block-size: 44cqi;
+    object-fit: contain;
+  }
+  .launcher-shortcut-label {
+    padding: 0 0.25rem 0.25rem;
+    overflow: hidden;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* A tile: the cell in colour, with the name inside it. */
+  .launcher-shortcut-tile {
+    background: var(--solid-accent);
+    color: var(--solid-on-accent);
+  }
+  .launcher-shortcut-tile:hover {
+    background: color-mix(in srgb, var(--solid-accent) 85%, oklch(from var(--solid-on-accent) calc(1 - l) 0 0));
+  }
+  .launcher-shortcut-tile > .launcher-shortcut-icon {
+    color: inherit;
+  }
+
+  /* Widgets span 1×1, 2×2, 4×2 or 4×4 cells; the embed fills them. */
+  .launcher-widget {
+    position: relative;
+    grid-column: span 2;
+    grid-row: span 2;
+    overflow: hidden;
+    background: var(--solid-accent);
+    color: var(--solid-on-accent);
+  }
+  .launcher-widget[data-size='small'] { grid-column: span 1; grid-row: span 1; }
+  .launcher-widget[data-size='wide'] { grid-column: span 4; }
+  .launcher-widget[data-size='large'] { grid-column: span 4; grid-row: span 4; }
+  .launcher-widget-plain {
+    --solid-embed-fill: var(--solid-chrome);
+    --solid-embed-on-fill: var(--solid-text);
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+  }
+  /* The move handle and options appear on hover and keyboard focus, and stay
+   * visible on screens without hover. */
+  .launcher-widget-controls {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: flex;
+    opacity: 0;
+    transition: opacity var(--solid-duration) var(--solid-ease);
+  }
+  .launcher-widget-controls > * {
+    color: inherit;
+  }
+  /* One cell has room for the options only. */
+  .launcher-widget[data-size='small'] .solid-drag-handle {
+    display: none;
+  }
+  .launcher-widget:is(:hover, :focus-within) > .launcher-widget-controls {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .launcher-widget-controls { opacity: 1; }
+  }
+
+  /* Previous and next screen buttons float over the edges of the page,
+   * halfway down the screens, and are hidden when there is nothing further that way.
+   *
+   *   <div class="launcher-frame">
+   *     <button class="launcher-step" data-launcher-step="-1"
+   *       aria-controls="launcher" aria-label="Previous screen" hidden>…</button>
+   *     <button class="launcher-step" data-launcher-step="1"
+   *       aria-controls="launcher" aria-label="Next screen" hidden>…</button>
+   *     <div class="launcher" id="launcher">…</div>
+   *   </div>
+   *
+   * They start hidden: the script shows them when it can scroll. */
+  .launcher-frame {
+    position: relative;
+  }
+  .launcher-step {
+    position: absolute;
+    inset-block-start: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    inline-size: var(--solid-target);
+    block-size: calc(var(--solid-target) * 1.5);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--solid-surface) 75%, transparent);
+    color: var(--solid-text);
+    cursor: pointer;
+    translate: 0 -50%;
+    transition: background-color var(--solid-duration) var(--solid-ease);
+  }
+  .launcher-step[hidden] {
+    display: none;
+  }
+  .launcher-step:hover {
+    background: var(--solid-surface);
+  }
+  .launcher-step:active > svg {
+    scale: 0.85;
+  }
+  .launcher-step:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: -2px;
+  }
+  .launcher-step[data-launcher-step='-1'] {
+    inset-inline-start: 0;
+  }
+  .launcher-step[data-launcher-step='1'] {
+    inset-inline-end: 0;
+  }
+  .launcher-step > svg {
+    inline-size: 2rem;
+    block-size: 2rem;
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+  /* Chevrons point the way the screens move. */
+  .launcher-step:dir(rtl) > svg {
+    scale: -1 1;
+  }
+  .launcher-step:dir(rtl):active > svg {
+    scale: -0.85 0.85;
+  }
+
+  /* Over a background image, names and icons turn white with a dark edge. */
+  .launcher-image .launcher-shortcut:not(.launcher-shortcut-tile) {
+    color: #ffffff;
+    text-shadow: 0 0 1px #000000, 0 0 3px #000000, 0 1px 4px #000000;
+  }
+  .launcher-image .launcher-shortcut:not(.launcher-shortcut-tile) > .launcher-shortcut-icon {
+    color: #ffffff;
+    filter: drop-shadow(0 1px 1px #000000) drop-shadow(0 0 1px #000000);
+  }
+  .launcher-image .launcher-shortcut:focus-visible {
+    outline-color: #ffffff;
+    box-shadow: 0 0 0 4px #000000;
+  }
+}
+
+}

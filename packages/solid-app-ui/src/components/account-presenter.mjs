@@ -67,9 +67,15 @@ export const muzeSolidUiAccountPresenter = {
       const session = this.runtime.session;
       const profile = session?.profile
         ? this.api.readProfile(session.profile) : {};
+      let onboarding = '';
+      try {
+        onboarding = localStorage.getItem('solid-apps.onboarding') || '';
+      }
+      catch {}
       return {
         owner: this.runtime.host.selectedWebId,
-        signedOut: Boolean(this.runtime.accountSignedOut),
+        signedOut: Boolean(this.runtime.accountSignedOut) ||
+          (!this.runtime.host.selectedWebId && onboarding === 'signed-out'),
         webId: this.runtime.accountDraft ?? this.data.webId,
         status: this.data.muzeSolidUiAccountStatus,
         statusIcon: this.data.muzeSolidUiStatusIcon?.href || '',
@@ -189,6 +195,21 @@ export const muzeSolidUiAccountPresenter = {
         setTimeout(() => {
           if (peer === this.runtime.accountPeer) {
             this.commands.call('closeConnect');
+          }
+        }, 0);
+        return null;
+      }
+      if (method === 'local') {
+        try {
+          localStorage.setItem('solid-apps.onboarding', 'local');
+        }
+        catch {}
+        setTimeout(async () => {
+          if (peer === this.runtime.accountPeer) {
+            await this.commands.call('closeConnect');
+            this.actions.notify(
+              'Working on this device. Sign in when you want your things in a pod.'
+            );
           }
         }, 0);
         return null;
