@@ -1,5 +1,36 @@
 # Solid Workbench project context
 
+## Files deletion, Pod trash, WP8 confirm dialogs and toast progress accepted, 2 December 2026
+
+Executed the roadmap item
+[Next: Files deletion choices and undo](../design/solid-apps-roadmap.md#next-files-deletion-choices-and-undo),
+revised mid-cycle by the maintainer to use a private `.trash/` folder on the
+Pod instead of a device-local bin. [CYC388](cycles/CYC-20261202-QG24H-388.md)
+ran on verified `spiral/CYC-20261202-QG24H-388-files-deletion-and-undo` from
+`main` `bc39b1d`. [SRC389](sources/SRC-20261202-QG24H-389.md) records the
+Pod trash direction, live-Pod trial feedback, reusable dialog and toast
+placement choices, and final acceptance.
+[IMP390](implementations/IMP-20261202-QG24H-390.md) (`14ed6d1`) adds Pod
+`.trash/<id>/<name>` moves with native Turtle restore records
+(`.trash/<id>.ttl`), owner-only WAC rules and privacy checks, 30-day
+retention, offline pending deletes, N3 Patch `lm:deleted` writes without
+`If-Match` for ETag-less `.meta` descriptions, reusable `solidConfirm`
+WP8-style dialogs and `solidToast` progress bars (top-right on pages and
+inside frame dialogs), fixed-size scrollable Trash dialog with full restore
+paths and **Open file** / **Open folder** post-restore navigation, and fresh
+post-mutation folder reloads. [EVD391](evidence/EVD-20261202-QG24H-391.md)
+(`432d125`) records `npm run check` (472/472 unit tests + 11-app build;
+`files.min` 167,539 B gzip JS), passing affected Chrome suites
+(`views-browser`, `ui-design-browser`, `design-extension-browser`,
+`presenter-collections-browser`, `notebook-browser`), screenshot review, and
+the maintainer's live-Pod verification. The maintainer accepted CYC388 on
+2 December 2026 ([ACC392](acceptance/ACC-20261202-QG24H-392.md)), triggering
+standing delivery authorization (commit, prospective integration validation,
+normal merge into `main`, push, and merged branch cleanup). Follow-ups
+retained on the roadmap: Files sorting and upload progress, launcher-groups
+toast focus, fast and full test runs, hiding the account name on narrow
+screens, and avoidable 401s on ordinary reads.
+
 ## Documents on solid-design accepted, 1 December 2026
 
 The maintainer chose Documents as the prerequisite for the Files and Viewer
