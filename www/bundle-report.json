@@ -40,7 +40,7 @@
     ]
   },
   "www/assets/files/src/index.js": {
-    "gzipBytes": 32896,
+    "gzipBytes": 35099,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -889,7 +889,7 @@
     ]
   },
   "www/assets/files/src/index.min.js": {
-    "gzipBytes": 25092,
+    "gzipBytes": 26612,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"

@@ -2138,7 +2138,7 @@ try {
     `const input=document.querySelector('input[type=file]');const transfer=new DataTransfer();transfer.items.add(new File([new Uint8Array([0,255,7,128])],'bytes.bin',{type:'application/octet-stream'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));`
   );
   await wait(
-    'document.querySelector(".solid-toast").textContent.includes("1 files uploaded")'
+    'document.querySelector(".solid-toast").textContent.includes("1 file uploaded")'
   );
   assert.deepEqual(
     [...resources.get(base + '/storage/bytes.bin').body],

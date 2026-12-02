@@ -44,10 +44,12 @@
   }
   @media (max-width: 55rem) {
     .muze-solid-files-command-bar {
-      padding-inline: 0.25rem;
+      padding-inline: 0.125rem;
     }
     .muze-solid-files-command-bar .solid-command {
-      padding-inline: 0.25rem;
+      min-inline-size: 2.5rem;
+      padding-inline: 0.125rem;
+      text-align: center;
     }
   }
 }

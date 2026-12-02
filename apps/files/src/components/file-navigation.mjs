@@ -1,5 +1,6 @@
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import '@muze-labs/solid-app-data/simply-runtime.mjs';
+import { compareEntries, sortOrders } from '../data.mjs';
 import styles from './file-navigation.css' with { type: 'text' };
 import breadcrumbs from '../../../../packages/solid-design/src/scrollable-breadcrumbs.css'
   with { type: 'text' };
@@ -37,6 +38,26 @@ export const fileNavigation = {
   commands: {
     muzeSolidFilesSearch(input) {
       this.actions.muzeSolidFilesSetSearch(input.value);
+    },
+    muzeSolidFilesSetSort(button, order) {
+      const orders = this.api?.sortOrders || sortOrders;
+      const choice = orders[order];
+      if (!choice) {
+        return;
+      }
+      if (choice.sortBy === 'modified' && !this.runtime.folderHasModified) {
+        return;
+      }
+      button?.closest?.('[popover]')?.hidePopover();
+      this.runtime.sortPreference = order;
+      try {
+        localStorage.setItem('solid-apps.files.sort', order);
+      }
+      catch {}
+      this.actions.muzeSolidFilesApplySort();
+      this.container
+        .querySelector('[popovertarget="muze-solid-files-sort-menu"]')
+        ?.focus();
     },
     async muzeSolidFilesToggleSearch(button) {
       const open = this.data.muzeSolidFilesSearchPanel.hidden !== null;
@@ -458,12 +479,74 @@ export const fileNavigation = {
         .finally(() => (this.runtime.busy = false));
     },
 
+    muzeSolidFilesReadSort() {
+      const orders = this.api?.sortOrders || sortOrders;
+      try {
+        const stored = localStorage.getItem('solid-apps.files.sort') || '';
+        if (Object.hasOwn(orders, stored)) {
+          return stored;
+        }
+      }
+      catch {}
+      return 'name-asc';
+    },
+    muzeSolidFilesApplySort() {
+      const orders = this.api?.sortOrders || sortOrders;
+      const hasModified = Boolean(this.runtime.folderHasModified);
+      const preferred = this.runtime.sortPreference || 'name-asc';
+      const preferredOrder = orders[preferred] || orders['name-asc'];
+      const activeKey =
+        preferredOrder.sortBy === 'modified' && !hasModified
+          ? 'name-asc'
+          : preferred;
+      const active = orders[activeKey];
+      const sort = this.runtime.files?.state.options.sort;
+      if (sort) {
+        if (sort.sortBy !== active.sortBy) {
+          sort.sortBy = active.sortBy;
+        }
+        if (sort.direction !== active.direction) {
+          sort.direction = active.direction;
+        }
+      }
+      const label = 'Sort folder: ' + active.label;
+      this.data.muzeSolidFilesSortButton = {
+        'aria-label': label,
+        title: label
+      };
+      this.data.muzeSolidFilesSortNameAsc = {
+        'aria-current': activeKey === 'name-asc' ? 'true' : null
+      };
+      this.data.muzeSolidFilesSortNameDesc = {
+        'aria-current': activeKey === 'name-desc' ? 'true' : null
+      };
+      this.data.muzeSolidFilesSortModifiedDesc = {
+        'aria-current': activeKey === 'modified-desc' ? 'true' : null,
+        disabled: hasModified ? null : ''
+      };
+      this.data.muzeSolidFilesSortModifiedAsc = {
+        'aria-current': activeKey === 'modified-asc' ? 'true' : null,
+        disabled: hasModified ? null : ''
+      };
+    },
     initializeFiles() {
       const owner = this;
+      const orders = this.api?.sortOrders || sortOrders;
+      const compare = this.api?.compareEntries || compareEntries;
+      this.runtime.sortPreference = this.actions.muzeSolidFilesReadSort();
+      this.runtime.folderHasModified = false;
+      const initialSort = orders['name-asc'];
       const list = simply.model({
         data: [],
         options: {
-          picker: false, pickerMode: 'resource', query: '', pendingDeletes: []
+          picker: false,
+          pickerMode: 'resource',
+          query: '',
+          pendingDeletes: [],
+          sort: {
+            sortBy: initialSort.sortBy,
+            direction: initialSort.direction
+          }
         }
       });
       list.addEffect(function (input) {
@@ -472,6 +555,10 @@ export const fileNavigation = {
           const mode = this.state.options.pickerMode;
           const selected = this.state.options.selected;
           const query = picking ? '' : this.state.options.query;
+          const sort = {
+            sortBy: this.state.options.sort.sortBy,
+            direction: this.state.options.sort.direction
+          };
           // Items waiting to be moved to the trash are already gone for
           // the user.
           const pending = this.state.options.pendingDeletes;
@@ -480,6 +567,9 @@ export const fileNavigation = {
             .where(owner.actions.visibleFile)
             .where((entry) => !pending.includes(entry.url))
             .where((entry) => entry.name.toLowerCase().includes(query))
+            .orderBy({
+              entry: (left, right) => compare(left, right, sort)
+            })
             .select((entry) =>
               owner.actions.fileRow(entry, picking, selected, mode)
             )
@@ -487,6 +577,17 @@ export const fileNavigation = {
         });
       });
       this.runtime.files = list;
+      this.runtime.filesSortEffect = simply.effect(() => {
+        const pending = list.state.options.pendingDeletes;
+        const hasModified = list.state.data.some(
+          (entry) =>
+            owner.actions.visibleFile(entry) &&
+            !pending.includes(entry.url) &&
+            Number.isFinite(entry.modified)
+        );
+        this.runtime.folderHasModified = hasModified;
+        this.actions.muzeSolidFilesApplySort();
+      });
       this.runtime.filesWriteEffect = simply.effect(() =>
         this.actions.muzeSolidFilesUpdateWriteTools()
       );

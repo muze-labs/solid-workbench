@@ -40,6 +40,7 @@ export const lifecycle = {
     },
     cleanup() {
       simply.destroy(this.runtime.listEffect);
+      simply.destroy(this.runtime.filesSortEffect);
       simply.destroy(this.runtime.filesWriteEffect);
       simply.destroy(this.runtime.pendingDeletesEffect);
       this.runtime.files.destroy();

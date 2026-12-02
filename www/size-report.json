@@ -27,7 +27,7 @@
       ]
     },
     "files": {
-      "gzipBytes": 167694,
+      "gzipBytes": 169214,
       "scripts": [
         "www/assets/files/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -170,7 +170,7 @@
       ]
     },
     "files": {
-      "gzipBytes": 256563,
+      "gzipBytes": 258766,
       "scripts": [
         "www/assets/files/src/index.js",
         "www/assets/shared/ui.js",
@@ -321,9 +321,9 @@
         "gzipBytes": 1941
       },
       {
-        "fileName": "www/assets/authoring/data.module-source-B4eG8L1t.js",
-        "bytes": 5076,
-        "gzipBytes": 2114
+        "fileName": "www/assets/authoring/data.module-source-Cprs4Q6S.js",
+        "bytes": 7264,
+        "gzipBytes": 2784
       },
       {
         "fileName": "www/assets/authoring/trash.module-source-D-H2A3j_.js",
@@ -391,11 +391,6 @@
         "gzipBytes": 1266
       },
       {
-        "fileName": "www/assets/authoring/workspace-controls-workspaceControls.entries-B1G8HO6t.js",
-        "bytes": 33891,
-        "gzipBytes": 3968
-      },
-      {
         "fileName": "www/assets/authoring/workspace-home-workspaceHome.entries-B7oPjPNw.js",
         "bytes": 26020,
         "gzipBytes": 3654
@@ -409,6 +404,11 @@
         "fileName": "www/assets/authoring/resource-selection-resourceSelection.entries-BYW0IS7H.js",
         "bytes": 6693,
         "gzipBytes": 1161
+      },
+      {
+        "fileName": "www/assets/authoring/workspace-controls-workspaceControls.entries-B1G8HO6t.js",
+        "bytes": 33891,
+        "gzipBytes": 3968
       },
       {
         "fileName": "www/assets/authoring/shortcuts-shortcuts.entries-DWLeGA3I.js",
@@ -431,9 +431,19 @@
         "gzipBytes": 3450
       },
       {
+        "fileName": "www/assets/authoring/people-properties-solidPeopleProperties.entries-BLvCG2SX.js",
+        "bytes": 13513,
+        "gzipBytes": 1645
+      },
+      {
         "fileName": "www/assets/authoring/people-editor-solidPeopleEditor.entries-J62b3TRS.js",
         "bytes": 31758,
         "gzipBytes": 4179
+      },
+      {
+        "fileName": "www/assets/authoring/people-books-solidPeopleBooks.entries-DZPngO-J.js",
+        "bytes": 24653,
+        "gzipBytes": 3037
       },
       {
         "fileName": "www/assets/authoring/people-navigation-solidPeopleNavigation.entries-BJim2J7s.js",
@@ -451,19 +461,9 @@
         "gzipBytes": 2023
       },
       {
-        "fileName": "www/assets/authoring/people-books-solidPeopleBooks.entries-DZPngO-J.js",
-        "bytes": 24653,
-        "gzipBytes": 3037
-      },
-      {
         "fileName": "www/assets/authoring/recipient-picker-swbRecipientPicker.entries-CZ_Nr6-M.js",
         "bytes": 23176,
         "gzipBytes": 3008
-      },
-      {
-        "fileName": "www/assets/authoring/people-properties-solidPeopleProperties.entries-BLvCG2SX.js",
-        "bytes": 13513,
-        "gzipBytes": 1645
       },
       {
         "fileName": "www/assets/authoring/contact-list-solidPeopleList.entries-C7897s4W.js",
@@ -484,6 +484,51 @@
         "fileName": "www/assets/authoring/people-organizations-solidPeopleOrganizations.entries-18e5owLm.js",
         "bytes": 22000,
         "gzipBytes": 3013
+      },
+      {
+        "fileName": "www/assets/authoring/file-details-muzeSolidFileDetails.entries-DARNzwWn.js",
+        "bytes": 38395,
+        "gzipBytes": 4727
+      },
+      {
+        "fileName": "www/assets/authoring/file-sharing-swbFileSharing.entries-B4xEuryh.js",
+        "bytes": 7765,
+        "gzipBytes": 1317
+      },
+      {
+        "fileName": "www/assets/authoring/file-navigation-fileNavigation.entries-DWAXwhvM.js",
+        "bytes": 54070,
+        "gzipBytes": 6911
+      },
+      {
+        "fileName": "www/assets/authoring/file-editing-fileEditing.entries-C--NkEGD.js",
+        "bytes": 57276,
+        "gzipBytes": 6512
+      },
+      {
+        "fileName": "www/assets/authoring/resource-picker-resourcePicker.entries-C_S2xFec.js",
+        "bytes": 19023,
+        "gzipBytes": 2516
+      },
+      {
+        "fileName": "www/assets/authoring/lifecycle-lifecycle.entries-Bln1-YgJ.js",
+        "bytes": 10905,
+        "gzipBytes": 1670
+      },
+      {
+        "fileName": "www/assets/authoring/profile-resource-profileResource.entries-BOkw17vr.js",
+        "bytes": 22130,
+        "gzipBytes": 3274
+      },
+      {
+        "fileName": "www/assets/authoring/lifecycle-lifecycle.entries-kbc4_UY4.js",
+        "bytes": 13410,
+        "gzipBytes": 1923
+      },
+      {
+        "fileName": "www/assets/authoring/profile-capability-muzeSolidProfileCapability.entries-D_XNbVOI.js",
+        "bytes": 5909,
+        "gzipBytes": 924
       },
       {
         "fileName": "www/assets/authoring/preferences-preferences.entries-Ck_pRIx5.js",
@@ -521,51 +566,6 @@
         "gzipBytes": 1933
       },
       {
-        "fileName": "www/assets/authoring/file-details-muzeSolidFileDetails.entries-DARNzwWn.js",
-        "bytes": 38395,
-        "gzipBytes": 4727
-      },
-      {
-        "fileName": "www/assets/authoring/file-sharing-swbFileSharing.entries-B4xEuryh.js",
-        "bytes": 7765,
-        "gzipBytes": 1317
-      },
-      {
-        "fileName": "www/assets/authoring/file-editing-fileEditing.entries-B4qmeFbD.js",
-        "bytes": 55194,
-        "gzipBytes": 6284
-      },
-      {
-        "fileName": "www/assets/authoring/file-navigation-fileNavigation.entries-4H7vs2N7.js",
-        "bytes": 46269,
-        "gzipBytes": 6140
-      },
-      {
-        "fileName": "www/assets/authoring/resource-picker-resourcePicker.entries-C_S2xFec.js",
-        "bytes": 19023,
-        "gzipBytes": 2516
-      },
-      {
-        "fileName": "www/assets/authoring/lifecycle-lifecycle.entries--oytQr-l.js",
-        "bytes": 10799,
-        "gzipBytes": 1660
-      },
-      {
-        "fileName": "www/assets/authoring/profile-resource-profileResource.entries-BOkw17vr.js",
-        "bytes": 22130,
-        "gzipBytes": 3274
-      },
-      {
-        "fileName": "www/assets/authoring/lifecycle-lifecycle.entries-kbc4_UY4.js",
-        "bytes": 13410,
-        "gzipBytes": 1923
-      },
-      {
-        "fileName": "www/assets/authoring/profile-capability-muzeSolidProfileCapability.entries-D_XNbVOI.js",
-        "bytes": 5909,
-        "gzipBytes": 924
-      },
-      {
         "fileName": "www/assets/authoring/viewer-muzeSolidViewer.entries-VijQ60W0.js",
         "bytes": 47949,
         "gzipBytes": 6453
@@ -591,11 +591,6 @@
         "gzipBytes": 4411
       },
       {
-        "fileName": "www/assets/authoring/collections-muzeSolidPresenterCollections.entries-DdN7Rty_.js",
-        "bytes": 82908,
-        "gzipBytes": 13682
-      },
-      {
         "fileName": "www/assets/authoring/collection-browser-muzeSolidCollectionBrowser.entries-C8RqjngZ.js",
         "bytes": 17445,
         "gzipBytes": 2210
@@ -604,6 +599,11 @@
         "fileName": "www/assets/authoring/previews-muzeSolidPresenterPreviews.entries-CAwigsBF.js",
         "bytes": 25203,
         "gzipBytes": 3202
+      },
+      {
+        "fileName": "www/assets/authoring/collections-muzeSolidPresenterCollections.entries-DdN7Rty_.js",
+        "bytes": 82908,
+        "gzipBytes": 13682
       },
       {
         "fileName": "www/assets/authoring/title-muzeSolidNotebookTitle.entries-pmjA0gzT.js",
@@ -646,19 +646,14 @@
         "gzipBytes": 3400
       },
       {
-        "fileName": "www/assets/authoring/hnpwa-detail-muzeSolidHnpwaDetail.entries-BcbdLoDD.js",
-        "bytes": 22391,
-        "gzipBytes": 2809
-      },
-      {
         "fileName": "www/assets/authoring/lifecycle-lifecycle.entries-DG1OM0iu.js",
         "bytes": 2987,
         "gzipBytes": 612
       },
       {
-        "fileName": "www/assets/authoring/account-swbAccount.entries-B8smboTo.js",
-        "bytes": 40857,
-        "gzipBytes": 4985
+        "fileName": "www/assets/authoring/hnpwa-detail-muzeSolidHnpwaDetail.entries-BcbdLoDD.js",
+        "bytes": 22391,
+        "gzipBytes": 2809
       },
       {
         "fileName": "www/assets/authoring/suite-appearance-suiteAppearance.entries-wxTJGIdk.js",
@@ -666,9 +661,9 @@
         "gzipBytes": 206
       },
       {
-        "fileName": "www/assets/authoring/list-details-solidListDetails.entries-BF50_9CI.js",
-        "bytes": 11409,
-        "gzipBytes": 1529
+        "fileName": "www/assets/authoring/account-swbAccount.entries-B8smboTo.js",
+        "bytes": 40857,
+        "gzipBytes": 4985
       },
       {
         "fileName": "www/assets/authoring/dialog-solidDialog.entries-lTYBaj6S.js",
@@ -676,9 +671,9 @@
         "gzipBytes": 1918
       },
       {
-        "fileName": "www/assets/authoring/confirm-solidConfirm.entries-DknEwxwh.js",
-        "bytes": 7326,
-        "gzipBytes": 1146
+        "fileName": "www/assets/authoring/list-details-solidListDetails.entries-BF50_9CI.js",
+        "bytes": 11409,
+        "gzipBytes": 1529
       },
       {
         "fileName": "www/assets/authoring/dropdown-solidDropdown.entries-D_6N8WWB.js",
@@ -686,19 +681,24 @@
         "gzipBytes": 764
       },
       {
+        "fileName": "www/assets/authoring/confirm-solidConfirm.entries-DknEwxwh.js",
+        "bytes": 7326,
+        "gzipBytes": 1146
+      },
+      {
         "fileName": "www/assets/authoring/toast-solidToast.entries-djzL6rFL.js",
         "bytes": 12229,
         "gzipBytes": 1671
       },
       {
-        "fileName": "www/assets/authoring/theme-solidTheme.entries-DimJu_y6.js",
-        "bytes": 425,
-        "gzipBytes": 211
-      },
-      {
         "fileName": "www/assets/authoring/toolbar-solidToolbar.entries-B4J9BybV.js",
         "bytes": 2251,
         "gzipBytes": 608
+      },
+      {
+        "fileName": "www/assets/authoring/theme-solidTheme.entries-DimJu_y6.js",
+        "bytes": 425,
+        "gzipBytes": 211
       },
       {
         "fileName": "www/assets/authoring/settings-editor-swbWorkbenchSettings.entries-Cn0f-UKi.js",
@@ -716,14 +716,14 @@
         "gzipBytes": 5430
       },
       {
-        "fileName": "www/assets/authoring/session-services-sessionServices.entries-DjS04s4d.js",
-        "bytes": 9788,
-        "gzipBytes": 1586
-      },
-      {
         "fileName": "www/assets/authoring/app-toolbar-muzeSolidUiAppToolbar.entries-D7kbqHK_.js",
         "bytes": 1128,
         "gzipBytes": 405
+      },
+      {
+        "fileName": "www/assets/authoring/session-services-sessionServices.entries-DjS04s4d.js",
+        "bytes": 9788,
+        "gzipBytes": 1586
       },
       {
         "fileName": "www/assets/authoring/account-lifecycle-accountLifecycle.entries-aCUPLNIm.js",
@@ -741,14 +741,14 @@
         "gzipBytes": 1431
       },
       {
-        "fileName": "www/assets/authoring/popover-lifecycle-muzeSolidUiPopoverLifecycle.entries-UzfdLCxJ.js",
-        "bytes": 2161,
-        "gzipBytes": 609
-      },
-      {
         "fileName": "www/assets/authoring/account-presenter-muzeSolidUiAccountPresenter.entries-DQUVOPaf.js",
         "bytes": 27296,
         "gzipBytes": 3492
+      },
+      {
+        "fileName": "www/assets/authoring/popover-lifecycle-muzeSolidUiPopoverLifecycle.entries-UzfdLCxJ.js",
+        "bytes": 2161,
+        "gzipBytes": 609
       },
       {
         "fileName": "www/assets/authoring/profile-details-profileDetails.entries-DIaIyK2f.js",
