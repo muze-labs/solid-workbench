@@ -482,6 +482,79 @@ until the user dismisses it.
   earlier toast expires or is dismissed, preserving focus and reduced-motion
   support.
 
+## Next cycle (selected by the maintainer, 3 December 2026)
+
+### Browser caching on the static Apache site
+
+The deployed site is static and served by an older Apache. JavaScript and
+the other files downloaded again on every load. App files keep their names
+between releases, so long-lived caching could mix versions after a deploy.
+Browsers should instead keep a copy and revalidate it (`Cache-Control:
+no-cache`, answered with 304). Older Apache with `mod_deflate` appends
+`-gzip` to ETags and then fails to match them on revalidation, so ETags
+are turned off and `Last-Modified` is used. The maintainer verified this
+`.htaccess` on the server:
+
+```apache
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-cache"
+</IfModule>
+FileETag None
+<IfModule mod_headers.c>
+  Header unset ETag
+</IfModule>
+```
+
+The content-hashed files in `assets/authoring/` may be cached for good
+(`Cache-Control: public, max-age=31536000, immutable`).
+
+- Add both to `www/`. `scripts/build.mjs` removes `www/assets` on every
+  build, so the build must write `www/assets/authoring/.htaccess`. The
+  root `www/.htaccess` can be an ordinary file, or be written by the build
+  too.
+- Document what the server needs: `mod_headers`, and `AllowOverride
+  FileInfo` for the `Header` directives.
+- Verify that a second load answers 304 for unchanged files.
+
+### HNPWA: sticky comment summaries
+
+Maintainer request: while scrolling through nested comments, keep the
+summary of each current ancestor visible, stacked below the sticky story
+title. Only the existing summaries stick; add no previews of comment text.
+Each summary keeps its native expand/collapse control and its keyboard
+access.
+
+- Start from `apps/hnpwa/src/detail.html`,
+  `apps/hnpwa/src/components/hnpwa-detail.css` and `hnpwa-detail.mjs`,
+  `packages/solid-design/upstream/comments.css` and
+  `test/hnpwa-browser.mjs`. Each comment and its replies already sit inside
+  `<details class="solid-comment">`, with a `<summary>` as first child.
+- Use `position: sticky` on those summaries. Stack each below the title and
+  its ancestors' summaries, and bound it by its own thread so it leaves the
+  stack when the thread ends. Keep summary wrapping. One `ResizeObserver`
+  may measure the title and the summaries, and provide CSS custom
+  properties for their heights and cumulative offsets. Let CSS do the
+  scrolling, without scroll listeners if possible.
+- Use opaque backgrounds and a stacking order in which neither scrolled
+  content nor descendant summaries cover an ancestor's control. Keep
+  native details/summary keyboard interaction and visible focus.
+- Scope observers to the component and clean them up through the existing
+  SimplyFlow lifecycle; handle newly rendered comments. Stack all
+  ancestors in this first iteration: no three-parent limit and no tracking
+  of the active branch. Keep it small, readable and app-local.
+- Verify in a real browser, Chromium and Firefox:
+  - nested summaries stack without overlap at desktop and phone widths;
+  - wrapped titles and summaries, resizing and larger text work;
+  - moving between siblings and between top-level threads releases old
+    summaries;
+  - clicks and keyboard activation work while summaries are stuck;
+  - collapsing a stuck ancestor leaves the reader oriented and its
+    control reachable, and reopening and Collapse all still work;
+  - another discussion starts without stale offsets or observers.
+- Report the browser verification and remaining limits, including very
+  deep threads. The proposed approach has been checked against the code
+  but not yet in a browser, so its assumptions need validating.
+
 ## Done in CYC413: issues found while evaluating CYC408
 
 The maintainer reported four issues on 3 December 2026; CYC413 resolved all
