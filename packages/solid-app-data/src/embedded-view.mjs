@@ -79,13 +79,17 @@ export function viewPresentation(value) {
 // One region, one scoped connection. The caller renders all chrome with its own
 // component system and supplies native window/load events; no renderer lives here.
 export class EmbeddedView {
+  // connectTimeout: how long the provider may take to connect. Once it is
+  // connected, it reports itself whether the view opened, however long a
+  // large file takes to load.
   constructor({
     broker,
     frame,
     capability = viewResourceCapability,
-    change = () => {}
+    change = () => {},
+    connectTimeout = 20000
   }) {
-    Object.assign(this, { broker, frame, capability, change });
+    Object.assign(this, { broker, frame, capability, change, connectTimeout });
     this.revision = 0;
     this.generation = crypto.randomUUID();
     this.controller = new AbortController();
@@ -109,7 +113,10 @@ export class EmbeddedView {
       return;
     }
     this.change({ status: 'Loading view…', src: this.url.href });
-    const timer = setTimeout(() => this.controller.abort(), 20000);
+    this.connectTimer = setTimeout(() => {
+      this.timedOut = true;
+      this.controller.abort();
+    }, this.connectTimeout);
     try {
       const result = await this.broker.requestEmbedded(
         this.ticket.id,
@@ -139,14 +146,22 @@ export class EmbeddedView {
       this.change({ status: 'Ready', ready: true, support: result });
       return result;
     }
-    catch (error) {
+    catch (caught) {
+      // Stopping the wait cancels the request; say what really happened.
+      const error = this.timedOut
+        ? capabilityError(
+          'The preview did not start in time. Try again, or open the file ' +
+            'in its app.',
+          'timeout'
+        )
+        : caught;
       if (!this.retired) {
         this.change({ status: error.message, failed: true, code: error.code });
       }
       throw error;
     }
     finally {
-      clearTimeout(timer);
+      clearTimeout(this.connectTimer);
     }
   }
   receive(event) {
@@ -172,6 +187,7 @@ export class EmbeddedView {
     }
     this.providerGeneration = event.data.generation;
     this.attached = true;
+    clearTimeout(this.connectTimer);
     const channel = new MessageChannel();
     const parent = this.broker.target || this.broker.parent;
     const origin = this.broker.target

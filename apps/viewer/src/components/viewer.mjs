@@ -311,6 +311,17 @@ export const muzeSolidViewer = {
       );
       let reading = true;
       try {
+        // The Viewer shows text and images. Asking for a PDF in those
+        // formats makes a Pod try to convert it (Community Solid Server
+        // answers 501), so offer the PDF app and Download without reading.
+        if (new URL(url).pathname.toLowerCase().endsWith('.pdf')) {
+          const error = new Error(
+            'viewer: The Viewer cannot show PDF files. ' +
+              'Open it in another app or download it.'
+          );
+          error.code = 'unsupported_format';
+          throw error;
+        }
         const read = async () =>
           this.api.requireOk(
             await client.get(url, {
@@ -387,7 +398,19 @@ export const muzeSolidViewer = {
         if (generation === this.runtime.loadGeneration) {
           let state = 'failed';
           let message = error.message;
-          if (error.status === 403) {
+          let unsupported = error.code === 'unsupported_format';
+          if (unsupported) {
+            message = this.api.readableErrorMessage(error);
+          }
+          else if ([406, 501].includes(error.status)) {
+            // RFC 9110 §15.5.7: 406 means the Pod has no version of this
+            // file in a format the Viewer accepts. Community Solid Server
+            // answers 501 when it cannot convert the file.
+            unsupported = true;
+            message = 'The Viewer cannot show this kind of file. ' +
+              'Open it in another app or download it.';
+          }
+          else if (error.status === 403) {
             state = 'blocked';
             message = 'You do not have access to view this file.';
           }
@@ -405,8 +428,7 @@ export const muzeSolidViewer = {
             state = 'unavailable';
             message = 'Try again when the storage becomes available.';
           }
-          const hasRecovery = state !== 'failed' ||
-            error.code === 'unsupported_format';
+          const hasRecovery = state !== 'failed' || unsupported;
           if (recoverInPage && !hasRecovery) {
             this.actions.muzeSolidViewerSetStatus('empty', '');
           }

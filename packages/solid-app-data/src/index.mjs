@@ -7,6 +7,7 @@ import {
   refreshAuthorizationUrl
 } from './authorization.mjs';
 import { createSolidMetroClient, authorizePopup } from '@muze-labs/jsfs-solid';
+import { folderOf, storageHolding, storageRoot } from './storage.mjs';
 export { default as oldm } from './oldm.mjs';
 export { SolidAdapter, createSolidMetroClient } from '@muze-labs/jsfs-solid';
 export const prefixes = {
@@ -330,10 +331,33 @@ export async function connectSession(
     error.code = 'cancelled';
     return error;
   }
+  // Storages where reads carry the login from the start, instead of first
+  // being tried without it. They start as the user's own storages; another
+  // storage is added once a read in it needed the login. Solid Protocol 0.11
+  // §4.1: storages use non-overlapping URI space, so everything below such a
+  // root is in that storage. The list belongs to this session: signing out
+  // forgets it.
+  const signedInStorages = new Set(profile.storage);
+  // A read in this folder needed the login. The folder counts at once, so
+  // the next read below it is not first tried without the login; the whole
+  // storage follows when its root is found.
+  function rememberSignedInStorage(url) {
+    if (storageHolding(signedInStorages, url)) {
+      return;
+    }
+    signedInStorages.add(folderOf(url));
+    storageRoot({ client: signedInClient }, url)
+      .then((root) => signedInStorages.add(root))
+      .catch(() => {
+        // The folder is still remembered; that is enough to go on with.
+      });
+  }
   // When a request carries the user's login (Solid-OIDC access token):
   // - 'writes': writes always carry it, so each write and its body are sent
-  //   once. Reads carry it only after the server asks (401 or 403), so
-  //   public reads do not reveal who the user is.
+  //   once. Reads carry it in a storage where the login is known to be
+  //   needed (see signedInStorages) while the login is usable. Other reads
+  //   carry it only after the server asks (401 or 403), so public reads
+  //   elsewhere do not reveal who the user is.
   // - 'challenge': only after the server asks. Used for inbox notifications
   //   (Linked Data Notifications), whose senders need not sign in.
   // - 'always': every request carries it.
@@ -341,8 +365,16 @@ export async function connectSession(
   // sign_in_required instead of asking the user.
   function sessionClient({ login = 'writes', askToSignIn = true } = {}) {
     return metro.client(base).with(async (request) => {
+      // Only with a usable login: a read must not start a sign-in just
+      // because its storage usually needs one. Without it, reads wait for
+      // the server to ask, as elsewhere.
+      const knownToNeedLogin = session.hasUsableAccessToken &&
+        Boolean(storageHolding(signedInStorages, request.url));
       const sendsLogin = login === 'always' ||
-        (login === 'writes' && isWrite(request));
+        (login === 'writes' && (isWrite(request) || knownToNeedLogin));
+      // Set when this request was first sent without the login and the
+      // server asked for it (Solid Protocol 0.11 §2.1: 401; some Pods 403).
+      let askedForLogin = false;
       const generation = cancellationGeneration;
       function requireCurrentAttempt() {
         requireActive();
@@ -356,6 +388,13 @@ export async function connectSession(
       const transport = options.client.with(async (outgoing, next) => {
         requireCurrentAttempt();
         const response = await next(outgoing);
+        if (
+          outgoing.url === request.url &&
+          !outgoing.headers.has('Authorization') &&
+          [401, 403].includes(response.status)
+        ) {
+          askedForLogin = true;
+        }
         const metadata = metro
           .oidcStore(profile.issuer)
           .get('openid_configuration');
@@ -389,6 +428,9 @@ export async function connectSession(
           authorized.fetch(retry)
         );
         completeAuthorization();
+        if (login === 'writes' && askedForLogin && response.ok) {
+          rememberSignedInStorage(request.url);
+        }
         return response;
       }
       catch (error) {

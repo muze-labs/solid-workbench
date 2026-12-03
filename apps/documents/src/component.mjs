@@ -309,10 +309,14 @@ export const muzeDocuments = {
     muzeDocumentsSize(_button, size) {
       const position = this.actions.muzeDocumentsCapturePosition();
       this.runtime.size = size;
+      // Choosing a size means fitting the page: it ends a zoom, which is
+      // otherwise remembered for every document and would keep pages wider
+      // than the window.
+      this.runtime.zoom = 1;
       this.actions.muzeDocumentsReadingChoices();
       this.actions.muzeDocumentsCloseMenus('#muze-documents-reading-mode');
       return this.runtime.host.run(async () => {
-        await this.runtime.readerState.save({ settings: { size } });
+        await this.runtime.readerState.save({ settings: { size, zoom: 1 } });
         await this.actions.muzeDocumentsShow(
           position?.page || this.runtime.page || 1,
           position?.fraction || 0
@@ -320,11 +324,14 @@ export const muzeDocuments = {
       });
     },
     muzeDocumentsRotate() {
-      this.actions.muzeDocumentsCloseMenus('#muze-documents-more');
+      // The menu stays open: turning a page round often takes more than
+      // one quarter turn. Escape or a click elsewhere closes it.
       this.runtime.rotation = (this.runtime.rotation + 90) % 360;
-      return this.runtime.host.run(() =>
-        this.actions.muzeDocumentsShow(this.runtime.page)
-      );
+      return this.runtime.host.run(async () => {
+        await this.actions.muzeDocumentsShow(this.runtime.page);
+        // The previews turn with the pages.
+        await this.actions.muzeDocumentsRenderThumbnails();
+      });
     },
     // Find: the bar above the app bar. Typing searches the whole document;
     // Enter and Shift+Enter (or the arrows) step through the matches.
@@ -789,14 +796,57 @@ export const muzeDocuments = {
         selection: { 'aria-current': entry.id === size ? 'true' : null }
       }));
     },
+    // One below the other: fit the pages again when the scroller has lost
+    // room since they were laid out (see scrollRoomObserver). A layout in
+    // progress measures the room itself; whether it lost room afterwards
+    // is checked once it has finished.
+    muzeDocumentsCheckRoom() {
+      if (this.runtime.positioning) {
+        this.runtime.roomCheckPending = true;
+        return;
+      }
+      const scroller = this.container.querySelector(
+        '.muze-documents-paper-scroll'
+      );
+      const lostRoom = scroller.clientWidth < this.runtime.layoutRoom;
+      if (
+        lostRoom &&
+        this.runtime.readerReady &&
+        (this.runtime.readingMode || 'continuous') === 'continuous'
+      ) {
+        const position = this.actions.muzeDocumentsCapturePosition();
+        this.runtime.host.run(() =>
+          this.actions.muzeDocumentsShow(
+            position?.page || this.runtime.page,
+            position?.fraction || 0
+          )
+        );
+      }
+    },
+    // The width the pages have in the scroller. Where the stylesheet keeps
+    // room for its scroll bar, that room is not theirs. Where it keeps none,
+    // whole pages fit without one, so a scroll bar still there from the
+    // pages shown before does not count.
+    muzeDocumentsPageRoom() {
+      const scroller = this.container.querySelector(
+        '.muze-documents-paper-scroll'
+      );
+      const reserved = getComputedStyle(scroller).scrollbarGutter !== 'auto';
+      return reserved ? scroller.clientWidth : scroller.offsetWidth;
+    },
+    // One or two pages at a time. "fit the width" gives the pages all the
+    // room there is, so a page taller than the room scrolls; "whole page"
+    // also fits the pages below the document's header. A zoom magnifies
+    // the fitted pages.
     muzeDocumentsPagedLayout(number) {
       const frame = this.container.querySelector('.muze-documents-paper-frame');
-      // Whole pages fit below the document's header. Its own height is the
-      // same before and after the reading mode changes.
+      // The header's own height is the same before and after the reading
+      // mode changes.
       const head = this.container.querySelector('.muze-documents-head');
       const height = frame.clientHeight - head.offsetHeight;
+      const room = this.actions.muzeDocumentsPageRoom();
       const wantsSpread = this.runtime.readingMode === 'spread';
-      const spread = wantsSpread && frame.clientWidth >= 720;
+      const spread = wantsSpread && room >= 720;
       const first = spread ? number - ((number - 1) % 2) : number;
       const pdf = this.runtime.pdf;
       const pages = [first];
@@ -812,38 +862,23 @@ export const muzeDocuments = {
       const gap = parseFloat(
         getComputedStyle(frame.querySelector('.muze-documents-pages')).columnGap
       );
-      const referenceWidth = this.runtime.spreadReferenceWidth;
-      const preferredWidth =
-        wantsSpread && referenceWidth
-          ? (referenceWidth - gap) / 2
-          : this.runtime.singleReferenceWidth;
       const zoom = this.runtime.zoom;
-      const heightFit = Math.floor((height / tallest) * 100) / 100;
-      const availableWidth = (frame.clientWidth - gap) / 2;
-      const zoomedWidth =
-        zoom <= 1
-          ? Math.min(preferredWidth * zoom, heightFit)
-          : Math.min(preferredWidth, heightFit) * zoom;
-      if (spread && (zoom <= 1 || zoomedWidth <= availableWidth)) {
-        // A vertical scrollbar can take space inside the paper frame.
-        const scroller = frame.querySelector('.muze-documents-paper-scroll');
-        const paperWidth = (scroller.clientWidth - gap) / 2;
-        return {
-          mode: 'spread',
-          width: Math.max(1, Math.min(zoomedWidth, availableWidth, paperWidth))
-        };
+      const wholePage = this.runtime.size === 'page';
+      // The width of a page with this height-to-width ratio.
+      const fitted = (pageRoom, ratio) =>
+        wholePage
+          ? Math.min(pageRoom, Math.floor((height / ratio) * 100) / 100)
+          : pageRoom;
+      if (spread) {
+        const pageRoom = (room - gap) / 2;
+        const width = fitted(pageRoom, tallest) * zoom;
+        // Zoomed wider than half the room, one page shows at a time.
+        if (zoom <= 1 || width <= pageRoom) {
+          return { mode: 'spread', width: Math.max(1, width) };
+        }
       }
-
       const page = pdf.pageDimensions(number, this.runtime.rotation);
-      const singleFit = Math.min(
-        frame.clientWidth,
-        Math.floor(((height * page.width) / page.height) * 100) /
-          100
-      );
-      const width =
-        zoom <= 1
-          ? Math.min(preferredWidth * zoom, singleFit)
-          : Math.min(preferredWidth, singleFit) * zoom;
+      const width = fitted(room, page.height / page.width) * zoom;
       return { mode: 'single', width: Math.max(1, width) };
     },
     muzeDocumentsResizePaged() {
@@ -949,11 +984,26 @@ export const muzeDocuments = {
       };
       if (event.key in directions) {
         event.preventDefault();
-        return this.commands.muzeDocumentsPage.call(
-          this,
-          null,
-          directions[event.key]
+        const direction = directions[event.key];
+        // A page taller than the reading area (fitted to the width, or
+        // zoomed) scrolls first: PageDown turns once the end of the page
+        // is in view, PageUp once its start is. The start is where the
+        // page was shown, below the document's header.
+        const scroller = this.container.querySelector(
+          '.muze-documents-paper-scroll'
         );
+        const start = this.runtime.pagedAnchorScroll || 0;
+        const end = scroller.scrollHeight - scroller.clientHeight;
+        const step = scroller.clientHeight * 0.9;
+        if (event.key === 'PageDown' && scroller.scrollTop < end - 1) {
+          scroller.scrollTop = Math.min(end, scroller.scrollTop + step);
+          return;
+        }
+        if (event.key === 'PageUp' && scroller.scrollTop > start + 1) {
+          scroller.scrollTop = Math.max(start, scroller.scrollTop - step);
+          return;
+        }
+        return this.commands.muzeDocumentsPage.call(this, null, direction);
       }
       if (event.key === 'Home' || event.key === 'End') {
         event.preventDefault();
@@ -1441,11 +1491,25 @@ export const muzeDocuments = {
         })
       );
     },
-    async muzeDocumentsRenderThumbnails() {
+    // Draws the previews near the visible part of the pages panel. One
+    // pass runs at a time; a request during a pass asks for one more pass,
+    // and every caller waits until the passes are done.
+    muzeDocumentsRenderThumbnails() {
       if (this.runtime.thumbnailRendering) {
         this.runtime.thumbnailAgain = true;
-        return;
+        return this.runtime.thumbnailRendering;
       }
+      this.runtime.thumbnailRendering = (async () => {
+        do {
+          this.runtime.thumbnailAgain = false;
+          await this.actions.muzeDocumentsDrawThumbnails();
+        } while (this.runtime.thumbnailAgain);
+      })().finally(() => {
+        this.runtime.thumbnailRendering = null;
+      });
+      return this.runtime.thumbnailRendering;
+    },
+    async muzeDocumentsDrawThumbnails() {
       const pdf = this.runtime.pdf;
       if (
         !pdf ||
@@ -1454,8 +1518,10 @@ export const muzeDocuments = {
       ) {
         return;
       }
-      this.runtime.thumbnailRendering = true;
       try {
+        // Rows just set (a document that has loaded) are not in the panel
+        // until SimplyFlow has rendered them.
+        await this.binding.whenIdle();
         const panel = this.container.querySelector(
           '.muze-documents-contents-content'
         );
@@ -1471,6 +1537,26 @@ export const muzeDocuments = {
         pdf.retainThumbnails(
           new Set(nearby.map((button) => Number(button.dataset.thumbnailPage)))
         );
+        // First give each preview box its page's shape (the design's card
+        // ratio), so a landscape page gets a landscape box. Shapes change
+        // the panel's layout, so draw only once they are all in place.
+        let reshaped = false;
+        for (const button of nearby) {
+          const number = Number(button.dataset.thumbnailPage);
+          await pdf.measure(number);
+          const page = pdf.pageDimensions(number, this.runtime.rotation);
+          const row = this.data.muzeDocumentsThumbnails[number - 1];
+          const shape = '--solid-card-ratio: ' +
+            (page.width / page.height).toFixed(4);
+          if (row && row.attributes.style !== shape) {
+            row.attributes.style = shape;
+            reshaped = true;
+          }
+        }
+        if (reshaped) {
+          await this.binding.whenIdle();
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
         for (const button of nearby) {
           if (
             pdf !== this.runtime.pdf ||
@@ -1479,21 +1565,21 @@ export const muzeDocuments = {
           ) {
             break;
           }
+          // The drawn page fills its box.
+          const box = button.querySelector('.muze-documents-thumb');
           await pdf.thumbnail(
             button.querySelector('canvas'),
-            Number(button.dataset.thumbnailPage)
+            Number(button.dataset.thumbnailPage),
+            {
+              width: box.clientWidth,
+              height: box.clientHeight,
+              rotation: this.runtime.rotation
+            }
           );
         }
       }
       catch (error) {
         this.data.muzeDocumentsStatus = error.message;
-      }
-      finally {
-        this.runtime.thumbnailRendering = false;
-        if (this.runtime.thumbnailAgain) {
-          this.runtime.thumbnailAgain = false;
-          this.actions.muzeDocumentsRenderThumbnails();
-        }
       }
     },
 
@@ -1741,16 +1827,15 @@ export const muzeDocuments = {
             this.actions.muzeDocumentsRestoreDesktopPanes();
           }
           this.runtime.narrowReader = narrow;
-          const preferred = this.runtime.preferredReaderWidth || nextWidth;
+          // The pages follow the room, as the window or a side panel
+          // changes it, and keep the reading position. (One or two at a
+          // time follow it through muzeDocumentsResizePaged.)
           const room = this.container.querySelector(
             '.muze-documents-paper-scroll'
           ).clientWidth;
-          const fittedWidth = Math.min(preferred, room);
           const needsResize =
             this.runtime.readingMode === 'continuous' &&
-            fittedWidth !== this.runtime.readerWidth;
-          // Do not enlarge past the original fit width or disturb reading
-          // position when the surrounding window merely gains extra space.
+            room !== this.runtime.layoutRoom;
           if (needsResize && this.runtime.readerReady) {
             const position = this.actions.muzeDocumentsCapturePosition();
             host.run(() =>
@@ -1766,6 +1851,18 @@ export const muzeDocuments = {
       this.runtime.resizeObserver.observe(
         this.container.querySelector('.muze-documents-paper-frame')
       );
+      // A scroll bar that appears once the pages are in takes room from
+      // them without changing the frame's size, so a page fitted before
+      // would run under the scroll bar. Fit the pages again when they lose
+      // room. Only shrinking counts: narrower pages could otherwise lose the
+      // scroll bar again and switch back and forth.
+      const scroller = this.container.querySelector(
+        '.muze-documents-paper-scroll'
+      );
+      this.runtime.scrollRoomObserver = new ResizeObserver(() =>
+        this.actions.muzeDocumentsCheckRoom()
+      );
+      this.runtime.scrollRoomObserver.observe(scroller);
       host.manage({
         capabilities: [
           viewCapability,
@@ -1886,7 +1983,6 @@ export const muzeDocuments = {
           owner
         );
         this.runtime.readerPosition = null;
-        this.runtime.singleReferenceWidth = null;
         this.actions.muzeDocumentsApplySettings(
           await this.runtime.readerState.read()
         );
@@ -2237,7 +2333,9 @@ export const muzeDocuments = {
           : '';
       }
     },
-    async muzeDocumentsLoad(url, localBytes, localName = '') {
+    // opened: called once the PDF is open and its pages are known, before
+    // they are laid out and drawn (see muzeDocumentsRequest).
+    async muzeDocumentsLoad(url, localBytes, localName = '', { opened } = {}) {
       if (this.runtime.frozen) {
         throw new Error('documents: This view is prepared for removal.');
       }
@@ -2356,6 +2454,7 @@ export const muzeDocuments = {
         };
         this.data.muzeDocumentsLoading = { hidden: '' };
         this.data.muzeDocumentsStatus = '';
+        await opened?.();
         await this.binding.whenIdle();
         await this.actions.muzeDocumentsShow(
           savedReader.position?.page || 1,
@@ -2401,7 +2500,6 @@ export const muzeDocuments = {
       // other at the pane's width, without panels. Its settings stay as the
       // reader left them.
       const preview = this.runtime.preview;
-      this.runtime.spreadReferenceWidth = settings.spreadReferenceWidth;
       this.runtime.readingMode = preview
         ? 'continuous'
         : settings.mode || 'continuous';
@@ -2724,36 +2822,35 @@ export const muzeDocuments = {
         (this.runtime.viewportToken || 0) + 1);
       this.runtime.positioning = true;
       try {
+        const mode = this.runtime.readingMode || 'continuous';
+        const paged = mode !== 'continuous';
+        // The scroller's padding and scroll bar depend on the reading mode
+        // and size: set them first, so the room measured is the pages'.
+        // (A spread that had to show single pages keeps doing so until
+        // the room is measured.)
+        this.data.muzeDocumentsPageLayout = {
+          'data-reading-mode':
+            paged && this.runtime.effectiveReadingMode === 'single'
+              ? 'single'
+              : mode,
+          'data-size': this.runtime.size || 'width',
+          'data-zoomed': this.runtime.zoom > 1 ? '' : null
+        };
+        await this.binding.whenIdle();
         await new Promise((resolve) => requestAnimationFrame(resolve));
+        if (pdf !== this.runtime.pdf || token !== this.runtime.viewportToken) {
+          return;
+        }
         const scroller = this.container.querySelector(
           '.muze-documents-paper-scroll'
         );
-        // The room between the side panels, not the whole reader. One page
-        // below the other leaves room for the scroll bar.
-        const availableWidth =
-          (this.runtime.readingMode || 'continuous') === 'continuous'
-            ? scroller.clientWidth
-            : this.container.querySelector('.muze-documents-paper-frame')
-                .clientWidth;
-        this.runtime.preferredReaderWidth ||= availableWidth;
-        const mode = this.runtime.readingMode || 'continuous';
-        const paged = mode !== 'continuous';
+        // The room between the side panels, not the whole reader. Recorded
+        // at once: the room observers compare the scroller with it.
+        const availableWidth = this.actions.muzeDocumentsPageRoom();
+        this.runtime.layoutRoom = availableWidth;
         let layout;
         if (paged) {
-          this.runtime.singleReferenceWidth ||= availableWidth;
           if (mode === 'spread' && availableWidth >= 720) {
-            if (!this.runtime.spreadReferenceWidth) {
-              const width = await this.runtime.readerState.save({
-                spreadReferenceWidth: availableWidth
-              });
-              if (
-                pdf !== this.runtime.pdf ||
-                token !== this.runtime.viewportToken
-              ) {
-                return;
-              }
-              this.runtime.spreadReferenceWidth = width;
-            }
             const first = number - ((number - 1) % 2);
             await pdf.measure(first);
             if (first < pdf.document.numPages) {
@@ -2776,6 +2873,7 @@ export const muzeDocuments = {
         pdf.readingMode = effectiveMode;
         this.data.muzeDocumentsPageLayout = {
           'data-reading-mode': effectiveMode,
+          'data-size': this.runtime.size || 'width',
           'data-zoomed': this.runtime.zoom > 1 ? '' : null
         };
         const first =
@@ -2787,6 +2885,12 @@ export const muzeDocuments = {
           paged && first > 1 ? null : '';
         this.data.muzeDocumentsNextTurn.hidden =
           paged && last < pdf.document.numPages ? null : '';
+        // Forward sits beside the scroll bar, where there is one, so the
+        // bar can still be dragged.
+        const gutter =
+          scroller.offsetWidth - this.actions.muzeDocumentsPageRoom();
+        this.data.muzeDocumentsNextTurn.style =
+          '--muze-documents-gutter: ' + gutter + 'px';
         for (const row of this.data.muzeDocumentsPages) {
           row.attributes.hidden =
             effectiveMode === 'continuous' ||
@@ -2795,10 +2899,7 @@ export const muzeDocuments = {
               ? null
               : '';
         }
-        this.runtime.readerWidth = layout?.width ?? Math.min(
-          this.runtime.preferredReaderWidth,
-          availableWidth
-        );
+        this.runtime.readerWidth = layout?.width ?? availableWidth;
         // "whole page": one page below the other, each as tall as the
         // reading area. One or two at a time always show whole pages.
         if (!paged && this.runtime.size === 'page') {
@@ -2900,6 +3001,10 @@ export const muzeDocuments = {
             requestAnimationFrame(() =>
               this.actions.muzeDocumentsResizePaged()
             );
+          }
+          if (this.runtime.roomCheckPending) {
+            this.runtime.roomCheckPending = false;
+            requestAnimationFrame(() => this.actions.muzeDocumentsCheckRoom());
           }
         }
       }
@@ -3742,6 +3847,7 @@ export const muzeDocuments = {
     },
     async muzeDocumentsRequest({ id, capability, input, requester }) {
       this.data.muzeDocumentsSource = { hidden: '' };
+      let answered = false;
       try {
         if (capability === editCapability) {
           // Another app asks Documents to edit a note's words: only the
@@ -3788,27 +3894,42 @@ export const muzeDocuments = {
           ...this.data.muzeDocumentsView,
           'data-documents-view': 'preview'
         };
-        await this.actions.muzeDocumentsLoad(input.resource);
-        await this.runtime.host.managed.respond(id, {
-          result: {
-            version: 1,
-            generation: input.generation,
-            ready: true,
-            presentation:
-              input.presentation.interaction +
-              '-' +
-              input.presentation.geometry,
-            appearance: [],
-            limitations: ['PDF page appearance is retained.'],
-            constraints: { minWidth: 0, minHeight: 0, overflow: 'scroll' }
-          }
+        // The view is ready once the PDF is open: Files then shows the
+        // frame, and the pages are laid out and drawn in view. Files hides
+        // the frame until then, and a hidden frame gets few animation
+        // frames (Firefox: about one a second), which the layout waits for.
+        const ready = () => {
+          answered = true;
+          return this.runtime.host.managed.respond(id, {
+            result: {
+              version: 1,
+              generation: input.generation,
+              ready: true,
+              presentation:
+                input.presentation.interaction +
+                '-' +
+                input.presentation.geometry,
+              appearance: [],
+              limitations: ['PDF page appearance is retained.'],
+              constraints: { minWidth: 0, minHeight: 0, overflow: 'scroll' }
+            }
+          });
+        };
+        await this.actions.muzeDocumentsLoad(input.resource, undefined, '', {
+          opened: ready
         });
+        if (!answered) {
+          await ready();
+        }
       }
       catch (error) {
         this.data.muzeDocumentsStatus = error.message;
-        await this.runtime.host.managed.respond(id, {
-          error: { code: 'unsupported', message: error.message }
-        });
+        // After the answer, the frame shows; the status explains there.
+        if (!answered) {
+          await this.runtime.host.managed.respond(id, {
+            error: { code: 'unsupported', message: error.message }
+          });
+        }
       }
     },
     muzeDocumentsDownloadBlob(blob, filename) {

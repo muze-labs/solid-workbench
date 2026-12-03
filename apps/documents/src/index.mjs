@@ -85,9 +85,10 @@ const definition = {
     muzeDocumentsReadingModes: [],
     muzeDocumentsSizes: [],
     muzeDocumentsPreviousTurn: { hidden: '' },
-    muzeDocumentsNextTurn: { hidden: '' },
+    muzeDocumentsNextTurn: { hidden: '', style: null },
     muzeDocumentsPageLayout: {
       'data-reading-mode': 'continuous',
+      'data-size': 'width',
       'data-zoomed': null
     },
     muzeDocumentsStatus: '',

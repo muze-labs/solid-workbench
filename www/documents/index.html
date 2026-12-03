@@ -174,56 +174,63 @@
     data-simply-transform="escape_html"
   ></p>
   <dialog
-    class="ds-dialog solid-dialog muze-solid-ui-recovery-dialog"
+    class="solid-theme solid-form-dialog solid-frame-dialog muze-solid-ui-recovery-dialog"
     data-simply-behavior="muzeSolidUiRecoveryDialog"
     aria-labelledby="muze-solid-ui-recovery-title"
     aria-describedby="muze-solid-ui-recovery-description"
   >
-    <header class="solid-dialog-header">
-      <h2 class="swb-dialog-title" id="muze-solid-ui-recovery-title">
-        Sign in again
-      </h2>
-      <button
-        type="button"
-        class="ds-button solid-marker-button solid-dialog-close"
-        data-simply-command="muzeSolidUiCancelSignIn"
-        aria-label="Close sign-in dialog"
-      >
-        <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-          <use href="../assets/feather-icons.svg#x"></use>
-        </svg>
-      </button>
-    </header>
-    <div class="solid-dialog-content swb-recovery-content">
-      <p id="muze-solid-ui-recovery-description">
-        Your Solid session needs a new sign-in. Your edits are retained. Sign in
-        to continue the pending request, or cancel and try later.
-      </p>
-      <p
-        role="status"
-        data-simply-field="muzeSolidUiRecoveryError"
-        data-simply-transform="escape_html"
-      ></p>
+    <div class="solid-app solid-app-fit">
+      <div class="solid-app-corner">
+        <button
+          type="button"
+          class="solid-corner-button"
+          data-simply-command="muzeSolidUiCancelSignIn"
+          aria-label="Close sign-in dialog"
+        >
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
+        </button>
+      </div>
+      <div class="solid-app-scroll">
+        <header class="solid-app-header">
+          <p class="solid-context">account</p>
+          <h2 id="muze-solid-ui-recovery-title" class="solid-title">
+            sign in again
+          </h2>
+        </header>
+        <div class="solid-app-content swb-recovery-content">
+          <p id="muze-solid-ui-recovery-description">
+            Your Solid session needs a new sign-in. Your edits are retained.
+            Sign in to continue the pending request, or cancel and try later.
+          </p>
+          <p
+            role="status"
+            data-simply-field="muzeSolidUiRecoveryError"
+            data-simply-transform="escape_html"
+          ></p>
+        </div>
+      </div>
+      <footer class="muze-solid-ui-recovery-actions">
+        <button
+          type="button"
+          class="solid-button solid-button-primary"
+          data-simply-command="muzeSolidUiSignInAgain"
+          data-simply-field="muzeSolidUiRecoveryButton"
+          data-simply-transform="attributes"
+          data-simply-attributes="disabled"
+        >
+          Sign in again
+        </button>
+        <button
+          type="button"
+          class="solid-button"
+          data-simply-command="muzeSolidUiCancelSignIn"
+        >
+          Cancel
+        </button>
+      </footer>
     </div>
-    <footer class="solid-dialog-footer">
-      <button
-        type="button"
-        class="solid-button ds-button ds-button-primary solid-button-primary"
-        data-simply-command="muzeSolidUiSignInAgain"
-        data-simply-field="muzeSolidUiRecoveryButton"
-        data-simply-transform="attributes"
-        data-simply-attributes="disabled"
-      >
-        Sign in again
-      </button>
-      <button
-        type="button"
-        class="solid-button ds-button"
-        data-simply-command="muzeSolidUiCancelSignIn"
-      >
-        Cancel
-      </button>
-    </footer>
   </dialog>
 
 </header>
@@ -689,7 +696,7 @@
                       data-simply-value=":value.page"
                       data-simply-field="attributes"
                       data-simply-transform="attributes"
-                      data-simply-attributes="aria-label aria-current data-thumbnail-page data-hit"
+                      data-simply-attributes="aria-label aria-current data-thumbnail-page data-hit style"
                     >
                       <span
                         class="solid-thumb-preview documents-thumb muze-documents-thumb"
@@ -797,7 +804,7 @@
             class="muze-documents-paper-scroll"
             data-simply-field="muzeDocumentsPageLayout"
             data-simply-transform="attributes"
-            data-simply-attributes="data-reading-mode data-zoomed"
+            data-simply-attributes="data-reading-mode data-size data-zoomed"
             tabindex="0"
             role="region"
             aria-label="PDF pages"
@@ -877,7 +884,7 @@
             data-simply-value="1"
             data-simply-field="muzeDocumentsNextTurn"
             data-simply-transform="attributes"
-            data-simply-attributes="hidden"
+            data-simply-attributes="hidden style"
             hidden
           >
             <svg class="ds-icon ds-icon-feather" aria-hidden="true">

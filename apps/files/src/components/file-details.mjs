@@ -165,7 +165,10 @@ export const muzeSolidFileDetails = {
     },
     muzeSolidFilesViewFailure(message, code) {
       const blocked = code === 'denied';
-      this.data.muzeSolidFilesViewStatus = message;
+      // Messages start with their module name for developers; people only
+      // need the sentence.
+      this.data.muzeSolidFilesViewStatus =
+        this.api.readableErrorMessage({ message });
       this.data.muzeSolidFilesViewTitle = blocked
         ? 'Preview access denied' : 'The preview could not open';
       this.data.muzeSolidFilesViewIcon = {
@@ -276,8 +279,10 @@ export const muzeSolidFileDetails = {
           webId: host.selectedWebId, resource
         })
       };
+      // The Viewer shows text and images, so it is no alternative for a PDF.
+      const viewerIsChosen = new URL(provider).href === builtIn.href;
       this.data.muzeSolidFilesViewerAlternative = {
-        hidden: new URL(provider).href === builtIn.href ? '' : null
+        hidden: viewerIsChosen || pdf ? '' : null
       };
       this.data.muzeSolidFilesProvider = provider;
       this.data.muzeSolidFilesStandalone = {

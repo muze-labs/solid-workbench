@@ -281,28 +281,110 @@ export async function readDownload(session, url) {
   return response.blob();
 }
 
-export async function uploadFiles(session, files, urlFor, { onProgress } = {}) {
-  let saved = 0;
+// "photo.jpg" becomes "photo (2).jpg"; a name without an extension, or one
+// starting with a dot such as ".env", gets the number at the end.
+export function numberedName(name, number) {
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0) {
+    return name + ' (' + number + ')';
+  }
+  return name.slice(0, dot) + ' (' + number + ')' + name.slice(dot);
+}
+
+function putFile(session, url, file, condition) {
+  return session.client.put(url, {
+    body: file,
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      ...condition
+    }
+  });
+}
+
+// Replaces the file that is there now. RFC 9110 §13.1.1: If-Match with the
+// file's ETag only replaces that version. Community Solid Server refuses
+// If-Match: * on a resource without an ETag, so '*' is only the fallback.
+async function replaceFile(session, url, file) {
+  const current = await session.client.head(url);
+  const etag = current.ok ? current.headers.get('ETag') : null;
+  return putFile(session, url, file, { 'If-Match': etag || '*' });
+}
+
+// Stores the upload next to the existing file under the first free numbered
+// name. Each try still refuses to overwrite (If-None-Match: *).
+async function keepBoth(session, urlFor, file) {
+  for (let number = 2; number <= 100; number++) {
+    const url = urlFor(numberedName(file.name, number));
+    const response = await putFile(session, url, file, {
+      'If-None-Match': '*'
+    });
+    if (response.status !== 412) {
+      return { response, url };
+    }
+  }
+  throw new Error(
+    'files: There are already too many copies of “' + file.name + '”.'
+  );
+}
+
+// Uploads files one by one without ever overwriting by accident: the PUT
+// carries If-None-Match: * (RFC 9110 §13.1.2), so a name that is already
+// taken answers 412. onExisting(file) then decides: 'replace', 'keep' (store
+// a numbered copy) or 'skip'. Without onExisting the upload stops with a
+// clear message. Returns the number saved, their addresses and the names
+// that were skipped.
+export async function uploadFiles(
+  session,
+  files,
+  urlFor,
+  { onProgress, onExisting } = {}
+) {
+  const uploaded = [];
+  const skipped = [];
+  const total = files.length;
   try {
     for (const file of files) {
-      onProgress?.({ phase: 'start', done: saved, total: files.length, file });
-      requireOk(await session.client.put(urlFor(file.name), {
-        body: file,
-        headers: {
-          'Content-Type': file.type || 'application/octet-stream',
-          'If-None-Match': '*'
+      const done = uploaded.length + skipped.length;
+      onProgress?.({ phase: 'start', done, total, file });
+      let url = urlFor(file.name);
+      let response = await putFile(session, url, file, {
+        'If-None-Match': '*'
+      });
+      if (response.status === 412) {
+        if (!onExisting) {
+          throw new Error(
+            'files: A file named “' + file.name + '” already exists here.'
+          );
         }
-      }));
-      saved++;
-      onProgress?.({ phase: 'done', done: saved, total: files.length, file });
+        const choice = await onExisting(file);
+        if (choice === 'replace') {
+          response = await replaceFile(session, url, file);
+        }
+        else if (choice === 'keep') {
+          ({ response, url } = await keepBoth(session, urlFor, file));
+        }
+        else {
+          skipped.push(file.name);
+          onProgress?.({ phase: 'done', done: done + 1, total, file });
+          continue;
+        }
+      }
+      requireOk(response);
+      uploaded.push(url);
+      onProgress?.({ phase: 'done', done: done + 1, total, file });
     }
   }
   catch (error) {
+    const saved = uploaded.length;
+    // The reason keeps its sentence but not its module name: only the start
+    // of a message carries one.
+    const reason = String(error.message).replace(/^[a-z][a-z0-9-]*: /, '');
     const wrapped = new Error(
-      `files: ${saved} of ${files.length} files uploaded. ${error.message}`
+      `files: ${saved} of ${total} files uploaded. ${reason}`
     );
     wrapped.saved = saved;
+    wrapped.uploaded = uploaded;
     throw wrapped;
   }
-  return saved;
+  return { saved: uploaded.length, uploaded, skipped };
 }

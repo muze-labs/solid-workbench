@@ -8,6 +8,7 @@ import { AppCatalog } from './catalog.mjs';
 import catalogSource from './catalog.mjs?source';
 import { providerCapabilities } from '@muze-labs/solid-preferences/providers.mjs';
 import { viewResourceCapability } from '@muze-labs/solid-app-data/embedded-view.mjs';
+import { readableErrorMessage } from '@muze-labs/solid-app-ui/components/session-services.mjs';
 import * as backgrounds from './backgrounds.mjs';
 import backgroundSource from './backgrounds.mjs?source';
 import manifestSource from './manifests.mjs?source';
@@ -142,6 +143,7 @@ const definition = {
   },
   api: {
     AppCatalog,
+    readableErrorMessage,
     viewResourceCapability,
     providerCapabilities,
     backgrounds,

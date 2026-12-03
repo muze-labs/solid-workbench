@@ -12572,6 +12572,69 @@ class SolidAdapter {
   }
 }
 
+// Finding the storage (Pod) a resource belongs to.
+// Solid Protocol 0.11 §4.1: a storage is the root container of everything in
+// it, and its root advertises Link rel="type" pim:Storage. Storages on one
+// server use non-overlapping URI space, so an address inside a storage's root
+// belongs to that storage.
+
+const storageType = 'http://www.w3.org/ns/pim/space#Storage';
+
+// Link header targets with a given relation, e.g. rel="type" or rel="acl".
+function linkTargets(header, relation, base) {
+  const targets = [];
+  for (const match of (header || '').matchAll(/<([^>]+)>\s*((?:;[^,]*)?)/g)) {
+    const rel = match[2].match(/;\s*rel\s*=\s*(?:"([^"]*)"|([^;\s]+))/i);
+    const relations = (rel?.[1] || rel?.[2] || '').toLowerCase().split(/\s+/);
+    if (relations.includes(relation)) {
+      targets.push(new URL(match[1], base).href);
+    }
+  }
+  return targets;
+}
+
+// The folder an address is in, or the folder itself: "https://pod/a/b.txt"
+// and "https://pod/a/" both give "https://pod/a/".
+function folderOf(url) {
+  const folder = new URL(url);
+  folder.hash = '';
+  folder.search = '';
+  if (!folder.pathname.endsWith('/')) {
+    folder.pathname = folder.pathname.replace(/[^/]*$/, '');
+  }
+  return folder.href;
+}
+
+// Which of the given storage roots holds this address, or undefined.
+function storageHolding(roots, url) {
+  const address = new URL(url).href;
+  return [...roots].find((root) => address.startsWith(root));
+}
+
+// The storage root a resource belongs to. The user's own storages are known
+// from their profile (pim:storage); elsewhere this walks up the folders
+// until one says it is a storage, as §4.1 describes for clients.
+async function storageRoot({ storage = [], client }, url) {
+  const own = storageHolding(storage, url);
+  if (own) {
+    return own;
+  }
+  let folder = folderOf(url);
+  while (true) {
+    const response = await client.head(folder);
+    const types = linkTargets(response.headers.get('Link'), 'type', folder);
+    if (types.includes(storageType)) {
+      return folder;
+    }
+    if (new URL(folder).pathname === '/') {
+      throw new Error(
+        'solid-app-data: The storage this item belongs to was not found.'
+      );
+    }
+    folder = new URL('../', folder).href;
+  }
+}
+
 const prefixes = {
   vcard: 'http://www.w3.org/2006/vcard/ns#',
   foaf: 'http://xmlns.com/foaf/0.1/',
@@ -12893,10 +12956,33 @@ async function connectSession(
     error.code = 'cancelled';
     return error;
   }
+  // Storages where reads carry the login from the start, instead of first
+  // being tried without it. They start as the user's own storages; another
+  // storage is added once a read in it needed the login. Solid Protocol 0.11
+  // §4.1: storages use non-overlapping URI space, so everything below such a
+  // root is in that storage. The list belongs to this session: signing out
+  // forgets it.
+  const signedInStorages = new Set(profile.storage);
+  // A read in this folder needed the login. The folder counts at once, so
+  // the next read below it is not first tried without the login; the whole
+  // storage follows when its root is found.
+  function rememberSignedInStorage(url) {
+    if (storageHolding(signedInStorages, url)) {
+      return;
+    }
+    signedInStorages.add(folderOf(url));
+    storageRoot({ client: signedInClient }, url)
+      .then((root) => signedInStorages.add(root))
+      .catch(() => {
+        // The folder is still remembered; that is enough to go on with.
+      });
+  }
   // When a request carries the user's login (Solid-OIDC access token):
   // - 'writes': writes always carry it, so each write and its body are sent
-  //   once. Reads carry it only after the server asks (401 or 403), so
-  //   public reads do not reveal who the user is.
+  //   once. Reads carry it in a storage where the login is known to be
+  //   needed (see signedInStorages) while the login is usable. Other reads
+  //   carry it only after the server asks (401 or 403), so public reads
+  //   elsewhere do not reveal who the user is.
   // - 'challenge': only after the server asks. Used for inbox notifications
   //   (Linked Data Notifications), whose senders need not sign in.
   // - 'always': every request carries it.
@@ -12904,8 +12990,16 @@ async function connectSession(
   // sign_in_required instead of asking the user.
   function sessionClient({ login = 'writes', askToSignIn = true } = {}) {
     return metro.client(base).with(async (request) => {
+      // Only with a usable login: a read must not start a sign-in just
+      // because its storage usually needs one. Without it, reads wait for
+      // the server to ask, as elsewhere.
+      const knownToNeedLogin = session.hasUsableAccessToken &&
+        Boolean(storageHolding(signedInStorages, request.url));
       const sendsLogin = login === 'always' ||
-        (login === 'writes' && isWrite(request));
+        (login === 'writes' && (isWrite(request) || knownToNeedLogin));
+      // Set when this request was first sent without the login and the
+      // server asked for it (Solid Protocol 0.11 §2.1: 401; some Pods 403).
+      let askedForLogin = false;
       const generation = cancellationGeneration;
       function requireCurrentAttempt() {
         requireActive();
@@ -12919,6 +13013,13 @@ async function connectSession(
       const transport = options.client.with(async (outgoing, next) => {
         requireCurrentAttempt();
         const response = await next(outgoing);
+        if (
+          outgoing.url === request.url &&
+          !outgoing.headers.has('Authorization') &&
+          [401, 403].includes(response.status)
+        ) {
+          askedForLogin = true;
+        }
         const metadata = metro
           .oidcStore(profile.issuer)
           .get('openid_configuration');
@@ -12952,6 +13053,9 @@ async function connectSession(
           authorized.fetch(retry)
         );
         completeAuthorization();
+        if (login === 'writes' && askedForLogin && response.ok) {
+          rememberSignedInStorage(request.url);
+        }
         return response;
       }
       catch (error) {
@@ -16941,13 +17045,17 @@ function viewPresentation(value) {
 // One region, one scoped connection. The caller renders all chrome with its own
 // component system and supplies native window/load events; no renderer lives here.
 class EmbeddedView {
+  // connectTimeout: how long the provider may take to connect. Once it is
+  // connected, it reports itself whether the view opened, however long a
+  // large file takes to load.
   constructor({
     broker,
     frame,
     capability = viewResourceCapability,
-    change = () => {}
+    change = () => {},
+    connectTimeout = 20000
   }) {
-    Object.assign(this, { broker, frame, capability, change });
+    Object.assign(this, { broker, frame, capability, change, connectTimeout });
     this.revision = 0;
     this.generation = crypto.randomUUID();
     this.controller = new AbortController();
@@ -16971,7 +17079,10 @@ class EmbeddedView {
       return;
     }
     this.change({ status: 'Loading view…', src: this.url.href });
-    const timer = setTimeout(() => this.controller.abort(), 20000);
+    this.connectTimer = setTimeout(() => {
+      this.timedOut = true;
+      this.controller.abort();
+    }, this.connectTimeout);
     try {
       const result = await this.broker.requestEmbedded(
         this.ticket.id,
@@ -17001,14 +17112,22 @@ class EmbeddedView {
       this.change({ status: 'Ready', ready: true, support: result });
       return result;
     }
-    catch (error) {
+    catch (caught) {
+      // Stopping the wait cancels the request; say what really happened.
+      const error = this.timedOut
+        ? capabilityError(
+          'The preview did not start in time. Try again, or open the file ' +
+            'in its app.',
+          'timeout'
+        )
+        : caught;
       if (!this.retired) {
         this.change({ status: error.message, failed: true, code: error.code });
       }
       throw error;
     }
     finally {
-      clearTimeout(timer);
+      clearTimeout(this.connectTimer);
     }
   }
   receive(event) {
@@ -17034,6 +17153,7 @@ class EmbeddedView {
     }
     this.providerGeneration = event.data.generation;
     this.attached = true;
+    clearTimeout(this.connectTimer);
     const channel = new MessageChannel();
     const parent = this.broker.target || this.broker.parent;
     const origin = this.broker.target
@@ -17464,5 +17584,5 @@ function textDraft(value) {
   return { version: 1, access: 'host-draft', id: value.id, text: value.text };
 }
 
-export { selectRecipientCapability as $, resource as A, solid as B, collection as C, createSolidMetroClient as D, requireOk as E, sameGraph as F, validateFragment as G, rdf as H, writeFragment as I, documentUrl as J, parentContainer as K, LocalAccountIndex as L, ManagedApp as M, loadContainerMetadata as N, metadataState as O, PortConnection as P, xsd as Q, graph as R, StateGraph as S, strongETag as T, readFile as U, copyBytes as V, WorkspaceBroker as W, digest as X, copyDocument as Y, saveLinkMetadata as Z, selectionUrl as _, apps as a, browseCapability as a0, stateRoot as a1, rdfError as a2, stateScope as a3, readFragment as a4, cobalt as a5, SolidAdapter as a6, reportedWriteAccess as a7, unmarkResourceDeleted as a8, markResourceDeleted as a9, linkState as aa, readFragmentRoute as ab, readRecipient as ac, browseRequest as ad, AppState as ae, viewResourceCapability as af, EmbeddedView as ag, editPreferenceSectionCapability as ah, readLaunchContext as ai, validateAppState as aj, ownedQuads as ak, workspaceSettingKeys as al, describeRecipient as am, acceptsN3Patch as an, recipientId as ao, preferenceSections as ap, textDraft as aq, editTextCapability as ar, createTextCapability as as, viewTextCapability as at, termText as au, profileSubject as av, viewPresentation as aw, viewAppearance as ax, handleRedirect as ay, literal as b, loadDocument as c, saveDocument as d, parseLaunchUrl as e, launchUrl as f, prepareDefinition as g, httpUrl as h, idOf as i, logoutAccount as j, authorizeProvider as k, local as l, many as m, named as n, oldm$1 as o, prefixes as p, accountAddress as q, connectSession as r, sameTerm as s, capabilityError as t, editPreferencesCapability as u, valueAt as v, writeFragmentRoute as w, editProfileCapability as x, exposeDefinition as y, workspace as z };
+export { selectRecipientCapability as $, resource as A, solid as B, collection as C, createSolidMetroClient as D, requireOk as E, sameGraph as F, validateFragment as G, rdf as H, writeFragment as I, documentUrl as J, parentContainer as K, LocalAccountIndex as L, ManagedApp as M, loadContainerMetadata as N, metadataState as O, PortConnection as P, xsd as Q, graph as R, StateGraph as S, strongETag as T, readFile as U, copyBytes as V, WorkspaceBroker as W, digest as X, copyDocument as Y, saveLinkMetadata as Z, selectionUrl as _, apps as a, browseCapability as a0, stateRoot as a1, rdfError as a2, stateScope as a3, readFragment as a4, cobalt as a5, SolidAdapter as a6, reportedWriteAccess as a7, unmarkResourceDeleted as a8, storageRoot as a9, handleRedirect as aA, markResourceDeleted as aa, linkTargets as ab, linkState as ac, readFragmentRoute as ad, readRecipient as ae, browseRequest as af, AppState as ag, viewResourceCapability as ah, EmbeddedView as ai, editPreferenceSectionCapability as aj, readLaunchContext as ak, validateAppState as al, ownedQuads as am, workspaceSettingKeys as an, describeRecipient as ao, acceptsN3Patch as ap, recipientId as aq, preferenceSections as ar, textDraft as as, editTextCapability as at, createTextCapability as au, viewTextCapability as av, termText as aw, profileSubject as ax, viewPresentation as ay, viewAppearance as az, literal as b, loadDocument as c, saveDocument as d, parseLaunchUrl as e, launchUrl as f, prepareDefinition as g, httpUrl as h, idOf as i, logoutAccount as j, authorizeProvider as k, local as l, many as m, named as n, oldm$1 as o, prefixes as p, accountAddress as q, connectSession as r, sameTerm as s, capabilityError as t, editPreferencesCapability as u, valueAt as v, writeFragmentRoute as w, editProfileCapability as x, exposeDefinition as y, workspace as z };
 //# sourceMappingURL=data.js.map

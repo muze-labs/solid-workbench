@@ -1,5 +1,27 @@
 @layer component {
+  /* The sign-in recovery dialog is a solid-design frame dialog with two
+   * actions, laid out like the shared confirmation dialog. Its styles live
+   * here because not every app composes that dialog. */
   .swb-recovery-content {
-    flex: 1;
+    display: grid;
+    gap: 0.5rem;
+    padding-block-end: 0.75rem;
+  }
+  .swb-recovery-content > p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .swb-recovery-content > p:empty {
+    display: none;
+  }
+  .muze-solid-ui-recovery-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem var(--solid-inset) var(--solid-inset);
+    background: var(--solid-surface);
+  }
+  .muze-solid-ui-recovery-actions > .solid-button {
+    flex: 1 1 8.5rem;
   }
 }

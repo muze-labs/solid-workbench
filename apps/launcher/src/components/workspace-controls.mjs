@@ -49,7 +49,9 @@ export const workspaceControls = {
     },
     workspaceMessage: function (message, remember = false) {
       this.runtime.workspaceError = null;
-      this.data.workspaceMessage = message;
+      // Errors start with their module name for developers; people only
+      // need the sentence.
+      this.data.workspaceMessage = this.api.readableErrorMessage({ message });
       this.data.conflictAction = {
         hidden: this.runtime.persistence?.conflict ? null : ''
       };
@@ -72,6 +74,18 @@ export const workspaceControls = {
       }
       this.actions.workspaceMessage(error.message || String(error), true);
       this.runtime.workspaceError = error;
+      if (this.runtime.persistence?.conflict) {
+        // The way forward belongs with the message: the toast offers the
+        // review, instead of a button placed over the Workbench.
+        this.runtime.host.notify(this.data.workspaceMessage, {
+          persistent: true,
+          action: {
+            label: 'review',
+            run: () => this.actions.swb_openDiagnostics()
+          }
+        });
+        return;
+      }
       this.runtime.host.message(error);
     },
     workspaceOperation: async function (
@@ -93,7 +107,8 @@ export const workspaceControls = {
         }
         if (network && this.runtime.persistence.conflict && !allowConflict) {
           throw new Error(
-            'launcher: Pod conflict. Choose Review Pod conflict below.'
+            'launcher: Your workspace was changed in two places. Review ' +
+              'both versions before saving.'
           );
         }
         this.actions.workspaceMessage(message);

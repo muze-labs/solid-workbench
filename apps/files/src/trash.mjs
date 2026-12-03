@@ -11,6 +11,10 @@
 // gone is fine, so an interrupted move or restore can simply be run again.
 import { createSolidMetroClient, requireOk } from '@muze-labs/solid-app-data';
 import {
+  linkTargets,
+  storageRoot
+} from '@muze-labs/solid-app-data/storage.mjs';
+import {
   copyBytes,
   readFile
 } from '@muze-labs/solid-app-data/file-copy.mjs';
@@ -29,21 +33,7 @@ import {
 
 export const trashFolderName = '.trash/';
 export const daysKept = 30;
-const storageType = 'http://www.w3.org/ns/pim/space#Storage';
 const acl = 'http://www.w3.org/ns/auth/acl#';
-
-// Link header targets with a given relation, e.g. rel="type" or rel="acl".
-function linkTargets(header, relation, base) {
-  const targets = [];
-  for (const match of (header || '').matchAll(/<([^>]+)>\s*((?:;[^,]*)?)/g)) {
-    const rel = match[2].match(/;\s*rel\s*=\s*(?:"([^"]*)"|([^;\s]+))/i);
-    const relations = (rel?.[1] || rel?.[2] || '').toLowerCase().split(/\s+/);
-    if (relations.includes(relation)) {
-      targets.push(new URL(match[1], base).href);
-    }
-  }
-  return targets;
-}
 
 function isFolder(url) {
   return url.endsWith('/');
@@ -56,27 +46,9 @@ export function nameOf(url) {
   return isFolder(url) ? name + '/' : name;
 }
 
-// The storage root a resource belongs to. Solid Protocol 0.11 §4.1: the root
-// container of a storage advertises Link rel="type" pim:Storage. The user's
-// own storage is known from their profile; elsewhere Files walks up.
-export async function storageRoot(session, url) {
-  const own = session.storage.find((storage) => url.startsWith(storage));
-  if (own) {
-    return own;
-  }
-  let folder = isFolder(url) ? url : parentContainer(url);
-  while (true) {
-    const response = await session.client.head(folder);
-    const types = linkTargets(response.headers.get('Link'), 'type', folder);
-    if (types.includes(storageType)) {
-      return folder;
-    }
-    if (new URL(folder).pathname === '/') {
-      throw new Error('files: The storage this item belongs to was not found.');
-    }
-    folder = parentContainer(folder);
-  }
-}
+// The storage root a resource belongs to (Solid Protocol 0.11 §4.1),
+// shared with the session client, which also needs to know storages.
+export { storageRoot };
 
 // Everything to handle when deleting or moving url: the item itself and,
 // for a folder, everything inside it. Parents come before their contents.

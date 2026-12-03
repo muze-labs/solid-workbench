@@ -4,7 +4,37 @@ import styles from './file-editing.css' with { type: 'text' };
 export const fileEditing = {
   styles: { 'muze-solid-files-editing': styles },
   templates: { 'files-editing': sourceFilesEditing },
+  behaviors: {
+    // Esc or closing the question in any other way skips the file, so an
+    // upload never overwrites anything without an explicit choice.
+    muzeSolidFilesExistingDialog(dialog) {
+      const cancel = (event) => {
+        if (event.defaultPrevented) {
+          return;
+        }
+        event.preventDefault();
+        this.actions.muzeSolidFilesResolveExisting('skip');
+      };
+      const close = () => {
+        const finish = this.runtime.muzeSolidFilesExistingResolve;
+        if (finish) {
+          this.runtime.muzeSolidFilesExistingResolve = null;
+          finish({ choice: 'skip', forAll: false });
+        }
+      };
+      dialog.addEventListener('cancel', cancel);
+      dialog.addEventListener('close', close);
+      return () => {
+        dialog.removeEventListener('cancel', cancel);
+        dialog.removeEventListener('close', close);
+        close();
+      };
+    }
+  },
   commands: {
+    muzeSolidFilesExistingChoice(_button, choice) {
+      return this.actions.muzeSolidFilesResolveExisting(choice);
+    },
     muzeSolidFilesUpload() {
       this.actions.muzeSolidFilesUpdateWriteTools();
       if (this.data.muzeSolidFilesWriteTools.disabled !== null) {
@@ -192,26 +222,41 @@ export const fileEditing = {
           : 'Uploading ' + (done + 1) + ' of ' + total + ': “' + file.name + '”…';
         this.actions.setProgress('list', label, { done, total });
       };
-      let saved = 0;
+      // A name that is already taken: ask, unless the user chose to do the
+      // same for every other such file.
+      let choiceForAll = null;
+      const onExisting = async (file) => {
+        if (choiceForAll) {
+          return choiceForAll;
+        }
+        const more = files.indexOf(file) < files.length - 1;
+        const { choice, forAll } =
+          await this.actions.muzeSolidFilesAskExisting(file, { more });
+        if (forAll) {
+          choiceForAll = choice;
+        }
+        return choice;
+      };
+      let result = { saved: 0, uploaded: [], skipped: [] };
       let failed = null;
       try {
-        saved = await this.api.uploadFiles(
+        result = await this.api.uploadFiles(
           this.runtime.host.requireSession(),
           files,
           (...args) => this.actions.child(...args),
-          { onProgress }
+          { onProgress, onExisting }
         );
       }
       catch (error) {
-        saved = error.saved ?? 0;
+        result = { saved: error.saved ?? 0, uploaded: error.uploaded ?? [] };
         failed = error;
       }
       finally {
         this.actions.setProgress('list', '');
       }
-      if (saved > 0) {
-        for (const file of files.slice(0, saved)) {
-          await this.actions.clearDeletedMark(this.actions.child(file.name));
+      if (result.uploaded.length > 0) {
+        for (const url of result.uploaded) {
+          await this.actions.clearDeletedMark(url);
         }
         await this.actions.browse(this.runtime.current, { fresh: true });
       }
@@ -219,8 +264,64 @@ export const fileEditing = {
         throw failed;
       }
       this.runtime.host.notify(
-        saved === 1 ? '1 file uploaded.' : saved + ' files uploaded.'
+        this.actions.muzeSolidFilesUploadSummary(result)
       );
+    },
+    muzeSolidFilesUploadSummary({ saved, skipped = [] }) {
+      const uploaded = saved === 1
+        ? '1 file uploaded.'
+        : saved + ' files uploaded.';
+      if (!skipped.length) {
+        return uploaded;
+      }
+      const left = skipped.length === 1
+        ? '1 file skipped.'
+        : skipped.length + ' files skipped.';
+      return uploaded + ' ' + left;
+    },
+    // Asks what to do with an upload whose name is already taken. Resolves
+    // to { choice: 'replace' | 'keep' | 'skip', forAll }. "more" offers to
+    // use the same choice for the remaining files.
+    async muzeSolidFilesAskExisting(file, { more = false } = {}) {
+      const dialog = this.container.querySelector(
+        '.muze-solid-files-existing-dialog'
+      );
+      const previous = this.runtime.muzeSolidFilesExistingResolve;
+      if (previous) {
+        this.runtime.muzeSolidFilesExistingResolve = null;
+        previous({ choice: 'skip', forAll: false });
+      }
+      this.data.muzeSolidFilesExisting = {
+        message: '“' + file.name + '” already exists in this folder.',
+        allState: { hidden: more ? null : '' }
+      };
+      // Each question starts with "do the same" unticked (form reset).
+      dialog.querySelector('.muze-solid-files-existing-all').checked = false;
+      if (this.binding?.whenIdle) {
+        await this.binding.whenIdle();
+      }
+      const decision = new Promise((resolve) => {
+        this.runtime.muzeSolidFilesExistingResolve = resolve;
+      });
+      const opening = this.actions.solidOpenDialog(dialog);
+      // Keep both is the choice that loses nothing, so it has the focus.
+      dialog.querySelector('.muze-solid-files-existing-keep')
+        .focus({ preventScroll: true });
+      await opening;
+      return decision;
+    },
+    async muzeSolidFilesResolveExisting(choice) {
+      const finish = this.runtime.muzeSolidFilesExistingResolve;
+      this.runtime.muzeSolidFilesExistingResolve = null;
+      const dialog = this.container.querySelector(
+        '.muze-solid-files-existing-dialog'
+      );
+      const all = dialog.querySelector('.muze-solid-files-existing-all');
+      const forAll = all.checked && !all.closest('label').hidden;
+      if (dialog.open) {
+        await this.actions.solidCloseDialog(dialog);
+      }
+      finish?.({ choice, forAll });
     },
     // A new item may take the address of a deleted one. Remove the old
     // deletion mark, or Files and other apps would keep hiding it.

@@ -645,7 +645,9 @@ try {
   );
 
   // A signed-in user's access to a public folder comes from a request that
-  // carries the login. Ordinary reads stay anonymous, and an upload is sent
+  // carries the login. The folder is in the user's own storage, so ordinary
+  // reads there carry the login too (reads in other storages stay anonymous
+  // until one needs it: test/session-login.test.mjs). An upload is sent
   // once, with the login.
   const beforePublic = calls.length;
   const publicAccess = await page.evaluate(async () => {
@@ -669,7 +671,7 @@ try {
     };
   });
   assert.deepEqual(publicAccess, {
-    readAccess: 'user="read", public="read"',
+    readAccess: 'user="read write append", public="read"',
     userAccess: 'user="read write append", public="read"',
     asUser: true,
     uploadStatus: 201
@@ -678,8 +680,8 @@ try {
     calls.slice(beforePublic)
       .filter((call) => call.public)
       .map(({ method, authorized }) => [method, authorized]),
-    [['GET', false], ['HEAD', true], ['PUT', true]],
-    'Only the access check and the write carry the login; the upload is sent once.'
+    [['GET', true], ['HEAD', true], ['PUT', true]],
+    'Each request in the own storage is sent once, with the login.'
   );
 
   // A rejected refresh restarts only the pending conditional write.

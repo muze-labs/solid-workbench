@@ -223,5 +223,79 @@
       {{include:../../../packages/solid-design/src/toast.html}}
     </div>
   </dialog>
+  <dialog
+    class="solid-form-dialog solid-frame-dialog muze-solid-files-existing-dialog"
+    data-simply-behavior="muzeSolidFilesExistingDialog"
+    aria-labelledby="muze-solid-files-existing-title"
+    aria-describedby="muze-solid-files-existing-message"
+  >
+    <div class="solid-app solid-app-fit">
+      <div class="solid-app-corner">
+        <button
+          type="button"
+          class="solid-corner-button"
+          data-simply-command="muzeSolidFilesExistingChoice"
+          data-simply-value="skip"
+          aria-label="Close and skip this file"
+        >
+          <svg class="ds-icon ds-icon-feather solid-close-icon" aria-hidden="true">
+            <use href="../assets/feather-icons.svg#x"></use>
+          </svg>
+        </button>
+      </div>
+      <div class="solid-app-scroll">
+        <header class="solid-app-header">
+          <p class="solid-context">Files</p>
+          <h2 id="muze-solid-files-existing-title" class="solid-title">
+            file already exists
+          </h2>
+        </header>
+        <div class="solid-app-content muze-solid-files-existing-body">
+          <p
+            id="muze-solid-files-existing-message"
+            data-simply-field="muzeSolidFilesExisting.message"
+            data-simply-transform="escape_html"
+          ></p>
+          <p class="muze-solid-files-existing-detail">
+            Replace overwrites the file in this folder. Keep both saves the
+            upload with a number added to its name.
+          </p>
+          <label
+            class="solid-choice"
+            hidden
+            data-simply-field="muzeSolidFilesExisting.allState"
+            data-simply-transform="attributes"
+            data-simply-attributes="hidden"
+          >
+            <input
+              class="solid-choice-input muze-solid-files-existing-all"
+              type="checkbox"
+            />
+            <span>Do the same for other files that already exist</span>
+          </label>
+        </div>
+      </div>
+      <footer class="muze-solid-files-existing-actions">
+        <button
+          type="button"
+          class="solid-button solid-button-primary muze-solid-files-existing-keep"
+          data-simply-command="muzeSolidFilesExistingChoice"
+          data-simply-value="keep"
+        >Keep both</button>
+        <button
+          type="button"
+          class="solid-button"
+          data-simply-command="muzeSolidFilesExistingChoice"
+          data-simply-value="replace"
+        >Replace</button>
+        <button
+          type="button"
+          class="solid-button"
+          data-simply-command="muzeSolidFilesExistingChoice"
+          data-simply-value="skip"
+        >Skip</button>
+      </footer>
+    </div>
+  </dialog>
   {{view:solid-confirm:../../../packages/solid-design/src/confirm.html}}
 </div>

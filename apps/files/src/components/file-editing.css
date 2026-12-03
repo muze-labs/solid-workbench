@@ -21,4 +21,37 @@
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
+  /* The question for an upload whose name is already taken: three equal
+   * buttons below the text, wrapping on a narrow phone. */
+  .muze-solid-files-existing-dialog {
+    inline-size: min(30rem, calc(100% - 2rem));
+  }
+  @media (max-width: 480px) {
+    .muze-solid-files-existing-dialog {
+      inline-size: 100%;
+    }
+  }
+  .muze-solid-files-existing-body {
+    display: grid;
+    gap: 0.75rem;
+    padding-block-end: 0.75rem;
+  }
+  .muze-solid-files-existing-body > p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .muze-solid-files-existing-detail {
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+  }
+  .muze-solid-files-existing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.75rem var(--solid-inset) var(--solid-inset);
+    background: var(--solid-surface);
+  }
+  .muze-solid-files-existing-actions > .solid-button {
+    flex: 1 1 7rem;
+  }
 }

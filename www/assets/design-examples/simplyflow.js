@@ -1,4 +1,4 @@
-import { v as solidToolbar, S as solidTheme, s as solidListDetails, u as solidDropdown } from '../shared/ui.js';
+import { v as solidToolbar, T as solidTheme, s as solidListDetails, u as solidDropdown } from '../shared/ui.js';
 import '../shared/data.js';
 
 function matchesResource(row, query) {

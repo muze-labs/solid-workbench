@@ -281,9 +281,17 @@ async function changePodWorkspace(resource) {
   workspaceETag = '"external-' + resource.split('/').pop() + '"';
 }
 async function connect(page, app) {
-  await click(page, '.swb-account-button');
-  await click(page,
-    '#muze-solid-ui-account-menu [data-simply-command=connectDialog]');
+  // A first visit may already show the sign-in dialog, which then covers
+  // the account button; only open it through the menu when it is closed.
+  const dialogOpen = await evaluate(
+    page,
+    'return Boolean(document.querySelector(".connect-dialog")?.open);'
+  );
+  if (!dialogOpen) {
+    await click(page, '.swb-account-button');
+    await click(page,
+      '#muze-solid-ui-account-menu [data-simply-command=connectDialog]');
+  }
   await submitAccount(page, { webId });
   await wait(page, 'window.solid' + app + '?.host.session');
   await wait(page, '!document.querySelector(".connect-dialog").open');
@@ -687,9 +695,34 @@ try {
   await wait(
     launcher,
     'document.querySelector(".swb-managed-workspace [role=status]")' +
-      '.textContent.includes("Review Pod conflict")'
+      '.textContent.includes("Review both versions")'
   );
   assert.equal(await evaluate(launcher, 'return window.authOperations;'), 0);
+  // The conflict and its way forward appear together in the toast, not as a
+  // button placed over the Workbench.
+  await wait(
+    launcher,
+    '[...document.querySelectorAll(".solid-toast-action")].some(' +
+      'button=>button.checkVisibility()&&' +
+      'button.textContent.trim()==="review")'
+  );
+  assert.equal(
+    await evaluate(
+      launcher,
+      'return [...document.querySelectorAll(".solid-toast")].some(' +
+        'toast=>/^[a-z-]+: /.test(toast.textContent.trim()));'
+    ),
+    false,
+    'The conflict toast has no developer module prefix'
+  );
+  assert.equal(
+    await evaluate(
+      launcher,
+      'return Boolean(document.querySelector(".swb-workspace-recovery"));'
+    ),
+    false,
+    'No full-width recovery button over the Workbench'
+  );
   await click(launcher, '[data-simply-command=reviewConflict]');
   await wait(
     launcher,

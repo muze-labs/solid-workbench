@@ -726,6 +726,10 @@ try {
     await page.evaluate(async () => {
       const app = muzeSolidDocumentsApp;
       await app.actions.muzeDocumentsLoad(location.origin + '/many-pages.pdf');
+      // "whole page": one or two at a time show their pages entirely.
+      // (With "fit the width" they fill the room and may scroll; see
+      // documents-landscape-browser.)
+      await app.commands.muzeDocumentsSize.call(app, null, 'page');
       await app.actions.muzeDocumentsShow(13, 0.25);
       const mode = app.container.querySelector('#muze-documents-reading-mode');
       for (const value of ['single', 'spread', 'continuous']) {
@@ -1083,7 +1087,7 @@ try {
       }
       trigger.focus();
     });
-    // Give the same spread enough height to reach the full reference width.
+    // Give the same spread enough height to fill the width.
     await page.send('Emulation.setDeviceMetricsOverride', {
       width: 1440, height: 1300, deviceScaleFactor: 1, mobile: false
     });
@@ -1283,21 +1287,16 @@ try {
           );
         }
       });
-      // The first spread opened at 1440px, where height limited its fit.
-      // A taller window can restore the full width originally requested.
+      // Whole pages fit the room they have now, as wide as its height
+      // allows.
       await page.evaluate(async () => {
         const paper = document.querySelector('.muze-documents-paper-scroll');
         const spread = innerWidth >= 720;
-        // The original target is the room between the side panels when the
-        // spread first opened, which Documents remembers on this device.
-        const reference = muzeSolidDocumentsApp.runtime.spreadReferenceWidth;
-        const target = (reference - 4) / 2;
         for (let frame = 0; frame < 120; frame += 1) {
           const pages = paper.querySelectorAll(
             '[data-pdf-page]:not([hidden]) canvas'
           );
           const expected = Math.min(
-            target,
             // Whole pages fit below the document's header.
             ((paper.clientHeight -
               paper.querySelector('.muze-documents-head').offsetHeight) *
@@ -1322,15 +1321,14 @@ try {
           '[data-pdf-page]:not([hidden]) canvas'
         );
         throw new Error(
-          'The entire page or pair must fit up to its original target: ' +
+          'The entire page or pair must fit the room: ' +
             JSON.stringify({
               viewport: [innerWidth, innerHeight],
               client: [paper.clientWidth, paper.clientHeight],
               scroll: [paper.scrollWidth, paper.scrollHeight],
               widths: [...pages].map(
                 (canvas) => canvas.getBoundingClientRect().width
-              ),
-              reference: muzeSolidDocumentsApp.runtime.spreadReferenceWidth
+              )
             })
         );
       });
@@ -1403,18 +1401,30 @@ try {
             throw new Error('Explicit zoom-in should allow a taller page.');
           }
           await app.commands.muzeDocumentsZoom.call(app, null, -0.5);
-          const referencePageWidth = (app.runtime.spreadReferenceWidth - 4) / 2;
-          const canvas = paper.querySelector(
-            '[data-pdf-page]:not([hidden]) canvas'
+          // A whole page as fitted now (see above), shrunk by the zoom.
+          const fittedWidth = Math.min(
+            ((paper.clientHeight -
+              paper.querySelector('.muze-documents-head').offsetHeight) *
+              400) /
+              500,
+            (paper.clientWidth - 4) / 2
           );
+          const shownWidth = paper
+            .querySelector('[data-pdf-page]:not([hidden]) canvas')
+            .getBoundingClientRect().width;
           if (
-            Math.abs(
-              canvas.getBoundingClientRect().width - referencePageWidth * 0.75
-            ) > 1 ||
+            Math.abs(shownWidth - fittedWidth * app.runtime.zoom) > 1 ||
             paper.scrollHeight !== paper.clientHeight
           ) {
             throw new Error(
-              'Zoom-out should honor the target size when it fits.'
+              'Zoom-out should honor the target size when it fits: ' +
+                JSON.stringify({
+                  fittedWidth,
+                  shownWidth,
+                  zoom: app.runtime.zoom,
+                  client: [paper.clientWidth, paper.clientHeight],
+                  scroll: [paper.scrollWidth, paper.scrollHeight]
+                })
             );
           }
           await app.commands.muzeDocumentsZoom.call(app, null, 0.25);
@@ -1523,6 +1533,7 @@ try {
         settings: {
           zoom: 1,
           mode: 'continuous',
+          size: 'width',
           contentsOpen: false,
           annotationsOpen: false
         }
@@ -3205,6 +3216,17 @@ try {
     ) {
       throw new Error('Files did not open the PDF provider.');
     }
+    // Ready means the PDF is open; the pages are laid out and drawn once
+    // Files shows the frame.
+    for (
+      let i = 0;
+      i < 100 &&
+      !(app.runtime.readerReady &&
+        app.container.querySelector('[data-pdf-surface] canvas'));
+      i += 1
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
     const visibleInputs = [
       ...app.container.querySelectorAll('input, select')
     ].filter(
@@ -3406,7 +3428,8 @@ try {
     if (paper.scrollTop !== 0) {
       throw new Error('Back at page 1 the whole header shows again.');
     }
-    // Choose two pages; the view menu returns focus to its trigger.
+    // Choose two whole pages; the view menu returns focus to its trigger.
+    await app.commands.muzeDocumentsSize.call(app, null, 'page');
     const mode = app.container.querySelector('#muze-documents-reading-mode');
     mode.value = 'spread';
     await app.commands.muzeDocumentsReadingMode.call(app, mode);

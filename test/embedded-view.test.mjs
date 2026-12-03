@@ -327,3 +327,69 @@ test('a delivered view retains its provider close veto even without ready conten
     assert.equal(prepares, 1);
     assert(broker.instances.has(ticket.id));
   });
+
+// A provider frame and broker for one view. The provider answers the view
+// request only after answerAfter milliseconds, like Documents loading a
+// large PDF; until then the request waits or is cancelled by its signal.
+function slowProvider({ answerAfter }) {
+  const frame = { contentWindow: { postMessage() {} } };
+  const broker = {
+    parent: { postMessage() {} },
+    resume: { origin: 'https://host.example' },
+    beginEmbedded: async () => ({ id: 'view-1' }),
+    endEmbedded: async () => {},
+    requestEmbedded: (_id, input, { signal }) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve({
+          version: 1,
+          generation: input.generation,
+          ready: true,
+          presentation: 'interactive-scroll'
+        }), answerAfter);
+        signal.addEventListener('abort', () => {
+          clearTimeout(timer);
+          const error = new Error('capabilities: Selection cancelled.');
+          error.code = 'cancelled';
+          reject(error);
+        });
+      })
+  };
+  return { frame, broker };
+}
+
+test('a provider that never connects gets a plain timeout, not a cancellation',
+  async () => {
+    const { frame, broker } = slowProvider({ answerAfter: 1000 });
+    const changes = [];
+    const view = new EmbeddedView({
+      broker, frame, connectTimeout: 20,
+      change: (state) => changes.push(state)
+    });
+    await assert.rejects(
+      view.open('https://viewer.example/', { presentation }),
+      (error) => {
+        assert.equal(error.code, 'timeout');
+        assert.match(error.message, /did not start in time/);
+        assert.doesNotMatch(error.message, /cancelled/i);
+        return true;
+      }
+    );
+    assert.equal(changes.at(-1).failed, true);
+    assert.equal(changes.at(-1).code, 'timeout');
+  });
+
+test('a connected provider may take longer than the connect time to load',
+  async () => {
+    const { frame, broker } = slowProvider({ answerAfter: 80 });
+    const view = new EmbeddedView({ broker, frame, connectTimeout: 30 });
+    const opening = view.open('https://viewer.example/', { presentation });
+    // The provider page connects before the time is up.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    view.receive({
+      source: frame.contentWindow,
+      origin: 'https://viewer.example',
+      data: { type: 'solid-apps:embedded-ready', generation: 'provider-1' }
+    });
+    const result = await opening;
+    assert.equal(result.ready, true);
+  });
