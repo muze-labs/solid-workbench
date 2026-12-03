@@ -1,0 +1,203 @@
+@layer component {
+  /* Threaded comments built on native details/summary. More in docs/comments.md. */
+  .solid-comments-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-block-end: 0.5rem;
+  }
+  .solid-comments-head > .solid-group-title {
+    margin: 0.5rem 0 0;
+  }
+
+  .solid-comments {
+    --solid-comment-indent: 1rem;
+    --solid-comment-measure: 42rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .solid-comments:not(:has(> li)) {
+    display: none;
+  }
+  .solid-comment-item {
+    margin: 0;
+    padding-block: 0.375rem;
+  }
+  .solid-comments > .solid-comment-item + .solid-comment-item {
+    margin-block-start: 0.25rem;
+  }
+
+  /* Indent nested replies with quiet whitespace; reveal one guide line on
+   * hover or focus of the comment header or text to preview its replies. */
+  .solid-comment > .solid-comments {
+    margin-block-start: 0.25rem;
+    padding-inline-start: calc(var(--solid-comment-indent) - 2px);
+    border-inline-start: 2px solid transparent;
+    transition: border-color var(--solid-duration) var(--solid-ease);
+  }
+  .solid-comment:has(
+    > .solid-comment-summary:is(:hover, :focus-visible),
+    > .solid-comment-body:hover
+  ) > .solid-comments {
+    border-inline-start-color: var(--solid-accent-text);
+  }
+
+  /* Stop indenting past five levels on wide screens; negative margin cancels
+   * the guide padding so deep replies align cleanly with zero pixel drift. */
+  .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments {
+    margin-inline-start: -0.5rem;
+    padding-inline-start: calc(0.5rem - 2px);
+  }
+
+  .solid-comment {
+    margin: 0;
+  }
+  .solid-comment-summary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    max-inline-size: 100%;
+    min-block-size: var(--solid-target);
+    padding: 0.25rem 0.375rem 0.25rem 0;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    list-style: none;
+    cursor: pointer;
+  }
+  .solid-comment-summary::-webkit-details-marker {
+    display: none;
+  }
+  /* Flat square disclosure tile: minus when open, plus when collapsed. */
+  .solid-comment-summary::before {
+    content: "−";
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    flex: none;
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    font-size: 0.875rem;
+    line-height: 1;
+  }
+  .solid-comment:not([open]) > .solid-comment-summary::before {
+    content: "+";
+  }
+  .solid-comment-summary:hover,
+  .solid-comment-summary:focus-visible {
+    color: var(--solid-accent-text);
+  }
+  .solid-comment-summary:hover .solid-comment-author,
+  .solid-comment-summary:focus-visible .solid-comment-author {
+    color: inherit;
+  }
+  .solid-comment-summary:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+
+  .solid-comment-author {
+    color: var(--solid-text);
+    font-weight: var(--solid-semibold);
+  }
+  /* Shown automatically once comments share the capped indent column (level 5+
+   * on wide screens, level 3+ on phones) so parent context stays clear. */
+  .solid-comment-reply-to {
+    display: none;
+    overflow-wrap: anywhere;
+  }
+  .solid-comment-reply-to::before {
+    content: "↳ " / "in reply to ";
+  }
+  .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments .solid-comment-reply-to:not(:empty) {
+    display: inline;
+  }
+
+  .solid-comment-meta {
+    overflow-wrap: anywhere;
+  }
+  .solid-comment-meta:empty {
+    display: none;
+  }
+  /* Collapsed reply hint appears only while the details element is closed. */
+  .solid-comment-collapsed {
+    display: none;
+    color: var(--solid-accent-text);
+  }
+  .solid-comment:not([open]) > .solid-comment-summary > .solid-comment-collapsed:not(:empty) {
+    display: inline;
+  }
+
+  .solid-comment-body {
+    max-inline-size: var(--solid-comment-measure);
+    margin-block-start: 0.125rem;
+    color: var(--solid-text);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .solid-comment-body > :first-child {
+    margin-block-start: 0;
+  }
+  .solid-comment-body > :last-child {
+    margin-block-end: 0;
+  }
+  .solid-comment-body p {
+    margin-block: 0.625em;
+  }
+  .solid-comment-body a {
+    color: var(--solid-accent-text);
+    overflow-wrap: anywhere;
+  }
+  .solid-comment-body blockquote {
+    margin: 0.625em 0;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 2px solid var(--solid-divider);
+    color: var(--solid-muted);
+  }
+  .solid-comment-body pre {
+    overflow-x: auto;
+    max-inline-size: 100%;
+    margin-block: 0.625em;
+    padding: 0.625rem 0.75rem;
+    background: var(--solid-chrome);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .solid-comment-body code {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 0.9em;
+  }
+  .solid-comment-body pre code {
+    font-size: inherit;
+  }
+
+  /* Phones cap indentation at three levels and reveal reply-to from level 3+. */
+  @media (max-width: 30rem) {
+    .solid-comments {
+      --solid-comment-indent: 0.75rem;
+    }
+    .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments {
+      margin-inline-start: -0.5rem;
+      padding-inline-start: calc(0.5rem - 2px);
+    }
+    .solid-comments .solid-comments .solid-comments .solid-comments .solid-comment-reply-to:not(:empty) {
+      display: inline;
+    }
+  }
+  @media (forced-colors: active) {
+    .solid-comment-summary::before {
+      border: 1px solid ButtonText;
+    }
+    .solid-comment:has(
+      > .solid-comment-summary:is(:hover, :focus-visible),
+      > .solid-comment-body:hover
+    ) > .solid-comments {
+      border-inline-start-color: Highlight;
+    }
+  }
+}

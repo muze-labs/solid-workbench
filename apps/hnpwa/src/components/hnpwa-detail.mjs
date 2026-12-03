@@ -25,6 +25,19 @@ export const muzeSolidHnpwaDetail = {
         return () => observer.disconnect();
       },
       action: 'muzeSolidHnpwaApplyFocus'
+    },
+    muzeSolidHnpwaCommentToggle: {
+      subscribe(notify) {
+        const container = this.container;
+        const listener = (event) => {
+          if (event.target?.matches?.('details.solid-comment')) {
+            notify(event);
+          }
+        };
+        container.addEventListener('toggle', listener, true);
+        return () => container.removeEventListener('toggle', listener, true);
+      },
+      action: 'muzeSolidHnpwaSyncCollapseAllLabel'
     }
   },
   commands: {
@@ -57,36 +70,16 @@ export const muzeSolidHnpwaDetail = {
       button?.closest?.('[popover]')?.hidePopover();
       return this.actions.muzeSolidHnpwaCopyAddress(url);
     },
-    muzeSolidHnpwaToggleComment(_button, id) {
-      if (!id) {
-        return;
-      }
-      const collapsed = this.runtime.collapsedComments;
-      if (collapsed.has(id)) {
-        collapsed.delete(id);
-      }
-      else {
-        collapsed.add(id);
-      }
-      this.actions.muzeSolidHnpwaRenderComments();
-    },
     muzeSolidHnpwaToggleAllComments() {
-      const comments = this.runtime.currentItem?.comments || [];
-      if (!comments.length) {
+      const topComments = this.actions.muzeSolidHnpwaTopCommentDetails();
+      if (!topComments.length) {
         return;
       }
-      const collapsed = this.runtime.collapsedComments;
-      const topIds = comments
-        .map((comment) => String(comment?.id ?? '').trim())
-        .filter(Boolean);
-      const allCollapsed = topIds.every((id) => collapsed.has(id));
-      collapsed.clear();
-      if (!allCollapsed) {
-        for (const id of topIds) {
-          collapsed.add(id);
-        }
+      const shouldOpen = topComments.every((detail) => !detail.open);
+      for (const detail of topComments) {
+        detail.open = shouldOpen;
       }
-      this.actions.muzeSolidHnpwaRenderComments();
+      this.actions.muzeSolidHnpwaSyncCollapseAllLabel();
     }
   },
   actions: {
@@ -136,6 +129,10 @@ export const muzeSolidHnpwaDetail = {
       if (this.runtime.selectedItemId) {
         this.runtime.lastSelectedItemId = this.runtime.selectedItemId;
       }
+      const listPane = this.container.querySelector(
+        '.muze-solid-hnpwa-list-pane'
+      );
+      const wasHidden = Boolean(listPane && !listPane.checkVisibility());
       this.runtime.selectedItemId = '';
       this.runtime.currentItem = null;
       this.data.muzeSolidHnpwaLocation = {
@@ -147,9 +144,14 @@ export const muzeSolidHnpwaDetail = {
       document.title = 'Hacker News';
       this.runtime.focusDetail = false;
       this.runtime.focusList = focusList;
-      if (focusList) {
+      if (wasHidden || focusList) {
         await this.binding.whenIdle();
-        this.actions.muzeSolidHnpwaApplyFocus();
+        if (wasHidden && listPane && listPane.checkVisibility()) {
+          listPane.scrollTop = this.runtime.listScrollTop;
+        }
+        if (focusList) {
+          this.actions.muzeSolidHnpwaApplyFocus();
+        }
       }
     },
     muzeSolidHnpwaApplyStoryHeader(story) {
@@ -183,38 +185,51 @@ export const muzeSolidHnpwaDetail = {
       this.data.muzeSolidHnpwaDetailMeta = story?.meta || '';
       document.title = title + ' · Hacker News';
     },
-    muzeSolidHnpwaRenderComments() {
-      const item = this.runtime.currentItem;
-      const comments = item?.comments || [];
-      const rows = this.api.flattenComments(
-        comments,
-        this.runtime.collapsedComments
+    muzeSolidHnpwaTopCommentDetails() {
+      const rootList = this.container.querySelector(
+        '.muze-solid-hnpwa-comments'
       );
-      this.data.muzeSolidHnpwaComments = rows;
-      const total = item?.commentsCount ?? rows.length;
-      this.data.muzeSolidHnpwaCommentsHeading =
-        total === 1 ? '1 comment' : total + ' comments';
-      this.data.muzeSolidHnpwaNoCommentsState = {
-        hidden: rows.length ? '' : null
-      };
-      const topIds = comments
-        .map((comment) => String(comment?.id ?? '').trim())
+      if (!rootList) {
+        return [];
+      }
+      return Array.from(rootList.children)
+        .map((item) => item.querySelector(':scope > details.solid-comment'))
         .filter(Boolean);
-      const hasTop = topIds.length > 0;
+    },
+    muzeSolidHnpwaSyncCollapseAllLabel() {
+      const topComments = this.actions.muzeSolidHnpwaTopCommentDetails();
       const allCollapsed =
-        hasTop && topIds.every((id) => this.runtime.collapsedComments.has(id));
-      this.data.muzeSolidHnpwaCollapseAllButton = {
-        hidden: hasTop ? null : ''
-      };
+        topComments.length > 0 &&
+        topComments.every((detail) => !detail.open);
       this.data.muzeSolidHnpwaCollapseAllLabel = allCollapsed
         ? 'Expand all'
         : 'Collapse all';
     },
+    muzeSolidHnpwaRenderComments() {
+      const item = this.runtime.currentItem;
+      const tree = this.api.buildCommentTree(item?.comments || []);
+      this.data.muzeSolidHnpwaComments = tree;
+      const total = item?.commentsCount ?? tree.length;
+      this.data.muzeSolidHnpwaCommentsHeading =
+        total === 1 ? '1 comment' : total + ' comments';
+      this.data.muzeSolidHnpwaNoCommentsState = {
+        hidden: tree.length ? '' : null
+      };
+      this.data.muzeSolidHnpwaCollapseAllButton = {
+        hidden: tree.length ? null : ''
+      };
+      this.data.muzeSolidHnpwaCollapseAllLabel = 'Collapse all';
+    },
     async muzeSolidHnpwaOpenItem(id, { focusDetail = false } = {}) {
       const request = ++this.runtime.itemRequest;
+      const listPane = this.container.querySelector(
+        '.muze-solid-hnpwa-list-pane'
+      );
+      if (listPane && listPane.checkVisibility()) {
+        this.runtime.listScrollTop = listPane.scrollTop;
+      }
       this.runtime.selectedItemId = id;
       this.runtime.lastSelectedItemId = id;
-      this.runtime.collapsedComments = new Set();
       this.runtime.storiesModel.state.options.selected = id;
       this.data.muzeSolidHnpwaLocation = {
         'data-muze-solid-hnpwa-detail': ''

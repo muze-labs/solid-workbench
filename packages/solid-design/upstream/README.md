@@ -3,7 +3,9 @@
 These styles are copied verbatim from `muze-labs/solid-design` at
 `50d9a3f`, with `app.css`, `list-detail.css`, `files-example.css`,
 `viewer-example.css`, `bookmarks-example.css` (`examples/bookmarks.css`) and
-`documents-example.css` (`examples/documents.css`) refreshed to `4d9d4d7` (`3801b2c`, Files detail vertical space and head layout).
+`documents-example.css` (`examples/documents.css`) refreshed to `4d9d4d7` (`3801b2c`, Files detail vertical space and head layout), and `comments.css`
+added from `muze-labs/solid-design` (`src/comments.css`, threaded comments on
+native `<details>`/`<summary>`).
 The shared source refresh from `81d4968` updates list-detail pane bars and
 pivot sizing. Account styles are retained at `81d4968`. Account styles in
 `account-example.css` come from `examples/account.css`.

@@ -545,6 +545,7 @@
     id="muze-solid-hnpwa-rows"
     class="solid-list muze-solid-hnpwa-stories"
     data-simply-list="muzeSolidHnpwaStories"
+    data-simply-list-key="id"
   >
     <template>
       <li class="solid-row-item muze-solid-hnpwa-story">
@@ -863,7 +864,7 @@
     </div>
 
     <section class="muze-solid-hnpwa-discussion" aria-label="Comments">
-      <div class="muze-solid-hnpwa-comments-head">
+      <div class="solid-comments-head muze-solid-hnpwa-comments-head">
         <h3
           class="solid-group-title"
           data-simply-field="muzeSolidHnpwaCommentsHeading"
@@ -889,65 +890,52 @@
         </button>
       </div>
 
-      <ol
-        class="muze-solid-hnpwa-comments"
-        data-simply-list="muzeSolidHnpwaComments"
-      >
-        <template>
-          <li
-            class="muze-solid-hnpwa-comment"
-            data-simply-field="rowAttributes"
-            data-simply-transform="attributes"
-            data-simply-attributes="data-hnpwa-depth data-hnpwa-collapsed"
-          >
-            <div class="muze-solid-hnpwa-comment-head">
-              <button
-                type="button"
-                class="muze-solid-hnpwa-comment-toggle"
-                data-simply-command="muzeSolidHnpwaToggleComment"
-                data-simply-value=":value.id"
-                data-simply-field="toggleAttributes"
-                data-simply-transform="attributes"
-                data-simply-attributes="aria-expanded aria-label"
-              >
-                <span
-                  class="muze-solid-hnpwa-toggle-glyph"
-                  aria-hidden="true"
-                  data-simply-field="toggleGlyph"
-                  data-simply-transform="escape_html"
-                ></span>
-                <span
-                  class="muze-solid-hnpwa-comment-meta"
-                  data-simply-field="meta"
-                  data-simply-transform="escape_html"
-                ></span>
-                <span
-                  class="muze-solid-hnpwa-collapsed-summary"
-                  hidden
-                  data-simply-field="summaryAttributes"
-                  data-simply-transform="attributes"
-                  data-simply-attributes="hidden"
-                >
-                  <span
-                    data-simply-field="collapsedSummary"
-                    data-simply-transform="escape_html"
-                  ></span>
-                </span>
-              </button>
-            </div>
+      <template id="muze-solid-hnpwa-comment-node">
+        <li class="solid-comment-item muze-solid-hnpwa-comment">
+          <details class="solid-comment" open>
+            <summary class="solid-comment-summary">
+              <span
+                class="solid-comment-author"
+                data-simply-field="user"
+                data-simply-transform="escape_html"
+              ></span>
+              <span
+                class="solid-comment-reply-to"
+                data-simply-field="parentUser"
+                data-simply-transform="escape_html"
+              ></span>
+              <span
+                class="solid-comment-meta"
+                data-simply-field="timeAgo"
+                data-simply-transform="escape_html"
+              ></span>
+              <span
+                class="solid-comment-collapsed"
+                data-simply-field="collapsedSummary"
+                data-simply-transform="escape_html"
+              ></span>
+            </summary>
             <div
-              class="bm-entry-note muze-solid-hnpwa-comment-body"
-              data-simply-field="bodyAttributes"
-              data-simply-transform="attributes"
-              data-simply-attributes="hidden"
+              class="solid-comment-body muze-solid-hnpwa-comment-body"
+              data-simply-field="contentHtml"
+            ></div>
+            <ol
+              class="solid-comments"
+              data-simply-list="comments"
+              data-simply-list-key="id"
             >
-              <div
-                class="muze-solid-hnpwa-comment-html"
-                data-simply-field="contentHtml"
-              ></div>
-            </div>
-          </li>
-        </template>
+              <template rel="muze-solid-hnpwa-comment-node"></template>
+            </ol>
+          </details>
+        </li>
+      </template>
+
+      <ol
+        class="solid-comments muze-solid-hnpwa-comments"
+        data-simply-list="muzeSolidHnpwaComments"
+        data-simply-list-key="id"
+      >
+        <template rel="muze-solid-hnpwa-comment-node"></template>
       </ol>
 
       <div

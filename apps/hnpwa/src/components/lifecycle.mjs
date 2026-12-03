@@ -17,7 +17,7 @@ export const lifecycle = {
       this.runtime.selectedItemId = '';
       this.runtime.lastSelectedItemId = '';
       this.runtime.currentItem = null;
-      this.runtime.collapsedComments = new Set();
+      this.runtime.listScrollTop = 0;
       this.runtime.focusDetail = false;
       this.runtime.focusList = false;
 

@@ -37,9 +37,85 @@ function makeFeed(section, page, count = 30) {
   });
 }
 
+function makeDeepThread(baseId) {
+  return [
+    {
+      id: baseId + 1,
+      user: 'depth0',
+      time_ago: '1 hour ago',
+      content: '<p>Depth 0 root comment.</p>',
+      comments: [
+        {
+          id: baseId + 2,
+          user: 'depth1',
+          time_ago: '50 minutes ago',
+          content: '<p>Depth 1 reply.</p>',
+          comments: [
+            {
+              id: baseId + 3,
+              user: 'depth2',
+              time_ago: '40 minutes ago',
+              content: '<p>Depth 2 reply.</p>',
+              comments: [
+                {
+                  id: baseId + 4,
+                  user: 'depth3',
+                  time_ago: '30 minutes ago',
+                  content: '<p>Depth 3 reply (phone cap).</p>',
+                  comments: [
+                    {
+                      id: baseId + 5,
+                      user: 'depth4',
+                      time_ago: '20 minutes ago',
+                      content: '<p>Depth 4 reply.</p>',
+                      comments: [
+                        {
+                          id: baseId + 6,
+                          user: 'depth5',
+                          time_ago: '15 minutes ago',
+                          content: '<p>Depth 5 reply (desktop cap).</p>',
+                          comments: [
+                            {
+                              id: baseId + 7,
+                              user: 'depth6',
+                              time_ago: '10 minutes ago',
+                              content: '<p>Depth 6 reply aligned cleanly at desktop cap.</p>',
+                              comments: [
+                                {
+                                  id: baseId + 8,
+                                  user: 'depth7',
+                                  time_ago: '5 minutes ago',
+                                  content: '<p>Depth 7 reply still at exact cap column.</p>',
+                                  comments: []
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          id: baseId + 9,
+                          user: 'depth5b',
+                          time_ago: '2 minutes ago',
+                          content: '<p>Sibling at depth 5 replying back to depth4.</p>',
+                          comments: []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ];
+}
+
 function makeItem(id) {
   const num = Number(id);
   const isAsk = num >= 3000 && num < 4000;
+  const isDeep = num === 1002;
   return {
     id: num,
     title:
@@ -50,14 +126,14 @@ function makeItem(id) {
     user: 'author1',
     time: 1700000000,
     time_ago: '1 hour ago',
-    comments_count: 3,
+    comments_count: isDeep ? 9 : 3,
     type: isAsk ? 'ask' : 'link',
     url: isAsk ? `item?id=${id}` : `https://example.org/story/${id}`,
     domain: isAsk ? '' : 'example.org',
     content: isAsk
       ? '<p>How do you design <em>local-first</em> apps?</p><script>window.__xss=1</script>'
       : '',
-    comments: [
+    comments: isDeep ? makeDeepThread(num * 10) : [
       {
         id: num * 10 + 1,
         user: 'alice',
@@ -339,10 +415,38 @@ try {
   await click('[data-simply-command="muzeSolidHnpwaToggleSearch"]');
   await wait('document.querySelectorAll(".muze-solid-hnpwa-row").length === 30');
 
+  // Scroll down the phone list, open a lower story, and verify Back restores exact scrollTop.
+  const phoneScrollBefore = await evaluate(`(() => {
+    const pane = document.querySelector('.muze-solid-hnpwa-list-pane');
+    pane.scrollTop = 600;
+    return Math.round(pane.scrollTop);
+  })()`);
+  await click('.muze-solid-hnpwa-row[href*="item=1012"]');
+  await wait(
+    'document.querySelector(".muze-solid-hnpwa-detail")?.checkVisibility() && location.hash === "#section=news&page=1&item=1012"',
+    'lower story opened on phone'
+  );
+  await click('.muze-solid-hnpwa-back');
+  await wait(
+    'document.querySelector(".muze-solid-hnpwa-list-pane")?.checkVisibility() && location.hash === ""',
+    'returned to phone list after scrolling'
+  );
+  const phoneScrollAfter = await evaluate(
+    'Math.round(document.querySelector(".muze-solid-hnpwa-list-pane").scrollTop)'
+  );
+  assert.equal(
+    phoneScrollAfter,
+    phoneScrollBefore,
+    'phone Back preserves exact list scroll position'
+  );
+  await evaluate(
+    'document.querySelector(".muze-solid-hnpwa-list-pane").scrollTop = 0'
+  );
+
   // Open first story on phone: detail pane takes over, focus moves to heading, XSS blocked.
   await click('.muze-solid-hnpwa-row');
   await wait(
-    'document.querySelector(".muze-solid-hnpwa-detail")?.checkVisibility() && document.querySelectorAll(".muze-solid-hnpwa-comment").length === 3',
+    'document.querySelector(".muze-solid-hnpwa-detail")?.checkVisibility() && document.querySelectorAll("details.solid-comment").length === 3',
     'story discussion rendered'
   );
   assert.equal(
@@ -356,7 +460,7 @@ try {
   );
   assert.equal(
     await evaluate(
-      'document.querySelectorAll(".muze-solid-hnpwa-comment-html script, .muze-solid-hnpwa-comment-html img").length'
+      'document.querySelectorAll(".solid-comment-body script, .solid-comment-body img").length'
     ),
     0,
     'unsafe elements stripped from comment HTML'
@@ -368,24 +472,76 @@ try {
   );
   await screenshot('hnpwa-phone-detail');
 
-  // Collapse first comment thread -> hides nested reply and updates aria-expanded.
-  await click('.muze-solid-hnpwa-comment-toggle');
-  await wait('document.querySelectorAll(".muze-solid-hnpwa-comment").length === 2');
+  // Native <details>/<summary> collapse hides nested reply without re-rendering DOM nodes.
+  await evaluate(`(() => {
+    const details = document.querySelectorAll('details.solid-comment');
+    window.__firstCommentNode = details[0];
+    window.__childCommentNode = details[1];
+  })()`);
+  await click('details.solid-comment > summary.solid-comment-summary');
+  await wait('!document.querySelector("details.solid-comment").open');
+  const collapsedCheck = await evaluate(`(() => {
+    const details = document.querySelectorAll('details.solid-comment');
+    const summary = details[0].querySelector(':scope > summary');
+    const hint = summary.querySelector('.solid-comment-collapsed');
+    return {
+      sameParent: details[0] === window.__firstCommentNode,
+      sameChild: details[1] === window.__childCommentNode,
+      childVisible: details[1].checkVisibility(),
+      hintVisible: hint.checkVisibility(),
+      hintText: hint.textContent.trim()
+    };
+  })()`);
+  assert.equal(collapsedCheck.sameParent, true, 'parent <details> is not re-rendered');
+  assert.equal(collapsedCheck.sameChild, true, 'child <details> is not re-rendered');
+  assert.equal(collapsedCheck.childVisible, false, 'nested reply is hidden when parent closes');
+  assert.equal(collapsedCheck.hintVisible, true, 'collapsed reply hint becomes visible via CSS');
+  assert.match(collapsedCheck.hintText, /1 reply hidden/);
+
+  // Keyboard Enter on summary expands back cleanly.
+  await evaluate(
+    'document.querySelector("details.solid-comment > summary.solid-comment-summary").focus()'
+  );
+  await page.send('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    key: 'Enter',
+    code: 'Enter',
+    windowsVirtualKeyCode: 13,
+    nativeVirtualKeyCode: 13,
+    text: '\r'
+  });
+  await page.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'Enter',
+    code: 'Enter',
+    windowsVirtualKeyCode: 13,
+    nativeVirtualKeyCode: 13
+  });
+  await wait('document.querySelector("details.solid-comment").open && document.querySelectorAll("details.solid-comment")[1].checkVisibility()');
+
+  // Collapse all / Expand all toggles top-level <details> in place and syncs label.
+  await click('.muze-solid-hnpwa-collapse-all');
+  await wait(
+    'document.querySelector(".muze-solid-hnpwa-collapse-all").textContent.trim() === "Expand all"'
+  );
   assert.equal(
     await evaluate(
-      'document.querySelector(".muze-solid-hnpwa-comment-toggle").getAttribute("aria-expanded")'
+      'Array.from(document.querySelectorAll(".muze-solid-hnpwa-comments > li > details.solid-comment")).every((d) => !d.open)'
     ),
-    'false'
+    true,
+    'Collapse all closes all top-level threads'
   );
-  assert.match(
+  await click('.muze-solid-hnpwa-collapse-all');
+  await wait(
+    'document.querySelector(".muze-solid-hnpwa-collapse-all").textContent.trim() === "Collapse all"'
+  );
+  assert.equal(
     await evaluate(
-      'document.querySelector(".muze-solid-hnpwa-collapsed-summary").textContent.trim()'
+      'document.querySelector("details.solid-comment") === window.__firstCommentNode'
     ),
-    /1 reply hidden/
+    true,
+    'Collapse all / Expand all preserves <details> DOM nodes'
   );
-  // Expand back.
-  await click('.muze-solid-hnpwa-comment-toggle');
-  await wait('document.querySelectorAll(".muze-solid-hnpwa-comment").length === 3');
 
   // Back button returns to list via history and restores focus.
   await click('.muze-solid-hnpwa-back');
@@ -575,9 +731,170 @@ try {
 
   await screenshot('hnpwa-desktop');
 
+  // Desktop split pane: clicking a story far down the list must not scroll the list away.
+  const desktopClickPrep = await evaluate(`(async () => {
+    const pane = document.querySelector('.muze-solid-hnpwa-list-pane');
+    pane.scrollTop = 900;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const rows = Array.from(document.querySelectorAll('.muze-solid-hnpwa-row'));
+    const target = rows.find((row) => {
+      const box = row.getBoundingClientRect();
+      return box.top > 300 && box.top < 520;
+    });
+    window.__clickedRowNode = target;
+    const rect = target.getBoundingClientRect();
+    return {
+      href: target.getAttribute('href'),
+      scrollBefore: Math.round(pane.scrollTop),
+      x: Math.round(rect.left + 40),
+      y: Math.round(rect.top + 15)
+    };
+  })()`);
+  await page.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: desktopClickPrep.x,
+    y: desktopClickPrep.y,
+    button: 'left',
+    clickCount: 1
+  });
+  await page.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: desktopClickPrep.x,
+    y: desktopClickPrep.y,
+    button: 'left',
+    clickCount: 1
+  });
+  await wait(
+    `location.hash === ${JSON.stringify(desktopClickPrep.href)} && document.querySelectorAll("details.solid-comment").length === 3`,
+    'desktop clicked story loaded'
+  );
+  const desktopClickAfter = await evaluate(`(() => {
+    const pane = document.querySelector('.muze-solid-hnpwa-list-pane');
+    const row = document.querySelector('.muze-solid-hnpwa-row[href=' + JSON.stringify(location.hash) + ']');
+    return {
+      scrollAfter: Math.round(pane.scrollTop),
+      sameRowNode: row === window.__clickedRowNode
+    };
+  })()`);
+  assert.equal(
+    desktopClickAfter.scrollAfter,
+    desktopClickPrep.scrollBefore,
+    'desktop list stays at exact scroll position after clicking a story'
+  );
+  assert.equal(
+    desktopClickAfter.sameRowNode,
+    true,
+    'list row DOM node is reused in place without teardown'
+  );
+  await evaluate(
+    'document.querySelector(".muze-solid-hnpwa-list-pane").scrollTop = 0'
+  );
+
   // Switching stories in desktop mode then resizing to single-column: Back must return to the list, not reload previous story.
+  // Also verify deep 7-level thread on item 1002: desktop caps indent at depth 5, shows reply-to from depth 5+, and hover/focus lights up one guide line.
   await click('.muze-solid-hnpwa-row[href*="item=1002"]');
-  await wait('location.hash === "#section=news&page=1&item=1002"');
+  await wait(
+    'location.hash === "#section=news&page=1&item=1002" && document.querySelectorAll("details.solid-comment").length === 9 && document.querySelector(".muze-solid-hnpwa-reader")?.checkVisibility()',
+    'deep thread item 1002 loaded'
+  );
+  const deepDesktop = await evaluate(`(() => {
+    const byAuthor = Object.fromEntries(
+      Array.from(document.querySelectorAll('details.solid-comment')).map((el) => {
+        const author = el.querySelector(':scope > summary .solid-comment-author').textContent.trim();
+        const replyTo = el.querySelector(':scope > summary .solid-comment-reply-to');
+        const childList = el.querySelector(':scope > ol.solid-comments');
+        return [author, {
+          left: Math.round(el.getBoundingClientRect().left),
+          replyToVisible: replyTo.checkVisibility(),
+          replyToText: replyTo.textContent.trim(),
+          borderRest: childList ? getComputedStyle(childList).borderInlineStartColor : null
+        }];
+      })
+    );
+    const summaryRect = document.querySelector('details.solid-comment > summary.solid-comment-summary').getBoundingClientRect();
+    const bodyRect = document.querySelector('details.solid-comment > .solid-comment-body').getBoundingClientRect();
+    return {
+      byAuthor,
+      hoverX: Math.round(summaryRect.left + 20),
+      hoverY: Math.round(summaryRect.top + 16),
+      bodyHoverX: Math.round(bodyRect.left + 20),
+      bodyHoverY: Math.round(bodyRect.top + 10),
+      fits: document.documentElement.scrollWidth <= innerWidth
+    };
+  })()`);
+  assert.equal(deepDesktop.fits, true, 'deep desktop thread fits viewport');
+  assert.equal(deepDesktop.byAuthor.depth0.borderRest, 'rgba(0, 0, 0, 0)', 'no vertical rail at rest');
+  await page.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: deepDesktop.hoverX,
+    y: deepDesktop.hoverY
+  });
+  await wait(
+    'getComputedStyle(document.querySelector("details.solid-comment > ol.solid-comments")).borderInlineStartColor !== "rgba(0, 0, 0, 0)"',
+    'hovering summary illuminates single guide line'
+  );
+  await screenshot('hnpwa-desktop-deep-hover');
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
+  await wait(
+    'getComputedStyle(document.querySelector("details.solid-comment > ol.solid-comments")).borderInlineStartColor === "rgba(0, 0, 0, 0)"',
+    'guide line clears on mouse leave'
+  );
+  await page.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: deepDesktop.bodyHoverX,
+    y: deepDesktop.bodyHoverY
+  });
+  await wait(
+    'getComputedStyle(document.querySelector("details.solid-comment > ol.solid-comments")).borderInlineStartColor !== "rgba(0, 0, 0, 0)"',
+    'hovering comment body text also illuminates guide line'
+  );
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
+  assert.equal(deepDesktop.byAuthor.depth4.replyToVisible, false, 'depth 4 hides reply-to on desktop');
+  assert.equal(deepDesktop.byAuthor.depth5.replyToVisible, true, 'depth 5 shows reply-to on desktop');
+  assert.equal(deepDesktop.byAuthor.depth5.replyToText, 'depth4');
+  assert.equal(deepDesktop.byAuthor.depth6.replyToVisible, true, 'depth 6 shows reply-to on desktop');
+  assert.equal(deepDesktop.byAuthor.depth6.replyToText, 'depth5');
+  assert.equal(deepDesktop.byAuthor.depth5b.replyToText, 'depth4', 'pop-back sibling keeps parent clear');
+  assert.equal(
+    deepDesktop.byAuthor.depth6.left,
+    deepDesktop.byAuthor.depth5.left,
+    'depth 6 aligns to exact pixel of depth 5 cap on desktop'
+  );
+  assert.equal(
+    deepDesktop.byAuthor.depth7.left,
+    deepDesktop.byAuthor.depth5.left,
+    'depth 7 aligns to exact pixel of depth 5 cap on desktop'
+  );
+  await screenshot('hnpwa-desktop-deep');
+
+  // Verify phone (390px) caps indent at depth 3 and shows reply-to from depth 3+.
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true
+  });
+  await wait('document.documentElement.scrollWidth <= 390', 'deep phone thread fits 390px');
+  const deepPhone = await evaluate(`(() => {
+    const byAuthor = Object.fromEntries(
+      Array.from(document.querySelectorAll('details.solid-comment')).map((el) => {
+        const author = el.querySelector(':scope > summary .solid-comment-author').textContent.trim();
+        const replyTo = el.querySelector(':scope > summary .solid-comment-reply-to');
+        return [author, {
+          left: Math.round(el.getBoundingClientRect().left),
+          replyToVisible: replyTo.checkVisibility()
+        }];
+      })
+    );
+    return { byAuthor, fits: document.documentElement.scrollWidth <= innerWidth };
+  })()`);
+  assert.equal(deepPhone.fits, true, 'deep phone thread fits 390px');
+  assert.equal(deepPhone.byAuthor.depth2.replyToVisible, false, 'depth 2 hides reply-to on phone');
+  assert.equal(deepPhone.byAuthor.depth3.replyToVisible, true, 'depth 3 shows reply-to on phone');
+  assert.equal(deepPhone.byAuthor.depth4.left, deepPhone.byAuthor.depth3.left, 'depth 4 aligns to depth 3 cap on phone');
+  assert.equal(deepPhone.byAuthor.depth7.left, deepPhone.byAuthor.depth3.left, 'depth 7 aligns to depth 3 cap on phone');
+  await screenshot('hnpwa-phone-deep');
+
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 768,
     height: 900,
@@ -590,7 +907,7 @@ try {
     'single-column Back after switching stories returns to list'
   );
 
-  // Return to desktop 1280px for dark mode screenshot.
+  // Return to desktop 1280px for light & dark mode screenshots.
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 1280,
     height: 900,
@@ -598,7 +915,14 @@ try {
     mobile: false
   });
   await click('.muze-solid-hnpwa-row[href*="item=1001"]');
-  await wait('location.hash === "#section=news&page=1&item=1001" && document.querySelectorAll(".muze-solid-hnpwa-comment").length === 3');
+  await wait(
+    'location.hash === "#section=news&page=1&item=1001" && document.querySelector(".muze-solid-hnpwa-reader")?.checkVisibility() && document.querySelectorAll("details.solid-comment").length === 3 && !document.getAnimations().some((a) => a.playState === "running")',
+    'desktop light/dark story ready'
+  );
+  await page.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: 'light' }]
+  });
+  await screenshot('hnpwa-desktop-light');
 
   // Dark mode screenshot check.
   await page.send('Emulation.setEmulatedMedia', {

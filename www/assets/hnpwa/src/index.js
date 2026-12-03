@@ -3,7 +3,7 @@ import { E as requireOk, D as createSolidMetroClient, g as prepareDefinition, y 
 
 var accountTemplate = "<div style=\"display:contents\"><div class=\"swb-suite-account-chrome\">\n  <span\n    class=\"muze-solid-ui-embedded\"\n    hidden\n    data-simply-field=\"muzeSolidUiEmbedded\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  ></span>\n    <div\n    class=\"swb-account solid-app-corner solid-menu-scope ds-dropdown solid-dropdown\"\n    data-simply-shortcuts=\"solidDropdown\"\n    hidden\n    data-simply-field=\"muzeSolidUiMenuVisibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <button\n      type=\"button\"\n      data-simply-command=\"muzeSolidUiOwnProfile\"\n      class=\"swb-account-name solid-corner-name\"\n      title=\"View and edit your profile\"\n      aria-haspopup=\"dialog\"\n      data-simply-field=\"muzeSolidUiProfileButton\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden aria-label\"\n    >\n      <span\n        data-simply-field=\"accountName\"\n        data-simply-transform=\"escape_html\"\n      ></span>\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-button-quiet solid-button ds-button ds-button-naked muze-solid-ui-account-status solid-corner-button\"\n      data-simply-command=\"connectDialog\"\n      data-simply-field=\"muzeSolidUiStatusButton\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden aria-label title class\"\n      aria-haspopup=\"dialog\"\n    >\n      <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n        <use\n          data-simply-field=\"muzeSolidUiStatusIcon\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href\"\n        ></use>\n      </svg>\n    </button>\n    <button type=\"button\" class=\"swb-account-name solid-corner-name\"\n      data-simply-command=\"connectDialog\" aria-haspopup=\"dialog\"\n      title=\"Sign in, or get a pod\"\n      data-simply-field=\"muzeSolidUiSignInButton\"\n      data-simply-transform=\"attributes\" data-simply-attributes=\"hidden\">\n      sign in\n    </button>\n    <button\n      type=\"button\"\n      class=\"ds-button ds-button-naked solid-marker-button swb-account-button solid-corner-button solid-corner-marker solid-menu-trigger\"\n      popovertarget=\"muze-solid-ui-account-menu\"\n      aria-label=\"Account and preferences\"\n      title=\"Account and preferences\"\n    >\n      <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#user\"></use>\n      </svg>\n    </button>\n    <nav\n      id=\"muze-solid-ui-account-menu\"\n      class=\"solid-popup ds-dropdown-nav ds-dropdown-right swb-account-menu solid-menu swb-dropdown-menu\"\n      popover=\"auto\"\n      aria-label=\"Account\"\n    >\n      <ul class=\"ds-dropdown-list swb-dropdown-list\">\n        <li class=\"ds-dropdown-item swb-dropdown-item\" hidden\n          data-simply-field=\"logoutVisibility\"\n          data-simply-transform=\"attributes\" data-simply-attributes=\"hidden\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"muzeSolidUiOwnProfile\"\n          >\n            profile\n          </button>\n        </li>\n        <li class=\"ds-dropdown-item swb-dropdown-item\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"connectDialog\"\n          >\n            account\n          </button>\n        </li>\n        <li class=\"ds-dropdown-item swb-dropdown-item\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"preferences\"\n          >\n            preferences\n          </button>\n        </li>\n        <li class=\"ds-dropdown-item swb-dropdown-item\" hidden\n          data-simply-field=\"swbInspectVisibility\"\n          data-simply-transform=\"attributes\" data-simply-attributes=\"hidden\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"swbInspectApp\"\n          >\n            inspect\n          </button>\n        </li>\n        \n      </ul>\n    </nav>\n  </div>\n  <p\n    class=\"swb-suite-status\"\n    role=\"status\"\n    data-simply-field=\"headerMessage\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n  <dialog\n    class=\"ds-dialog solid-dialog muze-solid-ui-recovery-dialog\"\n    data-simply-behavior=\"muzeSolidUiRecoveryDialog\"\n    aria-labelledby=\"muze-solid-ui-recovery-title\"\n    aria-describedby=\"muze-solid-ui-recovery-description\"\n  >\n    <header class=\"solid-dialog-header\">\n      <h2 class=\"swb-dialog-title\" id=\"muze-solid-ui-recovery-title\">\n        Sign in again\n      </h2>\n      <button\n        type=\"button\"\n        class=\"ds-button solid-marker-button solid-dialog-close\"\n        data-simply-command=\"muzeSolidUiCancelSignIn\"\n        aria-label=\"Close sign-in dialog\"\n      >\n        <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n          <use href=\"../assets/feather-icons.svg#x\"></use>\n        </svg>\n      </button>\n    </header>\n    <div class=\"solid-dialog-content swb-recovery-content\">\n      <p id=\"muze-solid-ui-recovery-description\">\n        Your Solid session needs a new sign-in. Your edits are retained. Sign in\n        to continue the pending request, or cancel and try later.\n      </p>\n      <p\n        role=\"status\"\n        data-simply-field=\"muzeSolidUiRecoveryError\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <footer class=\"solid-dialog-footer\">\n      <button\n        type=\"button\"\n        class=\"solid-button ds-button ds-button-primary solid-button-primary\"\n        data-simply-command=\"muzeSolidUiSignInAgain\"\n        data-simply-field=\"muzeSolidUiRecoveryButton\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"disabled\"\n      >\n        Sign in again\n      </button>\n      <button\n        type=\"button\"\n        class=\"solid-button ds-button\"\n        data-simply-command=\"muzeSolidUiCancelSignIn\"\n      >\n        Cancel\n      </button>\n    </footer>\n  </dialog>\n\n</div>\n</div>";
 
-var hnpwaDataSource = new URL('../../authoring/data.module-source-BqpUbyyC.js', import.meta.url).href;
+var hnpwaDataSource = new URL('../../authoring/data.module-source-_imiJVD7.js', import.meta.url).href;
 
 const HNPWA_API_BASE = 'https://api.hackerwebapp.com';
 const HNPWA_SITE_BASE = 'https://news.ycombinator.com';
@@ -463,72 +463,51 @@ function normalizeItem(raw) {
   };
 }
 
-function flattenComments(comments, collapsedIds = new Set()) {
-  const rows = [];
-  function walk(nodes, depth) {
-    if (!Array.isArray(nodes)) {
-      return;
+function buildCommentTree(comments) {
+  const seenIds = new Set();
+
+  function walk(nodes, prefix, parentUser) {
+    if (!Array.isArray(nodes) || !nodes.length) {
+      return [];
     }
-    for (const node of nodes) {
-      const id = String(node?.id ?? '').trim();
+    const items = [];
+    for (let index = 0; index < nodes.length; index += 1) {
+      const node = nodes[index];
+      const rawId = String(node?.id ?? '').trim();
+      const baseId = rawId || prefix + '-' + index;
+      const id = seenIds.has(baseId) ? baseId + '-' + index : baseId;
+      seenIds.add(id);
       const deleted = Boolean(node?.deleted);
       const user = deleted
         ? '[deleted]'
         : String(node?.user ?? '').trim() || '[deleted]';
       const timeAgo = String(node?.time_ago ?? '').trim();
-      const children = Array.isArray(node?.comments) ? node.comments : [];
-      const descendantCount = countDescendants(children);
-      const collapsed = Boolean(id && collapsedIds.has(id));
+      const rawChildren = Array.isArray(node?.comments) ? node.comments : [];
+      const descendantCount = countDescendants(rawChildren);
       const contentHtml = deleted
         ? '<p><em>Comment deleted.</em></p>'
         : sanitizeHnHtml(node?.content || '');
-      const visualDepth = Math.min(depth, 6);
-      const hiddenLabel =
-        descendantCount === 1
+      const collapsedSummary = descendantCount
+        ? descendantCount === 1
           ? '1 reply hidden'
-          : descendantCount + ' replies hidden';
-      const toggleLabel = collapsed
-        ? 'Expand comment by ' + user +
-          (descendantCount ? ' and ' + hiddenLabel : '')
-        : 'Collapse comment by ' + user;
-      rows.push({
+          : descendantCount + ' replies hidden'
+        : 'collapsed';
+      items.push({
         id,
         user,
+        parentUser,
         timeAgo,
         meta: timeAgo ? user + ' · ' + timeAgo : user,
         contentHtml,
-        depth,
-        visualDepth,
         descendantCount,
-        collapsed,
-        toggleGlyph: collapsed ? '+' : '−',
-        collapsedSummary: collapsed
-          ? descendantCount
-            ? hiddenLabel
-            : 'collapsed'
-          : '',
-        rowAttributes: {
-          'data-hnpwa-depth': String(visualDepth),
-          'data-hnpwa-collapsed': collapsed ? 'true' : null
-        },
-        toggleAttributes: {
-          'aria-expanded': collapsed ? 'false' : 'true',
-          'aria-label': toggleLabel
-        },
-        bodyAttributes: {
-          hidden: collapsed ? '' : null
-        },
-        summaryAttributes: {
-          hidden: collapsed ? null : ''
-        }
+        collapsedSummary,
+        comments: walk(rawChildren, id, user)
       });
-      if (!collapsed && children.length) {
-        walk(children, depth + 1);
-      }
     }
+    return items;
   }
-  walk(comments, 0);
-  return rows;
+
+  return walk(comments, 'comment', '');
 }
 
 function createHnpwaCache(storage = globalThis.localStorage) {
@@ -758,7 +737,7 @@ function formatCachedTime(timestamp) {
 
 var styles$1 = "@layer page {\n  .swb-hnpwa {\n    --swb-main-padding: 0;\n    --swb-main-display: flex;\n    --swb-main-overflow: hidden;\n    --swb-content-flex: 1;\n    --swb-content-min-height: 0;\n    --swb-content-overflow: hidden;\n  }\n  .swb-hnpwa-controls {\n    display: flex;\n    flex-direction: column;\n    block-size: 100%;\n    min-block-size: 0;\n    min-inline-size: 0;\n  }\n  .muze-solid-hnpwa-body {\n    flex: 1;\n    min-block-size: 0;\n    container-type: size;\n  }\n  .muze-solid-hnpwa-layout {\n    block-size: 100%;\n    overflow: hidden;\n  }\n  .muze-solid-hnpwa-list-pane {\n    --solid-app-header-start: 1.25rem;\n    --solid-app-header-end: calc(var(--solid-title-size) * 0.11 + 2px);\n    display: flex;\n    flex-direction: column;\n    block-size: 100%;\n    overflow-y: auto;\n    overflow-x: hidden;\n  }\n  .swb-hnpwa .muze-solid-hnpwa-header {\n    flex: none;\n    flex-direction: column;\n    align-items: stretch;\n    background: var(--swb-header-background, var(--solid-surface));\n  }\n  .swb-hnpwa .swb-header-title {\n    overflow-wrap: anywhere;\n    padding-inline: 0;\n    text-transform: lowercase;\n  }\n  .muze-solid-hnpwa-context {\n    flex: 0 0 auto;\n    margin: 0;\n  }\n  .muze-solid-hnpwa-list-body {\n    flex: 1 0 auto;\n    padding-block-end: 1rem;\n  }\n  .muze-solid-hnpwa-pivot {\n    margin-block-end: 0.25rem;\n  }\n  .muze-solid-hnpwa-banner {\n    margin-block: 0.5rem;\n  }\n  .muze-solid-hnpwa-loading {\n    display: block;\n    padding-block: 1.25rem 1.75rem;\n  }\n  .muze-solid-hnpwa-loading[hidden] {\n    display: none;\n  }\n  .muze-solid-hnpwa-loading > .solid-progress {\n    inline-size: 100%;\n    block-size: 8px;\n  }\n  .muze-solid-hnpwa-loading .solid-progress-dot {\n    inline-size: 8px;\n    block-size: 8px;\n  }\n  .muze-solid-hnpwa-sr {\n    position: absolute;\n    inline-size: 1px;\n    block-size: 1px;\n    margin: -1px;\n    padding: 0;\n    overflow: hidden;\n    clip-path: inset(50%);\n    white-space: nowrap;\n  }\n  .muze-solid-hnpwa-row {\n    grid-template-columns: 2rem minmax(0, 1fr);\n    column-gap: 0.625rem;\n    padding-inline: 0.5rem 0.75rem;\n    align-content: start;\n  }\n  .muze-solid-hnpwa-rank {\n    grid-row: span 2;\n    align-self: start;\n    padding-block-start: 0.125rem;\n    color: var(--solid-muted);\n    font-size: 0.875rem;\n    font-weight: 400;\n    font-variant-numeric: tabular-nums;\n    text-align: end;\n  }\n  .muze-solid-hnpwa-story-title {\n    font-size: 1.125rem;\n    font-weight: 400;\n    line-height: 1.3;\n  }\n  .muze-solid-hnpwa-bar {\n    position: sticky;\n    inset-block-end: 0;\n    z-index: 2;\n    flex: none;\n    margin-block-start: auto;\n    margin-inline: calc(-1 * var(--solid-inset));\n  }\n  .muze-solid-hnpwa-command-bar {\n    flex-wrap: wrap;\n  }\n  @media (max-width: 55rem) {\n    .muze-solid-hnpwa-command-bar {\n      padding-inline: 0.25rem;\n    }\n    .muze-solid-hnpwa-command-bar .solid-command {\n      padding-inline: 0.25rem;\n    }\n  }\n}\n";
 
-var listTemplate = "<div class=\"muze-solid-hnpwa-list-body\">\n  <div class=\"solid-pivot muze-solid-hnpwa-pivot\" data-solid-pivot-ready>\n    <nav\n      class=\"solid-pivot-headers muze-solid-hnpwa-sections\"\n      aria-label=\"Story feeds\"\n      data-simply-list=\"muzeSolidHnpwaSections\"\n    >\n      <template>\n        <a\n          class=\"solid-pivot-header\"\n          data-muze-solid-hnpwa-route\n          data-simply-field=\"link\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href aria-selected aria-current\"\n        >\n          <span\n            data-simply-field=\"label\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n        </a>\n      </template>\n    </nav>\n  </div>\n\n  <div\n    class=\"solid-alert solid-alert-warning muze-solid-hnpwa-banner\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaFeedNoticeState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#wifi-off\"></use>\n    </svg>\n    <div class=\"solid-alert-body\">\n      <p\n        class=\"solid-alert-text\"\n        data-simply-field=\"muzeSolidHnpwaFeedNotice\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <div class=\"solid-alert-actions\">\n      <button\n        type=\"button\"\n        class=\"solid-button\"\n        data-simply-command=\"muzeSolidHnpwaRefreshFeed\"\n      >\n        Retry\n      </button>\n    </div>\n  </div>\n\n  <div\n    class=\"solid-alert solid-alert-error muze-solid-hnpwa-banner\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaFeedErrorState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#alert-circle\"></use>\n    </svg>\n    <div class=\"solid-alert-body\">\n      <p class=\"solid-alert-title\">Could not load stories</p>\n      <p\n        class=\"solid-alert-text\"\n        data-simply-field=\"muzeSolidHnpwaFeedError\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <div class=\"solid-alert-actions\">\n      <button\n        type=\"button\"\n        class=\"solid-button\"\n        data-simply-command=\"muzeSolidHnpwaRefreshFeed\"\n      >\n        Try again\n      </button>\n    </div>\n  </div>\n\n  <div\n    class=\"muze-solid-hnpwa-loading\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaFeedLoadingState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <div class=\"solid-progress\" aria-hidden=\"true\">\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n    </div>\n    <p\n      class=\"muze-solid-hnpwa-sr\"\n      data-simply-field=\"muzeSolidHnpwaFeedLoadingText\"\n      data-simply-transform=\"escape_html\"\n    >\n      Loading stories…\n    </p>\n  </div>\n\n  <ol\n    id=\"muze-solid-hnpwa-rows\"\n    class=\"solid-list muze-solid-hnpwa-stories\"\n    data-simply-list=\"muzeSolidHnpwaStories\"\n  >\n    <template>\n      <li class=\"solid-row-item muze-solid-hnpwa-story\">\n        <a\n          class=\"solid-row muze-solid-hnpwa-row\"\n          data-muze-solid-hnpwa-route\n          data-simply-field=\"link\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href aria-current title\"\n        >\n          <span\n            class=\"muze-solid-hnpwa-rank\"\n            aria-hidden=\"true\"\n            data-simply-field=\"rank\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n          <span\n            class=\"muze-solid-hnpwa-story-title\"\n            data-simply-field=\"title\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n          <span\n            class=\"solid-row-note\"\n            data-simply-field=\"note\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n        </a>\n      </li>\n    </template>\n  </ol>\n\n  <div\n    class=\"solid-empty\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaEmptyState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <p\n      class=\"solid-empty-title\"\n      data-simply-field=\"muzeSolidHnpwaEmptyTitle\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <p\n      class=\"solid-empty-text\"\n      data-simply-field=\"muzeSolidHnpwaEmptyText\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </div>\n</div>\n";
+var listTemplate = "<div class=\"muze-solid-hnpwa-list-body\">\n  <div class=\"solid-pivot muze-solid-hnpwa-pivot\" data-solid-pivot-ready>\n    <nav\n      class=\"solid-pivot-headers muze-solid-hnpwa-sections\"\n      aria-label=\"Story feeds\"\n      data-simply-list=\"muzeSolidHnpwaSections\"\n    >\n      <template>\n        <a\n          class=\"solid-pivot-header\"\n          data-muze-solid-hnpwa-route\n          data-simply-field=\"link\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href aria-selected aria-current\"\n        >\n          <span\n            data-simply-field=\"label\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n        </a>\n      </template>\n    </nav>\n  </div>\n\n  <div\n    class=\"solid-alert solid-alert-warning muze-solid-hnpwa-banner\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaFeedNoticeState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#wifi-off\"></use>\n    </svg>\n    <div class=\"solid-alert-body\">\n      <p\n        class=\"solid-alert-text\"\n        data-simply-field=\"muzeSolidHnpwaFeedNotice\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <div class=\"solid-alert-actions\">\n      <button\n        type=\"button\"\n        class=\"solid-button\"\n        data-simply-command=\"muzeSolidHnpwaRefreshFeed\"\n      >\n        Retry\n      </button>\n    </div>\n  </div>\n\n  <div\n    class=\"solid-alert solid-alert-error muze-solid-hnpwa-banner\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaFeedErrorState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#alert-circle\"></use>\n    </svg>\n    <div class=\"solid-alert-body\">\n      <p class=\"solid-alert-title\">Could not load stories</p>\n      <p\n        class=\"solid-alert-text\"\n        data-simply-field=\"muzeSolidHnpwaFeedError\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <div class=\"solid-alert-actions\">\n      <button\n        type=\"button\"\n        class=\"solid-button\"\n        data-simply-command=\"muzeSolidHnpwaRefreshFeed\"\n      >\n        Try again\n      </button>\n    </div>\n  </div>\n\n  <div\n    class=\"muze-solid-hnpwa-loading\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaFeedLoadingState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <div class=\"solid-progress\" aria-hidden=\"true\">\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n    </div>\n    <p\n      class=\"muze-solid-hnpwa-sr\"\n      data-simply-field=\"muzeSolidHnpwaFeedLoadingText\"\n      data-simply-transform=\"escape_html\"\n    >\n      Loading stories…\n    </p>\n  </div>\n\n  <ol\n    id=\"muze-solid-hnpwa-rows\"\n    class=\"solid-list muze-solid-hnpwa-stories\"\n    data-simply-list=\"muzeSolidHnpwaStories\"\n    data-simply-list-key=\"id\"\n  >\n    <template>\n      <li class=\"solid-row-item muze-solid-hnpwa-story\">\n        <a\n          class=\"solid-row muze-solid-hnpwa-row\"\n          data-muze-solid-hnpwa-route\n          data-simply-field=\"link\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href aria-current title\"\n        >\n          <span\n            class=\"muze-solid-hnpwa-rank\"\n            aria-hidden=\"true\"\n            data-simply-field=\"rank\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n          <span\n            class=\"muze-solid-hnpwa-story-title\"\n            data-simply-field=\"title\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n          <span\n            class=\"solid-row-note\"\n            data-simply-field=\"note\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n        </a>\n      </li>\n    </template>\n  </ol>\n\n  <div\n    class=\"solid-empty\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaEmptyState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <p\n      class=\"solid-empty-title\"\n      data-simply-field=\"muzeSolidHnpwaEmptyTitle\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <p\n      class=\"solid-empty-text\"\n      data-simply-field=\"muzeSolidHnpwaEmptyText\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </div>\n</div>\n";
 
 var barTemplate = "<div class=\"solid-pane-end muze-solid-hnpwa-bar\">\n  <search\n    id=\"muze-solid-hnpwa-search\"\n    class=\"solid-search-bar\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaSearchPanel\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <label class=\"solid-search\">\n      <svg class=\"ds-icon ds-icon-feather solid-search-icon\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#search\"></use>\n      </svg>\n      <input\n        class=\"solid-control solid-search-input\"\n        type=\"search\"\n        aria-label=\"Filter stories on this page\"\n        aria-controls=\"muze-solid-hnpwa-rows\"\n        placeholder=\"Filter stories on this page\"\n        autocomplete=\"off\"\n        data-simply-field=\"muzeSolidHnpwaSearchQuery\"\n        data-simply-command=\"muzeSolidHnpwaSearch\"\n        data-simply-immediate=\"true\"\n      />\n    </label>\n    <p\n      class=\"solid-status\"\n      role=\"status\"\n      data-simply-field=\"muzeSolidHnpwaSearchResults\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </search>\n  <nav\n    class=\"solid-command-bar solid-app-bar muze-solid-hnpwa-command-bar\"\n    aria-label=\"Feed actions\"\n  >\n    <a\n      class=\"solid-command\"\n      data-muze-solid-hnpwa-route\n      data-simply-field=\"muzeSolidHnpwaPrevPage\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"href aria-disabled\"\n      aria-disabled=\"true\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#arrow-left\"></use></svg\n      >Previous\n    </a>\n    <a\n      class=\"solid-command\"\n      data-muze-solid-hnpwa-route\n      data-simply-field=\"muzeSolidHnpwaNextPage\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"href aria-disabled\"\n      aria-disabled=\"true\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#arrow-right\"></use></svg\n      >Next\n    </a>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidHnpwaRefreshFeed\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#refresh-cw\"></use></svg\n      >Refresh\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidHnpwaToggleSearch\"\n      aria-controls=\"muze-solid-hnpwa-search\"\n      aria-expanded=\"false\"\n      data-simply-field=\"muzeSolidHnpwaSearchButton\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"aria-expanded\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#search\"></use></svg\n      >Search\n    </button>\n  </nav>\n</div>\n";
 
@@ -1005,10 +984,12 @@ const muzeSolidHnpwaNavigation = {
       { focusDetail = false, focusList = false } = {}
     ) {
       this.runtime.routeKey = `${route.section}|${route.page}|${route.item}`;
-      const feedChanged =
+      const sectionOrPageChanged =
         route.section !== this.runtime.section ||
-        route.page !== this.runtime.page ||
-        !this.runtime.feedLoaded;
+        route.page !== this.runtime.page;
+      const feedChanged =
+        sectionOrPageChanged ||
+        (!this.runtime.feedLoaded && !this.runtime.feedLoading);
       this.runtime.section = route.section;
       this.runtime.page = route.page;
       this.runtime.storiesModel.state.options.section = route.section;
@@ -1017,13 +998,18 @@ const muzeSolidHnpwaNavigation = {
         this.runtime.storiesModel.state.options.selected = route.item;
       }
       this.actions.muzeSolidHnpwaRenderSections();
+      if (sectionOrPageChanged) {
+        this.runtime.listScrollTop = 0;
+      }
       if (feedChanged) {
         this.actions.muzeSolidHnpwaSetSearch('');
       }
       const tasks = [];
       if (feedChanged) {
         tasks.push(
-          this.actions.muzeSolidHnpwaLoadFeed(route.section, route.page)
+          this.actions.muzeSolidHnpwaLoadFeed(route.section, route.page, {
+            resetScroll: sectionOrPageChanged
+          })
         );
       }
       if (route.item) {
@@ -1036,7 +1022,11 @@ const muzeSolidHnpwaNavigation = {
       }
       await Promise.all(tasks);
     },
-    async muzeSolidHnpwaLoadFeed(section, page, { force = false } = {}) {
+    async muzeSolidHnpwaLoadFeed(
+      section,
+      page,
+      { force = false, resetScroll = false } = {}
+    ) {
       const request = ++this.runtime.feedRequest;
       const info = this.api.sectionInfo(section);
       this.runtime.feedLoading = true;
@@ -1092,11 +1082,13 @@ const muzeSolidHnpwaNavigation = {
         else {
           this.data.muzeSolidHnpwaContext = info.label + ' · page ' + page;
         }
-        const listPane = this.container.querySelector(
-          '.muze-solid-hnpwa-list-pane'
-        );
-        if (listPane) {
-          listPane.scrollTop = 0;
+        if (resetScroll) {
+          const listPane = this.container.querySelector(
+            '.muze-solid-hnpwa-list-pane'
+          );
+          if (listPane) {
+            listPane.scrollTop = 0;
+          }
         }
       }
       catch (error) {
@@ -1116,11 +1108,11 @@ const muzeSolidHnpwaNavigation = {
   }
 };
 
-var detailTemplate = "<div style=\"display:contents\"><div class=\"muze-solid-hnpwa-detail-body\">\n  <div style=\"display:contents\" data-feature=\"muze-solid-hnpwa-detail-head\" data-simply-field=\"layout\"><template id=\"muze-solid-hnpwa-detail-head\"><header\n  class=\"solid-detail-head muze-solid-hnpwa-detail-head\"\n  aria-label=\"Selected story\"\n>\n  <p\n    class=\"solid-detail-context muze-solid-hnpwa-detail-context\"\n    aria-hidden=\"true\"\n    data-simply-field=\"muzeSolidHnpwaDetailContextState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"aria-hidden\"\n  >\n    <span\n      data-simply-field=\"muzeSolidHnpwaDetailContext\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n  </p>\n  <h2\n    class=\"solid-section-title bm-title muze-solid-hnpwa-detail-title\"\n    tabindex=\"-1\"\n    data-simply-field=\"muzeSolidHnpwaDetailTitleAttr\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"title\"\n  >\n    <span\n      data-simply-field=\"muzeSolidHnpwaDetailTitle\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n  </h2>\n</header>\n</template></div>\n\n  <div\n    class=\"solid-alert solid-alert-warning muze-solid-hnpwa-banner\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaItemNoticeState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#wifi-off\"></use>\n    </svg>\n    <div class=\"solid-alert-body\">\n      <p\n        class=\"solid-alert-text\"\n        data-simply-field=\"muzeSolidHnpwaItemNotice\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <div class=\"solid-alert-actions\">\n      <button\n        type=\"button\"\n        class=\"solid-button\"\n        data-simply-command=\"muzeSolidHnpwaRefreshItem\"\n      >\n        Retry\n      </button>\n    </div>\n  </div>\n\n  <div\n    class=\"muze-solid-hnpwa-loading\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaItemLoadingState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <div class=\"solid-progress\" aria-hidden=\"true\">\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n    </div>\n    <p\n      class=\"muze-solid-hnpwa-sr\"\n      data-simply-field=\"muzeSolidHnpwaItemLoadingText\"\n      data-simply-transform=\"escape_html\"\n    >\n      Loading discussion…\n    </p>\n  </div>\n\n  <div\n    class=\"solid-alert solid-alert-error muze-solid-hnpwa-banner\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaItemErrorState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#alert-circle\"></use>\n    </svg>\n    <div class=\"solid-alert-body\">\n      <p class=\"solid-alert-title\">Could not load discussion</p>\n      <p\n        class=\"solid-alert-text\"\n        data-simply-field=\"muzeSolidHnpwaItemError\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <div class=\"solid-alert-actions\">\n      <button\n        type=\"button\"\n        class=\"solid-button\"\n        data-simply-command=\"muzeSolidHnpwaRefreshItem\"\n      >\n        Try again\n      </button>\n    </div>\n  </div>\n\n  <article\n    class=\"bm-reader muze-solid-hnpwa-reader\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaReaderState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <div class=\"muze-solid-hnpwa-story-card\">\n      <p\n        class=\"bm-entry-source\"\n        hidden\n        data-simply-field=\"muzeSolidHnpwaStoryDomainState\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n      >\n        <a\n          class=\"muze-solid-hnpwa-source-link\"\n          target=\"_blank\"\n          rel=\"noopener\"\n          data-simply-field=\"muzeSolidHnpwaArticleLink\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href\"\n        >\n          <span\n            data-simply-field=\"muzeSolidHnpwaDetailUrl\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n        </a>\n      </p>\n      <p\n        class=\"bm-entry-meta\"\n        data-simply-field=\"muzeSolidHnpwaDetailMeta\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n      <div\n        class=\"solid-prose muze-solid-hnpwa-story-body\"\n        hidden\n        data-simply-field=\"muzeSolidHnpwaItemContentState\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n      >\n        <div data-simply-field=\"muzeSolidHnpwaItemContentHtml\"></div>\n      </div>\n    </div>\n\n    <section class=\"muze-solid-hnpwa-discussion\" aria-label=\"Comments\">\n      <div class=\"muze-solid-hnpwa-comments-head\">\n        <h3\n          class=\"solid-group-title\"\n          data-simply-field=\"muzeSolidHnpwaCommentsHeading\"\n          data-simply-transform=\"escape_html\"\n        >\n          comments\n        </h3>\n        <button\n          type=\"button\"\n          class=\"solid-button solid-button-quiet muze-solid-hnpwa-collapse-all\"\n          hidden\n          data-simply-command=\"muzeSolidHnpwaToggleAllComments\"\n          data-simply-field=\"muzeSolidHnpwaCollapseAllButton\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          <span\n            data-simply-field=\"muzeSolidHnpwaCollapseAllLabel\"\n            data-simply-transform=\"escape_html\"\n          >\n            Collapse all\n          </span>\n        </button>\n      </div>\n\n      <ol\n        class=\"muze-solid-hnpwa-comments\"\n        data-simply-list=\"muzeSolidHnpwaComments\"\n      >\n        <template>\n          <li\n            class=\"muze-solid-hnpwa-comment\"\n            data-simply-field=\"rowAttributes\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"data-hnpwa-depth data-hnpwa-collapsed\"\n          >\n            <div class=\"muze-solid-hnpwa-comment-head\">\n              <button\n                type=\"button\"\n                class=\"muze-solid-hnpwa-comment-toggle\"\n                data-simply-command=\"muzeSolidHnpwaToggleComment\"\n                data-simply-value=\":value.id\"\n                data-simply-field=\"toggleAttributes\"\n                data-simply-transform=\"attributes\"\n                data-simply-attributes=\"aria-expanded aria-label\"\n              >\n                <span\n                  class=\"muze-solid-hnpwa-toggle-glyph\"\n                  aria-hidden=\"true\"\n                  data-simply-field=\"toggleGlyph\"\n                  data-simply-transform=\"escape_html\"\n                ></span>\n                <span\n                  class=\"muze-solid-hnpwa-comment-meta\"\n                  data-simply-field=\"meta\"\n                  data-simply-transform=\"escape_html\"\n                ></span>\n                <span\n                  class=\"muze-solid-hnpwa-collapsed-summary\"\n                  hidden\n                  data-simply-field=\"summaryAttributes\"\n                  data-simply-transform=\"attributes\"\n                  data-simply-attributes=\"hidden\"\n                >\n                  <span\n                    data-simply-field=\"collapsedSummary\"\n                    data-simply-transform=\"escape_html\"\n                  ></span>\n                </span>\n              </button>\n            </div>\n            <div\n              class=\"bm-entry-note muze-solid-hnpwa-comment-body\"\n              data-simply-field=\"bodyAttributes\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"hidden\"\n            >\n              <div\n                class=\"muze-solid-hnpwa-comment-html\"\n                data-simply-field=\"contentHtml\"\n              ></div>\n            </div>\n          </li>\n        </template>\n      </ol>\n\n      <div\n        class=\"solid-empty\"\n        hidden\n        data-simply-field=\"muzeSolidHnpwaNoCommentsState\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n      >\n        <p class=\"solid-empty-title\">no comments yet</p>\n        <p class=\"solid-empty-text\">\n          Join the conversation on Hacker News when you are ready.\n        </p>\n      </div>\n    </section>\n  </article>\n</div>\n\n<div class=\"solid-pane-end muze-solid-hnpwa-detail-bar\">\n  <nav\n    class=\"solid-command-bar solid-app-bar muze-solid-hnpwa-command-bar\"\n    aria-label=\"Story actions\"\n  >\n    <button\n      type=\"button\"\n      class=\"solid-command muze-solid-hnpwa-back\"\n      data-simply-command=\"muzeSolidHnpwaBack\"\n      aria-label=\"Back to stories\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#arrow-left\"></use></svg\n      >Back\n    </button>\n    <a\n      class=\"solid-command muze-solid-hnpwa-open-article\"\n      target=\"_blank\"\n      rel=\"noopener\"\n      aria-label=\"Open article\"\n      hidden\n      data-simply-field=\"muzeSolidHnpwaArticleLink\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"href hidden\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#external-link\"></use></svg\n      >Open\n    </a>\n    <a\n      class=\"solid-command\"\n      target=\"_blank\"\n      rel=\"noopener\"\n      aria-label=\"Open on Hacker News\"\n      data-simply-field=\"muzeSolidHnpwaHnLink\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"href\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#message-square\"></use></svg\n      >HN\n    </a>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidHnpwaRefreshItem\"\n      aria-label=\"Refresh discussion\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#refresh-cw\"></use></svg\n      >Refresh\n    </button>\n    <div class=\"solid-menu-scope\">\n      <button\n        type=\"button\"\n        class=\"solid-command solid-menu-trigger\"\n        popovertarget=\"muze-solid-hnpwa-detail-menu\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#more-horizontal\"></use></svg\n        >More\n      </button>\n      <div class=\"solid-menu\" id=\"muze-solid-hnpwa-detail-menu\" popover>\n        <ul role=\"list\">\n          <li\n            hidden\n            data-simply-field=\"muzeSolidHnpwaArticleMenuItem\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"hidden\"\n          >\n            <button\n              type=\"button\"\n              class=\"solid-menu-item\"\n              data-simply-command=\"muzeSolidHnpwaCopyLink\"\n              data-simply-value-path=\"muzeSolidHnpwaDetailUrl\"\n            >\n              Copy article link\n            </button>\n          </li>\n          <li>\n            <button\n              type=\"button\"\n              class=\"solid-menu-item\"\n              data-simply-command=\"muzeSolidHnpwaCopyLink\"\n              data-simply-value-path=\"muzeSolidHnpwaDetailHnUrl\"\n            >\n              Copy HN link\n            </button>\n          </li>\n        </ul>\n      </div>\n    </div>\n  </nav>\n</div>\n</div>";
+var detailTemplate = "<div style=\"display:contents\"><div class=\"muze-solid-hnpwa-detail-body\">\n  <div style=\"display:contents\" data-feature=\"muze-solid-hnpwa-detail-head\" data-simply-field=\"layout\"><template id=\"muze-solid-hnpwa-detail-head\"><header\n  class=\"solid-detail-head muze-solid-hnpwa-detail-head\"\n  aria-label=\"Selected story\"\n>\n  <p\n    class=\"solid-detail-context muze-solid-hnpwa-detail-context\"\n    aria-hidden=\"true\"\n    data-simply-field=\"muzeSolidHnpwaDetailContextState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"aria-hidden\"\n  >\n    <span\n      data-simply-field=\"muzeSolidHnpwaDetailContext\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n  </p>\n  <h2\n    class=\"solid-section-title bm-title muze-solid-hnpwa-detail-title\"\n    tabindex=\"-1\"\n    data-simply-field=\"muzeSolidHnpwaDetailTitleAttr\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"title\"\n  >\n    <span\n      data-simply-field=\"muzeSolidHnpwaDetailTitle\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n  </h2>\n</header>\n</template></div>\n\n  <div\n    class=\"solid-alert solid-alert-warning muze-solid-hnpwa-banner\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaItemNoticeState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#wifi-off\"></use>\n    </svg>\n    <div class=\"solid-alert-body\">\n      <p\n        class=\"solid-alert-text\"\n        data-simply-field=\"muzeSolidHnpwaItemNotice\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <div class=\"solid-alert-actions\">\n      <button\n        type=\"button\"\n        class=\"solid-button\"\n        data-simply-command=\"muzeSolidHnpwaRefreshItem\"\n      >\n        Retry\n      </button>\n    </div>\n  </div>\n\n  <div\n    class=\"muze-solid-hnpwa-loading\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaItemLoadingState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <div class=\"solid-progress\" aria-hidden=\"true\">\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n    </div>\n    <p\n      class=\"muze-solid-hnpwa-sr\"\n      data-simply-field=\"muzeSolidHnpwaItemLoadingText\"\n      data-simply-transform=\"escape_html\"\n    >\n      Loading discussion…\n    </p>\n  </div>\n\n  <div\n    class=\"solid-alert solid-alert-error muze-solid-hnpwa-banner\"\n    role=\"status\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaItemErrorState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#alert-circle\"></use>\n    </svg>\n    <div class=\"solid-alert-body\">\n      <p class=\"solid-alert-title\">Could not load discussion</p>\n      <p\n        class=\"solid-alert-text\"\n        data-simply-field=\"muzeSolidHnpwaItemError\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <div class=\"solid-alert-actions\">\n      <button\n        type=\"button\"\n        class=\"solid-button\"\n        data-simply-command=\"muzeSolidHnpwaRefreshItem\"\n      >\n        Try again\n      </button>\n    </div>\n  </div>\n\n  <article\n    class=\"bm-reader muze-solid-hnpwa-reader\"\n    hidden\n    data-simply-field=\"muzeSolidHnpwaReaderState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <div class=\"muze-solid-hnpwa-story-card\">\n      <p\n        class=\"bm-entry-source\"\n        hidden\n        data-simply-field=\"muzeSolidHnpwaStoryDomainState\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n      >\n        <a\n          class=\"muze-solid-hnpwa-source-link\"\n          target=\"_blank\"\n          rel=\"noopener\"\n          data-simply-field=\"muzeSolidHnpwaArticleLink\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href\"\n        >\n          <span\n            data-simply-field=\"muzeSolidHnpwaDetailUrl\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n        </a>\n      </p>\n      <p\n        class=\"bm-entry-meta\"\n        data-simply-field=\"muzeSolidHnpwaDetailMeta\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n      <div\n        class=\"solid-prose muze-solid-hnpwa-story-body\"\n        hidden\n        data-simply-field=\"muzeSolidHnpwaItemContentState\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n      >\n        <div data-simply-field=\"muzeSolidHnpwaItemContentHtml\"></div>\n      </div>\n    </div>\n\n    <section class=\"muze-solid-hnpwa-discussion\" aria-label=\"Comments\">\n      <div class=\"solid-comments-head muze-solid-hnpwa-comments-head\">\n        <h3\n          class=\"solid-group-title\"\n          data-simply-field=\"muzeSolidHnpwaCommentsHeading\"\n          data-simply-transform=\"escape_html\"\n        >\n          comments\n        </h3>\n        <button\n          type=\"button\"\n          class=\"solid-button solid-button-quiet muze-solid-hnpwa-collapse-all\"\n          hidden\n          data-simply-command=\"muzeSolidHnpwaToggleAllComments\"\n          data-simply-field=\"muzeSolidHnpwaCollapseAllButton\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          <span\n            data-simply-field=\"muzeSolidHnpwaCollapseAllLabel\"\n            data-simply-transform=\"escape_html\"\n          >\n            Collapse all\n          </span>\n        </button>\n      </div>\n\n      <template id=\"muze-solid-hnpwa-comment-node\">\n        <li class=\"solid-comment-item muze-solid-hnpwa-comment\">\n          <details class=\"solid-comment\" open>\n            <summary class=\"solid-comment-summary\">\n              <span\n                class=\"solid-comment-author\"\n                data-simply-field=\"user\"\n                data-simply-transform=\"escape_html\"\n              ></span>\n              <span\n                class=\"solid-comment-reply-to\"\n                data-simply-field=\"parentUser\"\n                data-simply-transform=\"escape_html\"\n              ></span>\n              <span\n                class=\"solid-comment-meta\"\n                data-simply-field=\"timeAgo\"\n                data-simply-transform=\"escape_html\"\n              ></span>\n              <span\n                class=\"solid-comment-collapsed\"\n                data-simply-field=\"collapsedSummary\"\n                data-simply-transform=\"escape_html\"\n              ></span>\n            </summary>\n            <div\n              class=\"solid-comment-body muze-solid-hnpwa-comment-body\"\n              data-simply-field=\"contentHtml\"\n            ></div>\n            <ol\n              class=\"solid-comments\"\n              data-simply-list=\"comments\"\n              data-simply-list-key=\"id\"\n            >\n              <template rel=\"muze-solid-hnpwa-comment-node\"></template>\n            </ol>\n          </details>\n        </li>\n      </template>\n\n      <ol\n        class=\"solid-comments muze-solid-hnpwa-comments\"\n        data-simply-list=\"muzeSolidHnpwaComments\"\n        data-simply-list-key=\"id\"\n      >\n        <template rel=\"muze-solid-hnpwa-comment-node\"></template>\n      </ol>\n\n      <div\n        class=\"solid-empty\"\n        hidden\n        data-simply-field=\"muzeSolidHnpwaNoCommentsState\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n      >\n        <p class=\"solid-empty-title\">no comments yet</p>\n        <p class=\"solid-empty-text\">\n          Join the conversation on Hacker News when you are ready.\n        </p>\n      </div>\n    </section>\n  </article>\n</div>\n\n<div class=\"solid-pane-end muze-solid-hnpwa-detail-bar\">\n  <nav\n    class=\"solid-command-bar solid-app-bar muze-solid-hnpwa-command-bar\"\n    aria-label=\"Story actions\"\n  >\n    <button\n      type=\"button\"\n      class=\"solid-command muze-solid-hnpwa-back\"\n      data-simply-command=\"muzeSolidHnpwaBack\"\n      aria-label=\"Back to stories\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#arrow-left\"></use></svg\n      >Back\n    </button>\n    <a\n      class=\"solid-command muze-solid-hnpwa-open-article\"\n      target=\"_blank\"\n      rel=\"noopener\"\n      aria-label=\"Open article\"\n      hidden\n      data-simply-field=\"muzeSolidHnpwaArticleLink\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"href hidden\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#external-link\"></use></svg\n      >Open\n    </a>\n    <a\n      class=\"solid-command\"\n      target=\"_blank\"\n      rel=\"noopener\"\n      aria-label=\"Open on Hacker News\"\n      data-simply-field=\"muzeSolidHnpwaHnLink\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"href\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#message-square\"></use></svg\n      >HN\n    </a>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidHnpwaRefreshItem\"\n      aria-label=\"Refresh discussion\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#refresh-cw\"></use></svg\n      >Refresh\n    </button>\n    <div class=\"solid-menu-scope\">\n      <button\n        type=\"button\"\n        class=\"solid-command solid-menu-trigger\"\n        popovertarget=\"muze-solid-hnpwa-detail-menu\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#more-horizontal\"></use></svg\n        >More\n      </button>\n      <div class=\"solid-menu\" id=\"muze-solid-hnpwa-detail-menu\" popover>\n        <ul role=\"list\">\n          <li\n            hidden\n            data-simply-field=\"muzeSolidHnpwaArticleMenuItem\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"hidden\"\n          >\n            <button\n              type=\"button\"\n              class=\"solid-menu-item\"\n              data-simply-command=\"muzeSolidHnpwaCopyLink\"\n              data-simply-value-path=\"muzeSolidHnpwaDetailUrl\"\n            >\n              Copy article link\n            </button>\n          </li>\n          <li>\n            <button\n              type=\"button\"\n              class=\"solid-menu-item\"\n              data-simply-command=\"muzeSolidHnpwaCopyLink\"\n              data-simply-value-path=\"muzeSolidHnpwaDetailHnUrl\"\n            >\n              Copy HN link\n            </button>\n          </li>\n        </ul>\n      </div>\n    </div>\n  </nav>\n</div>\n</div>";
 
 var detailHeadTemplate = "<header\n  class=\"solid-detail-head muze-solid-hnpwa-detail-head\"\n  aria-label=\"Selected story\"\n>\n  <p\n    class=\"solid-detail-context muze-solid-hnpwa-detail-context\"\n    aria-hidden=\"true\"\n    data-simply-field=\"muzeSolidHnpwaDetailContextState\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"aria-hidden\"\n  >\n    <span\n      data-simply-field=\"muzeSolidHnpwaDetailContext\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n  </p>\n  <h2\n    class=\"solid-section-title bm-title muze-solid-hnpwa-detail-title\"\n    tabindex=\"-1\"\n    data-simply-field=\"muzeSolidHnpwaDetailTitleAttr\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"title\"\n  >\n    <span\n      data-simply-field=\"muzeSolidHnpwaDetailTitle\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n  </h2>\n</header>\n";
 
-var styles = "@layer page {\n  .muze-solid-hnpwa-unselected > .solid-app-content {\n    padding-inline: 0;\n  }\n  .muze-solid-hnpwa-detail[data-solid-current] {\n    display: flex;\n    flex-direction: column;\n    block-size: 100%;\n    overflow-y: auto;\n    overflow-x: hidden;\n  }\n  .muze-solid-hnpwa-detail-body {\n    flex: 1 0 auto;\n    padding-block-end: 1.5rem;\n  }\n  .muze-solid-hnpwa-detail-head {\n    position: sticky;\n    inset-block-start: 0;\n    z-index: 3;\n    flex: none;\n    margin-inline: calc(-1 * var(--solid-inset));\n    margin-block-end: 0.375rem;\n    padding-inline: var(--solid-inset);\n    padding-block-end: 0.375rem;\n    background: var(--solid-surface);\n    --solid-detail-title-size: clamp(1.375rem, 2.5vw, 1.875rem);\n  }\n  .muze-solid-hnpwa-detail-head > .muze-solid-hnpwa-detail-title {\n    flex: 1 1 100%;\n    white-space: normal;\n    text-overflow: clip;\n    overflow-wrap: anywhere;\n    line-height: 1.25;\n  }\n  .muze-solid-hnpwa-detail-title:focus {\n    outline: none;\n  }\n  .muze-solid-hnpwa-detail-bar {\n    position: sticky;\n    inset-block-end: 0;\n    z-index: 2;\n    flex: none;\n    margin-block-start: auto;\n    margin-inline: calc(-1 * var(--solid-inset));\n  }\n  .muze-solid-hnpwa-open-article {\n    color: var(--solid-accent-text);\n  }\n  .muze-solid-hnpwa-reader {\n    max-inline-size: none;\n    margin-block: 0 1.5rem;\n  }\n  .muze-solid-hnpwa-story-card {\n    padding-block-end: 0.5rem;\n  }\n  .muze-solid-hnpwa-source-link {\n    color: var(--solid-accent-text);\n    overflow-wrap: anywhere;\n    text-decoration: none;\n  }\n  .muze-solid-hnpwa-source-link:hover,\n  .muze-solid-hnpwa-source-link:focus-visible {\n    text-decoration: underline;\n  }\n  .muze-solid-hnpwa-story-body {\n    max-inline-size: 42rem;\n    margin-block-start: 0.75rem;\n    overflow-wrap: anywhere;\n  }\n  .muze-solid-hnpwa-discussion {\n    margin-block-start: 0.75rem;\n  }\n  .muze-solid-hnpwa-comments-head {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: baseline;\n    justify-content: space-between;\n    gap: 0.5rem;\n    margin-block-end: 0.5rem;\n  }\n  .muze-solid-hnpwa-comments-head > .solid-group-title {\n    margin: 0.5rem 0 0;\n  }\n  .muze-solid-hnpwa-collapse-all {\n    min-block-size: var(--solid-target);\n  }\n  .muze-solid-hnpwa-comments {\n    list-style: none;\n    margin: 0;\n    padding: 0;\n  }\n  .muze-solid-hnpwa-comment {\n    --hnpwa-indent: 1rem;\n    --hnpwa-depth: 0;\n    margin-inline-start: calc(var(--hnpwa-depth) * var(--hnpwa-indent));\n    padding-block: 0.5rem;\n  }\n  .muze-solid-hnpwa-comment[data-hnpwa-depth='0'] + .muze-solid-hnpwa-comment[data-hnpwa-depth='0'],\n  .muze-solid-hnpwa-comment:not([data-hnpwa-depth='0']) + .muze-solid-hnpwa-comment[data-hnpwa-depth='0'] {\n    margin-block-start: 0.75rem;\n  }\n  .muze-solid-hnpwa-comment[data-hnpwa-depth='1'] {\n    --hnpwa-depth: 1;\n  }\n  .muze-solid-hnpwa-comment[data-hnpwa-depth='2'] {\n    --hnpwa-depth: 2;\n  }\n  .muze-solid-hnpwa-comment[data-hnpwa-depth='3'] {\n    --hnpwa-depth: 3;\n  }\n  .muze-solid-hnpwa-comment[data-hnpwa-depth='4'] {\n    --hnpwa-depth: 4;\n  }\n  .muze-solid-hnpwa-comment[data-hnpwa-depth='5'] {\n    --hnpwa-depth: 5;\n  }\n  .muze-solid-hnpwa-comment[data-hnpwa-depth='6'] {\n    --hnpwa-depth: 6;\n  }\n  .muze-solid-hnpwa-comment-head {\n    display: flex;\n    align-items: center;\n  }\n  .muze-solid-hnpwa-comment-toggle {\n    display: inline-flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 0.5rem;\n    min-block-size: var(--solid-target);\n    padding: 0.25rem 0.375rem 0.25rem 0;\n    border: 0;\n    background: transparent;\n    color: var(--solid-muted);\n    font: inherit;\n    font-size: 0.875rem;\n    text-align: start;\n    cursor: pointer;\n  }\n  .muze-solid-hnpwa-comment-toggle:hover,\n  .muze-solid-hnpwa-comment-toggle:focus-visible {\n    color: var(--solid-accent-text);\n  }\n  .muze-solid-hnpwa-toggle-glyph {\n    display: inline-grid;\n    place-items: center;\n    inline-size: 1.5rem;\n    block-size: 1.5rem;\n    background: var(--solid-chrome);\n    color: var(--solid-text);\n    font-size: 0.875rem;\n    line-height: 1;\n    flex: none;\n  }\n  .muze-solid-hnpwa-collapsed-summary {\n    color: var(--solid-accent-text);\n  }\n  .muze-solid-hnpwa-comment-body {\n    max-inline-size: 42rem;\n    margin-block-start: 0.25rem;\n    color: var(--solid-text);\n    overflow-wrap: anywhere;\n  }\n  .muze-solid-hnpwa-comment-html > p:first-child,\n  .muze-solid-hnpwa-story-body p:first-child {\n    margin-block-start: 0;\n  }\n  .muze-solid-hnpwa-comment-html > p:last-child,\n  .muze-solid-hnpwa-story-body p:last-child {\n    margin-block-end: 0;\n  }\n  .muze-solid-hnpwa-comment-html a,\n  .muze-solid-hnpwa-story-body a {\n    color: var(--solid-accent-text);\n    overflow-wrap: anywhere;\n  }\n  .muze-solid-hnpwa-comment-html pre,\n  .muze-solid-hnpwa-story-body pre {\n    overflow-x: auto;\n    max-inline-size: 100%;\n    padding: 0.625rem 0.75rem;\n    background: var(--solid-chrome);\n    font-size: 0.875rem;\n  }\n  .muze-solid-hnpwa-comment-html code,\n  .muze-solid-hnpwa-story-body code {\n    font-size: 0.9em;\n  }\n\n  /* Switch to single-column below 56rem so story headlines and nested comments\n     keep a comfortable reading measure on medium windows and tablets. */\n  @container solid-list-detail (width < 56rem) {\n    .muze-solid-hnpwa-list-pane,\n    .muze-solid-hnpwa-detail,\n    .muze-solid-hnpwa-unselected {\n      flex: 0 0 100%;\n    }\n    .swb-hnpwa-controls[data-muze-solid-hnpwa-detail] .muze-solid-hnpwa-list-pane,\n    .swb-hnpwa-controls:not([data-muze-solid-hnpwa-detail]) .muze-solid-hnpwa-detail,\n    .muze-solid-hnpwa-unselected {\n      display: none;\n    }\n    .muze-solid-hnpwa-header {\n      padding-inline-end: calc(\n        var(--solid-corner-inline-size, 5rem) + var(--solid-gap)\n      );\n    }\n  }\n\n  @container solid-list-detail (min-width: 56rem) {\n    .muze-solid-hnpwa-back:not(:focus) {\n      position: absolute;\n      inline-size: 1px;\n      block-size: 1px;\n      min-inline-size: 0;\n      min-block-size: 0;\n      margin: -1px;\n      padding: 0;\n      border: 0;\n      overflow: hidden;\n      clip-path: inset(50%);\n      white-space: nowrap;\n    }\n  }\n\n  @media (max-width: 30rem) {\n    .muze-solid-hnpwa-comment {\n      --hnpwa-indent: 0.625rem;\n    }\n    .swb-hnpwa:not(:has(.muze-solid-ui-embedded:not([hidden]))):has(\n      .solid-corner-name:not([hidden])\n    ) .muze-solid-hnpwa-detail {\n      --solid-head-beside: 0px;\n      --solid-head-band: 0px;\n    }\n    .swb-hnpwa:not(:has(.muze-solid-ui-embedded:not([hidden]))):has(\n      .solid-corner-name:not([hidden])\n    ) .muze-solid-hnpwa-detail-head {\n      padding-block-start: 3.5rem;\n    }\n    .swb-hnpwa:not(:has(.muze-solid-ui-embedded:not([hidden]))):has(\n      .solid-corner-name:not([hidden])\n    ) .muze-solid-hnpwa-list-pane {\n      --solid-app-header-start: 3.75rem;\n    }\n    .swb-hnpwa:not(:has(.muze-solid-ui-embedded:not([hidden]))):has(\n      .solid-corner-name:not([hidden])\n    ) .muze-solid-hnpwa-header {\n      padding-inline-end: var(--solid-inset);\n    }\n  }\n}\n";
+var styles = "@layer page {\n  .muze-solid-hnpwa-unselected > .solid-app-content {\n    padding-inline: 0;\n  }\n  .muze-solid-hnpwa-detail[data-solid-current] {\n    display: flex;\n    flex-direction: column;\n    block-size: 100%;\n    overflow-y: auto;\n    overflow-x: hidden;\n  }\n  .muze-solid-hnpwa-detail-body {\n    flex: 1 0 auto;\n    padding-block-end: 1.5rem;\n  }\n  .muze-solid-hnpwa-detail-head {\n    position: sticky;\n    inset-block-start: 0;\n    z-index: 3;\n    flex: none;\n    margin-inline: calc(-1 * var(--solid-inset));\n    margin-block-end: 0.375rem;\n    padding-inline: var(--solid-inset);\n    padding-block-end: 0.375rem;\n    background: var(--solid-surface);\n    --solid-detail-title-size: clamp(1.375rem, 2.5vw, 1.875rem);\n  }\n  .muze-solid-hnpwa-detail-head > .muze-solid-hnpwa-detail-title {\n    flex: 1 1 100%;\n    white-space: normal;\n    text-overflow: clip;\n    overflow-wrap: anywhere;\n    line-height: 1.25;\n  }\n  .muze-solid-hnpwa-detail-title:focus {\n    outline: none;\n  }\n  .muze-solid-hnpwa-detail-bar {\n    position: sticky;\n    inset-block-end: 0;\n    z-index: 2;\n    flex: none;\n    margin-block-start: auto;\n    margin-inline: calc(-1 * var(--solid-inset));\n  }\n  .muze-solid-hnpwa-open-article {\n    color: var(--solid-accent-text);\n  }\n  .muze-solid-hnpwa-reader {\n    max-inline-size: none;\n    margin-block: 0 1.5rem;\n  }\n  .muze-solid-hnpwa-story-card {\n    padding-block-end: 0.5rem;\n  }\n  .muze-solid-hnpwa-source-link {\n    color: var(--solid-accent-text);\n    overflow-wrap: anywhere;\n    text-decoration: none;\n  }\n  .muze-solid-hnpwa-source-link:hover,\n  .muze-solid-hnpwa-source-link:focus-visible {\n    text-decoration: underline;\n  }\n  .muze-solid-hnpwa-story-body {\n    max-inline-size: 42rem;\n    margin-block-start: 0.75rem;\n    overflow-wrap: anywhere;\n  }\n  .muze-solid-hnpwa-discussion {\n    margin-block-start: 0.75rem;\n  }\n  .muze-solid-hnpwa-collapse-all {\n    min-block-size: var(--solid-target);\n  }\n  .muze-solid-hnpwa-story-body p:first-child {\n    margin-block-start: 0;\n  }\n  .muze-solid-hnpwa-story-body p:last-child {\n    margin-block-end: 0;\n  }\n  .muze-solid-hnpwa-story-body a {\n    color: var(--solid-accent-text);\n    overflow-wrap: anywhere;\n  }\n  .muze-solid-hnpwa-story-body pre {\n    overflow-x: auto;\n    max-inline-size: 100%;\n    padding: 0.625rem 0.75rem;\n    background: var(--solid-chrome);\n    font-size: 0.875rem;\n  }\n  .muze-solid-hnpwa-story-body code {\n    font-size: 0.9em;\n  }\n\n  /* Switch to single-column below 56rem so story headlines and nested comments\n     keep a comfortable reading measure on medium windows and tablets. */\n  @container solid-list-detail (width < 56rem) {\n    .muze-solid-hnpwa-list-pane,\n    .muze-solid-hnpwa-detail,\n    .muze-solid-hnpwa-unselected {\n      flex: 0 0 100%;\n    }\n    .swb-hnpwa-controls[data-muze-solid-hnpwa-detail] .muze-solid-hnpwa-list-pane,\n    .swb-hnpwa-controls:not([data-muze-solid-hnpwa-detail]) .muze-solid-hnpwa-detail,\n    .muze-solid-hnpwa-unselected {\n      display: none;\n    }\n    .muze-solid-hnpwa-header {\n      padding-inline-end: calc(\n        var(--solid-corner-inline-size, 5rem) + var(--solid-gap)\n      );\n    }\n  }\n\n  @container solid-list-detail (min-width: 56rem) {\n    .muze-solid-hnpwa-back:not(:focus) {\n      position: absolute;\n      inline-size: 1px;\n      block-size: 1px;\n      min-inline-size: 0;\n      min-block-size: 0;\n      margin: -1px;\n      padding: 0;\n      border: 0;\n      overflow: hidden;\n      clip-path: inset(50%);\n      white-space: nowrap;\n    }\n  }\n\n  @media (max-width: 30rem) {\n    .swb-hnpwa:not(:has(.muze-solid-ui-embedded:not([hidden]))):has(\n      .solid-corner-name:not([hidden])\n    ) .muze-solid-hnpwa-detail {\n      --solid-head-beside: 0px;\n      --solid-head-band: 0px;\n    }\n    .swb-hnpwa:not(:has(.muze-solid-ui-embedded:not([hidden]))):has(\n      .solid-corner-name:not([hidden])\n    ) .muze-solid-hnpwa-detail-head {\n      padding-block-start: 3.5rem;\n    }\n    .swb-hnpwa:not(:has(.muze-solid-ui-embedded:not([hidden]))):has(\n      .solid-corner-name:not([hidden])\n    ) .muze-solid-hnpwa-list-pane {\n      --solid-app-header-start: 3.75rem;\n    }\n    .swb-hnpwa:not(:has(.muze-solid-ui-embedded:not([hidden]))):has(\n      .solid-corner-name:not([hidden])\n    ) .muze-solid-hnpwa-header {\n      padding-inline-end: var(--solid-inset);\n    }\n  }\n}\n";
 
 const muzeSolidHnpwaDetail = {
   templates: {
@@ -1145,6 +1137,19 @@ const muzeSolidHnpwaDetail = {
         return () => observer.disconnect();
       },
       action: 'muzeSolidHnpwaApplyFocus'
+    },
+    muzeSolidHnpwaCommentToggle: {
+      subscribe(notify) {
+        const container = this.container;
+        const listener = (event) => {
+          if (event.target?.matches?.('details.solid-comment')) {
+            notify(event);
+          }
+        };
+        container.addEventListener('toggle', listener, true);
+        return () => container.removeEventListener('toggle', listener, true);
+      },
+      action: 'muzeSolidHnpwaSyncCollapseAllLabel'
     }
   },
   commands: {
@@ -1177,36 +1182,16 @@ const muzeSolidHnpwaDetail = {
       button?.closest?.('[popover]')?.hidePopover();
       return this.actions.muzeSolidHnpwaCopyAddress(url);
     },
-    muzeSolidHnpwaToggleComment(_button, id) {
-      if (!id) {
-        return;
-      }
-      const collapsed = this.runtime.collapsedComments;
-      if (collapsed.has(id)) {
-        collapsed.delete(id);
-      }
-      else {
-        collapsed.add(id);
-      }
-      this.actions.muzeSolidHnpwaRenderComments();
-    },
     muzeSolidHnpwaToggleAllComments() {
-      const comments = this.runtime.currentItem?.comments || [];
-      if (!comments.length) {
+      const topComments = this.actions.muzeSolidHnpwaTopCommentDetails();
+      if (!topComments.length) {
         return;
       }
-      const collapsed = this.runtime.collapsedComments;
-      const topIds = comments
-        .map((comment) => String(comment?.id ?? '').trim())
-        .filter(Boolean);
-      const allCollapsed = topIds.every((id) => collapsed.has(id));
-      collapsed.clear();
-      if (!allCollapsed) {
-        for (const id of topIds) {
-          collapsed.add(id);
-        }
+      const shouldOpen = topComments.every((detail) => !detail.open);
+      for (const detail of topComments) {
+        detail.open = shouldOpen;
       }
-      this.actions.muzeSolidHnpwaRenderComments();
+      this.actions.muzeSolidHnpwaSyncCollapseAllLabel();
     }
   },
   actions: {
@@ -1256,6 +1241,10 @@ const muzeSolidHnpwaDetail = {
       if (this.runtime.selectedItemId) {
         this.runtime.lastSelectedItemId = this.runtime.selectedItemId;
       }
+      const listPane = this.container.querySelector(
+        '.muze-solid-hnpwa-list-pane'
+      );
+      const wasHidden = Boolean(listPane && !listPane.checkVisibility());
       this.runtime.selectedItemId = '';
       this.runtime.currentItem = null;
       this.data.muzeSolidHnpwaLocation = {
@@ -1267,9 +1256,14 @@ const muzeSolidHnpwaDetail = {
       document.title = 'Hacker News';
       this.runtime.focusDetail = false;
       this.runtime.focusList = focusList;
-      if (focusList) {
+      if (wasHidden || focusList) {
         await this.binding.whenIdle();
-        this.actions.muzeSolidHnpwaApplyFocus();
+        if (wasHidden && listPane && listPane.checkVisibility()) {
+          listPane.scrollTop = this.runtime.listScrollTop;
+        }
+        if (focusList) {
+          this.actions.muzeSolidHnpwaApplyFocus();
+        }
       }
     },
     muzeSolidHnpwaApplyStoryHeader(story) {
@@ -1303,38 +1297,51 @@ const muzeSolidHnpwaDetail = {
       this.data.muzeSolidHnpwaDetailMeta = story?.meta || '';
       document.title = title + ' · Hacker News';
     },
-    muzeSolidHnpwaRenderComments() {
-      const item = this.runtime.currentItem;
-      const comments = item?.comments || [];
-      const rows = this.api.flattenComments(
-        comments,
-        this.runtime.collapsedComments
+    muzeSolidHnpwaTopCommentDetails() {
+      const rootList = this.container.querySelector(
+        '.muze-solid-hnpwa-comments'
       );
-      this.data.muzeSolidHnpwaComments = rows;
-      const total = item?.commentsCount ?? rows.length;
-      this.data.muzeSolidHnpwaCommentsHeading =
-        total === 1 ? '1 comment' : total + ' comments';
-      this.data.muzeSolidHnpwaNoCommentsState = {
-        hidden: rows.length ? '' : null
-      };
-      const topIds = comments
-        .map((comment) => String(comment?.id ?? '').trim())
+      if (!rootList) {
+        return [];
+      }
+      return Array.from(rootList.children)
+        .map((item) => item.querySelector(':scope > details.solid-comment'))
         .filter(Boolean);
-      const hasTop = topIds.length > 0;
+    },
+    muzeSolidHnpwaSyncCollapseAllLabel() {
+      const topComments = this.actions.muzeSolidHnpwaTopCommentDetails();
       const allCollapsed =
-        hasTop && topIds.every((id) => this.runtime.collapsedComments.has(id));
-      this.data.muzeSolidHnpwaCollapseAllButton = {
-        hidden: hasTop ? null : ''
-      };
+        topComments.length > 0 &&
+        topComments.every((detail) => !detail.open);
       this.data.muzeSolidHnpwaCollapseAllLabel = allCollapsed
         ? 'Expand all'
         : 'Collapse all';
     },
+    muzeSolidHnpwaRenderComments() {
+      const item = this.runtime.currentItem;
+      const tree = this.api.buildCommentTree(item?.comments || []);
+      this.data.muzeSolidHnpwaComments = tree;
+      const total = item?.commentsCount ?? tree.length;
+      this.data.muzeSolidHnpwaCommentsHeading =
+        total === 1 ? '1 comment' : total + ' comments';
+      this.data.muzeSolidHnpwaNoCommentsState = {
+        hidden: tree.length ? '' : null
+      };
+      this.data.muzeSolidHnpwaCollapseAllButton = {
+        hidden: tree.length ? null : ''
+      };
+      this.data.muzeSolidHnpwaCollapseAllLabel = 'Collapse all';
+    },
     async muzeSolidHnpwaOpenItem(id, { focusDetail = false } = {}) {
       const request = ++this.runtime.itemRequest;
+      const listPane = this.container.querySelector(
+        '.muze-solid-hnpwa-list-pane'
+      );
+      if (listPane && listPane.checkVisibility()) {
+        this.runtime.listScrollTop = listPane.scrollTop;
+      }
       this.runtime.selectedItemId = id;
       this.runtime.lastSelectedItemId = id;
-      this.runtime.collapsedComments = new Set();
       this.runtime.storiesModel.state.options.selected = id;
       this.data.muzeSolidHnpwaLocation = {
         'data-muze-solid-hnpwa-detail': ''
@@ -1426,7 +1433,7 @@ const lifecycle = {
       this.runtime.selectedItemId = '';
       this.runtime.lastSelectedItemId = '';
       this.runtime.currentItem = null;
-      this.runtime.collapsedComments = new Set();
+      this.runtime.listScrollTop = 0;
       this.runtime.focusDetail = false;
       this.runtime.focusList = false;
 
@@ -1449,11 +1456,11 @@ const lifecycle = {
   }
 };
 
-var componentSources0 = { "muzeSolidHnpwaNavigation": { url: new URL('../../authoring/hnpwa-navigation-muzeSolidHnpwaNavigation.entries-BKSQSZ1V.js', import.meta.url).href } };
+var componentSources0 = { "muzeSolidHnpwaNavigation": { url: new URL('../../authoring/hnpwa-navigation-muzeSolidHnpwaNavigation.entries-BmiEZTn5.js', import.meta.url).href } };
 
-var componentSources1 = { "muzeSolidHnpwaDetail": { url: new URL('../../authoring/hnpwa-detail-muzeSolidHnpwaDetail.entries-BcbdLoDD.js', import.meta.url).href } };
+var componentSources1 = { "muzeSolidHnpwaDetail": { url: new URL('../../authoring/hnpwa-detail-muzeSolidHnpwaDetail.entries-CJ6qQXZX.js', import.meta.url).href } };
 
-var componentSources2 = { "lifecycle": { url: new URL('../../authoring/lifecycle-lifecycle.entries-DG1OM0iu.js', import.meta.url).href } };
+var componentSources2 = { "lifecycle": { url: new URL('../../authoring/lifecycle-lifecycle.entries-Tb7xOZMG.js', import.meta.url).href } };
 
 var sources = { "muzeSolidHnpwaNavigation": componentSources0["muzeSolidHnpwaNavigation"], "muzeSolidHnpwaDetail": componentSources1["muzeSolidHnpwaDetail"], "lifecycle": componentSources2["lifecycle"], "solidDialog": componentSources4["solidDialog"] };
 
@@ -1526,10 +1533,10 @@ const definition = {
     HNPWA_API_BASE,
     HNPWA_SECTIONS,
     HNPWA_SITE_BASE,
+    buildCommentTree,
     createHnpwaCache,
     fetchFeed,
     fetchItem,
-    flattenComments,
     formatCachedTime,
     formatHnpwaRoute,
     parseHnpwaRoute,
