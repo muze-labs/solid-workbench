@@ -1,6 +1,6 @@
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import '@muze-labs/solid-app-data/simply-runtime.mjs';
-import { compareEntries, sortOrders } from '../data.mjs';
+import { acceptHint, compareEntries, matchesAccept, sortOrders } from '../data.mjs';
 import styles from './file-navigation.css' with { type: 'text' };
 import breadcrumbs from '../../../../packages/solid-design/src/scrollable-breadcrumbs.css'
   with { type: 'text' };
@@ -541,6 +541,7 @@ export const fileNavigation = {
         options: {
           picker: false,
           pickerMode: 'resource',
+          pickerAccept: [],
           query: '',
           pendingDeletes: [],
           sort: {
@@ -553,6 +554,7 @@ export const fileNavigation = {
         return simply.effect(() => {
           const picking = this.state.options.picker;
           const mode = this.state.options.pickerMode;
+          const accept = this.state.options.pickerAccept;
           const selected = this.state.options.selected;
           const query = picking ? '' : this.state.options.query;
           const sort = {
@@ -571,7 +573,7 @@ export const fileNavigation = {
               entry: (left, right) => compare(left, right, sort)
             })
             .select((entry) =>
-              owner.actions.fileRow(entry, picking, selected, mode)
+              owner.actions.fileRow(entry, picking, selected, mode, accept)
             )
             .toArray();
         });
@@ -632,16 +634,26 @@ export const fileNavigation = {
       const isTrash = entry.type === 'folder' && entry.name === '.trash';
       return !entry.deleted && !isTrash;
     },
-    fileRow(entry, picking, selected, mode = 'resource') {
+    fileRow(entry, picking, selected, mode = 'resource', accept = []) {
       const menuId =
         'muze-solid-files-entry-menu-' + encodeURIComponent(entry.url);
+      const matches =
+        !picking ||
+        mode === 'save' ||
+        entry.type === 'folder' ||
+        !accept?.length ||
+        (this.api?.matchesAccept || matchesAccept)(entry, accept);
+      const disabled = (entry.type === 'file' && mode === 'save') || !matches;
+      const hint = (this.api?.acceptHint || acceptHint)(accept);
       return {
         pickerChoice: {
-          disabled: entry.type === 'file' && mode === 'save' ? '' : null
+          disabled: disabled ? '' : null
         },
         note: entry.type === 'file' && picking && mode === 'save'
           ? 'Choose a folder to save a new file.'
-          : entry.note || entry.type,
+          : picking && !matches
+            ? hint
+            : entry.note || entry.type,
         // Deleting needs the same access as adding to the folder.
         deleteTool: this.data.muzeSolidFilesDeleteTools,
         permanentTool: this.data.muzeSolidFilesWriteTools,

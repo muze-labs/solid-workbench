@@ -26,9 +26,31 @@ test('resource picking distinguishes existing files and new save destinations', 
   assert.deepEqual(browseRequest({ mode: 'save', suggestedName: 'Notes.ttl' }), {
     mode: 'save', suggestedName: 'Notes.ttl'
   });
+  assert.deepEqual(
+    browseRequest({
+      mode: 'open',
+      accept: ['image/PNG', 'image/jpeg', 'image/png'],
+      folder: 'https://pod.example/contacts/',
+      defaultFolder: 'pictures'
+    }),
+    {
+      mode: 'open',
+      suggestedName: '',
+      accept: ['image/png', 'image/jpeg'],
+      folder: 'https://pod.example/contacts/',
+      defaultFolder: 'pictures'
+    }
+  );
   for (const request of [null, [], { mode: null }, { mode: 'delete' }, { write: true },
     { mode: 'open', suggestedName: 'Notes.ttl' },
-    { mode: 'save', suggestedName: { path: 'Notes.ttl' } }]) {
+    { mode: 'save', suggestedName: { path: 'Notes.ttl' } },
+    { mode: 'save', accept: ['image/png'] },
+    { mode: 'open', accept: [] },
+    { mode: 'open', accept: ['not-a-mime'] },
+    { mode: 'open', folder: 'https://pod.example/file.ttl' },
+    { mode: 'open', folder: 'javascript:alert(1)/' },
+    { mode: 'open', defaultFolder: '../secret' },
+    { mode: 'open', defaultFolder: 'a/b' }]) {
     assert.throws(() => browseRequest(request), (error) => error.code === 'invalid');
   }
 });

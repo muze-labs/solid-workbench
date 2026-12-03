@@ -56,6 +56,16 @@ export const lifecycle = {
         history.replaceState(history.state, '', route.url);
       }
       this.runtime.lastHistoryUrl = location.href;
+      if (
+        this.runtime.pending &&
+        (this.runtime.pending.selection.folder ||
+          this.runtime.pending.selection.defaultFolder) &&
+        this.runtime.pickerLocated !== this.runtime.pending.id
+      ) {
+        if (await this.actions.muzeSolidFilesOpenPickerFolder()) {
+          return;
+        }
+      }
       const folder =
         route.values.folder ||
         this.runtime.restoredFolder ||

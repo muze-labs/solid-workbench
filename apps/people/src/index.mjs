@@ -21,13 +21,15 @@ import {
 } from './linked-address-book.mjs';
 import {
   prepareBookChange,
-  confirmBookChange
+  confirmBookChange,
+  unsafeDocuments
 } from './address-book-changes.mjs';
 import {
   selectRecipientCapability,
   recipientId
 } from '@muze-labs/solid-app-data/capabilities.mjs';
 import {
+  solidConfirm,
   solidDialog,
   solidListDetails,
   solidToolbar
@@ -47,8 +49,9 @@ import {
   mergedPerson,
   contactActions,
   organizationLinks,
+  organizationLinkPredicates,
   organizationMembers,
-  applyOrganizationLink,
+  applyOrganizationLinks,
   applyPersonIdentity,
   recipientReview
 } from './people-records.mjs';
@@ -65,6 +68,7 @@ import {
   profileLabel,
   contactWebIds,
   contactListLabel,
+  contactSortKey,
   readProfile,
   applyProfileEdits,
   validProfileInput,
@@ -94,12 +98,14 @@ import sources from './features.mjs?entries';
 import collectionSource from '@muze-labs/solid-app-data/collection.mjs?source';
 
 const host = shell({
+  toastMessages: true,
   errorToasts: true,
   templates: { account: accountTemplate }
 });
 const definition = {
   container: host.main,
   components: {
+    solidConfirm,
     solidDialog,
     solidListDetails: { ...solidListDetails, styles: {} },
     solidToolbar,
@@ -144,15 +150,25 @@ const definition = {
     swb_groupError: '',
     swb_memberships: [],
     swb_affectedGroups: [],
-    swb_deleteGroups: [],
-    swb_deleteCard: '',
-    swb_deleteMetadata: '',
-    swb_deleteSummary: '',
     swb_localBookActions: { hidden: null },
     swb_linkedBookActions: { hidden: '' },
     swb_recipientStatus: 'Waiting for a recipient request…',
     profile: profileDefaults(),
+    solidConfirm: {
+      context: '',
+      title: '',
+      message: '',
+      detail: '',
+      detailState: { hidden: '' },
+      confirmLabel: 'Confirm',
+      cancelLabel: 'Cancel',
+      accept: {
+        class: 'solid-button solid-button-primary solid-confirm-accept'
+      }
+    },
     solidPeopleContactGroups: [],
+    solidPeopleOrganizationSuggestions: [],
+    solidPeopleOrgListVisibility: { hidden: '' },
     solidPeoplePhotoLabel: 'add photo',
     peopleModel: null,
     empty: '',
@@ -171,7 +187,7 @@ const definition = {
     applyContactKinds,
     organizationLinks,
     organizationMembers,
-    applyOrganizationLink,
+    applyOrganizationLinks,
     applyPersonIdentity,
     recipientReview,
     newBookCard,
@@ -185,6 +201,7 @@ const definition = {
     LinkedAddressBook,
     prepareBookChange,
     confirmBookChange,
+    unsafeDocuments,
     selectRecipientCapability,
     recipientId,
     describeRecipient,
@@ -197,10 +214,13 @@ const definition = {
     profileLabel,
     contactWebIds,
     contactListLabel,
+    contactSortKey,
     readProfile,
     applyProfileEdits,
     validProfileInput,
-    scalarPredicates,
+    // The profile fields and the organisation links are replaced as a
+    // whole when a device sync finds a newer copy.
+    scalarPredicates: [...scalarPredicates, ...organizationLinkPredicates],
     profileView,
     writeDraft,
     readDraft

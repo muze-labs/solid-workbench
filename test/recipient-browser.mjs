@@ -215,16 +215,21 @@ try {
   const cardBeforeDelete = bookDocs.get('/book/ada');
   const writesBeforeDelete = bookWrites.length;
   await run(page, "document.querySelector('.swb-contact-details [data-simply-command=remove]').click();");
-  await until(page, "document.querySelector('.swb-delete-review[open]')?.innerText.includes('Colleagues')");
+  await until(page, "document.querySelector('.solid-confirm-dialog[open]')?.innerText.includes('Colleagues')");
+  assert.equal(
+    await run(page, "return /tombstone|\\/book\\/description/i.test(document.querySelector('.solid-confirm-dialog').innerText);"),
+    false,
+    'Delete dialog must stay plain-language without technical tombstone details'
+  );
   assert.equal(bookWrites.length, writesBeforeDelete);
-  await run(page, `const dialog = document.querySelector('.swb-delete-review');
+  await run(page, `const dialog = document.querySelector('.solid-confirm-dialog');
     const closed = new Promise(resolve => dialog.addEventListener('close', resolve, {once: true}));
-    dialog.querySelector('[value=cancel]').click();
+    dialog.querySelector('.solid-confirm-cancel').click();
     await closed;`);
   assert.equal(bookWrites.length, writesBeforeDelete);
   await run(page, "document.querySelector('.swb-contact-details [data-simply-command=remove]').click();");
-  await until(page, "document.querySelector('.swb-delete-review[open]')?.innerText.includes('/book/description')");
-  await run(page, "document.querySelector('.swb-delete-review [value=delete]').click();");
+  await until(page, "document.querySelector('.solid-confirm-dialog[open]')?.innerText.includes('Colleagues')");
+  await run(page, "document.querySelector('.solid-confirm-dialog .solid-confirm-accept').click();");
   await until(page, "muzeSolidPeopleApp.runtime.linkedBook.members.size === 0");
   assert.deepEqual(bookWrites.slice(writesBeforeDelete), ['/book/team', '/book/description', '/book/people']);
   assert.equal(bookDocs.get('/book/ada'), cardBeforeDelete);

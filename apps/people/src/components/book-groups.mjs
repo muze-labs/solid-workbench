@@ -99,7 +99,16 @@ export const swbBookGroups = {
           if (!current() || dialog.returnValue !== 'apply') {
             return;
           }
-          await this.api.confirmBookChange(book, plan, session);
+          const unsafeWrites = this.api.unsafeDocuments(plan).length > 0;
+          if (
+            unsafeWrites &&
+            !(await this.actions.solidPeopleAllowUnsafeWrites())
+          ) {
+            return;
+          }
+          await this.api.confirmBookChange(book, plan, session, {
+            unsafeWrites
+          });
           await this.actions.selectContact(id);
           this.runtime.host.notify('Group memberships updated.');
         }

@@ -1,6 +1,6 @@
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import styles from './resource-picker.css' with { type: 'text' };
-import sourceFilesPicker from '../picker.html' with { type: 'text' };
+import sourceFilesPicker from '../picker.html?template' with { type: 'text' };
 import sourcePickerActions from '../picker-actions.html' with { type: 'text' };
 
 export const resourcePicker = {
@@ -33,6 +33,13 @@ export const resourcePicker = {
       const choice = this.runtime.fileChoice;
       this.runtime.fileChoice = null;
       if (!file || !this.actions.swb_currentUpload(choice)) {
+        return;
+      }
+      const accept = choice.request.selection.accept || [];
+      if (accept.length && !this.api.matchesAccept(file, accept)) {
+        this.runtime.host.notify(this.api.acceptHint(accept), {
+          persistent: true
+        });
         return;
       }
       this.runtime.uploadingSelection = true;
@@ -137,17 +144,25 @@ export const resourcePicker = {
         ? pending.requester.application + ' (' + pending.requester.origin + ')'
         : '';
       const mode = pending?.selection?.mode || 'resource';
+      const accept = pending?.selection?.accept || [];
+      const imagesOnly =
+        accept.length > 0 &&
+        accept.every((pattern) => pattern.startsWith('image/'));
       this.data.muzeSolidFilesPickerTitle =
         mode === 'save'
           ? 'Save a new file'
           : mode === 'open'
-            ? 'Open a file'
+            ? imagesOnly
+              ? 'Choose an image'
+              : 'Open a file'
             : 'Select a resource';
       this.data.muzeSolidFilesPickerDescription =
         mode === 'save'
           ? 'Choose a folder and enter a new filename.'
           : mode === 'open'
-            ? 'Choose a file to open.'
+            ? imagesOnly
+              ? 'Choose an image file, or upload one.'
+              : 'Choose a file to open.'
             : 'Choose a file, or select the current folder.';
       this.data.muzeSolidFilesPickerSave = {
         hidden: pending && mode === 'save' ? null : ''
@@ -158,10 +173,74 @@ export const resourcePicker = {
       this.data.swb_pickerUpload = {
         hidden: pending && mode !== 'save' ? null : ''
       };
+      this.data.swb_pickerFileInput = {
+        accept: accept.length ? accept.join(',') : null
+      };
       this.runtime.files.state.options.picker = Boolean(
         pending || this.runtime.host?.task
       );
       this.runtime.files.state.options.pickerMode = mode;
+      this.runtime.files.state.options.pickerAccept = accept;
+    },
+    async muzeSolidFilesOpenPickerFolder() {
+      const pending = this.runtime.pending;
+      const session = this.runtime.host.session;
+      if (!pending || !session || this.runtime.pickerLocated === pending.id) {
+        return false;
+      }
+      const root = this.actions.locationValue();
+      if (!root) {
+        return false;
+      }
+      this.runtime.root = root;
+      const { folder, defaultFolder } = pending.selection;
+      if (!folder && !defaultFolder) {
+        return false;
+      }
+      this.runtime.pickerLocated = pending.id;
+      if (folder && folder.startsWith(root)) {
+        try {
+          if (await this.actions.browse(folder)) {
+            return true;
+          }
+        }
+        catch {}
+      }
+      if (defaultFolder) {
+        try {
+          const listing = await this.api.listFolder(session, root, root);
+          const wanted = defaultFolder.toLowerCase();
+          const match = listing.entries.find(
+            (entry) =>
+              entry.type === 'folder' &&
+              entry.name.toLowerCase() === wanted
+          );
+          if (match && (await this.actions.browse(match.url))) {
+            return true;
+          }
+          if (
+            !match &&
+            !listing.readOnly &&
+            this.runtime.host.connection.permitsPodRequests
+          ) {
+            const target = new URL(
+              encodeURIComponent(defaultFolder) + '/',
+              root
+            ).href;
+            await session.solid.createContainer(target, {
+              headers: { 'Content-Type': 'text/turtle' }
+            });
+            if (await this.actions.browse(target, { fresh: true })) {
+              return true;
+            }
+          }
+        }
+        catch {}
+      }
+      if (!this.runtime.current) {
+        return Boolean(await this.actions.browse(root));
+      }
+      return true;
     },
     finishSelection: async function (response) {
       if (!this.runtime.pending || this.runtime.selecting) {
@@ -224,8 +303,17 @@ export const resourcePicker = {
         return;
       }
       this.runtime.pending = { ...event, selection };
+      this.runtime.pickerLocated = '';
       this.data.muzeSolidFilesPickerName = { value: selection.suggestedName };
       this.actions.renderPicker();
+      if (
+        this.runtime.host.session &&
+        (selection.folder || selection.defaultFolder)
+      ) {
+        this.actions.operation(() =>
+          this.actions.muzeSolidFilesOpenPickerFolder()
+        );
+      }
       this.runtime.host.message(
         this.runtime.host.task
           ? ''
@@ -257,6 +345,17 @@ export const resourcePicker = {
         this.runtime.pending?.selection?.mode !== 'resource'
       ) {
         throw new Error('files: Open a folder to select a file inside it.');
+      }
+      const accept = this.runtime.pending?.selection?.accept || [];
+      const raw = this.runtime.files.state.data.find(
+        (entry) => entry.url === url
+      );
+      if (
+        selected.type !== 'folder' &&
+        accept.length &&
+        !this.api.matchesAccept(raw || selected, accept)
+      ) {
+        throw new Error('files: ' + this.api.acceptHint(accept));
       }
       return this.actions.finishSelection({
         result: { '@id': this.actions.inside(url) }

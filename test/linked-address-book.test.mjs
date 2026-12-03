@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LinkedAddressBook } from '../apps/people/src/linked-address-book.mjs';
+import { newBookCard } from '../apps/people/src/phone-import.mjs';
 import {
   contactWebIds,
   readProfile
@@ -582,4 +583,39 @@ test('offline creation retries an interrupted index write before uploading later
   assert.match(bodies.get(base + 'people.ttl'), /contact-retry-org.ttl#this/);
   assert.equal(reopened.newCards.size, 0);
   assert.equal(reopened.pendingCards.size, 0);
+});
+
+test('deleting a card whose creation is still remembered does not bring it back', async () => {
+  const { prepareBookChange, confirmBookChange } = await import(
+    '../apps/people/src/address-book-changes.mjs'
+  );
+  const { book, session, bodies } = fixture();
+  await book.open(session);
+  const id = await book.createCard(
+    newBookCard('Old team', 'Organization', 'old-team')
+  );
+  // The card reached the Pod and its index, but this device has not yet
+  // recorded that the creation finished.
+  const card = id.split('#')[0];
+  bodies.set(card, await book.cache(card).load());
+  bodies.set(
+    base + 'people.ttl',
+    bodies.get(base + 'people.ttl') +
+      ` <${id}> v:inAddressBook <index.ttl#this>; v:fn "Old team".`
+  );
+  bodies.set(base + 'description', '');
+  session.client.head = async () =>
+    new Response(null, {
+      headers: { Link: '<description>; rel="describedby"' }
+    });
+  await book.open(session);
+  assert(book.newCards.has(id));
+  const plan = await prepareBookChange(book, id, {}, session, {
+    deleting: true
+  });
+  await confirmBookChange(book, plan, session);
+  assert.equal(book.members.has(id), false);
+  assert.equal(book.newCards.has(id), false);
+  await book.open(session);
+  assert.equal(book.members.has(id), false, 'reopening keeps it deleted');
 });

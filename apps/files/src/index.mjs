@@ -15,7 +15,14 @@ import {
 import { solidConfirm, solidDialog, solidToast } from '@muze-labs/solid-design';
 import fileDataSource from './data.mjs?source';
 import {
-  compareEntries, describeEntry, listFolder, readDownload, sortOrders, uploadFiles
+  acceptHint,
+  compareEntries,
+  describeEntry,
+  listFolder,
+  matchesAccept,
+  readDownload,
+  sortOrders,
+  uploadFiles
 } from './data.mjs';
 import accountTemplate from './account-view.html?template' with { type: 'text' };
 import { AppState } from '@muze-labs/solid-app-data/app-state.mjs';
@@ -178,6 +185,7 @@ const definition = {
     muzeSolidFilesPickerFolder: { hidden: '' },
     muzeSolidFilesPickerName: { value: '' },
     swb_pickerUpload: { hidden: '' },
+    swb_pickerFileInput: { accept: null },
     pickerEntries: [],
     swb_shareVisible: { hidden: '' },
     swb_shareResource: '',
@@ -193,7 +201,9 @@ const definition = {
     WorkspaceBroker,
     viewResourceCapability,
     listFolder,
+    acceptHint,
     describeEntry,
+    matchesAccept,
     compareEntries,
     sortOrders,
     readDownload,

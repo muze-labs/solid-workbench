@@ -1,8 +1,10 @@
 import {
+  copyDocument,
   documentUrl,
   httpUrl,
   loadDocument,
   saveDocument,
+  strongETag,
   prefixes
 } from '@muze-labs/solid-app-data';
 import {
@@ -16,9 +18,11 @@ import {
 import { applyProfileEdits, readProfile } from '@muze-labs/solid-profile';
 
 import {
+  acceptsN3Patch,
   loadContainerMetadata,
   parentContainer,
-  metadataState
+  metadataState,
+  saveLinkMetadata
 } from '@muze-labs/solid-app-data/link-metadata.mjs';
 
 const v = prefixes.vcard;
@@ -251,6 +255,7 @@ async function updatePeopleIndex({
   person,
   read,
   deleting,
+  singleFileBook,
   card,
   tombstone,
   name,
@@ -262,7 +267,7 @@ async function updatePeopleIndex({
     const index = indexDoc.graph;
     if (
       deleting &&
-      (indexDoc === card ||
+      ((!singleFileBook && indexDoc === card) ||
         indexDoc === tombstone ||
         index
           .values(person, v + 'inAddressBook')
@@ -278,6 +283,13 @@ async function updatePeopleIndex({
         remove(index, person, v + 'inAddressBook', owner);
         if (indexDoc.url !== card.url) {
           index.set(person, v + 'fn');
+        }
+        else if (singleFileBook) {
+          index.set(
+            person,
+            prefixes.lm + 'deleted',
+            literal('Deleted by the user')
+          );
         }
         continue;
       }
@@ -325,7 +337,7 @@ export async function prepareBookChange(
     const url = documentUrl(iri);
     if (!documents.has(url)) {
       const doc = await session.perform(() =>
-        loadDocument(session.client, url)
+        loadDocument(session.client, url, { cache: 'reload' })
       );
       documents.set(url, { ...doc, graph: new StateGraph(doc.source, url) });
     }
@@ -336,26 +348,38 @@ export async function prepareBookChange(
   const baseline = draft
     ? await book.cache(card.url).load()
     : book.openedSources.get(id);
-  if (!baseline || !sameGraph(baseline, card.source, card.url)) {
+  if (
+    !deleting &&
+    (!baseline || !sameGraph(baseline, card.source, card.url))
+  ) {
     throw new Error(
       'people: Reopen or synchronize the card before changing its indexed fields.'
     );
   }
   const person = named(id);
-  const current = draft
+  const current = deleting
     ? oldm
         .context({ prefixes })
-        .parse(baseline, card.url, 'text/turtle')
+        .parse(card.source, card.url, 'text/turtle')
         .get(id)
-    : book.cards.get(id);
+    : draft
+      ? oldm
+          .context({ prefixes })
+          .parse(baseline, card.url, 'text/turtle')
+          .get(id)
+      : book.cards.get(id);
   const profile = readProfile(current);
   const owner = named(book.id);
   const root = (await read(owner.id)).graph;
   const groups = [];
   const indexUrls = new Set();
-  const tombstone = deleting
-    ? await prepareTombstone(book, card, id, profile, session, documents)
-    : null;
+  const singleFileBook = Boolean(
+    deleting && card.url === documentUrl(book.id)
+  );
+  const tombstone =
+    deleting && !singleFileBook
+      ? await prepareTombstone(book, card, id, profile, session, documents)
+      : null;
   const { webId, ...fields } = edits;
   const nameChanged = edits.name !== undefined && edits.name !== profile.name;
   const identityChanged = webId !== undefined && webId !== profile.webId;
@@ -383,6 +407,7 @@ export async function prepareBookChange(
       person,
       read,
       deleting,
+      singleFileBook,
       card,
       tombstone,
       name: edits.name,
@@ -514,10 +539,41 @@ export async function prepareBookChange(
       }
     }
   }
-  return { card, groups, documents, id, tombstone, indexUrls, choices, draft };
+  return {
+    card,
+    groups,
+    documents,
+    id,
+    deleting: Boolean(deleting),
+    tombstone,
+    indexUrls,
+    choices,
+    draft
+  };
 }
 
-export async function confirmBookChange(book, plan, session) {
+// The documents a reviewed change would write without a version check: the
+// Pod gave no strong ETag, and for the tombstone also no Solid N3 Patch. The
+// user decides whether such unsafe writes may go ahead.
+export function unsafeDocuments(plan) {
+  return [...plan.documents.values()].filter((doc) => {
+    if (doc.missing || strongETag(doc.etag)) {
+      return false;
+    }
+    if (doc === plan.tombstone && acceptsN3Patch(doc.acceptPatch)) {
+      return false;
+    }
+    return !sameGraph(doc.graph.write(), doc.source, doc.url);
+  });
+}
+
+// unsafeWrites: the user allowed writes without a version check.
+export async function confirmBookChange(
+  book,
+  plan,
+  session,
+  { unsafeWrites = false } = {}
+) {
   if (!session || session.webId !== book.owner) {
     throw new Error(
       'people: Reconnect the address-book account before saving.'
@@ -526,7 +582,11 @@ export async function confirmBookChange(book, plan, session) {
   await navigator.locks.request(book.lockName(plan.card.url), async () => {
     const latest = new Map();
     const drafts = book.cache('draft:' + plan.card.url);
-    if (((await drafts.load()) || '') !== (plan.draft || '')) {
+    if (
+      !plan.deleting &&
+      !plan.tombstone &&
+      ((await drafts.load()) || '') !== (plan.draft || '')
+    ) {
       throw new Error(
         'people: Synchronize the local card edit before updating its groups.'
       );
@@ -547,7 +607,10 @@ export async function confirmBookChange(book, plan, session) {
     // Recheck the book and its indexes as well as the displayed groups.
     for (const doc of plan.documents.values()) {
       const remote = await session.perform(() =>
-        loadDocument(session.client, doc.url, { allowMissing: doc.missing })
+        loadDocument(session.client, doc.url, {
+          allowMissing: doc.missing,
+          cache: 'reload'
+        })
       );
       if (
         remote.missing !== doc.missing ||
@@ -579,33 +642,62 @@ export async function confirmBookChange(book, plan, session) {
         : [...ordered, plan.card];
       for (const doc of writes) {
         const body = doc.graph.write();
-        if (!sameGraph(body, doc.source, doc.url)) {
+        if (sameGraph(body, doc.source, doc.url)) {
+          continue;
+        }
+        if (doc === plan.tombstone) {
           await session.perform(() =>
-            saveDocument(session.client, {
-              ...latest.get(doc.url),
-              graph: doc.graph
+            markCardDeleted(session.client, latest.get(doc.url), plan.card.url, {
+              unconditional: unsafeWrites
             })
           );
-          saved++;
-          await book.cache(doc.url).save(body);
         }
+        else {
+          await session.perform(() =>
+            saveDocument(
+              session.client,
+              {
+                ...latest.get(doc.url),
+                graph: doc.graph
+              },
+              { cache: 'reload', unconditional: unsafeWrites }
+            )
+          );
+        }
+        saved++;
+        await book.cache(doc.url).save(body);
       }
-      if (plan.draft) {
+      if (plan.draft || plan.tombstone || plan.deleting) {
         await drafts.save('');
         book.pendingCards.delete(plan.id);
       }
+      if (plan.tombstone || plan.deleting) {
+        await book.forgetNewCard(plan.id);
+      }
     }
     catch (error) {
-      throw new Error(
+      const reported = new Error(
         'people: ' +
           saved +
           ' document updates confirmed. Review again to finish. ' +
-          error.message
+          error.message,
+        { cause: error }
       );
+      reported.code = error.code;
+      throw reported;
     }
   });
   await book.open(session);
-  if (!plan.tombstone) {
+  if (!plan.tombstone && !plan.deleting) {
     await book.card(plan.id, session);
   }
+}
+
+// Folder descriptions (.meta) often have no ETag, so the deleted marker goes
+// through the shared link-metadata save: Solid N3 Patch where the Pod accepts
+// it, which sends only the new statement and needs no version check.
+async function markCardDeleted(client, metadata, cardUrl, { unconditional }) {
+  const draft = await copyDocument(metadata);
+  draft.graph.set(cardUrl, prefixes.lm + 'deleted', 'Deleted by the user');
+  await saveLinkMetadata(client, draft, { unconditional });
 }

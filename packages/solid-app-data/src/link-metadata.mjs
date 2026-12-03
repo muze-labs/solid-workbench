@@ -71,7 +71,7 @@ function linkMetadataUnsupported(message, cause) {
   error.code = 'link_metadata_unsupported';
   return error;
 }
-function acceptsN3Patch(acceptPatch) {
+export function acceptsN3Patch(acceptPatch) {
   return (acceptPatch || '')
     .toLowerCase()
     .split(',')
@@ -86,8 +86,12 @@ function acceptsN3Patch(acceptPatch) {
 // with a conditional PUT, which needs a strong ETag. A Pod that refuses both
 // cannot keep link metadata here: the error then has code
 // 'link_metadata_unsupported'. Access denial and conflicts keep their own
-// errors.
-export async function saveLinkMetadata(client, draft, { redirect } = {}) {
+// errors. unconditional: the user allowed unsafe writes (see saveDocument).
+export async function saveLinkMetadata(
+  client,
+  draft,
+  { redirect, unconditional = false } = {}
+) {
   try {
     if (acceptsN3Patch(draft.acceptPatch)) {
       requireOk(await client.patch(draft.url, {
@@ -97,7 +101,10 @@ export async function saveLinkMetadata(client, draft, { redirect } = {}) {
       }));
       return;
     }
-    await saveDocument(client, draft, redirect ? { redirect } : {});
+    await saveDocument(client, draft, {
+      ...(redirect ? { redirect } : {}),
+      unconditional
+    });
   }
   catch (error) {
     // 405 method not allowed, 415 media type, 422 patch refused (for example

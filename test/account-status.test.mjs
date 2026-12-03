@@ -790,3 +790,18 @@ test('disconnected Preferences keep local choices without a passive sync notice'
     assert.equal(view.data.swb_status, '');
   }
 });
+
+test('error messages show the sentence without the module prefix', (t) => {
+  const view = owner(t);
+  const error = new Error(
+    'solid-profile: This person has more than one given and family name saved.'
+  );
+  view.actions.message(error);
+  assert.equal(
+    view.data.message,
+    'This person has more than one given and family name saved.'
+  );
+  assert.equal(view.runtime.messageError, error, 'the full error is kept');
+  view.actions.message('people: plain text is shown as given');
+  assert.equal(view.data.message, 'people: plain text is shown as given');
+});

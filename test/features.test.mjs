@@ -13,7 +13,8 @@ import {
 import {
   fields,
   readProfile,
-  profileLabel
+  profileLabel,
+  otherSavedNames
 } from '../packages/solid-profile/src/index.mjs';
 import { oldm } from '../packages/solid-app-data/src/index.mjs';
 import { isPerson } from '../packages/solid-app-data/src/collection.mjs';
@@ -149,6 +150,7 @@ test('shared profile actions preserve drafts and reject another subject without 
         fields,
         readProfile,
         profileLabel,
+        otherSavedNames,
         onChange: () => {
           changes++;
         }

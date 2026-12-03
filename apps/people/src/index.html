@@ -87,23 +87,8 @@
             </ul>
           </div>
         </div>
-        <p
-          class="solid-status contact-edit-status"
-          hidden
-          data-simply-field="profile.formVisibility"
-          data-simply-transform="attributes"
-          data-simply-attributes="hidden"
-        >
-          Draft saves on this device.
-        </p>
       </div>
       <div class="swb-contact-profile">
-        <p
-          class="solid-people-pending solid-status"
-          role="status"
-          data-simply-field="solidPeoplePending"
-          data-simply-transform="escape_html"
-        ></p>
         <button
           hidden
           class="solid-button"
@@ -398,115 +383,107 @@
 
 {{view:swb-phone-import:./phone-import.html}}
 
-<dialog
-  class="ds-dialog solid-dialog solid-form-dialog swb-delete-review"
-  data-simply-behavior="solidDialog"
-  aria-labelledby="swb-delete-review-title"
->
-  <form method="dialog" class="swb-dialog-form">
-    <header class="solid-dialog-header solid-panel-header">
-      <h2
-        class="swb-dialog-title solid-panel-title"
-        id="swb-delete-review-title"
-      >
-        Delete this contact?
-      </h2>
-    </header>
-    <div class="solid-dialog-content solid-panel-content">
-      <p>
-        The card will be removed from this book and marked deleted on the Pod.
-        Its file contents are retained.
-      </p>
-      <dl>
-        <dt>Card</dt>
-        <dd
-          data-simply-field="swb_deleteCard"
-          data-simply-transform="escape_html"
-        ></dd>
-        <dt>Tombstone destination</dt>
-        <dd
-          data-simply-field="swb_deleteMetadata"
-          data-simply-transform="escape_html"
-        ></dd>
-      </dl>
-      <p
-        data-simply-field="swb_deleteSummary"
-        data-simply-transform="escape_html"
-      ></p>
-      <ul data-simply-list="swb_deleteGroups">
-        <template
-          ><li>
-            <strong
-              data-simply-field="name"
-              data-simply-transform="escape_html"
-            ></strong>
-            <div
-              data-simply-field="url"
-              data-simply-transform="escape_html"
-            ></div>
-            <div
-              data-simply-field="removed"
-              data-simply-transform="escape_html"
-            ></div></li
-        ></template>
-      </ul>
-    </div>
-    <footer class="solid-dialog-footer solid-panel-footer">
-      <button class="solid-button ds-button" autofocus value="cancel">
-        Cancel
-      </button>
-      <button class="solid-button ds-button" value="delete">
-        Delete contact and update groups
-      </button>
-    </footer>
-  </form>
-</dialog>
-
 {{view:swb-book-groups:./book-groups.html}}
 
 <dialog
-  class="solid-dialog solid-form-dialog solid-people-organization-dialog"
+  class="solid-form-dialog solid-frame-dialog solid-people-organization-dialog"
   aria-labelledby="solid-people-organization-title"
+  aria-describedby="solid-people-organization-intro"
   data-simply-behavior="solidDialog"
 >
-  <h2 class="solid-section-title" id="solid-people-organization-title">
-    link organisation
-  </h2>
-  <p>Select an existing organisation, or create a named record.</p>
-  <ul class="solid-list" data-simply-list="solidPeopleOrganizationChoices">
-    <template
-      ><li>
-        <button
-          type="button"
-          class="solid-row"
-          data-simply-command="solidPeopleSelectOrganization"
-          data-simply-value=":value.id"
+  <div class="solid-app">
+    <div class="solid-app-corner">
+      <button
+        class="solid-corner-button"
+        type="button"
+        data-simply-command="solidCloseDialog"
+        aria-label="Close organisation choice"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-close-icon"
+          aria-hidden="true"
         >
-          <span
-            data-simply-field="label"
-            data-simply-transform="escape_html"
-          ></span>
-        </button></li
-    ></template>
-  </ul>
-  <button
-    type="button"
-    class="solid-button"
-    data-simply-command="solidPeopleCreateOrganization"
-  >
-    Create
-    <span
-      data-simply-field="solidPeopleOrganizationName"
-      data-simply-transform="escape_html"
-    ></span>
-  </button>
-  <button
-    type="button"
-    class="solid-button"
-    data-simply-command="solidCloseDialog"
-  >
-    cancel
-  </button>
+          <use href="../assets/feather-icons.svg#x"></use>
+        </svg>
+      </button>
+    </div>
+    <div class="solid-app-scroll">
+      <header class="solid-app-header">
+        <p class="solid-context">People</p>
+        <h2
+          class="solid-title"
+          id="solid-people-organization-title"
+          tabindex="-1"
+          autofocus
+        >
+          choose organisation
+        </h2>
+      </header>
+      <div class="solid-app-content">
+        <p
+          id="solid-people-organization-intro"
+          data-simply-field="solidPeopleOrganizationIntro"
+          data-simply-transform="escape_html"
+        ></p>
+        <ul
+          class="solid-list"
+          aria-label="Organisations"
+          data-simply-list="solidPeopleOrganizationChoices"
+        >
+          <template
+            ><li>
+              <button
+                type="button"
+                class="solid-row"
+                data-simply-command="solidPeopleSelectOrganization"
+                data-simply-value=":value.id"
+              >
+                <span
+                  data-simply-field="label"
+                  data-simply-transform="escape_html"
+                ></span>
+                <span
+                  class="solid-row-note"
+                  data-simply-field="book"
+                  data-simply-transform="escape_html"
+                ></span>
+              </button></li
+          ></template>
+        </ul>
+      </div>
+    </div>
+    <nav class="solid-command-bar solid-app-bar" aria-label="Organisation">
+      <button
+        type="button"
+        class="solid-command"
+        data-simply-command="solidPeopleCreateOrganization"
+        data-simply-field="solidPeopleOrganizationCreate"
+        data-simply-transform="attributes"
+        data-simply-attributes="hidden aria-label"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-command-icon"
+          aria-hidden="true"
+        >
+          <use href="../assets/feather-icons.svg#plus"></use>
+        </svg>
+        new
+      </button>
+      <button
+        type="button"
+        class="solid-command"
+        data-simply-command="solidCloseDialog"
+      >
+        <svg
+          class="ds-icon ds-icon-feather solid-command-icon"
+          aria-hidden="true"
+        >
+          <use href="../assets/feather-icons.svg#x"></use>
+        </svg>
+        cancel
+      </button>
+    </nav>
+  </div>
 </dialog>
 
 <dialog
@@ -548,3 +525,4 @@
     </button>
   </form>
 </dialog>
+{{view:solid-confirm:../../../packages/solid-design/src/confirm.html}}

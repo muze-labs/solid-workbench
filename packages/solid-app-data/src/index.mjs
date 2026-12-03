@@ -123,6 +123,11 @@ async function documentForSave(client, document, options) {
     );
   }
   if (!strongETag(remote.etag)) {
+    if (options.unconditional) {
+      // The user allowed unsafe writes for this Pod. The graph was compared
+      // just now, but a change made elsewhere after that can be overwritten.
+      return { ...document, etag: null };
+    }
     throw documentError(
       'validator_missing',
       'Your Pod is not providing the version information needed for a safe save.'
@@ -130,20 +135,24 @@ async function documentForSave(client, document, options) {
   }
   return { ...document, etag: remote.etag };
 }
+// options.unconditional: write without a version check when the Pod gives no
+// ETag. Only pass it after the user agreed to unsafe writes.
 export async function saveDocument(client, document, options = {}) {
   document = await documentForSave(client, document, options);
   const source = await document.graph.write();
+  const precondition = {};
+  if (document.missing) {
+    precondition['If-None-Match'] = '*';
+  }
+  else if (document.etag) {
+    precondition['If-Match'] = document.etag;
+  }
   let response;
   try {
     response = await client.put(document.url, {
       ...(options.redirect ? { redirect: options.redirect } : {}),
       body: source,
-      headers: {
-        'Content-Type': 'text/turtle',
-        [document.missing ? 'If-None-Match' : 'If-Match']: document.missing
-          ? '*'
-          : document.etag
-      }
+      headers: { 'Content-Type': 'text/turtle', ...precondition }
     });
   }
   catch (error) {

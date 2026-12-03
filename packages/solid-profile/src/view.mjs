@@ -3,18 +3,20 @@ import {
   exposeDefinition,
   prepareDefinition
 } from '@muze-labs/solid-app-data/definition.mjs';
-import {
-  createSolidMetroClient,
-  httpUrl,
-  requireOk
-} from '@muze-labs/solid-app-data';
 import { launchUrl } from '@muze-labs/solid-app-data/launch.mjs';
 import {
   browseCapability,
   selectRecipientCapability,
   selectionUrl
 } from '@muze-labs/solid-app-data/capabilities.mjs';
-import { fields, readProfile, readAddresses, profileLabel } from './index.mjs';
+import {
+  fields,
+  readProfile,
+  readAddresses,
+  profileLabel,
+  otherSavedNames
+} from './index.mjs';
+import { loadPhotoUrl, PHOTO_MEDIA_TYPES } from './photo.mjs';
 import {
   pictureColorStyle,
   profileInitials,
@@ -33,32 +35,12 @@ export const profileApi = {
   browseCapability,
   selectRecipientCapability,
   selectionUrl,
-  async photoUrl(value, onPhoto) {
-    const url = httpUrl(value);
-    const client = createSolidMetroClient(url, { oidc: false, oldm: false });
-    const response = requireOk(
-      await client.get(url, { headers: { Accept: 'image/*' } })
-    );
-    const blob = await response.blob();
-    if (
-      ![
-        'image/png',
-        'image/jpeg',
-        'image/gif',
-        'image/webp',
-        'image/avif'
-      ].includes(blob.type)
-    ) {
-      throw new Error(
-        'solid-profile: Choose a PNG, JPEG, GIF, WebP or AVIF photo.'
-      );
-    }
-    onPhoto?.(blob);
-    return URL.createObjectURL(blob);
-  },
+  photoUrl: loadPhotoUrl,
+  photoMediaTypes: PHOTO_MEDIA_TYPES,
   readProfile,
   readAddresses,
   profileLabel,
+  otherSavedNames,
   pictureColorStyle,
   profileInitials,
   colourTiles,
@@ -75,6 +57,7 @@ export function profileDefaults(emptyText = 'No profile selected.') {
     buttons: { disabled: null },
     title: '',
     id: '',
+    otherNames: { givenName: '', familyName: '' },
     sourceLabel: '',
     contactKind: '',
     contactByline: '',

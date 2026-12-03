@@ -16,7 +16,7 @@
     ]
   },
   "www/assets/documents/src/index.js": {
-    "gzipBytes": 53023,
+    "gzipBytes": 53021,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -40,7 +40,7 @@
     ]
   },
   "www/assets/files/src/index.js": {
-    "gzipBytes": 35099,
+    "gzipBytes": 36948,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -67,7 +67,7 @@
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/file-editing.css",
       "apps/files/src/components/file-editing.mjs",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/resource-picker.css",
-      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/picker.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/picker.html?template",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/picker-actions.html",
       "apps/files/src/components/resource-picker.mjs",
       "apps/files/src/components/lifecycle.mjs",
@@ -82,7 +82,7 @@
     ]
   },
   "www/assets/files/src/settings-entry.js": {
-    "gzipBytes": 2675,
+    "gzipBytes": 2674,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -95,7 +95,7 @@
     ]
   },
   "www/assets/hnpwa/src/index.js": {
-    "gzipBytes": 16428,
+    "gzipBytes": 16429,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -121,7 +121,7 @@
     ]
   },
   "www/assets/launcher/src/index.js": {
-    "gzipBytes": 46765,
+    "gzipBytes": 46762,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -180,7 +180,7 @@
     ]
   },
   "www/assets/notebook/src/index.js": {
-    "gzipBytes": 28971,
+    "gzipBytes": 28968,
     "imports": [
       "shared/ui.js",
       "shared/cobalt.js",
@@ -221,7 +221,7 @@
     ]
   },
   "www/assets/people/src/index.js": {
-    "gzipBytes": 54141,
+    "gzipBytes": 65120,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -276,7 +276,7 @@
     ]
   },
   "www/assets/preferences/src/index.js": {
-    "gzipBytes": 21085,
+    "gzipBytes": 21084,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -317,7 +317,7 @@
     ]
   },
   "www/assets/presenter/src/index.js": {
-    "gzipBytes": 31564,
+    "gzipBytes": 31563,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -353,7 +353,7 @@
     ]
   },
   "www/assets/profile/src/index.js": {
-    "gzipBytes": 10626,
+    "gzipBytes": 10628,
     "imports": [
       "shared/ui.js",
       "shared/profile.js",
@@ -422,7 +422,7 @@
     ]
   },
   "www/assets/design-examples/simplyflow.js": {
-    "gzipBytes": 604,
+    "gzipBytes": 605,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -432,7 +432,7 @@
     ]
   },
   "www/assets/shared/ui.js": {
-    "gzipBytes": 90308,
+    "gzipBytes": 91801,
     "imports": [
       "shared/data.js"
     ],
@@ -549,7 +549,7 @@
     ]
   },
   "www/assets/shared/data.js": {
-    "gzipBytes": 127476,
+    "gzipBytes": 128494,
     "imports": [],
     "modules": [
       "packages/solid-app-data/src/capabilities.mjs",
@@ -793,12 +793,13 @@
     ]
   },
   "www/assets/shared/profile.js": {
-    "gzipBytes": 10318,
+    "gzipBytes": 11336,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
     ],
     "modules": [
+      "packages/solid-profile/src/photo.mjs",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-profile/src/components/profile-details.css",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-profile/src/editor.html?template",
       "packages/solid-profile/src/components/profile-details.mjs",
@@ -865,7 +866,7 @@
     ]
   },
   "www/assets/documents/src/index.min.js": {
-    "gzipBytes": 40035,
+    "gzipBytes": 40033,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -889,7 +890,7 @@
     ]
   },
   "www/assets/files/src/index.min.js": {
-    "gzipBytes": 26612,
+    "gzipBytes": 28042,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -916,7 +917,7 @@
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/file-editing.css",
       "apps/files/src/components/file-editing.mjs",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/components/resource-picker.css",
-      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/picker.html",
+      "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/picker.html?template",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/files/src/picker-actions.html",
       "apps/files/src/components/resource-picker.mjs",
       "apps/files/src/components/lifecycle.mjs",
@@ -931,7 +932,7 @@
     ]
   },
   "www/assets/files/src/settings-entry.min.js": {
-    "gzipBytes": 2273,
+    "gzipBytes": 2272,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -970,7 +971,7 @@
     ]
   },
   "www/assets/launcher/src/index.min.js": {
-    "gzipBytes": 37022,
+    "gzipBytes": 37021,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1029,7 +1030,7 @@
     ]
   },
   "www/assets/notebook/src/index.min.js": {
-    "gzipBytes": 22650,
+    "gzipBytes": 22648,
     "imports": [
       "shared/ui.min.js",
       "shared/cobalt.min.js",
@@ -1070,7 +1071,7 @@
     ]
   },
   "www/assets/people/src/index.min.js": {
-    "gzipBytes": 42712,
+    "gzipBytes": 49086,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1125,7 +1126,7 @@
     ]
   },
   "www/assets/preferences/src/index.min.js": {
-    "gzipBytes": 16912,
+    "gzipBytes": 16907,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1225,7 +1226,7 @@
     ]
   },
   "www/assets/viewer/src/index.min.js": {
-    "gzipBytes": 13203,
+    "gzipBytes": 13204,
     "imports": [
       "shared/ui.min.js",
       "shared/cobalt.min.js",
@@ -1281,7 +1282,7 @@
     ]
   },
   "www/assets/shared/ui.min.js": {
-    "gzipBytes": 59956,
+    "gzipBytes": 60693,
     "imports": [
       "shared/data.min.js"
     ],
@@ -1398,7 +1399,7 @@
     ]
   },
   "www/assets/shared/data.min.js": {
-    "gzipBytes": 78240,
+    "gzipBytes": 78742,
     "imports": [],
     "modules": [
       "packages/solid-app-data/src/capabilities.mjs",
@@ -1642,12 +1643,13 @@
     ]
   },
   "www/assets/shared/profile.min.js": {
-    "gzipBytes": 8726,
+    "gzipBytes": 9221,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
     ],
     "modules": [
+      "packages/solid-profile/src/photo.mjs",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-profile/src/components/profile-details.css",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/packages/solid-profile/src/editor.html?template",
       "packages/solid-profile/src/components/profile-details.mjs",

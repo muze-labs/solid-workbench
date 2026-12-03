@@ -1,4 +1,4 @@
-import { q as shell, e as readProfile, t as solidDropdown, u as solidToolbar, v as solidDialog } from '../../shared/ui.js';
+import { t as shell, e as readProfile, u as solidDropdown, v as solidToolbar, w as solidDialog } from '../../shared/ui.js';
 import { h as httpUrl, d as saveDocument, c as loadDocument, S as StateGraph, H as rdf, n as named, F as sameGraph, b as literal, a4 as readFragment, a5 as cobalt, G as validateFragment, I as writeFragment, Q as xsd, g as prepareDefinition, K as parentContainer, w as writeFragmentRoute, l as local, W as WorkspaceBroker, m as many, v as valueAt, D as createSolidMetroClient, y as exposeDefinition } from '../../shared/data.js';
 import { p as purify_default } from '../html.js';
 

@@ -1,7 +1,7 @@
 import { applyContactKinds } from './contact-kinds.mjs';
 import { importedCard, importLinkedCard } from './phone-import.mjs';
 import {
-  applyOrganizationLink,
+  applyOrganizationLinks,
   applyPersonIdentity
 } from './people-records.mjs';
 import { registeredResourceLabel } from '@muze-labs/solid-app-data/registered-resources.mjs';
@@ -37,7 +37,7 @@ const vcard = prefixes.vcard;
 // before the single-document collection synchronizer takes ownership.
 export async function configuredAddressBook(session, url) {
   const doc = await session.perform(() =>
-    loadDocument(session.client, url, { allowMissing: true })
+    loadDocument(session.client, url, { allowMissing: true, cache: 'no-cache' })
   );
   const books = new Set();
   for (const subject of doc.graph.data) {
@@ -88,7 +88,9 @@ export class LinkedAddressBook {
         // Read as the signed-in user, so a public card reports the user's
         // own access in WAC-Allow.
         ({ result: document, asUser } = await session.perform(() =>
-          session.sendAsUser((client) => loadDocument(client, url))
+          session.sendAsUser((client) =>
+            loadDocument(client, url, { cache: 'no-cache' })
+          )
         ));
       }
       catch (error) {
@@ -240,17 +242,23 @@ export class LinkedAddressBook {
           }
         }
         await importLinkedCard(this, { key, graph, label }, session);
-        await navigator.locks.request(this.lockName('new-cards'), async () => {
-          const cache = this.cache('new-cards');
-          const pending = new StateGraph((await cache.load()) || '');
-          pending.set(named(id), apps + 'creationKey');
-          await cache.save(pending.write());
-          this.newCards.delete(id);
-        });
+        await this.forgetNewCard(id);
         const draft = await this.cache('draft:' + documentUrl(id)).load();
         this.rememberPending(id, documentUrl(id), source, draft);
       }
     );
+  }
+
+  // Stop creating a card on the Pod: it has been created, or it was deleted.
+  // A remembered creation key would otherwise bring the card back.
+  async forgetNewCard(id) {
+    await navigator.locks.request(this.lockName('new-cards'), async () => {
+      const cache = this.cache('new-cards');
+      const pending = new StateGraph((await cache.load()) || '');
+      pending.set(named(id), apps + 'creationKey');
+      await cache.save(pending.write());
+      this.newCards.delete(id);
+    });
   }
 
   async loadCachedCards() {
@@ -382,7 +390,11 @@ export class LinkedAddressBook {
       }
       applyProfileEdits(person, regular, definitions);
       applyContactKinds(person, edits.contactKinds);
-      applyOrganizationLink(person, edits.organizationEntity);
+      applyOrganizationLinks(
+        person,
+        edits.organizationLinks,
+        edits.replacedOrganizations
+      );
       applyPersonIdentity(person, edits.personIdentity);
       let updated = await graph.write();
       if (webId !== undefined && webId !== profile.webId) {
@@ -436,17 +448,25 @@ export class LinkedAddressBook {
         return false;
       }
       await session.perform(async () => {
-        const remote = await loadDocument(session.client, url);
+        // Bypass browser HTTP cache so a previous PUT cannot be compared
+        // against a stale cached GET response and trigger a false conflict.
+        const remote = await loadDocument(session.client, url, {
+          cache: 'reload'
+        });
         if (!sameGraph(remote.source, saved, url)) {
           if (!sameGraph(remote.source, baseline, url)) {
             throw new Error(
               'people: This card changed on the Pod. Your device edit is retained.'
             );
           }
-          await saveDocument(session.client, {
-            ...remote,
-            graph: new StateGraph(saved, url)
-          });
+          await saveDocument(
+            session.client,
+            {
+              ...remote,
+              graph: new StateGraph(saved, url)
+            },
+            { cache: 'reload' }
+          );
         }
       });
       return navigator.locks.request(lock, async () => {

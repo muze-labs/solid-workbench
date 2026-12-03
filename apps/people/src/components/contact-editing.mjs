@@ -7,8 +7,9 @@ export const solidPeopleEditing = {
       this.runtime.solidPeopleEditing = editing;
       this.data.solidPeopleEditMode = { 'aria-pressed': String(editing) };
       this.data.solidPeopleEditLabel = editing ? 'done' : 'edit';
-      this.data.solidPeopleEditHint = editing
-        ? 'Choose a person or organisation to edit.' : '';
+      if (editing && !this.runtime.selected) {
+        this.runtime.host?.notify('Choose a person or organisation to edit.');
+      }
     },
     solidPeopleRememberDraft() {
       const profile = this.runtime.profile;
@@ -98,9 +99,12 @@ export const solidPeopleEditing = {
         }
         if (key === this.actions.solidPeopleFilterKey()) {
           this.actions.refreshPeople();
-          this.actions.solidPeoplePendingStatus();
           if (book) {
             this.actions.solidPeopleSyncBook(book);
+          }
+          else {
+            this.actions.solidPeoplePendingStatus();
+            this.actions.solidPeopleSyncLocalStore();
           }
         }
       };
@@ -114,12 +118,19 @@ export const solidPeopleEditing = {
     },
     solidPeopleFlushSaves() {
       clearTimeout(this.runtime.solidPeopleSaveTimer);
-      for (const save of this.runtime.solidPeoplePendingSaves?.values() || []) {
+      // A failed save keeps its draft: Done must not forget that edit.
+      const failed = (this.runtime.solidPeopleFailedSaves ||= new Set());
+      const pending = this.runtime.solidPeoplePendingSaves || new Map();
+      for (const [key, save] of pending) {
         this.runtime.solidPeopleSaveQueue = (
           this.runtime.solidPeopleSaveQueue || Promise.resolve()
         )
           .then(save)
-          .catch((error) => this.runtime.host.message(error));
+          .then(() => failed.delete(key))
+          .catch((error) => {
+            failed.add(key);
+            this.runtime.host.message(error);
+          });
       }
       this.runtime.solidPeoplePendingSaves?.clear();
       return this.runtime.solidPeopleSaveQueue;
@@ -154,6 +165,43 @@ export const solidPeopleEditing = {
             new Error('Device draft could not be saved. ' + error.message)
           );
         }
+      }
+    },
+    // After Done everything is saved, so the remembered draft is forgotten.
+    // Organisations are saved on Done, not by a field save, so a change to
+    // them alone would otherwise leave the draft to return at the next edit.
+    // A draft whose field save failed is kept for a retry.
+    solidPeopleForgetSavedDraft(source, scope) {
+      const origin = source.book?.url || '';
+      const id = source.node.id;
+      if (
+        this.runtime.solidPeopleFailedSaves?.has(
+          JSON.stringify([scope, origin, id])
+        )
+      ) {
+        return;
+      }
+      const key = scope + ':draft:' + JSON.stringify([origin, id]);
+      this.runtime.solidPeopleDraftWrites?.delete(key);
+      try {
+        localStorage.removeItem(key);
+      }
+      catch {}
+    },
+    solidPeopleClearDraft(origin, id) {
+      const prefix = this.actions.solidPeopleFilterKey();
+      const draftKey = prefix + ':draft:' + JSON.stringify([origin || '', id]);
+      this.runtime.solidPeopleDraftWrites?.delete(draftKey);
+      this.runtime.solidPeoplePendingSaves?.delete(
+        JSON.stringify([prefix, origin || '', id])
+      );
+      try {
+        localStorage.removeItem(draftKey);
+      }
+      catch {}
+      this.runtime.solidPeopleEditingSource = null;
+      if (this.runtime.profile.subject?.id === id) {
+        this.actions.profileCancelEdit?.();
       }
     },
     solidPeopleResumeDraft(origin, id) {
@@ -224,6 +272,7 @@ export const solidPeopleEditing = {
         dcterms$modified: new Date().toISOString()
       });
       this.actions.refreshPeople();
+      this.actions.solidPeopleSyncLocalStore();
       if (select) {
         await this.actions.selectContact(node.id);
         location.hash = this.actions.solidPeopleHref(node.id, '');
@@ -320,7 +369,11 @@ export const solidPeopleEditing = {
           return;
         }
       }
-      await this.api.confirmBookChange(book, plan, session);
+      const unsafeWrites = this.api.unsafeDocuments(plan).length > 0;
+      if (unsafeWrites && !(await this.actions.solidPeopleAllowUnsafeWrites())) {
+        return;
+      }
+      await this.api.confirmBookChange(book, plan, session, { unsafeWrites });
       if (
         scope === this.actions.solidPeopleFilterKey() &&
         selected === this.runtime.selected
@@ -329,41 +382,120 @@ export const solidPeopleEditing = {
         await this.actions.selectContact(selected);
       }
     },
+    async solidPeopleSyncLocalStore() {
+      const session = this.runtime.host?.session;
+      if (
+        !this.runtime.solidPeopleStoreSynced ||
+        !this.runtime.store ||
+        !navigator.onLine ||
+        !session ||
+        session.disconnected
+      ) {
+        return;
+      }
+      try {
+        await session.perform(() => this.runtime.store.sync());
+      }
+      catch (error) {
+        if (session === this.runtime.host?.session) {
+          this.runtime.host.notify(
+            'Saved on this device. ' + (error?.message || String(error)),
+            { persistent: true }
+          );
+        }
+      }
+    },
     async solidPeopleSyncBook(book) {
       const session = this.runtime.host.session;
+      const offlineNotified = (this.runtime.solidPeopleOfflineNotified ||=
+        new Set());
       if (
         !navigator.onLine ||
         !session ||
         session.disconnected ||
         session.webId !== book.owner
       ) {
+        const shouldNotify = !offlineNotified.has(book.url);
+        offlineNotified.add(book.url);
+        this.actions.solidPeoplePendingStatus({ notify: shouldNotify });
         return;
       }
-      for (const [id, pending] of book.pendingCards) {
+      offlineNotified.delete(book.url);
+      let firstError = null;
+      const failedIds = [];
+      for (const [id, pending] of [...book.pendingCards]) {
         if (pending.indexed) {
           continue;
         }
         try {
-          await book.syncCard(id, session);
+          let synced = await book.syncCard(id, session);
+          while (
+            !synced &&
+            book.pendingCards.has(id) &&
+            !book.pendingCards.get(id).indexed
+          ) {
+            synced = await book.syncCard(id, session);
+          }
         }
         catch (error) {
-          if (session === this.runtime.host.session) {
-            this.runtime.host.message(
-              new Error('Pending on this device. ' + error.message)
-            );
+          failedIds.push(id);
+          if (!firstError) {
+            firstError = error;
           }
-          return;
         }
+      }
+      if (firstError && session === this.runtime.host.session) {
+        this.runtime.host.notify(
+          'Pending on this device. ' + firstError.message,
+          {
+            persistent: true,
+            action: failedIds.length
+              ? {
+                  label: 'Reload from Pod',
+                  run: () =>
+                    this.runtime.host.run(() =>
+                      this.actions.solidPeopleReloadBookCards(book, failedIds)
+                    )
+                }
+              : null
+          }
+        );
       }
       this.actions.solidPeoplePendingStatus();
     },
-    solidPeoplePendingStatus() {
+    async solidPeopleReloadBookCards(book, ids) {
+      const session = this.runtime.host.requireSession();
+      if (session.webId !== book.owner) {
+        return;
+      }
+      this.runtime.host.notify('Reloading from your Pod…', { progress: true });
+      try {
+        for (const id of ids) {
+          const url = id.split('#')[0];
+          await book.cache('draft:' + url).save('');
+          book.pendingCards.delete(id);
+          this.actions.solidPeopleClearDraft?.(book.url, id);
+        }
+        await book.open(session);
+        await book.loadCachedCards();
+        this.actions.refreshPeople();
+        if (this.runtime.selected) {
+          await this.actions.selectContact(this.runtime.selected);
+        }
+        this.runtime.host.notify('Reloaded from your Pod.');
+      }
+      catch (error) {
+        this.runtime.host.clearProgress();
+        throw error;
+      }
+    },
+    solidPeoplePendingStatus({ notify = false } = {}) {
       const entries =
         this.runtime.solidPeopleSources?.get(this.runtime.selected) || [];
       const pending = entries.filter((entry) =>
         entry.book?.pendingCards.has(entry.node.id)
       );
-      this.data.solidPeoplePending = pending
+      const summary = pending
         .map((entry) => 'Pending on this device · ' + entry.label)
         .join(' · ');
       const review = pending.find(
@@ -371,51 +503,112 @@ export const solidPeopleEditing = {
       );
       this.runtime.solidPeopleReview = review;
       this.data.solidPeopleReviewButton = { hidden: review ? null : '' };
+      if (notify && summary) {
+        this.runtime.host?.notify(summary);
+      }
     },
-    async swb_deleteLinked(id) {
-      const book = this.runtime.linkedBook;
-      const session = this.runtime.host.requireSession();
-      const plan = await this.api.prepareBookChange(book, id, {}, session, {
-        deleting: true
-      });
-      if (book !== this.runtime.linkedBook || id !== this.runtime.selected) {
+    async swb_deleteLinked(id, book = this.runtime.linkedBook) {
+      if (!book) {
         return;
       }
-      this.data.swb_deleteCard = plan.card.url;
-      this.data.swb_deleteMetadata = plan.tombstone.url;
-      this.data.swb_deleteGroups = plan.groups;
-      this.data.swb_deleteSummary = plan.groups.length
-        ? 'Memberships to remove'
-        : 'No groups in this book reference this card.';
-      const dialog = this.container.querySelector('.swb-delete-review');
-      dialog.returnValue = '';
-      const closed = new Promise((resolve) =>
-        dialog.addEventListener('close', resolve, { once: true })
-      );
-      this.actions.solidOpenDialog(dialog);
-      await closed;
+      const activeBook = () => this.actions.solidPeopleAllBooks().includes(book);
+      const session = this.runtime.host.requireSession();
+      this.runtime.host.notify('Checking contact…', { progress: true });
+      let plan;
+      try {
+        plan = await this.api.prepareBookChange(book, id, {}, session, {
+          deleting: true
+        });
+      }
+      finally {
+        this.runtime.host.clearProgress();
+      }
+      if (!activeBook() || id !== this.runtime.selected) {
+        return;
+      }
+      const node = book.cards.get(id) || book.members.get(id);
+      const label = node ? this.api.profileLabel(node) : 'this contact';
+      const groupNames = plan.groups
+        .map((group) => group.name)
+        .filter(Boolean);
+      const accepted = await this.actions.solidConfirm({
+        context: 'People',
+        title: 'delete contact',
+        message: 'Delete “' + label + '”?',
+        detail: groupNames.length
+          ? 'Also removes them from: ' + groupNames.join(', ') + '.'
+          : '',
+        confirmLabel: 'Delete',
+        cancelLabel: 'Keep',
+        danger: true
+      });
       if (
-        dialog.returnValue !== 'delete' ||
-        book !== this.runtime.linkedBook ||
+        !accepted ||
+        !activeBook() ||
         id !== this.runtime.selected ||
         session !== this.runtime.host.session
       ) {
         return;
       }
-      await this.api.confirmBookChange(book, plan, session);
-      if (book === this.runtime.linkedBook) {
+      const unsafeWrites = this.api.unsafeDocuments(plan).length > 0;
+      if (unsafeWrites && !(await this.actions.solidPeopleAllowUnsafeWrites())) {
+        return;
+      }
+      this.runtime.host.notify('Deleting contact…', { progress: true });
+      try {
+        await this.api.confirmBookChange(book, plan, session, {
+          unsafeWrites
+        });
+      }
+      catch (error) {
+        this.runtime.host.clearProgress();
+        throw error;
+      }
+      if (activeBook()) {
+        this.actions.solidPeopleClearDraft?.(book.url, id);
+        this.actions.solidPeopleSetEditMode(false);
         this.actions.refreshPeople();
         this.actions.selectContact(null);
-        this.runtime.host.notify(
-          'Contact removed from the book and card marked deleted on the Pod.'
-        );
+        this.runtime.host.notify('Contact deleted.');
+      }
+      else {
+        this.runtime.host.clearProgress();
       }
     },
+    // Some Pods give no version information (ETag) and accept no N3 Patch
+    // for a document, so a write cannot check that nobody changed it in the
+    // meantime. Ask once per session whether such unsafe writes may go ahead.
+    async solidPeopleAllowUnsafeWrites() {
+      const session = this.runtime.host.session;
+      if (session && this.runtime.solidPeopleUnsafeWritesAllowed === session) {
+        return true;
+      }
+      const accepted = await this.actions.solidConfirm({
+        context: 'People',
+        title: 'save without checks?',
+        message:
+          'Your Pod does not tell People which version of a document it ' +
+          'has, so People cannot check that nobody else changed it first.',
+        detail:
+          'If you continue, a change made elsewhere at the same time can be ' +
+          'overwritten. People will not ask again until you reload or sign ' +
+          'in again.',
+        confirmLabel: 'Continue',
+        cancelLabel: 'Cancel'
+      });
+      if (accepted) {
+        this.runtime.solidPeopleUnsafeWritesAllowed = session;
+      }
+      return accepted;
+    },
     async deleteContact(id) {
+      this.actions.solidPeopleClearDraft?.('', id);
+      this.actions.solidPeopleSetEditMode(false);
       await this.runtime.store.collection.delete(id);
       this.actions.refreshPeople();
       this.actions.selectContact(null);
-      this.runtime.host.notify('Contact marked deleted.');
+      await this.actions.solidPeopleSyncLocalStore();
+      this.runtime.host.notify('Contact deleted.');
     },
     async synchronizeContacts() {
       const session = this.runtime.host.requireSession();
@@ -427,57 +620,69 @@ export const solidPeopleEditing = {
           'people: Reopen People for the selected WebID. Previous data is retained.'
         );
       }
-      const resource = this.actions.swb_contactsResource();
-      const localKey = session.webId + ':' + resource;
-      if (this.runtime.collectionKey !== localKey) {
-        if (this.runtime.collectionOwner === session.webId &&
-            this.runtime.contactsResource === 'contacts' &&
-            this.runtime.store.collection.list().length) {
-          await this.api.recoverCollection(this.runtime.collectionKey, localKey);
+      this.runtime.host.notify('Synchronizing contacts…', { progress: true });
+      try {
+        const resource = this.actions.swb_contactsResource();
+        const localKey = session.webId + ':' + resource;
+        if (this.runtime.collectionKey !== localKey) {
+          if (this.runtime.collectionOwner === session.webId &&
+              this.runtime.contactsResource === 'contacts' &&
+              this.runtime.store.collection.list().length) {
+            await this.api.recoverCollection(this.runtime.collectionKey, localKey);
+          }
+          this.runtime.store = await this.api.openCollection('contacts', {
+            scalarPredicates: this.api.scalarPredicates,
+            localKey
+          });
+          this.runtime.collectionKey = localKey;
+          this.runtime.collectionOwner = session.webId;
+          this.runtime.contactsResource = resource;
         }
-        this.runtime.store = await this.api.openCollection('contacts', {
-          scalarPredicates: this.api.scalarPredicates,
-          localKey
-        });
-        this.runtime.collectionKey = localKey;
-        this.runtime.collectionOwner = session.webId;
-        this.runtime.contactsResource = resource;
-      }
-      const key = this.runtime.collectionKey;
-      const native = await this.api.configuredAddressBook(
-        session,
-        this.runtime.contactsResource
-      );
-      if (
-        key !== this.runtime.collectionKey ||
-        session !== this.runtime.host.session
-      ) {
-        return;
-      }
-      if (native) {
-        const book = new this.api.LinkedAddressBook(session.webId, native);
-        await book.open(session);
+        const key = this.runtime.collectionKey;
+        const native = await this.api.configuredAddressBook(
+          session,
+          this.runtime.contactsResource
+        );
         if (
-          key === this.runtime.collectionKey &&
-          session === this.runtime.host.session
+          key !== this.runtime.collectionKey ||
+          session !== this.runtime.host.session
         ) {
-          localStorage.setItem(
-            this.actions.solidPeopleFilterKey() + ':primary',
-            native
-          );
-          this.actions.swb_showBook(book);
-          this.runtime.host.notify(
-            'Opened the SolidOS address book. Your default device contacts are retained.'
-          );
+          this.runtime.host.clearProgress();
+          return;
         }
-        return;
+        if (native) {
+          const book = new this.api.LinkedAddressBook(session.webId, native);
+          await book.open(session);
+          if (
+            key === this.runtime.collectionKey &&
+            session === this.runtime.host.session
+          ) {
+            localStorage.setItem(
+              this.actions.solidPeopleFilterKey() + ':primary',
+              native
+            );
+            this.actions.swb_showBook(book);
+            this.runtime.host.notify(
+              'Opened the SolidOS address book. Your default device contacts are retained.'
+            );
+          }
+          else {
+            this.runtime.host.clearProgress();
+          }
+          return;
+        }
+        await this.runtime.store.connect(session, this.runtime.contactsResource);
+        this.runtime.solidPeopleStoreSynced = true;
+        this.actions.refreshPeople();
+        if (this.runtime.selected) {
+          this.actions.selectContact(this.runtime.selected);
+        }
+        this.runtime.host.notify('Contacts synchronized with Solid.');
       }
-      await this.runtime.store.connect(session, this.runtime.contactsResource);
-      this.actions.refreshPeople();
-      if (this.runtime.selected) {
-        this.actions.selectContact(this.runtime.selected);
+      catch (error) {
+        this.runtime.host.clearProgress();
+        throw error;
       }
-      this.runtime.host.notify('Contacts synchronized with Solid.');
     }
   },
   commands: {
@@ -519,6 +724,7 @@ export const solidPeopleEditing = {
       if (!current()) {
         return;
       }
+      this.actions.solidPeopleForgetSavedDraft(source, scope);
       this.actions.solidPeopleSetEditMode(false);
       await this.actions.selectContact(this.runtime.selected);
     },
@@ -614,22 +820,33 @@ export const solidPeopleEditing = {
     remove() {
       const id = this.runtime.selected;
       const sources = this.runtime.solidPeopleSources.get(id) || [];
-      if (
-        sources.length !== 1 ||
-        sources[0].book !== (this.runtime.linkedBook || null)
-      ) {
+      if (sources.length !== 1) {
         return;
       }
-      if (id && this.runtime.linkedBook) {
-        return this.runtime.host.run(() => this.actions.swb_deleteLinked(id));
+      const source = sources[0];
+      if (source.book?.canEdit(source.node.id) === false) {
+        return;
       }
-      if (
-        id &&
-        confirm(
-          'Delete this contact? A tombstone will remain in your address book.'
-        )
-      ) {
-        return this.runtime.host.run(() => this.actions.deleteContact(id));
+      if (id && source.book) {
+        return this.runtime.host.run(() =>
+          this.actions.swb_deleteLinked(source.node.id, source.book)
+        );
+      }
+      if (id) {
+        return this.runtime.host.run(async () => {
+          const label = this.api.profileLabel(source.node);
+          const accepted = await this.actions.solidConfirm({
+            context: 'People',
+            title: 'delete contact',
+            message: 'Delete “' + label + '”?',
+            confirmLabel: 'Delete',
+            cancelLabel: 'Keep',
+            danger: true
+          });
+          if (accepted && id === this.runtime.selected) {
+            await this.actions.deleteContact(id);
+          }
+        });
       }
     },
     sync() {

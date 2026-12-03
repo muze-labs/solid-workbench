@@ -77,7 +77,6 @@
   .solid-people-card-actions:has(li) {
     display: block;
   }
-  .solid-people-pending:empty,
   .contact-role:empty {
     display: none;
   }
@@ -100,11 +99,62 @@
   .solid-people-card-picture > * {
     grid-area: 1 / 1;
   }
+  .solid-people-initials:has(> img:not([hidden])) > span,
+  .solid-people-card-picture:has(> img:not([hidden])) > span {
+    visibility: hidden;
+  }
   .solid-people-initials img,
   .solid-people-card-picture img {
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+  }
+  .solid-people-edit-footer {
+    margin-block-start: 1rem;
+  }
+  .solid-people-org-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-people-org-rows > li {
+    margin: 0;
+  }
+  .solid-people-org-name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .solid-people-org-control {
+    position: relative;
+    min-inline-size: 0;
+  }
+  .solid-people-org-control > .contact-edit-value {
+    inline-size: 100%;
+  }
+  .solid-people-org-suggestions {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    z-index: 20;
+    margin-block-start: 2px;
+    padding: 0.25rem 0;
+    max-block-size: 14rem;
+    overflow-y: auto;
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    box-shadow: var(--solid-popup-elevation);
+    border: 1px solid var(--solid-divider);
+  }
+  .solid-people-org-suggestions > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-people-org-option {
+    text-transform: none;
+  }
+  .solid-people-org-option[aria-selected="true"] {
+    background: var(--solid-selected);
   }
 }
 
@@ -137,6 +187,18 @@
   }
   .solid-people-affiliations .swb-contact-select {
     box-shadow: none;
+  }
+  /* Several organisations make the titles taller than the picture. Keep the
+   * picture at the top, beside the context line. A short head still lines
+   * its text up with the bottom of the picture, as solid-design describes. */
+  .solid-people-card-head {
+    align-items: start;
+  }
+  .solid-people-card-head > .solid-record-titles {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-block-size: var(--solid-record-picture, 6.5rem);
   }
 }
 

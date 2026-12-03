@@ -121,14 +121,84 @@ export const solidPeopleNavigation = {
         const [, book, record] = route.split('/');
         const id = decodeURIComponent(record || '');
         const origin = decodeURIComponent(book);
-        const sources = this.runtime.solidPeopleSources.get(id) || [];
+        let sources = this.runtime.solidPeopleSources.get(id) || [];
+        if (!sources.some((entry) => (entry.book?.url || '') === origin)) {
+          const session = this.runtime.host.session;
+          const ownStorage =
+            origin &&
+            session &&
+            !session.disconnected &&
+            navigator.onLine &&
+            session.storage?.some((root) => origin.startsWith(root));
+          if (ownStorage) {
+            try {
+              const owner = this.runtime.collectionOwner || session.webId;
+              const opened = new this.api.LinkedAddressBook(owner, origin);
+              await opened.open(session);
+              await opened.loadCachedCards();
+              if (
+                location.href !== url ||
+                session !== this.runtime.host.session
+              ) {
+                return;
+              }
+              if (opened.url !== this.runtime.linkedBook?.url) {
+                this.runtime.solidPeopleExtraBooks.set(opened.url, opened);
+                this.runtime.solidPeopleHiddenBooks?.delete(opened.url);
+                this.actions.solidPeopleRememberBooks?.();
+              }
+              this.actions.refreshPeople();
+              sources = this.runtime.solidPeopleSources.get(id) || [];
+            }
+            catch {}
+          }
+        }
         if (!sources.some((entry) => (entry.book?.url || '') === origin)) {
           if (!this.runtime.profile.saving) {
             await this.actions.selectContact(null);
           }
-          this.runtime.host.message(
-            'Open the address book containing this contact to view it.'
-          );
+          const session = this.runtime.host.session;
+          const externalUrl =
+            origin &&
+            /^https?:\/\//i.test(origin) &&
+            session &&
+            !session.disconnected;
+          if (externalUrl) {
+            this.runtime.host.notify(
+              'Open the address book containing this contact to view it.',
+              {
+                action: {
+                  label: 'Open address book',
+                  run: () =>
+                    this.runtime.host.run(async () => {
+                      const owner =
+                        this.runtime.collectionOwner || session.webId;
+                      const opened = new this.api.LinkedAddressBook(
+                        owner,
+                        origin
+                      );
+                      await opened.open(session);
+                      await opened.loadCachedCards();
+                      if (opened.url !== this.runtime.linkedBook?.url) {
+                        this.runtime.solidPeopleExtraBooks.set(
+                          opened.url,
+                          opened
+                        );
+                        this.runtime.solidPeopleHiddenBooks?.delete(opened.url);
+                        this.actions.solidPeopleRememberBooks?.();
+                      }
+                      this.actions.refreshPeople();
+                      await this.actions.solidPeopleRoute();
+                    })
+                }
+              }
+            );
+          }
+          else {
+            this.runtime.host.message(
+              'Open the address book containing this contact to view it.'
+            );
+          }
           list.scrollIntoView({ block: 'nearest', inline: 'start' });
           return;
         }
