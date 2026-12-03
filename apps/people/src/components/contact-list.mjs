@@ -145,7 +145,7 @@ export const solidPeopleList = {
         .from(rows)
         .where((row) => this.actions.matchesPerson(row, search))
         .orderBy({
-          label: (left, right) => this.actions.comparePeople(left, right)
+          sortKey: (left, right) => this.actions.comparePeople(left, right)
         })
         .toArray();
     },
@@ -172,16 +172,33 @@ export const solidPeopleList = {
         'lime',
         'mauve'
       ];
-      const identity = book?.url || 'device';
-      let hash = 0;
-      for (const character of identity) {
-        hash = (hash * 31 + character.codePointAt(0)) >>> 0;
-      }
+      const identity = (entry) => entry?.url || 'device';
       const accent = this.runtime.host.preferences?.accent;
       const colours = palette.filter((colour) => colour !== accent);
+      const identities = [...new Set(books.map(identity))].sort();
+      const used = new Set();
+      const assigned = new Map();
+      for (const id of identities) {
+        let hash = 0;
+        for (const character of id) {
+          hash = (hash * 31 + character.codePointAt(0)) >>> 0;
+        }
+        let slot = hash % colours.length;
+        for (let step = 0; step < colours.length; step++) {
+          const candidate = colours[(slot + step) % colours.length];
+          if (!used.has(candidate)) {
+            used.add(candidate);
+            assigned.set(id, candidate);
+            break;
+          }
+        }
+        if (!assigned.has(id)) {
+          assigned.set(id, colours[slot]);
+        }
+      }
       return {
         class:
-          'solid-collection-text solid-accent-' + colours[hash % colours.length]
+          'solid-collection-text solid-accent-' + assigned.get(identity(book))
       };
     },
     solidPeopleRememberPhoto(url, blob) {
@@ -190,19 +207,88 @@ export const solidPeopleList = {
         photos.set(url, URL.createObjectURL(blob));
         this.actions.refreshPeople();
       }
-      this.data.profile.portrait = { src: photos.get(url), hidden: null };
+      const activePhotos = (
+        this.runtime.profile.draftValues?.photos ??
+        this.data.profile.photos ??
+        ''
+      )
+        .split('\n')
+        .filter(Boolean);
+      if (activePhotos[0] === url) {
+        this.data.profile.portrait = { src: photos.get(url), hidden: null };
+        if (activePhotos.length === 1) {
+          this.data.profile.photoAction = { hidden: '' };
+        }
+      }
+    },
+    solidPeopleLoadPhoto(url, { reportError = false } = {}) {
+      const target = String(url || '').trim();
+      const photos = this.runtime.solidPeoplePhotos;
+      const failed = (this.runtime.solidPeoplePhotoFailed ||= new Set());
+      if (
+        !target ||
+        !navigator.onLine ||
+        !photos ||
+        photos.has(target) ||
+        (!reportError && failed.has(target))
+      ) {
+        return Promise.resolve();
+      }
+      if (reportError) {
+        failed.delete(target);
+      }
+      const loads = (this.runtime.solidPeoplePhotoLoads ||= new Map());
+      if (loads.has(target)) {
+        return loads.get(target);
+      }
+      const session = this.runtime.host?.session;
+      const request = (async () => {
+        try {
+          const src = await this.api.profile.photoUrl(
+            target,
+            (blob) => {
+              if (this.runtime.solidPeoplePhotos === photos) {
+                this.actions.solidPeopleRememberPhoto(target, blob);
+              }
+            },
+            session
+          );
+          URL.revokeObjectURL(src);
+        }
+        catch (error) {
+          if (this.runtime.solidPeoplePhotos === photos) {
+            failed.add(target);
+          }
+          if (reportError) {
+            this.runtime.host?.notify(
+              error?.message || 'Could not load the selected photo.',
+              { persistent: true }
+            );
+          }
+        }
+        finally {
+          if (loads.get(target) === request) {
+            loads.delete(target);
+          }
+        }
+      })();
+      loads.set(target, request);
+      return request;
     },
     solidPeopleClearPhotos() {
       for (const src of this.runtime.solidPeoplePhotos.values()) {
         URL.revokeObjectURL(src);
       }
       this.runtime.solidPeoplePhotos = new Map();
+      this.runtime.solidPeoplePhotoLoads = new Map();
+      this.runtime.solidPeoplePhotoFailed = new Set();
       this.data.profile.portrait = { src: null, hidden: '' };
     },
     refreshPeople() {
       const groups = this.api.groupPeople(this.actions.solidPeopleEntries());
       const sources = new Map();
       const rows = [];
+      const pendingPhotos = [];
       for (const group of groups) {
         const row = this.actions.contactRow(group[0].node);
         row.bookColour = this.actions.solidPeopleBookColour(group[0].book);
@@ -211,6 +297,9 @@ export const solidPeopleList = {
           row.id,
           group[0].book?.url || ''
         );
+        if (row.photoUrl && !row.portrait.src) {
+          pendingPhotos.push(row.photoUrl);
+        }
         if (group.length > 1) {
           row.search = group
             .map((entry) => this.actions.contactRow(entry.node).search)
@@ -220,6 +309,9 @@ export const solidPeopleList = {
       }
       this.runtime.solidPeopleSources = sources;
       this.data.peopleModel.state.data = rows;
+      for (const photoUrl of pendingPhotos) {
+        this.actions.solidPeopleLoadPhoto?.(photoUrl);
+      }
       const extra = [...this.runtime.solidPeopleExtraBooks.values()];
       this.actions.solidPeopleShowBookFilters();
       this.data.swb_bookName = [
@@ -240,7 +332,8 @@ export const solidPeopleList = {
     contactRow(node) {
       const label =
         this.api.contactListLabel?.(node) || this.api.profileLabel(node);
-      const initial = [...label.trim().normalize('NFD')][0] || '#';
+      const sortKey = this.api.contactSortKey?.(node) || label;
+      const initial = [...sortKey.trim().normalize('NFD')][0] || '#';
       const profile = this.api.readProfile(node);
       const name = profile.name || label;
       const words = name
@@ -254,9 +347,8 @@ export const solidPeopleList = {
           (type) =>
             (type.id || type) === 'http://www.w3.org/2006/vcard/ns#Organization'
         );
-      const photo = this.runtime.solidPeoplePhotos?.get(
-        profile.photos?.split('\n')[0]
-      );
+      const photoUrl = profile.photos?.split('\n')[0] || '';
+      const photo = this.runtime.solidPeoplePhotos?.get(photoUrl);
       return {
         id: node.id,
         recipientSelection: {
@@ -268,9 +360,15 @@ export const solidPeopleList = {
             (organization ? ' solid-row-picture-plain' : '')
         },
         kind: organization ? 'organisation' : 'person',
+        photoUrl,
         portrait: { src: photo || null, hidden: photo ? null : '' },
         label,
-        note: profile.organization || profile.role,
+        sortKey,
+        note:
+          profile.organization
+            .split('\n')
+            .filter((name) => name && !/^(urn:|https?:\/\/)/iu.test(name))
+            .join(', ') || profile.role,
         initials: ends
           .map((word) => [...word][0])
           .join('')
@@ -281,7 +379,9 @@ export const solidPeopleList = {
           'data-person-id': node.id,
           'aria-current': node.id === this.runtime.selected ? 'true' : null
         },
-        search: [label, ...Object.values(profile)].join(' ').toLowerCase()
+        search: [label, sortKey, ...Object.values(profile)]
+          .join(' ')
+          .toLowerCase()
       };
     },
     setSearch(value) {
@@ -292,7 +392,7 @@ export const solidPeopleList = {
       this.actions.solidPeopleRememberDraft?.();
       this.actions.solidPeopleFlushDrafts?.();
       await this.actions.solidPeopleFlushSaves?.();
-      await this.actions.solidPeopleCommitOrganization?.();
+      this.actions.solidPeopleCloseOrgSuggestions?.();
       this.container.querySelector('#solid-people-record-menu:popover-open')?.hidePopover();
       const selection = Symbol();
       this.runtime.solidPeopleSelection = selection;
@@ -371,8 +471,8 @@ export const solidPeopleList = {
                 }
               ]
         );
-        const canDelete = !multiple && entries[0].book === (book || null) &&
-          book?.canEdit(id) !== false;
+        const canDelete =
+          !multiple && entries[0].book?.canEdit(entries[0].node.id) !== false;
         const canEditGroups = book?.members.has(id) &&
           entries.some((entry) => entry.book === book);
         this.data.solidPeopleRecordActions = {
@@ -413,7 +513,9 @@ export const solidPeopleList = {
           this.data.profile.photos.split('\n')[0]
         )
       ) {
-        this.commands.call('swb_viewPhotos');
+        this.actions.solidPeopleLoadPhoto(
+          this.data.profile.photos.split('\n')[0]
+        );
       }
       if (node && this.actions.contactRow(node).kind === 'organisation') {
         this.actions.solidPeopleLoadMembers(id);
@@ -434,7 +536,7 @@ export const solidPeopleList = {
       return row.search.includes(search.toLowerCase());
     },
     comparePeople(a, b) {
-      return a.label.localeCompare(b.label);
+      return (a.sortKey || a.label).localeCompare(b.sortKey || b.label);
     }
   },
   commands: {

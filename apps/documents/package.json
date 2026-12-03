@@ -11,7 +11,7 @@
     "@muze-labs/solid-app-ui": "0.1.0",
     "@muze-labs/solid-design": "0.1.0",
     "@muze-labs/solid-profile": "0.1.0",
-    "@muze-labs/solid-workspace": "^0.2.2",
+    "@muze-labs/solid-workspace": "^0.2.3",
     "dompurify": "3.4.18",
     "pdfjs-dist": "6.5.438"
   }

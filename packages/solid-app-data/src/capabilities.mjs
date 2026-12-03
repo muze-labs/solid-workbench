@@ -21,14 +21,22 @@ export const browseCapability = 'https://vocab.muze.nl/capabilities/browse';
 export const browseInput = Object.freeze({
   '@context': { '@vocab': 'https://vocab.muze.nl/capability#' }
 });
+const MEDIA_TYPE = /^[a-z0-9!#$&^_.+-]+\/(?:\*|[a-z0-9!#$&^_.+-]+)$/i;
+
 export function browseRequest(input) {
+  const allowed = [
+    '@context',
+    'mode',
+    'suggestedName',
+    'accept',
+    'folder',
+    'defaultFolder'
+  ];
   if (
     !input ||
     typeof input !== 'object' ||
     Array.isArray(input) ||
-    Object.keys(input).some(
-      (key) => !['@context', 'mode', 'suggestedName'].includes(key)
-    )
+    Object.keys(input).some((key) => !allowed.includes(key))
   ) {
     throw capabilityError('Unsupported resource selection request.', 'invalid');
   }
@@ -40,7 +48,48 @@ export function browseRequest(input) {
   ) {
     throw capabilityError('Unsupported resource selection mode.', 'invalid');
   }
-  return { mode, suggestedName: input.suggestedName ?? '' };
+  const result = { mode, suggestedName: input.suggestedName ?? '' };
+  if (input.accept !== undefined) {
+    if (
+      mode === 'save' ||
+      !Array.isArray(input.accept) ||
+      !input.accept.length ||
+      input.accept.some(
+        (item) => typeof item !== 'string' || !MEDIA_TYPE.test(item.trim())
+      )
+    ) {
+      throw capabilityError('Unsupported media type filter.', 'invalid');
+    }
+    result.accept = [
+      ...new Set(input.accept.map((item) => item.trim().toLowerCase()))
+    ];
+  }
+  if (input.folder !== undefined) {
+    let parsed;
+    try {
+      parsed = new URL(selectionUrl({ '@id': input.folder }));
+    }
+    catch {
+      throw capabilityError('Unsupported starting folder.', 'invalid');
+    }
+    if (!parsed.pathname.endsWith('/')) {
+      throw capabilityError('Starting folder URL must end with /.', 'invalid');
+    }
+    result.folder = parsed.href;
+  }
+  if (input.defaultFolder !== undefined) {
+    if (
+      typeof input.defaultFolder !== 'string' ||
+      !input.defaultFolder.trim() ||
+      /[\\/?#]/.test(input.defaultFolder) ||
+      input.defaultFolder.trim() === '.' ||
+      input.defaultFolder.trim() === '..'
+    ) {
+      throw capabilityError('Unsupported default folder name.', 'invalid');
+    }
+    result.defaultFolder = input.defaultFolder.trim();
+  }
+  return result;
 }
 export function capabilityError(message, code = 'failed') {
   const error = new Error('capabilities: ' + message);

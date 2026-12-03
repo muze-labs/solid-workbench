@@ -11,6 +11,6 @@
     "@muze-labs/solid-profile": "0.1.0",
     "@muze-nl/jaqt": "^0.10.7",
     "ical.js": "2.2.1",
-    "@muze-labs/solid-workspace": "^0.2.2"
+    "@muze-labs/solid-workspace": "^0.2.3"
   }
 }

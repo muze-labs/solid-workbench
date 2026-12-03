@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { oldm, prefixes } from '../packages/solid-app-data/src/index.mjs';
 import {
   applyProfileEdits,
+  otherSavedNames,
   readProfile
 } from '../packages/solid-profile/src/index.mjs';
 import {
@@ -33,6 +34,44 @@ test('changing a shared structured name refuses the edit without mutation', asyn
   assert.throws(
     () => applyProfileEdits(graph.get(url + '#me'), { givenName: 'Changed' }),
     /shared/
+  );
+  assert.equal(await graph.write(), before);
+});
+test('editing a name repeated by an earlier sync keeps one copy of it', async () => {
+  const name = `[ a <${v}Name>; <${v}given-name> "Ada"; <${v}family-name> "Lovelace" ]`;
+  const graph = parse(`<#me> <${v}fn> "Ada"; <${v}hasName> ${name}, ${name}.`);
+  const person = graph.get(url + '#me');
+  applyProfileEdits(person, { givenName: 'Augusta Ada' });
+  const written = await graph.write();
+  assert.equal(written.match(/given-name/g).length, 1);
+  assert.equal(readProfile(person).givenName, 'Augusta Ada');
+  assert.equal(readProfile(person).familyName, 'Lovelace');
+});
+test('a name edit replaces a different saved name the editor showed', async () => {
+  const graph = parse(`<#me> <${v}fn> "Ada"; <${v}hasName>
+    [ a <${v}Name>; <${v}given-name> "Ada"; <${v}family-name> "Lovelace" ],
+    [ <${v}given-name> "Augusta"; <${v}family-name> "Lovelace" ].`);
+  const person = graph.get(url + '#me');
+  const shown = readProfile(person).givenName;
+  assert.deepEqual(otherSavedNames(person), {
+    givenName: shown === 'Ada' ? 'Augusta' : 'Ada',
+    familyName: ''
+  });
+  applyProfileEdits(person, { givenName: 'Augusta Ada' });
+  const written = await graph.write();
+  assert.equal(written.match(/given-name/g).length, 1);
+  assert.deepEqual(otherSavedNames(person), { givenName: '', familyName: '' });
+  assert.equal(readProfile(person).givenName, 'Augusta Ada');
+  assert.equal(readProfile(person).familyName, 'Lovelace');
+});
+test('saved names with details the editor cannot show are refused without mutation', async () => {
+  const graph = parse(`<#me> <${v}fn> "Ada"; <${v}hasName>
+    [ <${v}given-name> "Ada" ],
+    [ <${v}given-name> "Augusta"; <${v}honorific-prefix> "Countess" ].`);
+  const before = await graph.write();
+  assert.throws(
+    () => applyProfileEdits(graph.get(url + '#me'), { givenName: 'Changed' }),
+    /more than one name saved, with details People cannot edit/
   );
   assert.equal(await graph.write(), before);
 });

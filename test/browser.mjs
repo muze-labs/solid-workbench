@@ -2151,6 +2151,8 @@ try {
   await evaluate('document.querySelector(".swb-contact-select").click();');
   await wait(`document.querySelector('[aria-label="Contact actions"]').checkVisibility()`);
   await evaluate(`document.querySelector('[aria-label="Contact actions"] [data-simply-command="remove"]').click();`);
+  await wait('document.querySelector(".solid-confirm-dialog")?.open');
+  await evaluate('document.querySelector(".solid-confirm-dialog .solid-confirm-accept").click();');
   await wait(
     'document.querySelector(".swb-people-list .swb-empty").textContent.includes("No contacts")'
   );

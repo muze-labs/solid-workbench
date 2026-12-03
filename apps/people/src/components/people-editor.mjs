@@ -71,7 +71,10 @@ export const solidPeopleEditor = {
             remove.click();
           }
         }
-        else if (['ArrowUp', 'ArrowDown'].includes(event.key)) {
+        else if (
+          ['ArrowUp', 'ArrowDown'].includes(event.key) &&
+          input.getAttribute('role') !== 'combobox'
+        ) {
           const inputs = [
             ...section.querySelectorAll('input.contact-edit-value')
           ];
@@ -116,18 +119,18 @@ export const solidPeopleEditor = {
       this.data.solidPeopleContactGroups = [
         'phone',
         'email',
-        'website',
-        'webId'
+        'website'
       ].map((id) => ({
         id,
-        label: id === 'webId' ? 'same as' : id,
-        add: 'add ' + (id === 'webId' ? 'same as' : id),
+        label: id,
+        add: 'add ' + id,
         otherValues: this.data.solidPeopleOtherValues?.[id] || '',
         rows: values[id]
           .split('\n')
           .filter(Boolean)
           .map((value) => this.actions.solidPeopleValueRow(id, value))
       }));
+      this.actions.solidPeopleShowOrganizationRows(values);
     },
     solidPeopleValueRow(field, value) {
       return {
@@ -227,9 +230,17 @@ export const solidPeopleEditor = {
           if (!other.node || other === entry) {
             continue;
           }
-          const value = this.api.readProfile(other.node, definitions)[
+          let value = this.api.readProfile(other.node, definitions)[
             field.name
           ];
+          // An identifier saved as an organisation name by an earlier
+          // build is not a name; it is not offered.
+          if (field.name === 'organization') {
+            value = value
+              .split('\n')
+              .filter((name) => !/^(urn:|https?:\/\/)/iu.test(name.trim()))
+              .join('\n');
+          }
           if (value && value !== values[field.name]) {
             lines.push(value + ' · ' + other.label);
           }
@@ -273,16 +284,6 @@ export const solidPeopleEditor = {
         scope === this.actions.solidPeopleFilterKey() &&
         selected === this.runtime.selected;
       await this.actions.solidPeopleFlushSaves();
-      if (!current()) {
-        return;
-      }
-      try {
-        await this.actions.solidPeopleCommitOrganization();
-      }
-      catch (error) {
-        this.runtime.host.message(error);
-        return;
-      }
       if (!current()) {
         return;
       }
@@ -342,13 +343,21 @@ export const solidPeopleEditor = {
       this.data.solidPeoplePhotoLabel = remaining.length
         ? 'change photo'
         : 'add photo';
+      const next = remaining[0];
+      const cached = next ? this.runtime.solidPeoplePhotos?.get(next) : null;
+      this.data.profile.portrait = cached
+        ? { src: cached, hidden: null }
+        : { src: null, hidden: '' };
+      if (next && !cached) {
+        this.actions.solidPeopleLoadPhoto?.(next);
+      }
     },
-    async solidPeopleEditPhoto(button) {
+    async solidPeopleEditPhoto() {
+      const host = this.runtime.host;
       if (this.data.profile.linkActions.hidden !== null) {
-        button.form.elements.photos.focus();
+        host.message('Connect through Workbench to choose a photo from Files.');
         return;
       }
-      const host = this.runtime.host;
       const subject = this.runtime.profile.subject;
       const owner = host.selectedWebId;
       const api = this.api.profile;
@@ -357,10 +366,28 @@ export const solidPeopleEditor = {
           new URL('../files/', location.href).href,
           { webId: owner }
         );
+        const book =
+          this.runtime.solidPeopleEditingSource?.book ||
+          this.runtime.linkedBook;
+        const request = {
+          mode: 'open',
+          accept: [...api.photoMediaTypes],
+          defaultFolder: 'pictures'
+        };
+        if (book?.url) {
+          const bookFolder = new URL('./', book.url).href;
+          const storage = host.session?.storage?.[0] || '';
+          const isRoot =
+            (storage && bookFolder === storage) ||
+            new URL(bookFolder).pathname === '/';
+          if (!isRoot) {
+            request.folder = bookFolder;
+          }
+        }
         const result = await host.muzeSolidUiInvoke(
           api.browseCapability,
           provider,
-          { mode: 'open' },
+          request,
           'Choose a profile photo'
         );
         if (
@@ -380,6 +407,13 @@ export const solidPeopleEditor = {
           [...new Set([url, ...remaining])].join('\n')
         );
         this.data.solidPeoplePhotoLabel = 'change photo';
+        const cached = this.runtime.solidPeoplePhotos?.get(url);
+        if (cached) {
+          this.data.profile.portrait = { src: cached, hidden: null };
+        }
+        else {
+          this.actions.solidPeopleLoadPhoto?.(url, { reportError: true });
+        }
       }
       catch (error) {
         if (error.code !== 'cancelled') {

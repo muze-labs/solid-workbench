@@ -1,4 +1,5 @@
 import { nameFields, nameSubject, prepareNameEdits } from './names.mjs';
+export { otherSavedNames } from './names.mjs';
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import '@muze-labs/solid-app-data/oldm.mjs';
 import { prefixes, valueAt, many, idOf } from '@muze-labs/solid-app-data';
@@ -93,7 +94,13 @@ export const fields = [
   },
   { name: 'notes', label: 'Notes', predicates: [v + 'note', s + 'description'] }
 ];
-export const scalarPredicates = fields.flatMap((field) => field.predicates);
+// vCard allows one structured name (RFC 6350 section 6.2.2, cardinality *1).
+// Declaring it scalar lets a device sync keep the newest name structure
+// instead of adding the older copy beside it.
+export const scalarPredicates = [
+  ...fields.flatMap((field) => field.predicates),
+  v + 'hasName'
+];
 function present(subject, field) {
   return (
     field.predicates.find(
@@ -202,10 +209,40 @@ export function profileLabel(subject) {
   return readProfile(subject).name || subject?.id || 'Unnamed person';
 }
 export function contactListLabel(node) {
+  const formatted = readProfile(node).name;
+  if (formatted) {
+    return formatted;
+  }
   const name = many(valueAt(node, v + 'hasName'))[0] || node;
   const surname = idOf(many(valueAt(name, v + 'family-name'))[0]);
   const given = idOf(many(valueAt(name, v + 'given-name'))[0]);
   return [surname, given].filter(Boolean).join(', ') || profileLabel(node);
+}
+export function familyNameSortHead(familyName) {
+  const trimmed = String(familyName || '').trim();
+  if (!trimmed) {
+    return '';
+  }
+  const upper = /\p{Lu}/u.exec(trimmed);
+  if (upper && upper.index > 0) {
+    const head = trimmed.slice(upper.index);
+    const prefix = trimmed.slice(0, upper.index).trim();
+    return prefix ? head + ', ' + prefix : head;
+  }
+  return trimmed;
+}
+export function contactSortKey(node) {
+  const formatted = readProfile(node).name;
+  if (formatted) {
+    return formatted;
+  }
+  const name = many(valueAt(node, v + 'hasName'))[0] || node;
+  const surname = idOf(many(valueAt(name, v + 'family-name'))[0]);
+  const given = idOf(many(valueAt(name, v + 'given-name'))[0]);
+  if (surname) {
+    return [familyNameSortHead(surname), given].filter(Boolean).join(', ');
+  }
+  return given || profileLabel(node);
 }
 // Preserve the type and identity of a SolidOS contact point. Match unchanged
 // values first so removing one line never transfers its type to another.

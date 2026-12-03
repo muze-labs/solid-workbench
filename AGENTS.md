@@ -223,3 +223,22 @@ Use the original `poef/solid-apps` Contacts visual language: blue accent, square
 controls, panel layouts and compact account dropdown. App navigation belongs only
 to the Launcher. Each app owns its toolbar; the shared account menu contains
 WebID/connection and Preferences. Contacts renders profiles inline.
+
+Avoid jumping content in every app: do not insert transient or background status
+messages (such as saving, syncing, pending-device notices or completion
+confirmations) into document flow above active content. Use the shared toast
+notification (`host.notify`) for transient status, progress and completion
+messages, and keep inline messaging only for persistent validation errors or
+empty states.
+
+Signal work in progress in every app: whenever a button press or link click
+starts an operation that may take noticeable time (such as Pod reads, writes,
+deletes, or sync), immediately give the user a loading signal so the interface
+never feels unresponsive. Default to the shared progress toast
+(`host.notify(message, { progress: true })` / `host.clearProgress()`), matching
+file upload feedback.
+
+Pass app route and launch parameters as fragment parameters (`#key=value&...`,
+standard query-string syntax using `#` instead of `?`) through the shared
+`readFragmentRoute` and `writeFragmentRoute` helpers. Avoid inventing custom
+path-like fragment formats or mixing `#` routes with `?` suffixes.

@@ -1,7 +1,7 @@
-import { w as breadcrumbs, x as componentSources4$1, q as shell, e as readProfile, y as solidToast, z as solidConfirm, v as solidDialog } from '../../shared/ui.js';
+import { x as breadcrumbs, y as componentSources4$1, t as shell, e as readProfile, z as solidToast, A as solidConfirm, w as solidDialog } from '../../shared/ui.js';
 import { E as requireOk, v as valueAt, a6 as SolidAdapter, N as loadContainerMetadata, a7 as reportedWriteAccess, S as StateGraph, a as apps, n as named, b as literal, Q as xsd, K as parentContainer, a8 as unmarkResourceDeleted, D as createSolidMetroClient, a9 as markResourceDeleted, U as readFile, V as copyBytes, g as prepareDefinition, aa as linkState, h as httpUrl, w as writeFragmentRoute, ab as readFragmentRoute, f as launchUrl, ac as readRecipient, $ as selectRecipientCapability, ad as browseRequest, a0 as browseCapability, ae as AppState, af as viewResourceCapability, W as WorkspaceBroker, ag as EmbeddedView, y as exposeDefinition } from '../../shared/data.js';
 
-var fileDataSource = new URL('../../authoring/data.module-source-Cprs4Q6S.js', import.meta.url).href;
+var fileDataSource = new URL('../../authoring/data.module-source-Bckmb3nd.js', import.meta.url).href;
 
 // A folder view shows what is on the Pod now. 'no-cache' makes the browser
 // check with the Pod instead of reusing an older copy, which can happen for
@@ -145,6 +145,110 @@ function compareEntries(
     return -byName;
   }
   return byName;
+}
+
+const extensionMediaTypes = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  svg: 'image/svg+xml',
+  ttl: 'text/turtle',
+  pdf: 'application/pdf',
+  txt: 'text/plain',
+  md: 'text/markdown',
+  log: 'text/plain',
+  csv: 'text/csv',
+  html: 'text/html',
+  htm: 'text/html',
+  json: 'application/json',
+  jsonld: 'application/ld+json',
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+  flac: 'audio/flac',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  zip: 'application/zip',
+  gz: 'application/gzip'
+};
+
+const ianaPrefix = /^https?:\/\/www\.w3\.org\/ns\/iana\/media-types\/([^#?]+)/i;
+
+function normalizeMediaType(value) {
+  if (typeof value !== 'string') {
+    return '';
+  }
+  const match = value.trim().match(ianaPrefix);
+  const raw = match ? match[1] : value;
+  const clean = raw.split(';')[0].trim().toLowerCase();
+  if (!clean || clean === 'application/octet-stream') {
+    return '';
+  }
+  return /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i.test(clean) ? clean : '';
+}
+
+function entryMediaType(entry) {
+  if (!entry || entry.type === 'folder') {
+    return '';
+  }
+  const format = entry.resource
+    ? valueAt(entry.resource, 'http://purl.org/dc/terms/format')
+    : null;
+  const declared = normalizeMediaType(
+    (typeof format === 'string' ? format : format?.id) ||
+      entry.mediaType ||
+      (entry.type && entry.type.includes('/') ? entry.type : '')
+  );
+  if (declared) {
+    return declared;
+  }
+  const name = String(entry.name || '');
+  const dot = name.lastIndexOf('.');
+  if (dot > 0 && dot < name.length - 1) {
+    return extensionMediaTypes[name.slice(dot + 1).toLowerCase()] || '';
+  }
+  return '';
+}
+
+function matchesAccept(entry, accept) {
+  if (!accept?.length) {
+    return true;
+  }
+  if (entry?.type === 'folder') {
+    return true;
+  }
+  const mediaType = entryMediaType(entry);
+  if (!mediaType) {
+    return false;
+  }
+  const [group] = mediaType.split('/');
+  return accept.some((pattern) => {
+    const clean = String(pattern || '').trim().toLowerCase();
+    if (!clean) {
+      return false;
+    }
+    if (clean === '*/*' || clean === mediaType) {
+      return true;
+    }
+    if (clean.endsWith('/*')) {
+      return clean.slice(0, -2) === group;
+    }
+    return false;
+  });
+}
+
+function acceptHint(accept) {
+  if (
+    accept?.length &&
+    accept.every((pattern) => String(pattern).toLowerCase().startsWith('image/'))
+  ) {
+    return 'Choose an image file.';
+  }
+  return 'This file format is not accepted.';
 }
 
 function describeEntry(entry, name) {
@@ -1762,6 +1866,7 @@ const fileNavigation = {
         options: {
           picker: false,
           pickerMode: 'resource',
+          pickerAccept: [],
           query: '',
           pendingDeletes: [],
           sort: {
@@ -1774,6 +1879,7 @@ const fileNavigation = {
         return simply.effect(() => {
           const picking = this.state.options.picker;
           const mode = this.state.options.pickerMode;
+          const accept = this.state.options.pickerAccept;
           const selected = this.state.options.selected;
           const query = picking ? '' : this.state.options.query;
           const sort = {
@@ -1792,7 +1898,7 @@ const fileNavigation = {
               entry: (left, right) => compare(left, right, sort)
             })
             .select((entry) =>
-              owner.actions.fileRow(entry, picking, selected, mode)
+              owner.actions.fileRow(entry, picking, selected, mode, accept)
             )
             .toArray();
         });
@@ -1853,16 +1959,26 @@ const fileNavigation = {
       const isTrash = entry.type === 'folder' && entry.name === '.trash';
       return !entry.deleted && !isTrash;
     },
-    fileRow(entry, picking, selected, mode = 'resource') {
+    fileRow(entry, picking, selected, mode = 'resource', accept = []) {
       const menuId =
         'muze-solid-files-entry-menu-' + encodeURIComponent(entry.url);
+      const matches =
+        !picking ||
+        mode === 'save' ||
+        entry.type === 'folder' ||
+        !accept?.length ||
+        (this.api?.matchesAccept || matchesAccept)(entry, accept);
+      const disabled = (entry.type === 'file' && mode === 'save') || !matches;
+      const hint = (this.api?.acceptHint || acceptHint)(accept);
       return {
         pickerChoice: {
-          disabled: entry.type === 'file' && mode === 'save' ? '' : null
+          disabled: disabled ? '' : null
         },
         note: entry.type === 'file' && picking && mode === 'save'
           ? 'Choose a folder to save a new file.'
-          : entry.note || entry.type,
+          : picking && !matches
+            ? hint
+            : entry.note || entry.type,
         // Deleting needs the same access as adding to the folder.
         deleteTool: this.data.muzeSolidFilesDeleteTools,
         permanentTool: this.data.muzeSolidFilesWriteTools,
@@ -2649,9 +2765,9 @@ const fileEditing = {
 
 var styles = "@layer page {\n  .swb-files:has(.muze-solid-ui-embedded:not([hidden])) .swb-picker-title {\n    display: none;\n  }\n  .swb-picker-request {\n    flex: 1;\n    min-block-size: 0;\n    overflow: auto;\n    padding: var(--solid-gap) var(--solid-inset);\n  }\n  .swb-picker-actions {\n    flex: none;\n  }\n  .muze-solid-files-picker-save {\n    padding: var(--solid-gap) var(--solid-inset);\n  }\n}\n";
 
-var sourceFilesPicker = "<section\n  class=\"swb-picker-request\"\n  hidden\n  data-simply-field=\"picker\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  {{include:./location.html}}\n  <h2\n    class=\"solid-section-title swb-picker-title\"\n    data-simply-field=\"muzeSolidFilesPickerTitle\"\n    data-simply-transform=\"escape_html\"\n  ></h2>\n  <p class=\"solid-caption\">\n    Requested by\n    <span\n      data-simply-field=\"requester\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n  </p>\n  <p\n    class=\"solid-caption\"\n    data-simply-field=\"muzeSolidFilesPickerDescription\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n  <ul class=\"swb-resource-choices solid-list\" data-simply-list=\"pickerEntries\">\n    <template>\n      <li class=\"swb-resource-choice\">\n        <button\n          type=\"button\"\n          class=\"solid-row\"\n          data-simply-command=\"selectResource\"\n          data-simply-value=\":value.url\"\n          data-simply-field=\"pickerChoice\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"disabled\"\n        >\n          <svg\n            class=\"ds-icon ds-icon-feather solid-row-icon\"\n            aria-hidden=\"true\"\n          >\n            <use\n              data-simply-field=\"icon\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"href\"\n            ></use>\n          </svg>\n          <span\n            data-simply-field=\"name\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n          <span\n            class=\"solid-row-note\"\n            data-simply-field=\"note\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n        </button>\n      </li>\n    </template>\n  </ul>\n</section>\n";
+var sourceFilesPicker = "<div style=\"display:contents\"><section\n  class=\"swb-picker-request\"\n  hidden\n  data-simply-field=\"picker\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <div\n  class=\"files-location muze-solid-files-location\"\n  data-simply-field=\"muzeSolidFilesHeaderLocation\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n  hidden\n>\n  <div class=\"files-pod\">\n    <a\n      class=\"files-pod-name solid-crumb\"\n      data-muze-solid-files-row\n      data-simply-field=\"muzeSolidFilesPodLink\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"href aria-current\"\n    >\n      <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#hard-drive\"></use>\n      </svg>\n      <span\n        class=\"muze-solid-files-pod-name\"\n        data-simply-field=\"muzeSolidFilesPodName\"\n        data-simply-transform=\"escape_html\"\n      ></span>\n    </a>\n  </div>\n  <nav\n    class=\"solid-breadcrumbs solid-scrollable-breadcrumbs\"\n    aria-label=\"Folder location\"\n    data-simply-field=\"muzeSolidFilesTrail\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n    hidden\n  >\n    <ol\n      class=\"muze-solid-files-breadcrumbs\"\n      data-simply-list=\"muzeSolidFilesFolders\"\n    >\n      <template>\n        <li>\n          <a\n            class=\"solid-crumb\"\n            data-muze-solid-files-row\n            data-simply-field=\"link\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"href aria-current\"\n          ><span\n            data-simply-field=\"label\"\n            data-simply-transform=\"escape_html\"\n          ></span></a>\n        </li>\n      </template>\n    </ol>\n  </nav>\n</div>\n\n  <h2\n    class=\"solid-section-title swb-picker-title\"\n    data-simply-field=\"muzeSolidFilesPickerTitle\"\n    data-simply-transform=\"escape_html\"\n  ></h2>\n  <p\n    class=\"solid-caption\"\n    data-simply-field=\"muzeSolidFilesPickerDescription\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n  <ul class=\"swb-resource-choices solid-list\" data-simply-list=\"pickerEntries\">\n    <template>\n      <li class=\"swb-resource-choice\">\n        <button\n          type=\"button\"\n          class=\"solid-row\"\n          data-simply-command=\"selectResource\"\n          data-simply-value=\":value.url\"\n          data-simply-field=\"pickerChoice\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"disabled\"\n        >\n          <svg\n            class=\"ds-icon ds-icon-feather solid-row-icon\"\n            aria-hidden=\"true\"\n          >\n            <use\n              data-simply-field=\"icon\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"href\"\n            ></use>\n          </svg>\n          <span\n            data-simply-field=\"name\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n          <span\n            class=\"solid-row-note\"\n            data-simply-field=\"note\"\n            data-simply-transform=\"escape_html\"\n          ></span>\n        </button>\n      </li>\n    </template>\n  </ul>\n</section>\n</div>";
 
-var sourcePickerActions = "<div\n  class=\"swb-picker-actions\"\n  hidden\n  data-simply-field=\"picker\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <form\n    id=\"muze-solid-files-save\"\n    class=\"muze-solid-files-picker-save\"\n    data-simply-command=\"muzeSolidFilesChooseNewFile\"\n    data-simply-field=\"muzeSolidFilesPickerSave\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <label class=\"solid-field\">\n      <span class=\"solid-label\">File name</span>\n      <input\n        name=\"name\"\n        class=\"solid-control\"\n        required\n        autocomplete=\"off\"\n        data-simply-field=\"muzeSolidFilesPickerName\"\n        data-simply-transform=\"escape_html\"\n      />\n    </label>\n  </form>\n  <nav\n    class=\"solid-command-bar solid-app-bar muze-solid-files-command-bar\"\n    aria-label=\"File selection\"\n  >\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"up\"\n      data-simply-field=\"muzeSolidFilesParent\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"disabled\"\n      disabled\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#arrow-up\"></use></svg\n      >Up\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidFilesNewFolder\"\n      data-simply-field=\"muzeSolidFilesWriteTools\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"disabled\"\n      disabled\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#folder-plus\"></use></svg\n      >New folder\n    </button>\n    <span\n      hidden\n      data-simply-field=\"swb_pickerUpload\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <button\n        type=\"button\"\n        class=\"solid-command\"\n        data-simply-command=\"swb_pickUpload\"\n        aria-label=\"Upload and select file\"\n        data-simply-field=\"muzeSolidFilesWriteTools\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"disabled\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#upload\"></use></svg\n        >Upload\n      </button>\n    </span>\n    <input\n      class=\"swb-picker-file-input\"\n      type=\"file\"\n      hidden\n      aria-label=\"Upload and select file\"\n      data-simply-command=\"swb_uploadSelection\"\n    />\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"selectFolder\"\n      data-simply-field=\"muzeSolidFilesPickerFolder\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#check\"></use></svg\n      >Choose folder\n    </button>\n    <span\n      hidden\n      data-simply-field=\"muzeSolidFilesPickerSave\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <button\n        type=\"submit\"\n        form=\"muze-solid-files-save\"\n        class=\"solid-command\"\n        data-simply-field=\"muzeSolidFilesWriteTools\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"disabled\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#check\"></use></svg\n        >Save\n      </button>\n    </span>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"cancelSelection\"\n      aria-label=\"Cancel selection\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#x\"></use></svg\n      >Cancel\n    </button>\n  </nav>\n</div>\n";
+var sourcePickerActions = "<div\n  class=\"swb-picker-actions\"\n  hidden\n  data-simply-field=\"picker\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <form\n    id=\"muze-solid-files-save\"\n    class=\"muze-solid-files-picker-save\"\n    data-simply-command=\"muzeSolidFilesChooseNewFile\"\n    data-simply-field=\"muzeSolidFilesPickerSave\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <label class=\"solid-field\">\n      <span class=\"solid-label\">File name</span>\n      <input\n        name=\"name\"\n        class=\"solid-control\"\n        required\n        autocomplete=\"off\"\n        data-simply-field=\"muzeSolidFilesPickerName\"\n        data-simply-transform=\"escape_html\"\n      />\n    </label>\n  </form>\n  <nav\n    class=\"solid-command-bar solid-app-bar muze-solid-files-command-bar\"\n    aria-label=\"File selection\"\n  >\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"up\"\n      data-simply-field=\"muzeSolidFilesParent\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"disabled\"\n      disabled\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#arrow-up\"></use></svg\n      >Up\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"muzeSolidFilesNewFolder\"\n      data-simply-field=\"muzeSolidFilesWriteTools\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"disabled\"\n      disabled\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#folder-plus\"></use></svg\n      >New folder\n    </button>\n    <span\n      hidden\n      data-simply-field=\"swb_pickerUpload\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <button\n        type=\"button\"\n        class=\"solid-command\"\n        data-simply-command=\"swb_pickUpload\"\n        aria-label=\"Upload and select file\"\n        data-simply-field=\"muzeSolidFilesWriteTools\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"disabled\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#upload\"></use></svg\n        >Upload\n      </button>\n    </span>\n    <input\n      class=\"swb-picker-file-input\"\n      type=\"file\"\n      hidden\n      aria-label=\"Upload and select file\"\n      data-simply-field=\"swb_pickerFileInput\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"accept\"\n      data-simply-command=\"swb_uploadSelection\"\n    />\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"selectFolder\"\n      data-simply-field=\"muzeSolidFilesPickerFolder\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#check\"></use></svg\n      >Choose folder\n    </button>\n    <span\n      hidden\n      data-simply-field=\"muzeSolidFilesPickerSave\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <button\n        type=\"submit\"\n        form=\"muze-solid-files-save\"\n        class=\"solid-command\"\n        data-simply-field=\"muzeSolidFilesWriteTools\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"disabled\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#check\"></use></svg\n        >Save\n      </button>\n    </span>\n    <button\n      type=\"button\"\n      class=\"solid-command\"\n      data-simply-command=\"cancelSelection\"\n      aria-label=\"Cancel selection\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#x\"></use></svg\n      >Cancel\n    </button>\n  </nav>\n</div>\n";
 
 const resourcePicker = {
   styles: { 'swb-resource-picker': styles },
@@ -2683,6 +2799,13 @@ const resourcePicker = {
       const choice = this.runtime.fileChoice;
       this.runtime.fileChoice = null;
       if (!file || !this.actions.swb_currentUpload(choice)) {
+        return;
+      }
+      const accept = choice.request.selection.accept || [];
+      if (accept.length && !this.api.matchesAccept(file, accept)) {
+        this.runtime.host.notify(this.api.acceptHint(accept), {
+          persistent: true
+        });
         return;
       }
       this.runtime.uploadingSelection = true;
@@ -2787,17 +2910,25 @@ const resourcePicker = {
         ? pending.requester.application + ' (' + pending.requester.origin + ')'
         : '';
       const mode = pending?.selection?.mode || 'resource';
+      const accept = pending?.selection?.accept || [];
+      const imagesOnly =
+        accept.length > 0 &&
+        accept.every((pattern) => pattern.startsWith('image/'));
       this.data.muzeSolidFilesPickerTitle =
         mode === 'save'
           ? 'Save a new file'
           : mode === 'open'
-            ? 'Open a file'
+            ? imagesOnly
+              ? 'Choose an image'
+              : 'Open a file'
             : 'Select a resource';
       this.data.muzeSolidFilesPickerDescription =
         mode === 'save'
           ? 'Choose a folder and enter a new filename.'
           : mode === 'open'
-            ? 'Choose a file to open.'
+            ? imagesOnly
+              ? 'Choose an image file, or upload one.'
+              : 'Choose a file to open.'
             : 'Choose a file, or select the current folder.';
       this.data.muzeSolidFilesPickerSave = {
         hidden: pending && mode === 'save' ? null : ''
@@ -2808,10 +2939,74 @@ const resourcePicker = {
       this.data.swb_pickerUpload = {
         hidden: pending && mode !== 'save' ? null : ''
       };
+      this.data.swb_pickerFileInput = {
+        accept: accept.length ? accept.join(',') : null
+      };
       this.runtime.files.state.options.picker = Boolean(
         pending || this.runtime.host?.task
       );
       this.runtime.files.state.options.pickerMode = mode;
+      this.runtime.files.state.options.pickerAccept = accept;
+    },
+    async muzeSolidFilesOpenPickerFolder() {
+      const pending = this.runtime.pending;
+      const session = this.runtime.host.session;
+      if (!pending || !session || this.runtime.pickerLocated === pending.id) {
+        return false;
+      }
+      const root = this.actions.locationValue();
+      if (!root) {
+        return false;
+      }
+      this.runtime.root = root;
+      const { folder, defaultFolder } = pending.selection;
+      if (!folder && !defaultFolder) {
+        return false;
+      }
+      this.runtime.pickerLocated = pending.id;
+      if (folder && folder.startsWith(root)) {
+        try {
+          if (await this.actions.browse(folder)) {
+            return true;
+          }
+        }
+        catch {}
+      }
+      if (defaultFolder) {
+        try {
+          const listing = await this.api.listFolder(session, root, root);
+          const wanted = defaultFolder.toLowerCase();
+          const match = listing.entries.find(
+            (entry) =>
+              entry.type === 'folder' &&
+              entry.name.toLowerCase() === wanted
+          );
+          if (match && (await this.actions.browse(match.url))) {
+            return true;
+          }
+          if (
+            !match &&
+            !listing.readOnly &&
+            this.runtime.host.connection.permitsPodRequests
+          ) {
+            const target = new URL(
+              encodeURIComponent(defaultFolder) + '/',
+              root
+            ).href;
+            await session.solid.createContainer(target, {
+              headers: { 'Content-Type': 'text/turtle' }
+            });
+            if (await this.actions.browse(target, { fresh: true })) {
+              return true;
+            }
+          }
+        }
+        catch {}
+      }
+      if (!this.runtime.current) {
+        return Boolean(await this.actions.browse(root));
+      }
+      return true;
     },
     finishSelection: async function (response) {
       if (!this.runtime.pending || this.runtime.selecting) {
@@ -2874,8 +3069,17 @@ const resourcePicker = {
         return;
       }
       this.runtime.pending = { ...event, selection };
+      this.runtime.pickerLocated = '';
       this.data.muzeSolidFilesPickerName = { value: selection.suggestedName };
       this.actions.renderPicker();
+      if (
+        this.runtime.host.session &&
+        (selection.folder || selection.defaultFolder)
+      ) {
+        this.actions.operation(() =>
+          this.actions.muzeSolidFilesOpenPickerFolder()
+        );
+      }
       this.runtime.host.message(
         this.runtime.host.task
           ? ''
@@ -2907,6 +3111,17 @@ const resourcePicker = {
         this.runtime.pending?.selection?.mode !== 'resource'
       ) {
         throw new Error('files: Open a folder to select a file inside it.');
+      }
+      const accept = this.runtime.pending?.selection?.accept || [];
+      const raw = this.runtime.files.state.data.find(
+        (entry) => entry.url === url
+      );
+      if (
+        selected.type !== 'folder' &&
+        accept.length &&
+        !this.api.matchesAccept(raw || selected, accept)
+      ) {
+        throw new Error('files: ' + this.api.acceptHint(accept));
       }
       return this.actions.finishSelection({
         result: { '@id': this.actions.inside(url) }
@@ -2972,6 +3187,16 @@ const lifecycle = {
         history.replaceState(history.state, '', route.url);
       }
       this.runtime.lastHistoryUrl = location.href;
+      if (
+        this.runtime.pending &&
+        (this.runtime.pending.selection.folder ||
+          this.runtime.pending.selection.defaultFolder) &&
+        this.runtime.pickerLocated !== this.runtime.pending.id
+      ) {
+        if (await this.actions.muzeSolidFilesOpenPickerFolder()) {
+          return;
+        }
+      }
       const folder =
         route.values.folder ||
         this.runtime.restoredFolder ||
@@ -3054,13 +3279,13 @@ var componentSources0 = { "muzeSolidFileDetails": { url: new URL('../../authorin
 
 var componentSources1 = { "swbFileSharing": { url: new URL('../../authoring/file-sharing-swbFileSharing.entries-B4xEuryh.js', import.meta.url).href } };
 
-var componentSources2 = { "fileNavigation": { url: new URL('../../authoring/file-navigation-fileNavigation.entries-DWAXwhvM.js', import.meta.url).href } };
+var componentSources2 = { "fileNavigation": { url: new URL('../../authoring/file-navigation-fileNavigation.entries-BMgHN_Pm.js', import.meta.url).href } };
 
 var componentSources3 = { "fileEditing": { url: new URL('../../authoring/file-editing-fileEditing.entries-C--NkEGD.js', import.meta.url).href } };
 
-var componentSources4 = { "resourcePicker": { url: new URL('../../authoring/resource-picker-resourcePicker.entries-C_S2xFec.js', import.meta.url).href } };
+var componentSources4 = { "resourcePicker": { url: new URL('../../authoring/resource-picker-resourcePicker.entries-BirE1nGL.js', import.meta.url).href } };
 
-var componentSources5 = { "lifecycle": { url: new URL('../../authoring/lifecycle-lifecycle.entries-Bln1-YgJ.js', import.meta.url).href } };
+var componentSources5 = { "lifecycle": { url: new URL('../../authoring/lifecycle-lifecycle.entries-r2eYRsEQ.js', import.meta.url).href } };
 
 var sources = { "muzeSolidFileDetails": componentSources0["muzeSolidFileDetails"], "swbFileSharing": componentSources1["swbFileSharing"], "fileNavigation": componentSources2["fileNavigation"], "fileEditing": componentSources3["fileEditing"], "resourcePicker": componentSources4["resourcePicker"], "lifecycle": componentSources5["lifecycle"], "solidDialog": componentSources4$1["solidDialog"] };
 
@@ -3180,6 +3405,7 @@ const definition = {
     muzeSolidFilesPickerFolder: { hidden: '' },
     muzeSolidFilesPickerName: { value: '' },
     swb_pickerUpload: { hidden: '' },
+    swb_pickerFileInput: { accept: null },
     pickerEntries: [],
     swb_shareVisible: { hidden: '' },
     swb_shareResource: '',
@@ -3195,7 +3421,9 @@ const definition = {
     WorkspaceBroker,
     viewResourceCapability,
     listFolder,
+    acceptHint,
     describeEntry,
+    matchesAccept,
     compareEntries,
     sortOrders,
     readDownload,

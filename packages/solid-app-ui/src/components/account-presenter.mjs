@@ -1,4 +1,5 @@
 import { pictureColorStyle } from '@muze-labs/solid-profile/colours.mjs';
+import { readableErrorMessage } from './session-services.mjs';
 import template from '../account-dialog.html?template' with { type: 'text' };
 export const muzeSolidUiAccountPresenter = {
   templates: { 'muze-solid-ui-account-dialog': template },
@@ -240,7 +241,7 @@ export const muzeSolidUiAccountPresenter = {
             const error = this.runtime.messageError;
             return {
               ...this.actions.muzeSolidUiAccountSnapshot(),
-              feedback: (error !== previousError && error?.message) ||
+              feedback: (error !== previousError && readableErrorMessage(error)) ||
                 'Could not connect. Try again.'
             };
           }

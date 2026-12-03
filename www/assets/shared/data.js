@@ -18,14 +18,22 @@ const editPreferencesCapability =
 const editProfileCapability =
   'https://vocab.muze.nl/capabilities/edit-profile';
 const browseCapability = 'https://vocab.muze.nl/capabilities/browse';
+const MEDIA_TYPE = /^[a-z0-9!#$&^_.+-]+\/(?:\*|[a-z0-9!#$&^_.+-]+)$/i;
+
 function browseRequest(input) {
+  const allowed = [
+    '@context',
+    'mode',
+    'suggestedName',
+    'accept',
+    'folder',
+    'defaultFolder'
+  ];
   if (
     !input ||
     typeof input !== 'object' ||
     Array.isArray(input) ||
-    Object.keys(input).some(
-      (key) => !['@context', 'mode', 'suggestedName'].includes(key)
-    )
+    Object.keys(input).some((key) => !allowed.includes(key))
   ) {
     throw capabilityError('Unsupported resource selection request.', 'invalid');
   }
@@ -37,7 +45,48 @@ function browseRequest(input) {
   ) {
     throw capabilityError('Unsupported resource selection mode.', 'invalid');
   }
-  return { mode, suggestedName: input.suggestedName ?? '' };
+  const result = { mode, suggestedName: input.suggestedName ?? '' };
+  if (input.accept !== undefined) {
+    if (
+      mode === 'save' ||
+      !Array.isArray(input.accept) ||
+      !input.accept.length ||
+      input.accept.some(
+        (item) => typeof item !== 'string' || !MEDIA_TYPE.test(item.trim())
+      )
+    ) {
+      throw capabilityError('Unsupported media type filter.', 'invalid');
+    }
+    result.accept = [
+      ...new Set(input.accept.map((item) => item.trim().toLowerCase()))
+    ];
+  }
+  if (input.folder !== undefined) {
+    let parsed;
+    try {
+      parsed = new URL(selectionUrl({ '@id': input.folder }));
+    }
+    catch {
+      throw capabilityError('Unsupported starting folder.', 'invalid');
+    }
+    if (!parsed.pathname.endsWith('/')) {
+      throw capabilityError('Starting folder URL must end with /.', 'invalid');
+    }
+    result.folder = parsed.href;
+  }
+  if (input.defaultFolder !== undefined) {
+    if (
+      typeof input.defaultFolder !== 'string' ||
+      !input.defaultFolder.trim() ||
+      /[\\/?#]/.test(input.defaultFolder) ||
+      input.defaultFolder.trim() === '.' ||
+      input.defaultFolder.trim() === '..'
+    ) {
+      throw capabilityError('Unsupported default folder name.', 'invalid');
+    }
+    result.defaultFolder = input.defaultFolder.trim();
+  }
+  return result;
 }
 function capabilityError(message, code = 'failed') {
   const error = new Error('capabilities: ' + message);
@@ -7425,9 +7474,7 @@ async function validateIdToken(idToken, options = {}) {
 		}
 	);
 
-	// An explicitly nonce-free code request expects the claim to be absent.
-	const expectedNonce = options.nonce === false ? undefined : options.nonce;
-	if (options.nonce !== undefined && payload.nonce !== expectedNonce) {
+	if (options.nonce !== undefined && payload.nonce !== options.nonce) {
 		throw metroError('metro.oidc: Error: id_token nonce mismatch')
 	}
 
@@ -7565,8 +7612,7 @@ function oidcmw(options={}) {
 			return authorizeCallback
 		}
 		return async url => {
-			// false records a deliberate nonce-free login across a redirect.
-			userStore.set('pending_nonce', url.searchParams.get('nonce') ?? false);
+			userStore.set('pending_nonce', url.searchParams.get('nonce'));
 			return authorizeCallback(url)
 		}
 	}
@@ -7587,10 +7633,7 @@ function oidcmw(options={}) {
 		// now initialize an oauth2 client stack, using options.client as default
 		// with forceAuthentication: true
 		const scope = options.scope || defaultScope(options);
-		let nonce = options.nonce;
-		if (nonce !== false && !nonce) {
-			nonce = generateCodeVerifier(32);
-		}
+		const nonce = options.nonce || generateCodeVerifier(32);
 
 		const oauth2Options = Object.assign(
 			{
@@ -7646,17 +7689,13 @@ function oidcmw(options={}) {
 				// a refresh response may omit the id_token; the stored one stays
 				return res
 			}
-			const pendingNonce = userStore.get('pending_nonce');
-			if (!isRefresh && pendingNonce == null) {
-				throw metroError('metro.oidcmw: missing pending login nonce record')
-			}
 			const jwks = await getJwks();
 			const validation = await validateIdToken(id_token, {
 				issuer: options.openid_configuration.issuer,
 				client_id: options.client_info.client_id,
 				jwks,
 				openid_configuration: options.openid_configuration,
-				nonce: isRefresh ? undefined : pendingNonce
+				nonce: isRefresh ? undefined : userStore.get('pending_nonce')
 			});
 			if (isRefresh) {
 				assertSameUserAsLogin(validation.claims, userStore.get('id_token_claims'));
@@ -12647,6 +12686,11 @@ async function documentForSave(client, document, options) {
     );
   }
   if (!strongETag(remote.etag)) {
+    if (options.unconditional) {
+      // The user allowed unsafe writes for this Pod. The graph was compared
+      // just now, but a change made elsewhere after that can be overwritten.
+      return { ...document, etag: null };
+    }
     throw documentError(
       'validator_missing',
       'Your Pod is not providing the version information needed for a safe save.'
@@ -12654,20 +12698,24 @@ async function documentForSave(client, document, options) {
   }
   return { ...document, etag: remote.etag };
 }
+// options.unconditional: write without a version check when the Pod gives no
+// ETag. Only pass it after the user agreed to unsafe writes.
 async function saveDocument(client, document, options = {}) {
   document = await documentForSave(client, document, options);
   const source = await document.graph.write();
+  const precondition = {};
+  if (document.missing) {
+    precondition['If-None-Match'] = '*';
+  }
+  else if (document.etag) {
+    precondition['If-Match'] = document.etag;
+  }
   let response;
   try {
     response = await client.put(document.url, {
       ...(options.redirect ? { redirect: options.redirect } : {}),
       body: source,
-      headers: {
-        'Content-Type': 'text/turtle',
-        [document.missing ? 'If-None-Match' : 'If-Match']: document.missing
-          ? '*'
-          : document.etag
-      }
+      headers: { 'Content-Type': 'text/turtle', ...precondition }
     });
   }
   catch (error) {
@@ -13458,7 +13506,76 @@ function mergeReplicas(graphs, {
       }
     }
   }
+  importAnonymousValuesOnce(copies);
   return mergeGraphs(copies, { baseURI, prefixes })
+}
+
+// A blank node has no identity outside the graph it was parsed from, so the
+// same anonymous value read from two replicas would otherwise be imported
+// twice, and again on every later sync. Identical anonymous values of one
+// subject and predicate state the same fact (RDF 1.1 Semantics, simple
+// entailment), so each is imported once. Different values are all kept.
+function importAnonymousValuesOnce(copies) {
+  const seen = new Map();
+  const visited = new Set();
+  for (const context of copies) {
+    visit(context.subjects, subject => {
+      if (!subject.id || visited.has(subject)) {
+        return
+      }
+      visited.add(subject);
+      for (const [key, value] of Object.entries(subject)) {
+        // An RDF list is one ordered value, not a set of anonymous values.
+        if (key === 'id' || value instanceof oldm$1.Collection) {
+          continue
+        }
+        const items = values(value);
+        if (!items.some(item => item instanceof oldm$1.BlankNode)) {
+          continue
+        }
+        const factKey = subject.id + '\n' + predicateIRI(key, { context });
+        if (!seen.has(factKey)) {
+          seen.set(factKey, new Set());
+        }
+        const known = seen.get(factKey);
+        const kept = items.filter(item => {
+          if (!(item instanceof oldm$1.BlankNode)) {
+            return true
+          }
+          const identity = anonymousKey(item, context);
+          if (known.has(identity)) {
+            return false
+          }
+          known.add(identity);
+          return true
+        });
+        if (kept.length !== items.length) {
+          subject[key] = Array.isArray(value) ? kept : kept[0];
+        }
+      }
+    });
+  }
+}
+
+// Compare anonymous values by full predicate IRIs, so replicas using different
+// prefixes for the same vocabulary still match.
+function anonymousKey(node, context, path = new Set()) {
+  if (path.has(node)) {
+    return 'cycle'
+  }
+  path.add(node);
+  const entries = Object.entries(node)
+    .map(([key, value]) => [
+      predicateIRI(key, { context }),
+      values(value)
+        .map(item => item instanceof oldm$1.BlankNode
+          ? anonymousKey(item, context, path)
+          : valueKey(item))
+        .sort()
+    ])
+    .sort(([left], [right]) => left.localeCompare(right));
+  path.delete(node);
+  return JSON.stringify(entries)
 }
 
 function editOwners(snapshots, predicates) {
@@ -16528,8 +16645,12 @@ function acceptsN3Patch(acceptPatch) {
 // with a conditional PUT, which needs a strong ETag. A Pod that refuses both
 // cannot keep link metadata here: the error then has code
 // 'link_metadata_unsupported'. Access denial and conflicts keep their own
-// errors.
-async function saveLinkMetadata(client, draft, { redirect } = {}) {
+// errors. unconditional: the user allowed unsafe writes (see saveDocument).
+async function saveLinkMetadata(
+  client,
+  draft,
+  { redirect, unconditional = false } = {}
+) {
   try {
     if (acceptsN3Patch(draft.acceptPatch)) {
       requireOk(await client.patch(draft.url, {
@@ -16539,7 +16660,10 @@ async function saveLinkMetadata(client, draft, { redirect } = {}) {
       }));
       return;
     }
-    await saveDocument(client, draft, redirect ? { redirect } : {});
+    await saveDocument(client, draft, {
+      ...(redirect ? { redirect } : {}),
+      unconditional
+    });
   }
   catch (error) {
     // 405 method not allowed, 415 media type, 422 patch refused (for example
@@ -17340,5 +17464,5 @@ function textDraft(value) {
   return { version: 1, access: 'host-draft', id: value.id, text: value.text };
 }
 
-export { selectRecipientCapability as $, resource as A, solid as B, collection as C, createSolidMetroClient as D, requireOk as E, sameGraph as F, validateFragment as G, rdf as H, writeFragment as I, documentUrl as J, parentContainer as K, LocalAccountIndex as L, ManagedApp as M, loadContainerMetadata as N, metadataState as O, PortConnection as P, xsd as Q, graph as R, StateGraph as S, strongETag as T, readFile as U, copyBytes as V, WorkspaceBroker as W, digest as X, copyDocument as Y, saveLinkMetadata as Z, selectionUrl as _, apps as a, browseCapability as a0, stateRoot as a1, rdfError as a2, stateScope as a3, readFragment as a4, cobalt as a5, SolidAdapter as a6, reportedWriteAccess as a7, unmarkResourceDeleted as a8, markResourceDeleted as a9, linkState as aa, readFragmentRoute as ab, readRecipient as ac, browseRequest as ad, AppState as ae, viewResourceCapability as af, EmbeddedView as ag, editPreferenceSectionCapability as ah, readLaunchContext as ai, validateAppState as aj, ownedQuads as ak, workspaceSettingKeys as al, describeRecipient as am, recipientId as an, preferenceSections as ao, textDraft as ap, editTextCapability as aq, createTextCapability as ar, viewTextCapability as as, termText as at, profileSubject as au, viewPresentation as av, viewAppearance as aw, handleRedirect as ax, literal as b, loadDocument as c, saveDocument as d, parseLaunchUrl as e, launchUrl as f, prepareDefinition as g, httpUrl as h, idOf as i, logoutAccount as j, authorizeProvider as k, local as l, many as m, named as n, oldm$1 as o, prefixes as p, accountAddress as q, connectSession as r, sameTerm as s, capabilityError as t, editPreferencesCapability as u, valueAt as v, writeFragmentRoute as w, editProfileCapability as x, exposeDefinition as y, workspace as z };
+export { selectRecipientCapability as $, resource as A, solid as B, collection as C, createSolidMetroClient as D, requireOk as E, sameGraph as F, validateFragment as G, rdf as H, writeFragment as I, documentUrl as J, parentContainer as K, LocalAccountIndex as L, ManagedApp as M, loadContainerMetadata as N, metadataState as O, PortConnection as P, xsd as Q, graph as R, StateGraph as S, strongETag as T, readFile as U, copyBytes as V, WorkspaceBroker as W, digest as X, copyDocument as Y, saveLinkMetadata as Z, selectionUrl as _, apps as a, browseCapability as a0, stateRoot as a1, rdfError as a2, stateScope as a3, readFragment as a4, cobalt as a5, SolidAdapter as a6, reportedWriteAccess as a7, unmarkResourceDeleted as a8, markResourceDeleted as a9, linkState as aa, readFragmentRoute as ab, readRecipient as ac, browseRequest as ad, AppState as ae, viewResourceCapability as af, EmbeddedView as ag, editPreferenceSectionCapability as ah, readLaunchContext as ai, validateAppState as aj, ownedQuads as ak, workspaceSettingKeys as al, describeRecipient as am, acceptsN3Patch as an, recipientId as ao, preferenceSections as ap, textDraft as aq, editTextCapability as ar, createTextCapability as as, viewTextCapability as at, termText as au, profileSubject as av, viewPresentation as aw, viewAppearance as ax, handleRedirect as ay, literal as b, loadDocument as c, saveDocument as d, parseLaunchUrl as e, launchUrl as f, prepareDefinition as g, httpUrl as h, idOf as i, logoutAccount as j, authorizeProvider as k, local as l, many as m, named as n, oldm$1 as o, prefixes as p, accountAddress as q, connectSession as r, sameTerm as s, capabilityError as t, editPreferencesCapability as u, valueAt as v, writeFragmentRoute as w, editProfileCapability as x, exposeDefinition as y, workspace as z };
 //# sourceMappingURL=data.js.map

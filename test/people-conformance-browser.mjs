@@ -87,7 +87,7 @@ try {
     edit.click();
     await ui.binding.whenIdle();
     const editMode = [edit.textContent.trim(), edit.getAttribute('aria-pressed'),
-      ui.container.querySelector('#solid-people-edit-hint').textContent.trim()];
+      document.querySelector('.solid-toast')?.textContent.trim() || ''];
     history.replaceState(
       {},
       '',
@@ -281,7 +281,7 @@ try {
     await ui.actions.selectContact('urn:test:person:0');
     ui.commands.call('editProfile');
     await ui.binding.whenIdle();
-    const field = ui.container.querySelector('[name=organization]');
+    const field = ui.container.querySelector('#solid-people-org-input');
     field.focus();
     field.value = 'New organisation';
     field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -311,7 +311,7 @@ try {
     };
   });
   assert.equal(organizationCreation.beforeCommit, 0);
-  assert.equal(organizationCreation.afterField, 1);
+  assert.equal(organizationCreation.afterField, 0);
   assert.equal(organizationCreation.count, 1);
   assert.equal(organizationCreation.ids.length, 1);
   assert.equal(organizationCreation.name, 'New organisation');
@@ -479,7 +479,7 @@ try {
   });
   assert.equal(secondary.editingSecondary, true);
   assert.equal(secondary.openedRecordMenu, true);
-  assert.deepEqual(secondary.secondaryRecordMenu, { hidden: true, open: false });
+  assert.deepEqual(secondary.secondaryRecordMenu, { hidden: false, open: false });
   assert.deepEqual(secondary.primaryRecordActions, ['Contact groups…', 'Delete contact']);
   assert.equal(secondary.openedSourceMenu, true);
   assert.equal(secondary.closedSourceMenu, true);

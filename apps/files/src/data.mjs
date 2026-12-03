@@ -148,6 +148,110 @@ export function compareEntries(
   return byName;
 }
 
+const extensionMediaTypes = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  svg: 'image/svg+xml',
+  ttl: 'text/turtle',
+  pdf: 'application/pdf',
+  txt: 'text/plain',
+  md: 'text/markdown',
+  log: 'text/plain',
+  csv: 'text/csv',
+  html: 'text/html',
+  htm: 'text/html',
+  json: 'application/json',
+  jsonld: 'application/ld+json',
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+  flac: 'audio/flac',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  zip: 'application/zip',
+  gz: 'application/gzip'
+};
+
+const ianaPrefix = /^https?:\/\/www\.w3\.org\/ns\/iana\/media-types\/([^#?]+)/i;
+
+function normalizeMediaType(value) {
+  if (typeof value !== 'string') {
+    return '';
+  }
+  const match = value.trim().match(ianaPrefix);
+  const raw = match ? match[1] : value;
+  const clean = raw.split(';')[0].trim().toLowerCase();
+  if (!clean || clean === 'application/octet-stream') {
+    return '';
+  }
+  return /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i.test(clean) ? clean : '';
+}
+
+export function entryMediaType(entry) {
+  if (!entry || entry.type === 'folder') {
+    return '';
+  }
+  const format = entry.resource
+    ? valueAt(entry.resource, 'http://purl.org/dc/terms/format')
+    : null;
+  const declared = normalizeMediaType(
+    (typeof format === 'string' ? format : format?.id) ||
+      entry.mediaType ||
+      (entry.type && entry.type.includes('/') ? entry.type : '')
+  );
+  if (declared) {
+    return declared;
+  }
+  const name = String(entry.name || '');
+  const dot = name.lastIndexOf('.');
+  if (dot > 0 && dot < name.length - 1) {
+    return extensionMediaTypes[name.slice(dot + 1).toLowerCase()] || '';
+  }
+  return '';
+}
+
+export function matchesAccept(entry, accept) {
+  if (!accept?.length) {
+    return true;
+  }
+  if (entry?.type === 'folder') {
+    return true;
+  }
+  const mediaType = entryMediaType(entry);
+  if (!mediaType) {
+    return false;
+  }
+  const [group] = mediaType.split('/');
+  return accept.some((pattern) => {
+    const clean = String(pattern || '').trim().toLowerCase();
+    if (!clean) {
+      return false;
+    }
+    if (clean === '*/*' || clean === mediaType) {
+      return true;
+    }
+    if (clean.endsWith('/*')) {
+      return clean.slice(0, -2) === group;
+    }
+    return false;
+  });
+}
+
+export function acceptHint(accept) {
+  if (
+    accept?.length &&
+    accept.every((pattern) => String(pattern).toLowerCase().startsWith('image/'))
+  ) {
+    return 'Choose an image file.';
+  }
+  return 'This file format is not accepted.';
+}
+
 export function describeEntry(entry, name) {
   const format = valueAt(entry.resource, 'http://purl.org/dc/terms/format');
   const type = format?.id ?? format;

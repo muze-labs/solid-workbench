@@ -18,10 +18,17 @@ export const profileEditing = {
           new URL(photo ? '../files/' : '../people/', location.href).href,
           { webId: owner }
         );
+        const request = photo
+          ? {
+              mode: 'open',
+              accept: [...api.photoMediaTypes],
+              defaultFolder: 'pictures'
+            }
+          : { mode: 'webid' };
         const result = await host.muzeSolidUiInvoke(
           photo ? api.browseCapability : api.selectRecipientCapability,
           provider,
-          { mode: photo ? 'open' : 'webid' },
+          request,
           photo ? 'Choose a profile photo' : 'Choose a public contact'
         );
         if (

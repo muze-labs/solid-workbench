@@ -205,6 +205,8 @@ Preserve keyboard access, visible focus, readable contrast, zoom/reflow, and red
 - Deliver application styles separately from design-catalogue examples, editor data, and documentation.
 - Scope dynamic changes to the smallest appropriate region. A root-level variable change may affect many descendants.
 - Avoid unnecessary layout-triggering animation and expensive visual effects. Prefer suitable transform/opacity animations when they achieve the desired effect, and verify the result.
+- Avoid jumping content: do not insert transient or background status messages (such as saving, syncing, pending-device notices, or brief confirmations) into document flow above active content. Render transient status, progress, and confirmation notices in the shared toast layer instead, keeping inline space only for persistent validation errors or empty states.
+- Signal asynchronous work immediately: when a user presses a button or clicks a link that triggers an operation that may take noticeable time, default to showing a progress toast with the shared loading animation (matching file uploads) until the operation finishes or fails.
 - Measure before optimizing selector performance. Low specificity primarily improves maintainability; specificity is not a rendering-cost score.
 
 Do not claim that an architecture guarantees speed. Distinguish transferred CSS size, font loading, style recalculation, layout, and painting when investigating performance.

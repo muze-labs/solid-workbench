@@ -22,21 +22,30 @@ export const profileDetails = {
         profile.subject === subject &&
         this.runtime.solidPeoplePhotos === photos;
       this.data.profile.photoAction = { hidden: '' };
-      const firstPhoto = profile.values.photos.split('\n')[0];
-      for (const url of profile.values.photos.split('\n').filter(Boolean)) {
+      const photoList = profile.values.photos.split('\n').filter(Boolean);
+      const firstPhoto = photoList[0];
+      for (const url of photoList) {
         try {
-          const src = await this.api.profile.photoUrl(url, (blob) => {
-            if (current() && url === firstPhoto) {
-              this.actions.solidPeopleRememberPhoto?.(url, blob);
-            }
-          });
+          const src = await this.api.profile.photoUrl(
+            url,
+            (blob) => {
+              if (current() && url === firstPhoto) {
+                this.actions.solidPeopleRememberPhoto?.(url, blob);
+              }
+            },
+            this.runtime.host?.session
+          );
           if (!current()) {
             URL.revokeObjectURL(src);
             return;
           }
           profile.photoUrls.push(src);
-          this.data.profile.photoViews = profile.photoUrls.map((src) => ({
-            image: { src, alt: 'Photo of ' + this.data.profile.title }
+          if (url === firstPhoto && !this.actions.solidPeopleRememberPhoto) {
+            this.data.profile.portrait = { src, hidden: null };
+          }
+          const extra = profile.photoUrls.slice(1);
+          this.data.profile.photoViews = extra.map((item) => ({
+            image: { src: item, alt: 'Photo of ' + this.data.profile.title }
           }));
         }
         catch (error) {
@@ -88,6 +97,21 @@ export const profileDetails = {
       this.actions.solidPeopleShowProperties?.(subject);
       this.runtime.profile.values = values;
       this.runtime.profile.draftValues = { ...values };
+      // A second saved name is shown under its field, because changing the
+      // given or family name replaces it.
+      const otherNames = subject
+        ? this.api.profile.otherSavedNames(subject)
+        : { givenName: '', familyName: '' };
+      const alsoSaved = (value) =>
+        value
+          ? 'also saved: ' +
+            value.split('\n').join(', ') +
+            ' · changing this name replaces it'
+          : '';
+      this.data.profile.otherNames = {
+        givenName: alsoSaved(otherNames.givenName),
+        familyName: alsoSaved(otherNames.familyName)
+      };
       const addresses = subject
         ? this.api.profile.readAddresses?.(subject) || []
         : [];
@@ -140,7 +164,13 @@ export const profileDetails = {
       ]
         .filter(Boolean)
         .join('/');
-      this.data.profile.contactByline = [values.role, values.organization]
+      // Several organisation names, one per line, read as a list. An
+      // identifier saved as a name is not shown.
+      const organizations = (values.organization || '')
+        .split('\n')
+        .filter((name) => name && !/^(urn:|https?:\/\/)/iu.test(name))
+        .join(', ');
+      this.data.profile.contactByline = [values.role, organizations]
         .filter(Boolean)
         .join(' · ');
       this.data.profile.backgroundTiles = colourTiles(
@@ -189,11 +219,18 @@ export const profileDetails = {
         ...values,
         postal: addresses.map((row) => row.label).join('\n')
       };
+      const photoList = values.photos.split('\n').filter(Boolean);
+      const hasCachedPortrait = Boolean(this.data.profile.portrait?.src);
       Object.assign(this.data.profile, values, {
         visibility: { hidden: subject ? null : '' },
         photoViews: [],
         photoStatus: '',
-        photoAction: { hidden: values.photos ? null : '' },
+        photoAction: {
+          hidden:
+            photoList.length > 1 || (photoList.length === 1 && !hasCachedPortrait)
+              ? null
+              : ''
+        },
         linkActions: {
           hidden:
             this.runtime.host?.managed?.ready && !this.runtime.host.task
@@ -228,10 +265,28 @@ export const profileDetails = {
       this.runtime.profile.details.destroy();
     },
     hasProfileDetail(field, values) {
-      return Boolean(values[field.name]);
+      return (
+        field.name !== 'photos' &&
+        Boolean(this.actions.profileDetailValue(field, values))
+      );
     },
     profileDetail(field, values) {
-      return { label: field.label, value: values[field.name] };
+      return {
+        label: field.label,
+        value: this.actions.profileDetailValue(field, values)
+      };
+    },
+    // An organisation is shown by name. An identifier saved as its name by
+    // an earlier People build is left out.
+    profileDetailValue(field, values) {
+      const value = values[field.name] || '';
+      if (field.name !== 'organization') {
+        return value;
+      }
+      return value
+        .split('\n')
+        .filter((name) => !/^(urn:|https?:\/\/)/iu.test(name.trim()))
+        .join('\n');
     }
   }
 };

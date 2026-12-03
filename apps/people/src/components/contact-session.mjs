@@ -370,6 +370,7 @@ export const solidPeopleSession = {
         this.runtime.solidPeopleExtraBooks = new Map();
         this.runtime.solidPeopleTemporaryBooks = new Set();
         this.runtime.linkedBook = null;
+        this.runtime.solidPeopleStoreSynced = false;
         const store = await this.api.openCollection('contacts', {
           scalarPredicates: this.api.scalarPredicates,
           localKey: key
@@ -395,6 +396,7 @@ export const solidPeopleSession = {
             this.actions.solidPeopleSyncBook(book);
           }
         }
+        this.actions.solidPeopleSyncLocalStore?.();
       };
       window.addEventListener('online', this.runtime.solidPeopleRetry);
       this.runtime.solidPeopleRetry();
@@ -409,6 +411,9 @@ export const solidPeopleSession = {
           this.actions.refreshPeople();
         }
         this.runtime.solidPeopleRetry();
+        if (location.hash.startsWith('#solid-person/')) {
+          await this.actions.solidPeopleRoute();
+        }
         this.runtime.host.message(
           'Connected. Choose Sync with Solid to attach your address book.'
         );

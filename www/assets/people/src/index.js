@@ -1,5 +1,5 @@
-import { G as requireSingleReference, H as applyProfileEdits, f as fields, e as readProfile, I as contactWebIds, J as scalarPredicates, x as componentSources4$1, q as shell, s as solidListDetails, K as validProfileInput, L as contactListLabel, b as profileLabel, M as isPerson, D as recoverCollection, E as openCollection, u as solidToolbar, v as solidDialog } from '../../shared/ui.js';
-import { p as prefixes, m as many, v as valueAt, o as oldm$1, i as idOf, H as rdf, c as loadDocument, S as StateGraph, n as named, J as documentUrl, N as loadContainerMetadata, K as parentContainer, O as metadataState, d as saveDocument, F as sameGraph, b as literal, h as httpUrl, am as describeRecipient, ak as ownedQuads, ac as readRecipient, s as sameTerm, l as local, a7 as reportedWriteAccess, a as apps, Q as xsd, g as prepareDefinition, ae as AppState, an as recipientId, $ as selectRecipientCapability, a1 as stateRoot, y as exposeDefinition } from '../../shared/data.js';
+import { H as requireSingleReference, I as applyProfileEdits, f as fields, e as readProfile, J as contactWebIds, K as scalarPredicates, y as componentSources4$1, t as shell, s as solidListDetails, L as validProfileInput, M as contactSortKey, N as contactListLabel, b as profileLabel, O as isPerson, E as recoverCollection, F as openCollection, v as solidToolbar, w as solidDialog, A as solidConfirm } from '../../shared/ui.js';
+import { p as prefixes, m as many, v as valueAt, o as oldm$1, i as idOf, H as rdf, c as loadDocument, S as StateGraph, n as named, J as documentUrl, N as loadContainerMetadata, K as parentContainer, O as metadataState, d as saveDocument, F as sameGraph, b as literal, h as httpUrl, am as describeRecipient, ak as ownedQuads, ac as readRecipient, T as strongETag, an as acceptsN3Patch, s as sameTerm, Y as copyDocument, Z as saveLinkMetadata, l as local, a7 as reportedWriteAccess, a as apps, Q as xsd, g as prepareDefinition, ae as AppState, ao as recipientId, $ as selectRecipientCapability, a1 as stateRoot, y as exposeDefinition } from '../../shared/data.js';
 import { d as discoverRegisteredResources, r as registeredResourceLabel, l as loadRegisteredResource } from '../../shared/collection-discovery.js';
 import { p as profileDefaults, r as readDraft, w as writeDraft, a as profileView, b as profileComponents, c as profileSources } from '../../shared/profile.js';
 
@@ -306,7 +306,7 @@ async function importLinkedCard(book, row, session) {
     throw new Error('people: Connect the account that owns this import.');
   }
   const root = await session.perform(() =>
-    loadDocument(session.client, book.url)
+    loadDocument(session.client, book.url, { cache: 'no-cache' })
   );
   const source = new StateGraph(root.source, root.url);
   const indexes = source.values(named(book.id), v$1 + 'nameEmailIndex');
@@ -319,7 +319,9 @@ async function importLinkedCard(book, row, session) {
   const url = new URL('contact-' + row.key + '.ttl', root.url).href;
   const id = url + '#this';
   const added = await session.perform(async () => {
-    const index = await loadDocument(session.client, indexUrl);
+    const index = await loadDocument(session.client, indexUrl, {
+      cache: 'reload'
+    });
     const graph = new StateGraph(index.source, index.url);
     if (
       graph
@@ -329,7 +331,8 @@ async function importLinkedCard(book, row, session) {
       return false;
     }
     const target = await loadDocument(session.client, url, {
-      allowMissing: true
+      allowMissing: true,
+      cache: 'reload'
     });
     const card = importedCard(row, id);
     const description = await loadContainerMetadata(
@@ -343,14 +346,32 @@ async function importLinkedCard(book, row, session) {
       );
     }
     if (target.missing) {
-      await saveDocument(session.client, { ...target, graph: card });
+      await saveDocument(
+        session.client,
+        { ...target, graph: card },
+        { cache: 'reload' }
+      );
     }
     else if (!sameGraph(target.source, card.write(), url)) {
       throw new Error('people: A different contact already uses this ID.');
     }
     graph.add(named(id), v$1 + 'inAddressBook', named(book.id));
     graph.add(named(id), v$1 + 'fn', literal(row.label));
-    await saveDocument(session.client, { ...index, graph });
+    const savedIndex = await saveDocument(
+      session.client,
+      { ...index, graph },
+      { cache: 'reload' }
+    );
+    if (book.cache) {
+      await book.cache(indexUrl).save(savedIndex.source);
+      if (book.openedSources && !(await book.cache('draft:' + indexUrl).load())) {
+        for (const memberId of [...book.openedSources.keys()]) {
+          if (documentUrl(memberId) === indexUrl) {
+            book.openedSources.set(memberId, savedIndex.source);
+          }
+        }
+      }
+    }
     return true;
   });
   return { id, added };
@@ -411,7 +432,9 @@ async function createBookGroup(book, name, key, session) {
   }
   const v = prefixes.vcard;
   await session.perform(async () => {
-    const root = await loadDocument(session.client, book.id);
+    const root = await loadDocument(session.client, book.id, {
+      cache: 'no-cache'
+    });
     const indexes = new StateGraph(root.source, root.url).values(
       named(book.id),
       v + 'groupIndex'
@@ -422,7 +445,9 @@ async function createBookGroup(book, name, key, session) {
       );
     }
     const indexUrl = documentUrl(indexes[0]?.id || book.id);
-    const index = await loadDocument(session.client, indexUrl);
+    const index = await loadDocument(session.client, indexUrl, {
+      cache: 'reload'
+    });
     const graph = new StateGraph(index.source, indexUrl);
     const url = new URL('group-' + key + '.ttl', root.url).href;
     const group = named(url + '#this');
@@ -433,16 +458,26 @@ async function createBookGroup(book, name, key, session) {
       target.add(group, v + 'fn', literal(name));
     }
     const existing = await loadDocument(session.client, url, {
-      allowMissing: true
+      allowMissing: true,
+      cache: 'reload'
     });
     if (existing.missing) {
-      await saveDocument(session.client, { ...existing, graph: data });
+      await saveDocument(
+        session.client,
+        { ...existing, graph: data },
+        { cache: 'reload' }
+      );
     }
     else if (!sameGraph(existing.source, data.write(), url)) {
       throw new Error('people: Another group already uses this document.');
     }
     if (!sameGraph(graph.write(), index.source, index.url)) {
-      await saveDocument(session.client, { ...index, graph });
+      const savedIndex = await saveDocument(
+        session.client,
+        { ...index, graph },
+        { cache: 'reload' }
+      );
+      await book.cache(indexUrl).save(savedIndex.source);
     }
   });
 }
@@ -644,6 +679,17 @@ function contactActions(person, addresses, subject, sources = []) {
   return rows;
 }
 
+// A person's organisation links, in both schema.org namespaces. People edits
+// them as one list, so a device sync keeps the newest list as a whole, like
+// the profile fields. Merging both copies would bring back a link the user
+// removed on another copy.
+const organizationLinkPredicates = [
+  'https://schema.org/',
+  'http://schema.org/'
+].flatMap((namespace) =>
+  ['worksFor', 'memberOf'].map((property) => namespace + property)
+);
+
 // The reference's organisation relation is represented by an explicit IRI.
 // Read both directions in existing data, including the demo's employee links.
 function organizationLinks(person) {
@@ -658,22 +704,41 @@ function organizationLinks(person) {
   ];
 }
 
-function applyOrganizationLink(person, organization) {
-  if (organization === undefined) {
-    return;
-  }
-  if (organization && !/^(https?:\/\/|urn:)/u.test(organization)) {
-    throw new Error('people: Choose an organisation entity.');
-  }
-  const predicate = 'https://schema.org/worksFor';
-  if (organization) {
-    const previous = many(valueAt(person, predicate));
-    if (!previous.some((value) => idOf(value) === organization)) {
-      person.graph.set(person.id, predicate, [
-        ...previous,
-        person.graph.addNamedNode(organization)
-      ]);
+// The person's organisations as edited. Each listed organisation is linked
+// with schema:worksFor unless it already is. The links to the organisations
+// the user removed go, in both directions and namespaces. Links to other
+// organisations stay.
+function applyOrganizationLinks(person, listed = [], removed = []) {
+  for (const organization of listed) {
+    if (!/^(https?:\/\/|urn:)/u.test(organization)) {
+      throw new Error('people: Choose an organisation entity.');
     }
+  }
+  const dropped = removed.filter((id) => !listed.includes(id));
+  for (const namespace of ['https://schema.org/', 'http://schema.org/']) {
+    for (const property of ['worksFor', 'memberOf']) {
+      const predicate = namespace + property;
+      const values = many(valueAt(person, predicate));
+      const kept = values.filter((value) => !dropped.includes(idOf(value)));
+      if (kept.length === values.length) {
+        continue;
+      }
+      if (kept.length) {
+        person.graph.set(person.id, predicate, kept);
+      }
+      else {
+        person.graph.delete(person.id, predicate);
+      }
+    }
+  }
+  const linked = organizationLinks(person);
+  const missing = listed.filter((id) => !linked.includes(id));
+  if (missing.length) {
+    const predicate = 'https://schema.org/worksFor';
+    person.graph.set(person.id, predicate, [
+      ...many(valueAt(person, predicate)),
+      ...missing.map((id) => person.graph.addNamedNode(id))
+    ]);
   }
 }
 
@@ -984,6 +1049,7 @@ async function updatePeopleIndex({
   person,
   read,
   deleting,
+  singleFileBook,
   card,
   tombstone,
   name,
@@ -995,7 +1061,7 @@ async function updatePeopleIndex({
     const index = indexDoc.graph;
     if (
       deleting &&
-      (indexDoc === card ||
+      ((!singleFileBook && indexDoc === card) ||
         indexDoc === tombstone ||
         index
           .values(person, v + 'inAddressBook')
@@ -1011,6 +1077,13 @@ async function updatePeopleIndex({
         remove(index, person, v + 'inAddressBook', owner);
         if (indexDoc.url !== card.url) {
           index.set(person, v + 'fn');
+        }
+        else if (singleFileBook) {
+          index.set(
+            person,
+            prefixes.lm + 'deleted',
+            literal('Deleted by the user')
+          );
         }
         continue;
       }
@@ -1058,7 +1131,7 @@ async function prepareBookChange(
     const url = documentUrl(iri);
     if (!documents.has(url)) {
       const doc = await session.perform(() =>
-        loadDocument(session.client, url)
+        loadDocument(session.client, url, { cache: 'reload' })
       );
       documents.set(url, { ...doc, graph: new StateGraph(doc.source, url) });
     }
@@ -1069,26 +1142,38 @@ async function prepareBookChange(
   const baseline = draft
     ? await book.cache(card.url).load()
     : book.openedSources.get(id);
-  if (!baseline || !sameGraph(baseline, card.source, card.url)) {
+  if (
+    !deleting &&
+    (!baseline || !sameGraph(baseline, card.source, card.url))
+  ) {
     throw new Error(
       'people: Reopen or synchronize the card before changing its indexed fields.'
     );
   }
   const person = named(id);
-  const current = draft
+  const current = deleting
     ? oldm
         .context({ prefixes })
-        .parse(baseline, card.url, 'text/turtle')
+        .parse(card.source, card.url, 'text/turtle')
         .get(id)
-    : book.cards.get(id);
+    : draft
+      ? oldm
+          .context({ prefixes })
+          .parse(baseline, card.url, 'text/turtle')
+          .get(id)
+      : book.cards.get(id);
   const profile = readProfile(current);
   const owner = named(book.id);
   const root = (await read(owner.id)).graph;
   const groups = [];
   const indexUrls = new Set();
-  const tombstone = deleting
-    ? await prepareTombstone(book, card, id, profile, session, documents)
-    : null;
+  const singleFileBook = Boolean(
+    deleting && card.url === documentUrl(book.id)
+  );
+  const tombstone =
+    deleting && !singleFileBook
+      ? await prepareTombstone(book, card, id, profile, session, documents)
+      : null;
   const { webId, ...fields } = edits;
   const nameChanged = edits.name !== undefined && edits.name !== profile.name;
   const identityChanged = webId !== undefined && webId !== profile.webId;
@@ -1116,6 +1201,7 @@ async function prepareBookChange(
       person,
       read,
       deleting,
+      singleFileBook,
       card,
       tombstone,
       name: edits.name,
@@ -1247,10 +1333,41 @@ async function prepareBookChange(
       }
     }
   }
-  return { card, groups, documents, id, tombstone, indexUrls, choices, draft };
+  return {
+    card,
+    groups,
+    documents,
+    id,
+    deleting: Boolean(deleting),
+    tombstone,
+    indexUrls,
+    choices,
+    draft
+  };
 }
 
-async function confirmBookChange(book, plan, session) {
+// The documents a reviewed change would write without a version check: the
+// Pod gave no strong ETag, and for the tombstone also no Solid N3 Patch. The
+// user decides whether such unsafe writes may go ahead.
+function unsafeDocuments(plan) {
+  return [...plan.documents.values()].filter((doc) => {
+    if (doc.missing || strongETag(doc.etag)) {
+      return false;
+    }
+    if (doc === plan.tombstone && acceptsN3Patch(doc.acceptPatch)) {
+      return false;
+    }
+    return !sameGraph(doc.graph.write(), doc.source, doc.url);
+  });
+}
+
+// unsafeWrites: the user allowed writes without a version check.
+async function confirmBookChange(
+  book,
+  plan,
+  session,
+  { unsafeWrites = false } = {}
+) {
   if (!session || session.webId !== book.owner) {
     throw new Error(
       'people: Reconnect the address-book account before saving.'
@@ -1259,7 +1376,11 @@ async function confirmBookChange(book, plan, session) {
   await navigator.locks.request(book.lockName(plan.card.url), async () => {
     const latest = new Map();
     const drafts = book.cache('draft:' + plan.card.url);
-    if (((await drafts.load()) || '') !== (plan.draft || '')) {
+    if (
+      !plan.deleting &&
+      !plan.tombstone &&
+      ((await drafts.load()) || '') !== (plan.draft || '')
+    ) {
       throw new Error(
         'people: Synchronize the local card edit before updating its groups.'
       );
@@ -1280,7 +1401,10 @@ async function confirmBookChange(book, plan, session) {
     // Recheck the book and its indexes as well as the displayed groups.
     for (const doc of plan.documents.values()) {
       const remote = await session.perform(() =>
-        loadDocument(session.client, doc.url, { allowMissing: doc.missing })
+        loadDocument(session.client, doc.url, {
+          allowMissing: doc.missing,
+          cache: 'reload'
+        })
       );
       if (
         remote.missing !== doc.missing ||
@@ -1312,35 +1436,64 @@ async function confirmBookChange(book, plan, session) {
         : [...ordered, plan.card];
       for (const doc of writes) {
         const body = doc.graph.write();
-        if (!sameGraph(body, doc.source, doc.url)) {
+        if (sameGraph(body, doc.source, doc.url)) {
+          continue;
+        }
+        if (doc === plan.tombstone) {
           await session.perform(() =>
-            saveDocument(session.client, {
-              ...latest.get(doc.url),
-              graph: doc.graph
+            markCardDeleted(session.client, latest.get(doc.url), plan.card.url, {
+              unconditional: unsafeWrites
             })
           );
-          saved++;
-          await book.cache(doc.url).save(body);
         }
+        else {
+          await session.perform(() =>
+            saveDocument(
+              session.client,
+              {
+                ...latest.get(doc.url),
+                graph: doc.graph
+              },
+              { cache: 'reload', unconditional: unsafeWrites }
+            )
+          );
+        }
+        saved++;
+        await book.cache(doc.url).save(body);
       }
-      if (plan.draft) {
+      if (plan.draft || plan.tombstone || plan.deleting) {
         await drafts.save('');
         book.pendingCards.delete(plan.id);
       }
+      if (plan.tombstone || plan.deleting) {
+        await book.forgetNewCard(plan.id);
+      }
     }
     catch (error) {
-      throw new Error(
+      const reported = new Error(
         'people: ' +
           saved +
           ' document updates confirmed. Review again to finish. ' +
-          error.message
+          error.message,
+        { cause: error }
       );
+      reported.code = error.code;
+      throw reported;
     }
   });
   await book.open(session);
-  if (!plan.tombstone) {
+  if (!plan.tombstone && !plan.deleting) {
     await book.card(plan.id, session);
   }
+}
+
+// Folder descriptions (.meta) often have no ETag, so the deleted marker goes
+// through the shared link-metadata save: Solid N3 Patch where the Pod accepts
+// it, which sends only the new statement and needs no version check.
+async function markCardDeleted(client, metadata, cardUrl, { unconditional }) {
+  const draft = await copyDocument(metadata);
+  draft.graph.set(cardUrl, prefixes.lm + 'deleted', 'Deleted by the user');
+  await saveLinkMetadata(client, draft, { unconditional });
 }
 
 const vcard = prefixes.vcard;
@@ -1349,7 +1502,7 @@ const vcard = prefixes.vcard;
 // before the single-document collection synchronizer takes ownership.
 async function configuredAddressBook(session, url) {
   const doc = await session.perform(() =>
-    loadDocument(session.client, url, { allowMissing: true })
+    loadDocument(session.client, url, { allowMissing: true, cache: 'no-cache' })
   );
   const books = new Set();
   for (const subject of doc.graph.data) {
@@ -1400,7 +1553,9 @@ class LinkedAddressBook {
         // Read as the signed-in user, so a public card reports the user's
         // own access in WAC-Allow.
         ({ result: document, asUser } = await session.perform(() =>
-          session.sendAsUser((client) => loadDocument(client, url))
+          session.sendAsUser((client) =>
+            loadDocument(client, url, { cache: 'no-cache' })
+          )
         ));
       }
       catch (error) {
@@ -1552,17 +1707,23 @@ class LinkedAddressBook {
           }
         }
         await importLinkedCard(this, { key, graph, label }, session);
-        await navigator.locks.request(this.lockName('new-cards'), async () => {
-          const cache = this.cache('new-cards');
-          const pending = new StateGraph((await cache.load()) || '');
-          pending.set(named(id), apps + 'creationKey');
-          await cache.save(pending.write());
-          this.newCards.delete(id);
-        });
+        await this.forgetNewCard(id);
         const draft = await this.cache('draft:' + documentUrl(id)).load();
         this.rememberPending(id, documentUrl(id), source, draft);
       }
     );
+  }
+
+  // Stop creating a card on the Pod: it has been created, or it was deleted.
+  // A remembered creation key would otherwise bring the card back.
+  async forgetNewCard(id) {
+    await navigator.locks.request(this.lockName('new-cards'), async () => {
+      const cache = this.cache('new-cards');
+      const pending = new StateGraph((await cache.load()) || '');
+      pending.set(named(id), apps + 'creationKey');
+      await cache.save(pending.write());
+      this.newCards.delete(id);
+    });
   }
 
   async loadCachedCards() {
@@ -1694,7 +1855,11 @@ class LinkedAddressBook {
       }
       applyProfileEdits(person, regular, definitions);
       applyContactKinds(person, edits.contactKinds);
-      applyOrganizationLink(person, edits.organizationEntity);
+      applyOrganizationLinks(
+        person,
+        edits.organizationLinks,
+        edits.replacedOrganizations
+      );
       applyPersonIdentity(person, edits.personIdentity);
       let updated = await graph.write();
       if (webId !== undefined && webId !== profile.webId) {
@@ -1748,17 +1913,25 @@ class LinkedAddressBook {
         return false;
       }
       await session.perform(async () => {
-        const remote = await loadDocument(session.client, url);
+        // Bypass browser HTTP cache so a previous PUT cannot be compared
+        // against a stale cached GET response and trigger a false conflict.
+        const remote = await loadDocument(session.client, url, {
+          cache: 'reload'
+        });
         if (!sameGraph(remote.source, saved, url)) {
           if (!sameGraph(remote.source, baseline, url)) {
             throw new Error(
               'people: This card changed on the Pod. Your device edit is retained.'
             );
           }
-          await saveDocument(session.client, {
-            ...remote,
-            graph: new StateGraph(saved, url)
-          });
+          await saveDocument(
+            session.client,
+            {
+              ...remote,
+              graph: new StateGraph(saved, url)
+            },
+            { cache: 'reload' }
+          );
         }
       });
       return navigator.locks.request(lock, async () => {
@@ -1805,7 +1978,7 @@ const peoplePropertyDefinitions = [
   { name: 'http://xmlns.com/foaf/0.1/interest', label: 'Interest', scheme: 'http' }
 ].map(field => ({ ...field, predicates: [field.name] }));
 
-var card = "<div style=\"display:contents\"><div style=\"display: contents\">\n  <p\n    class=\"swb-empty solid-empty-text\"\n    data-simply-field=\"profile.empty\"\n    data-simply-transform=\"escape_html\"\n  >\n    No profile selected.\n  </p>\n  <article\n    class=\"swb-profile-card contact-card\"\n    hidden\n    data-simply-field=\"profile.visibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <section\n  class=\"swb-profile-details\"\n  data-simply-field=\"profile.detailsVisibility\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <div class=\"solid-people-card-head contact-head solid-record-head\">\n    <span\n    class=\"solid-people-card-picture contact-picture solid-record-picture\"\n    aria-hidden=\"true\"\n    data-simply-field=\"profile.pictureAttributes\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"class style\"\n  >\n    <span\n      data-simply-field=\"profile.initials\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n    <img\n      alt=\"\"\n      hidden\n      data-simply-field=\"profile.portrait\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"src hidden\"\n    />\n  </span>\n\n  <div class=\"contact-names solid-record-titles\">\n    <p\n      class=\"solid-context\"\n      data-simply-field=\"profile.contactKind\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <h2\n      class=\"swb-profile-title solid-section-title\"\n      data-simply-field=\"profile.title\"\n      data-simply-transform=\"escape_html\"\n    ></h2>\n    <p\n      class=\"contact-role solid-record-subtitle\"\n      data-simply-field=\"profile.contactByline\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <ul\n      class=\"solid-people-affiliations\"\n      data-simply-list=\"solidPeopleOrganizations\"\n    >\n      <template\n        ><li>\n          <a\n            class=\"swb-contact-select\"\n            data-simply-field=\"link\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"href data-person-id\"\n          >\n            <span\n              data-simply-field=\"label\"\n              data-simply-transform=\"escape_html\"\n            ></span>\n          </a></li\n      ></template>\n    </ul>\n    <p\n      class=\"contact-pronouns solid-record-aside\"\n      data-simply-field=\"profile.pronouns\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <p\n      class=\"solid-record-aside profile-sync\"\n      hidden\n      data-simply-field=\"profile.syncVisibility\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <span\n        class=\"solid-sync solid-sync-synced\"\n        role=\"status\"\n        data-simply-field=\"profile.syncAttributes\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"class\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-sync-icon\"\n          aria-hidden=\"true\"\n        >\n          <use\n            data-simply-field=\"profile.syncIcon\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"href\"\n          ></use>\n        </svg>\n        <span\n          class=\"solid-sync-text\"\n          data-simply-field=\"profile.syncText\"\n          data-simply-transform=\"escape_html\"\n        ></span>\n      </span>\n      <button\n        type=\"button\"\n        class=\"solid-button solid-button-quiet profile-discard\"\n        hidden\n        data-simply-command=\"swb_discardProfileDraft\"\n        data-simply-field=\"profile.discardVisibility\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n      >\n        discard changes\n      </button>\n    </p>\n  </div>\n</div>\n\n  <p\n    class=\"profile-public\"\n    hidden\n    data-simply-field=\"profile.publicVisibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#globe\"></use>\n    </svg>\n    <span\n      data-simply-field=\"profile.publicNotice\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n  </p>\n  <ul\n    class=\"solid-people-card-actions contact-actions solid-action-rows solid-list\"\n    data-simply-list=\"profile.contactActions\"\n  >\n    <template\n      ><li>\n        <a\n          class=\"solid-row\"\n          data-simply-field=\"link\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href target\"\n          ><span\n            data-simply-field=\"label\"\n            data-simply-transform=\"escape_html\"\n          ></span\n          ><small\n            class=\"solid-row-note\"\n            data-simply-field=\"value\"\n            data-simply-transform=\"escape_html\"\n          ></small\n          ><small\n            class=\"solid-row-note\"\n            data-simply-field=\"source\"\n            data-simply-transform=\"escape_html\"\n          ></small\n        ></a></li\n    ></template>\n  </ul>\n  <button\n    type=\"button\"\n    class=\"solid-tool solid-button\"\n    data-simply-command=\"swb_viewPhotos\"\n    data-simply-field=\"profile.photoAction\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n    hidden\n  >\n    View profile photos\n  </button>\n  <div class=\"swb-profile-photos\" data-simply-list=\"profile.photoViews\">\n    <template\n      ><img\n        data-simply-field=\"image\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"src alt\"\n        alt=\"\"\n    /></template>\n  </div>\n  <p\n    role=\"status\"\n    data-simply-field=\"profile.photoStatus\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n  <section class=\"contact-section solid-record-group solid-people-property-section\">\n    <h3 class=\"contact-heading solid-record-heading\">about</h3>\n    <dl\n      class=\"swb-profile-fields solid-properties\"\n      data-simply-list=\"profile.details\"\n    >\n      <template\n        ><div class=\"swb-profile-field solid-property\">\n          <dt\n            class=\"swb-profile-label\"\n            data-simply-field=\"label\"\n            data-simply-transform=\"escape_html\"\n          ></dt>\n          <dd\n            class=\"swb-profile-value\"\n            data-simply-field=\"value\"\n            data-simply-transform=\"escape_html\"\n          ></dd></div\n      ></template>\n    </dl>\n  </section>\n  <section class=\"contact-section solid-record-group solid-people-property-section\">\n    <h3 class=\"contact-heading solid-record-heading\">more</h3>\n    <dl\n      class=\"swb-profile-fields solid-properties\"\n      data-simply-list=\"solidPeoplePropertyDetails\"\n    >\n      <template\n        ><div class=\"swb-profile-field solid-property\">\n          <dt\n            data-simply-field=\"label\"\n            data-simply-transform=\"escape_html\"\n          ></dt>\n          <dd\n            class=\"swb-profile-value\"\n            data-simply-field=\"value\"\n            data-simply-transform=\"escape_html\"\n          ></dd></div\n      ></template>\n    </dl>\n  </section>\n  <p\n    class=\"swb-empty solid-empty-text\"\n    data-simply-field=\"profile.noDetails\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n  <details class=\"muze-solid-profile-source\">\n    <summary>Profile source</summary>\n    <p\n      class=\"swb-resource-url\"\n      data-simply-field=\"profile.id\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <p\n      class=\"swb-muted\"\n      data-simply-field=\"profile.sourceLabel\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </details>\n  <button\n    class=\"solid-tool solid-button muze-solid-profile-edit\"\n    data-simply-command=\"editProfile\"\n    hidden\n    data-simply-field=\"profile.editVisibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#edit\"></use>\n    </svg>\n    Edit profile\n  </button>\n</section>\n\n    <p\n      class=\"solid-caption\"\n      data-simply-field=\"profile.sourceLabel\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <div>\n      <section\n        hidden\n        data-simply-field=\"solidPeopleMemberSection\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n      >\n        <h3 class=\"contact-heading\">people</h3>\n        <p\n          class=\"solid-status\"\n          role=\"status\"\n          data-simply-field=\"solidPeopleMemberStatus\"\n          data-simply-transform=\"escape_html\"\n        ></p>\n        <ul class=\"solid-list\" data-simply-list=\"solidPeopleMembers\">\n          <template\n            ><li>\n              <a\n                class=\"solid-row swb-contact-select\"\n                data-simply-field=\"link\"\n                data-simply-transform=\"attributes\"\n                data-simply-attributes=\"href data-person-id\"\n              >\n                <span\n                  data-simply-field=\"label\"\n                  data-simply-transform=\"escape_html\"\n                ></span>\n                <small\n                  class=\"solid-row-note\"\n                  data-simply-field=\"role\"\n                  data-simply-transform=\"escape_html\"\n                ></small>\n              </a></li\n          ></template>\n        </ul>\n      </section>\n    </div>\n    <form\n      class=\"swb-profile-form solid-people-editor\"\n      hidden\n      data-simply-field=\"profile.formVisibility\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n      data-simply-command=\"saveProfile\"\n      data-simply-behavior=\"solidPeopleEditKeys\"\n    >\n      <header class=\"contact-head\">\n          <span\n    class=\"solid-people-card-picture contact-picture solid-record-picture\"\n    aria-hidden=\"true\"\n    data-simply-field=\"profile.pictureAttributes\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"class style\"\n  >\n    <span\n      data-simply-field=\"profile.initials\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n    <img\n      alt=\"\"\n      hidden\n      data-simply-field=\"profile.portrait\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"src hidden\"\n    />\n  </span>\n\n        <div class=\"contact-names\">\n          <p class=\"solid-context\">\n            editing\n            <span\n              data-simply-field=\"profile.contactKind\"\n              data-simply-transform=\"escape_html\"\n            ></span>\n          </p>\n          <h2\n            class=\"solid-section-title\"\n            data-simply-field=\"profile.name\"\n            data-simply-transform=\"escape_html\"\n          ></h2>\n          <p class=\"contact-edit-picture-actions\">\n            <button\n              type=\"button\"\n              class=\"contact-edit-add\"\n              data-simply-command=\"solidPeopleEditPhoto\"\n            >\n              <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n                <use href=\"../assets/feather-icons.svg#image\"></use>\n              </svg>\n              <span\n                data-simply-field=\"solidPeoplePhotoLabel\"\n                data-simply-transform=\"escape_html\"\n              ></span>\n            </button>\n            <button\n              type=\"button\"\n              class=\"contact-edit-add\"\n              data-simply-command=\"solidPeopleRemovePhoto\"\n            >\n              remove photo\n            </button>\n          </p>\n        </div>\n      </header>\n      <div class=\"contact-edit\">\n        <section class=\"contact-edit-group\">\n          <label class=\"contact-edit-line solid-label\"\n            ><span class=\"contact-edit-prop\">given name</span>\n            <input\n              class=\"contact-edit-value solid-control\"\n              name=\"givenName\"\n              data-simply-field=\"profile.givenName\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            />\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.givenName\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line solid-label\"\n            ><span class=\"contact-edit-prop\">family name</span>\n            <input\n              class=\"contact-edit-value solid-control\"\n              name=\"familyName\"\n              data-simply-field=\"profile.familyName\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            />\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.familyName\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">name</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"name\"\n              data-simply-field=\"profile.name\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.name\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">role</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"role\"\n              data-simply-field=\"profile.role\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.role\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">organisation</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"organization\"\n              data-simply-behavior=\"solidPeopleOrganizationInput\"\n              data-simply-field=\"profile.organization\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.organization\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <button\n            type=\"button\"\n            class=\"contact-edit-add\"\n            data-simply-command=\"solidPeopleOfferOrganization\"\n          >\n            choose organisation\n          </button>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">subject pronoun</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"subjectPronoun\"\n              data-simply-field=\"profile.subjectPronoun\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.subjectPronoun\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">object pronoun</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"objectPronoun\"\n              data-simply-field=\"profile.objectPronoun\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.objectPronoun\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">relative pronoun</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"relativePronoun\"\n              data-simply-field=\"profile.relativePronoun\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.relativePronoun\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n        </section>\n        <textarea\n          hidden\n          name=\"phone\"\n          data-simply-field=\"profile.phone\"\n        ></textarea>\n        <textarea\n          hidden\n          name=\"email\"\n          data-simply-field=\"profile.email\"\n        ></textarea>\n        <textarea\n          hidden\n          name=\"website\"\n          data-simply-field=\"profile.website\"\n        ></textarea>\n        <div data-simply-list=\"solidPeopleContactGroups\">\n          <template>\n            <section class=\"contact-edit-group\">\n              <h3\n                class=\"contact-heading\"\n                data-simply-field=\"label\"\n                data-simply-transform=\"escape_html\"\n              ></h3>\n              <div data-simply-list=\"rows\">\n                <template>\n                  <div class=\"contact-edit-line\">\n                    <label\n                      class=\"contact-edit-prop solid-select-wrap\"\n                      data-simply-field=\"kindControl\"\n                      data-simply-transform=\"attributes\"\n                      data-simply-attributes=\"hidden\"\n                    >\n                      <span class=\"swb-visually-hidden\">Contact type</span>\n                      <select\n                        class=\"solid-control solid-people-text-select\"\n                        data-simply-field=\"kind\"\n                        data-simply-command=\"solidPeopleContactKind\"\n                        data-simply-value=\":value.id\"\n                      >\n                        <option value=\"\">type</option>\n                        <option value=\"Work\">work</option>\n                        <option value=\"Home\">home</option>\n                        <option value=\"Cell\">mobile</option>\n                      </select>\n                      <span class=\"solid-chevron\" aria-hidden=\"true\"></span>\n                    </label>\n                    <label class=\"solid-people-value-label\">\n                      <span\n                        class=\"swb-visually-hidden\"\n                        data-simply-field=\"label\"\n                        data-simply-transform=\"escape_html\"\n                      ></span>\n                      <input\n                        class=\"contact-edit-value solid-people-contact-value\"\n                        data-simply-field=\"input\"\n                        data-simply-transform=\"attributes\"\n                        data-simply-attributes=\"value type inputmode\"\n                        data-simply-command=\"solidPeopleContactValue\"\n                        data-simply-immediate=\"true\"\n                        data-simply-value=\":value.id\"\n                      />\n                    </label>\n                    <button\n                      type=\"button\"\n                      class=\"solid-row-action contact-edit-remove\"\n                      data-simply-field=\"remove\"\n                      data-simply-transform=\"attributes\"\n                      data-simply-attributes=\"aria-label\"\n                      data-simply-value=\":value.id\"\n                      data-simply-command=\"solidPeopleRemoveValue\"\n                    >\n                      <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n                        <use href=\"../assets/feather-icons.svg#x\"></use>\n                      </svg>\n                    </button>\n                  </div>\n                </template>\n              </div>\n              <p\n                class=\"contact-edit-from solid-people-other-values\"\n                data-simply-field=\"otherValues\"\n                data-simply-transform=\"escape_html\"\n              ></p>\n              <button\n                type=\"button\"\n                class=\"contact-edit-add\"\n                data-simply-command=\"solidPeopleAddValue\"\n                data-simply-value=\":value.id\"\n              >\n                <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n                  <use href=\"../assets/feather-icons.svg#plus\"></use>\n                </svg>\n                <span\n                  data-simply-field=\"add\"\n                  data-simply-transform=\"escape_html\"\n                ></span>\n              </button>\n            </section>\n          </template>\n        </div>\n        <section class=\"contact-edit-group\">\n          <h3 class=\"contact-heading\">address</h3>\n          <div data-simply-list=\"profile.addresses\">\n            <template\n              ><fieldset class=\"solid-people-address\">\n                <legend\n                  data-simply-field=\"label\"\n                  data-simply-transform=\"escape_html\"\n                ></legend>\n                <label class=\"contact-edit-line\"\n                  ><span class=\"contact-edit-prop\">Street address</span>\n                  <input\n                    class=\"contact-edit-value\"\n                    name=\"street\"\n                    data-simply-field=\"street\"\n                    data-simply-command=\"swb_addressChanged\"\n                    data-simply-value=\":value.key\"\n                    data-simply-immediate=\"true\"\n                  />\n                </label>\n                <label class=\"contact-edit-line\"\n                  ><span class=\"contact-edit-prop\">City or town</span>\n                  <input\n                    class=\"contact-edit-value\"\n                    name=\"city\"\n                    data-simply-field=\"city\"\n                    data-simply-command=\"swb_addressChanged\"\n                    data-simply-value=\":value.key\"\n                    data-simply-immediate=\"true\"\n                  />\n                </label>\n                <label class=\"contact-edit-line\"\n                  ><span class=\"contact-edit-prop\">Region</span>\n                  <input\n                    class=\"contact-edit-value\"\n                    name=\"region\"\n                    data-simply-field=\"region\"\n                    data-simply-command=\"swb_addressChanged\"\n                    data-simply-value=\":value.key\"\n                    data-simply-immediate=\"true\"\n                  />\n                </label>\n                <label class=\"contact-edit-line\"\n                  ><span class=\"contact-edit-prop\">Postal code</span>\n                  <input\n                    class=\"contact-edit-value\"\n                    name=\"postalCode\"\n                    data-simply-field=\"postalCode\"\n                    data-simply-command=\"swb_addressChanged\"\n                    data-simply-value=\":value.key\"\n                    data-simply-immediate=\"true\"\n                  />\n                </label>\n                <label class=\"contact-edit-line\"\n                  ><span class=\"contact-edit-prop\">Country</span>\n                  <input\n                    class=\"contact-edit-value\"\n                    name=\"country\"\n                    data-simply-field=\"country\"\n                    data-simply-command=\"swb_addressChanged\"\n                    data-simply-value=\":value.key\"\n                    data-simply-immediate=\"true\"\n                  />\n                </label>\n                <button\n                  type=\"button\"\n                  class=\"contact-edit-add\"\n                  data-simply-command=\"swb_removeAddress\"\n                  data-simply-value=\":value.key\"\n                >\n                  Remove address\n                </button>\n              </fieldset></template\n            >\n          </div>\n          <button\n            type=\"button\"\n            class=\"contact-edit-add\"\n            data-simply-command=\"swb_addAddress\"\n          >\n            <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n              <use href=\"../assets/feather-icons.svg#plus\"></use>\n            </svg>\n            add address\n          </button>\n        </section>\n        <section class=\"contact-edit-group\">\n          <h3 class=\"contact-heading\">about</h3>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">birthday</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"birthday\"\n              data-simply-field=\"profile.birthday\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.birthday\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">nickname</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"nickname\"\n              data-simply-field=\"profile.nickname\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.nickname\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">note</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"notes\"\n              data-simply-field=\"profile.notes\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.notes\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n        </section>\n        <section class=\"contact-edit-group\">\n          <h3 class=\"contact-heading\">links</h3>\n          <textarea\n            hidden\n            name=\"webId\"\n            data-simply-field=\"profile.webId\"\n          ></textarea>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">photo URLs</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"photos\"\n              data-simply-field=\"profile.photos\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.photos\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">public contact WebIDs</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"publicContacts\"\n              data-simply-field=\"profile.publicContacts\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.publicContacts\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n        </section>\n        <button\n          type=\"button\"\n          class=\"contact-edit-add\"\n          hidden\n          data-simply-command=\"swb_chooseProfileLink\"\n          data-simply-value=\"publicContacts\"\n          data-simply-field=\"profile.linkActions\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          Choose from People…\n        </button>\n        <section class=\"contact-edit-group\">\n          <h3 class=\"contact-heading\">more</h3>\n          <div\n            class=\"solid-people-property-inputs\"\n            data-simply-list=\"solidPeoplePropertyInputs\"\n          >\n            <template\n              ><div class=\"contact-edit-line\">\n                <span class=\"solid-select-wrap\">\n                  <select\n                    class=\"contact-edit-prop solid-control solid-people-text-select\"\n                    aria-label=\"Property\"\n                    data-simply-command=\"solidPeoplePropertySelected\"\n                    data-simply-value=\":value.key\"\n                    data-simply-field=\"choice\"\n                  ></select>\n                  <span class=\"solid-chevron\" aria-hidden=\"true\"></span\n                ></span>\n                <input\n                  class=\"contact-edit-value\"\n                  aria-label=\"Value\"\n                  data-simply-field=\"value\"\n                  data-simply-command=\"solidPeoplePropertyChanged\"\n                  data-simply-immediate=\"true\"\n                  data-simply-value=\":value.key\"\n                />\n                <button\n                  type=\"button\"\n                  class=\"contact-edit-remove solid-row-action\"\n                  aria-label=\"Remove property\"\n                  data-simply-command=\"solidPeopleRemoveProperty\"\n                  data-simply-value=\":value.key\"\n                >\n                  ×\n                </button>\n              </div></template\n            >\n          </div>\n          <button\n            type=\"button\"\n            class=\"contact-edit-add\"\n            data-simply-command=\"solidPeopleAddProperty\"\n          >\n            + add property\n          </button>\n        </section>\n      </div>\n      <p\n        class=\"solid-caption\"\n        data-simply-field=\"profile.sourceLabel\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n      <p\n        class=\"solid-error\"\n        role=\"alert\"\n        data-simply-field=\"profile.error\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n      <button\n        type=\"button\"\n        class=\"solid-button\"\n        data-simply-command=\"cancelProfile\"\n        data-simply-field=\"profile.buttons\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"disabled\"\n      >\n        Discard draft\n      </button>\n    </form>\n  </article>\n</div>\n</div>";
+var card = "<div style=\"display:contents\"><div style=\"display: contents\">\n  <p\n    class=\"swb-empty solid-empty-text\"\n    data-simply-field=\"profile.empty\"\n    data-simply-transform=\"escape_html\"\n  >\n    No profile selected.\n  </p>\n  <article\n    class=\"swb-profile-card contact-card\"\n    hidden\n    data-simply-field=\"profile.visibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <section\n  class=\"swb-profile-details\"\n  data-simply-field=\"profile.detailsVisibility\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <div class=\"solid-people-card-head contact-head solid-record-head\">\n    <span\n    class=\"solid-people-card-picture contact-picture solid-record-picture\"\n    aria-hidden=\"true\"\n    data-simply-field=\"profile.pictureAttributes\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"class style\"\n  >\n    <span\n      data-simply-field=\"profile.initials\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n    <img\n      alt=\"\"\n      hidden\n      data-simply-field=\"profile.portrait\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"src hidden\"\n    />\n  </span>\n\n  <div class=\"contact-names solid-record-titles\">\n    <p\n      class=\"solid-context\"\n      data-simply-field=\"profile.contactKind\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <h2\n      class=\"swb-profile-title solid-section-title\"\n      data-simply-field=\"profile.title\"\n      data-simply-transform=\"escape_html\"\n    ></h2>\n    <p\n      class=\"contact-role solid-record-subtitle\"\n      data-simply-field=\"profile.contactByline\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <ul\n      class=\"solid-people-affiliations\"\n      data-simply-list=\"solidPeopleOrganizations\"\n    >\n      <template\n        ><li>\n          <a\n            class=\"swb-contact-select\"\n            data-simply-field=\"link\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"href data-person-id\"\n          >\n            <span\n              data-simply-field=\"label\"\n              data-simply-transform=\"escape_html\"\n            ></span>\n          </a></li\n      ></template>\n    </ul>\n    <p\n      class=\"contact-pronouns solid-record-aside\"\n      data-simply-field=\"profile.pronouns\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <p\n      class=\"solid-record-aside profile-sync\"\n      hidden\n      data-simply-field=\"profile.syncVisibility\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <span\n        class=\"solid-sync solid-sync-synced\"\n        role=\"status\"\n        data-simply-field=\"profile.syncAttributes\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"class\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-sync-icon\"\n          aria-hidden=\"true\"\n        >\n          <use\n            data-simply-field=\"profile.syncIcon\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"href\"\n          ></use>\n        </svg>\n        <span\n          class=\"solid-sync-text\"\n          data-simply-field=\"profile.syncText\"\n          data-simply-transform=\"escape_html\"\n        ></span>\n      </span>\n      <button\n        type=\"button\"\n        class=\"solid-button solid-button-quiet profile-discard\"\n        hidden\n        data-simply-command=\"swb_discardProfileDraft\"\n        data-simply-field=\"profile.discardVisibility\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n      >\n        discard changes\n      </button>\n    </p>\n  </div>\n</div>\n\n  <p\n    class=\"profile-public\"\n    hidden\n    data-simply-field=\"profile.publicVisibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#globe\"></use>\n    </svg>\n    <span\n      data-simply-field=\"profile.publicNotice\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n  </p>\n  <ul\n    class=\"solid-people-card-actions contact-actions solid-action-rows solid-list\"\n    data-simply-list=\"profile.contactActions\"\n  >\n    <template\n      ><li>\n        <a\n          class=\"solid-row\"\n          data-simply-field=\"link\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href target\"\n          ><span\n            data-simply-field=\"label\"\n            data-simply-transform=\"escape_html\"\n          ></span\n          ><small\n            class=\"solid-row-note\"\n            data-simply-field=\"value\"\n            data-simply-transform=\"escape_html\"\n          ></small\n          ><small\n            class=\"solid-row-note\"\n            data-simply-field=\"source\"\n            data-simply-transform=\"escape_html\"\n          ></small\n        ></a></li\n    ></template>\n  </ul>\n  <button\n    type=\"button\"\n    class=\"solid-tool solid-button\"\n    data-simply-command=\"swb_viewPhotos\"\n    data-simply-field=\"profile.photoAction\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n    hidden\n  >\n    View profile photos\n  </button>\n  <div class=\"swb-profile-photos\" data-simply-list=\"profile.photoViews\">\n    <template\n      ><img\n        data-simply-field=\"image\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"src alt\"\n        alt=\"\"\n    /></template>\n  </div>\n  <p\n    role=\"status\"\n    data-simply-field=\"profile.photoStatus\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n  <section class=\"contact-section solid-record-group solid-people-property-section\">\n    <h3 class=\"contact-heading solid-record-heading\">about</h3>\n    <dl\n      class=\"swb-profile-fields solid-properties\"\n      data-simply-list=\"profile.details\"\n    >\n      <template\n        ><div class=\"swb-profile-field solid-property\">\n          <dt\n            class=\"swb-profile-label\"\n            data-simply-field=\"label\"\n            data-simply-transform=\"escape_html\"\n          ></dt>\n          <dd\n            class=\"swb-profile-value\"\n            data-simply-field=\"value\"\n            data-simply-transform=\"escape_html\"\n          ></dd></div\n      ></template>\n    </dl>\n  </section>\n  <section class=\"contact-section solid-record-group solid-people-property-section\">\n    <h3 class=\"contact-heading solid-record-heading\">more</h3>\n    <dl\n      class=\"swb-profile-fields solid-properties\"\n      data-simply-list=\"solidPeoplePropertyDetails\"\n    >\n      <template\n        ><div class=\"swb-profile-field solid-property\">\n          <dt\n            data-simply-field=\"label\"\n            data-simply-transform=\"escape_html\"\n          ></dt>\n          <dd\n            class=\"swb-profile-value\"\n            data-simply-field=\"value\"\n            data-simply-transform=\"escape_html\"\n          ></dd></div\n      ></template>\n    </dl>\n  </section>\n  <p\n    class=\"swb-empty solid-empty-text\"\n    data-simply-field=\"profile.noDetails\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n  <details class=\"muze-solid-profile-source\">\n    <summary>Profile source</summary>\n    <p\n      class=\"swb-resource-url\"\n      data-simply-field=\"profile.id\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <p\n      class=\"swb-muted\"\n      data-simply-field=\"profile.sourceLabel\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </details>\n  <button\n    class=\"solid-tool solid-button muze-solid-profile-edit\"\n    data-simply-command=\"editProfile\"\n    hidden\n    data-simply-field=\"profile.editVisibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n      <use href=\"../assets/feather-icons.svg#edit\"></use>\n    </svg>\n    Edit profile\n  </button>\n</section>\n\n    <div>\n      <section\n        hidden\n        data-simply-field=\"solidPeopleMemberSection\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n      >\n        <h3 class=\"contact-heading\">people</h3>\n        <p\n          class=\"solid-status\"\n          role=\"status\"\n          data-simply-field=\"solidPeopleMemberStatus\"\n          data-simply-transform=\"escape_html\"\n        ></p>\n        <ul class=\"solid-list\" data-simply-list=\"solidPeopleMembers\">\n          <template\n            ><li>\n              <a\n                class=\"solid-row swb-contact-select\"\n                data-simply-field=\"link\"\n                data-simply-transform=\"attributes\"\n                data-simply-attributes=\"href data-person-id\"\n              >\n                <span\n                  data-simply-field=\"label\"\n                  data-simply-transform=\"escape_html\"\n                ></span>\n                <small\n                  class=\"solid-row-note\"\n                  data-simply-field=\"role\"\n                  data-simply-transform=\"escape_html\"\n                ></small>\n              </a></li\n          ></template>\n        </ul>\n      </section>\n    </div>\n    <form\n      class=\"swb-profile-form solid-people-editor\"\n      autocomplete=\"off\"\n      hidden\n      data-simply-field=\"profile.formVisibility\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n      data-simply-command=\"saveProfile\"\n      data-simply-behavior=\"solidPeopleEditKeys\"\n    >\n      <header class=\"contact-head\">\n          <span\n    class=\"solid-people-card-picture contact-picture solid-record-picture\"\n    aria-hidden=\"true\"\n    data-simply-field=\"profile.pictureAttributes\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"class style\"\n  >\n    <span\n      data-simply-field=\"profile.initials\"\n      data-simply-transform=\"escape_html\"\n    ></span>\n    <img\n      alt=\"\"\n      hidden\n      data-simply-field=\"profile.portrait\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"src hidden\"\n    />\n  </span>\n\n        <div class=\"contact-names\">\n          <p class=\"solid-context\">\n            editing\n            <span\n              data-simply-field=\"profile.contactKind\"\n              data-simply-transform=\"escape_html\"\n            ></span>\n          </p>\n          <h2\n            class=\"solid-section-title\"\n            data-simply-field=\"profile.name\"\n            data-simply-transform=\"escape_html\"\n          ></h2>\n          <p class=\"contact-edit-picture-actions\">\n            <button\n              type=\"button\"\n              class=\"contact-edit-add\"\n              data-simply-command=\"solidPeopleEditPhoto\"\n            >\n              <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n                <use href=\"../assets/feather-icons.svg#image\"></use>\n              </svg>\n              <span\n                data-simply-field=\"solidPeoplePhotoLabel\"\n                data-simply-transform=\"escape_html\"\n              ></span>\n            </button>\n            <button\n              type=\"button\"\n              class=\"contact-edit-add\"\n              data-simply-command=\"solidPeopleRemovePhoto\"\n            >\n              remove photo\n            </button>\n          </p>\n        </div>\n      </header>\n      <div class=\"contact-edit\">\n        <section class=\"contact-edit-group\">\n          <label class=\"contact-edit-line solid-label\"\n            ><span class=\"contact-edit-prop\">given name</span>\n            <input\n              class=\"contact-edit-value solid-control\"\n              name=\"givenName\"\n              data-simply-field=\"profile.givenName\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            />\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.givenName\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n            <small\n              class=\"contact-edit-from\"\n              data-simply-field=\"profile.otherNames.givenName\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line solid-label\"\n            ><span class=\"contact-edit-prop\">family name</span>\n            <input\n              class=\"contact-edit-value solid-control\"\n              name=\"familyName\"\n              data-simply-field=\"profile.familyName\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            />\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.familyName\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n            <small\n              class=\"contact-edit-from\"\n              data-simply-field=\"profile.otherNames.familyName\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">name</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"name\"\n              data-simply-field=\"profile.name\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.name\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">WebID</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"webId\"\n              inputmode=\"url\"\n              placeholder=\"https://example.pod/profile/card#me\"\n              data-simply-field=\"profile.webId\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.webId\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">role</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"role\"\n              data-simply-field=\"profile.role\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.role\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <ul\n            class=\"solid-people-org-rows\"\n            aria-label=\"Organisations\"\n            data-simply-list=\"solidPeopleOrganizationRows\"\n          >\n            <template\n              ><li class=\"contact-edit-line\">\n                <span class=\"contact-edit-prop\">organisation</span>\n                <span\n                  class=\"contact-edit-text solid-people-org-name\"\n                  data-simply-field=\"label\"\n                  data-simply-transform=\"escape_html\"\n                ></span>\n                <button\n                  type=\"button\"\n                  class=\"solid-row-action contact-edit-remove\"\n                  data-simply-field=\"remove\"\n                  data-simply-transform=\"attributes\"\n                  data-simply-attributes=\"aria-label\"\n                  data-simply-value=\":value.key\"\n                  data-simply-command=\"solidPeopleRemoveOrganization\"\n                >\n                  <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n                    <use href=\"../assets/feather-icons.svg#x\"></use>\n                  </svg>\n                </button></li\n            ></template>\n          </ul>\n          <div class=\"contact-edit-line solid-people-org-field\">\n            <label\n              class=\"contact-edit-prop\"\n              for=\"solid-people-org-input\"\n            >add organisation</label>\n            <div class=\"solid-people-org-control\">\n              <input\n                id=\"solid-people-org-input\"\n                type=\"text\"\n                class=\"contact-edit-value\"\n                name=\"solidPeopleOrgField\"\n                autocomplete=\"one-time-code\"\n                autocorrect=\"off\"\n                spellcheck=\"false\"\n                role=\"combobox\"\n                aria-autocomplete=\"list\"\n                aria-controls=\"solid-people-org-suggestions\"\n                aria-expanded=\"false\"\n                data-simply-behavior=\"solidPeopleOrganizationInput\"\n                data-simply-field=\"solidPeopleOrgAddText\"\n                data-simply-command=\"solidPeopleOrganizationChanged\"\n                data-simply-immediate=\"true\"\n              />\n              <div\n                class=\"solid-people-org-suggestions\"\n                tabindex=\"-1\"\n                hidden\n                data-simply-field=\"solidPeopleOrgListVisibility\"\n                data-simply-transform=\"attributes\"\n                data-simply-attributes=\"hidden\"\n              >\n                <ul\n                  id=\"solid-people-org-suggestions\"\n                  role=\"listbox\"\n                  aria-label=\"Known organisations\"\n                  data-simply-list=\"solidPeopleOrganizationSuggestions\"\n                >\n                  <template>\n                    <li role=\"presentation\">\n                      <button\n                        type=\"button\"\n                        role=\"option\"\n                        class=\"solid-menu-item solid-people-org-option\"\n                        tabindex=\"-1\"\n                        data-simply-command=\"solidPeoplePickOrganization\"\n                        data-simply-value=\":value.key\"\n                        data-simply-field=\"option\"\n                        data-simply-transform=\"attributes\"\n                        data-simply-attributes=\"id aria-selected\"\n                      >\n                        <span\n                          data-simply-field=\"label\"\n                          data-simply-transform=\"escape_html\"\n                        ></span>\n                      </button>\n                    </li>\n                  </template>\n                </ul>\n              </div>\n            </div>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.organization\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </div>\n          <button\n            type=\"button\"\n            class=\"contact-edit-add\"\n            data-simply-command=\"solidPeopleOfferOrganization\"\n          >\n            <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n              <use href=\"../assets/feather-icons.svg#list\"></use>\n            </svg>\n            choose from list\n          </button>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">subject pronoun</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"subjectPronoun\"\n              data-simply-field=\"profile.subjectPronoun\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.subjectPronoun\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">object pronoun</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"objectPronoun\"\n              data-simply-field=\"profile.objectPronoun\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.objectPronoun\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">relative pronoun</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"relativePronoun\"\n              data-simply-field=\"profile.relativePronoun\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.relativePronoun\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n        </section>\n        <textarea\n          hidden\n          name=\"phone\"\n          data-simply-field=\"profile.phone\"\n        ></textarea>\n        <textarea\n          hidden\n          name=\"email\"\n          data-simply-field=\"profile.email\"\n        ></textarea>\n        <textarea\n          hidden\n          name=\"website\"\n          data-simply-field=\"profile.website\"\n        ></textarea>\n        <div data-simply-list=\"solidPeopleContactGroups\">\n          <template>\n            <section class=\"contact-edit-group\">\n              <h3\n                class=\"contact-heading\"\n                data-simply-field=\"label\"\n                data-simply-transform=\"escape_html\"\n              ></h3>\n              <div data-simply-list=\"rows\">\n                <template>\n                  <div class=\"contact-edit-line\">\n                    <label\n                      class=\"contact-edit-prop solid-select-wrap\"\n                      data-simply-field=\"kindControl\"\n                      data-simply-transform=\"attributes\"\n                      data-simply-attributes=\"hidden\"\n                    >\n                      <span class=\"swb-visually-hidden\">Contact type</span>\n                      <select\n                        class=\"solid-control solid-people-text-select\"\n                        data-simply-field=\"kind\"\n                        data-simply-command=\"solidPeopleContactKind\"\n                        data-simply-value=\":value.id\"\n                      >\n                        <option value=\"\">type</option>\n                        <option value=\"Work\">work</option>\n                        <option value=\"Home\">home</option>\n                        <option value=\"Cell\">mobile</option>\n                      </select>\n                      <span class=\"solid-chevron\" aria-hidden=\"true\"></span>\n                    </label>\n                    <label class=\"solid-people-value-label\">\n                      <span\n                        class=\"swb-visually-hidden\"\n                        data-simply-field=\"label\"\n                        data-simply-transform=\"escape_html\"\n                      ></span>\n                      <input\n                        class=\"contact-edit-value solid-people-contact-value\"\n                        data-simply-field=\"input\"\n                        data-simply-transform=\"attributes\"\n                        data-simply-attributes=\"value type inputmode\"\n                        data-simply-command=\"solidPeopleContactValue\"\n                        data-simply-immediate=\"true\"\n                        data-simply-value=\":value.id\"\n                      />\n                    </label>\n                    <button\n                      type=\"button\"\n                      class=\"solid-row-action contact-edit-remove\"\n                      data-simply-field=\"remove\"\n                      data-simply-transform=\"attributes\"\n                      data-simply-attributes=\"aria-label\"\n                      data-simply-value=\":value.id\"\n                      data-simply-command=\"solidPeopleRemoveValue\"\n                    >\n                      <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n                        <use href=\"../assets/feather-icons.svg#x\"></use>\n                      </svg>\n                    </button>\n                  </div>\n                </template>\n              </div>\n              <p\n                class=\"contact-edit-from solid-people-other-values\"\n                data-simply-field=\"otherValues\"\n                data-simply-transform=\"escape_html\"\n              ></p>\n              <button\n                type=\"button\"\n                class=\"contact-edit-add\"\n                data-simply-command=\"solidPeopleAddValue\"\n                data-simply-value=\":value.id\"\n              >\n                <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n                  <use href=\"../assets/feather-icons.svg#plus\"></use>\n                </svg>\n                <span\n                  data-simply-field=\"add\"\n                  data-simply-transform=\"escape_html\"\n                ></span>\n              </button>\n            </section>\n          </template>\n        </div>\n        <section class=\"contact-edit-group\">\n          <h3 class=\"contact-heading\">address</h3>\n          <div data-simply-list=\"profile.addresses\">\n            <template\n              ><fieldset class=\"solid-people-address\">\n                <legend\n                  data-simply-field=\"label\"\n                  data-simply-transform=\"escape_html\"\n                ></legend>\n                <label class=\"contact-edit-line\"\n                  ><span class=\"contact-edit-prop\">Street address</span>\n                  <input\n                    class=\"contact-edit-value\"\n                    name=\"street\"\n                    autocomplete=\"one-time-code\"\n                    data-simply-field=\"street\"\n                    data-simply-command=\"swb_addressChanged\"\n                    data-simply-value=\":value.key\"\n                    data-simply-immediate=\"true\"\n                  />\n                </label>\n                <label class=\"contact-edit-line\"\n                  ><span class=\"contact-edit-prop\">City or town</span>\n                  <input\n                    class=\"contact-edit-value\"\n                    name=\"city\"\n                    autocomplete=\"one-time-code\"\n                    data-simply-field=\"city\"\n                    data-simply-command=\"swb_addressChanged\"\n                    data-simply-value=\":value.key\"\n                    data-simply-immediate=\"true\"\n                  />\n                </label>\n                <label class=\"contact-edit-line\"\n                  ><span class=\"contact-edit-prop\">Region</span>\n                  <input\n                    class=\"contact-edit-value\"\n                    name=\"region\"\n                    autocomplete=\"one-time-code\"\n                    data-simply-field=\"region\"\n                    data-simply-command=\"swb_addressChanged\"\n                    data-simply-value=\":value.key\"\n                    data-simply-immediate=\"true\"\n                  />\n                </label>\n                <label class=\"contact-edit-line\"\n                  ><span class=\"contact-edit-prop\">Postal code</span>\n                  <input\n                    class=\"contact-edit-value\"\n                    name=\"postalCode\"\n                    autocomplete=\"one-time-code\"\n                    data-simply-field=\"postalCode\"\n                    data-simply-command=\"swb_addressChanged\"\n                    data-simply-value=\":value.key\"\n                    data-simply-immediate=\"true\"\n                  />\n                </label>\n                <label class=\"contact-edit-line\"\n                  ><span class=\"contact-edit-prop\">Country</span>\n                  <input\n                    class=\"contact-edit-value\"\n                    name=\"country\"\n                    autocomplete=\"one-time-code\"\n                    data-simply-field=\"country\"\n                    data-simply-command=\"swb_addressChanged\"\n                    data-simply-value=\":value.key\"\n                    data-simply-immediate=\"true\"\n                  />\n                </label>\n                <button\n                  type=\"button\"\n                  class=\"contact-edit-add\"\n                  data-simply-command=\"swb_removeAddress\"\n                  data-simply-value=\":value.key\"\n                >\n                  Remove address\n                </button>\n              </fieldset></template\n            >\n          </div>\n          <button\n            type=\"button\"\n            class=\"contact-edit-add\"\n            data-simply-command=\"swb_addAddress\"\n          >\n            <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n              <use href=\"../assets/feather-icons.svg#plus\"></use>\n            </svg>\n            add address\n          </button>\n        </section>\n        <section class=\"contact-edit-group\">\n          <h3 class=\"contact-heading\">about</h3>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">birthday</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"birthday\"\n              data-simply-field=\"profile.birthday\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.birthday\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">nickname</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"nickname\"\n              data-simply-field=\"profile.nickname\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.nickname\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">note</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"notes\"\n              data-simply-field=\"profile.notes\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.notes\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n        </section>\n        <section class=\"contact-edit-group\">\n          <h3 class=\"contact-heading\">links</h3>\n          <textarea\n            hidden\n            name=\"photos\"\n            data-simply-field=\"profile.photos\"\n          ></textarea>\n          <label class=\"contact-edit-line\">\n            <span class=\"contact-edit-prop\">public contact WebIDs</span>\n            <textarea\n              rows=\"1\"\n              class=\"contact-edit-value\"\n              name=\"publicContacts\"\n              data-simply-field=\"profile.publicContacts\"\n              data-simply-command=\"profileChanged\"\n              data-simply-immediate=\"true\"\n            ></textarea>\n            <small\n              class=\"contact-edit-from solid-people-other-values\"\n              data-simply-field=\"solidPeopleOtherValues.publicContacts\"\n              data-simply-transform=\"escape_html\"\n            ></small>\n          </label>\n        </section>\n        <button\n          type=\"button\"\n          class=\"contact-edit-add\"\n          hidden\n          data-simply-command=\"swb_chooseProfileLink\"\n          data-simply-value=\"publicContacts\"\n          data-simply-field=\"profile.linkActions\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          Choose from People…\n        </button>\n        <section class=\"contact-edit-group\">\n          <h3 class=\"contact-heading\">more</h3>\n          <div\n            class=\"solid-people-property-inputs\"\n            data-simply-list=\"solidPeoplePropertyInputs\"\n          >\n            <template\n              ><div class=\"contact-edit-line\">\n                <span class=\"solid-select-wrap\">\n                  <select\n                    class=\"contact-edit-prop solid-control solid-people-text-select\"\n                    aria-label=\"Property\"\n                    data-simply-command=\"solidPeoplePropertySelected\"\n                    data-simply-value=\":value.key\"\n                    data-simply-field=\"choice\"\n                  ></select>\n                  <span class=\"solid-chevron\" aria-hidden=\"true\"></span\n                ></span>\n                <input\n                  class=\"contact-edit-value\"\n                  aria-label=\"Value\"\n                  data-simply-field=\"value\"\n                  data-simply-command=\"solidPeoplePropertyChanged\"\n                  data-simply-immediate=\"true\"\n                  data-simply-value=\":value.key\"\n                />\n                <button\n                  type=\"button\"\n                  class=\"contact-edit-remove solid-row-action\"\n                  aria-label=\"Remove property\"\n                  data-simply-command=\"solidPeopleRemoveProperty\"\n                  data-simply-value=\":value.key\"\n                >\n                  ×\n                </button>\n              </div></template\n            >\n          </div>\n          <button\n            type=\"button\"\n            class=\"contact-edit-add\"\n            data-simply-command=\"solidPeopleAddProperty\"\n          >\n            + add property\n          </button>\n        </section>\n      </div>\n      <p\n        class=\"solid-caption\"\n        data-simply-field=\"profile.sourceLabel\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n      <p\n        class=\"solid-error\"\n        role=\"alert\"\n        data-simply-field=\"profile.error\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n      <div class=\"solid-actions solid-people-edit-footer\">\n        <button\n          type=\"button\"\n          class=\"solid-button\"\n          data-simply-command=\"cancelProfile\"\n          data-simply-field=\"profile.buttons\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"disabled\"\n        >\n          Discard draft\n        </button>\n        <button\n          type=\"button\"\n          class=\"solid-button\"\n          hidden\n          data-simply-command=\"remove\"\n          data-simply-field=\"solidPeopleRecordActions.deletion\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          Delete contact\n        </button>\n      </div>\n    </form>\n    <p\n      class=\"solid-caption\"\n      data-simply-field=\"profile.sourceLabel\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </article>\n</div>\n</div>";
 
 const solidPeopleEditor = {
   events: {
@@ -1878,7 +2051,10 @@ const solidPeopleEditor = {
             remove.click();
           }
         }
-        else if (['ArrowUp', 'ArrowDown'].includes(event.key)) {
+        else if (
+          ['ArrowUp', 'ArrowDown'].includes(event.key) &&
+          input.getAttribute('role') !== 'combobox'
+        ) {
           const inputs = [
             ...section.querySelectorAll('input.contact-edit-value')
           ];
@@ -1923,18 +2099,18 @@ const solidPeopleEditor = {
       this.data.solidPeopleContactGroups = [
         'phone',
         'email',
-        'website',
-        'webId'
+        'website'
       ].map((id) => ({
         id,
-        label: id === 'webId' ? 'same as' : id,
-        add: 'add ' + (id === 'webId' ? 'same as' : id),
+        label: id,
+        add: 'add ' + id,
         otherValues: this.data.solidPeopleOtherValues?.[id] || '',
         rows: values[id]
           .split('\n')
           .filter(Boolean)
           .map((value) => this.actions.solidPeopleValueRow(id, value))
       }));
+      this.actions.solidPeopleShowOrganizationRows(values);
     },
     solidPeopleValueRow(field, value) {
       return {
@@ -2034,9 +2210,17 @@ const solidPeopleEditor = {
           if (!other.node || other === entry) {
             continue;
           }
-          const value = this.api.readProfile(other.node, definitions)[
+          let value = this.api.readProfile(other.node, definitions)[
             field.name
           ];
+          // An identifier saved as an organisation name by an earlier
+          // build is not a name; it is not offered.
+          if (field.name === 'organization') {
+            value = value
+              .split('\n')
+              .filter((name) => !/^(urn:|https?:\/\/)/iu.test(name.trim()))
+              .join('\n');
+          }
           if (value && value !== values[field.name]) {
             lines.push(value + ' · ' + other.label);
           }
@@ -2080,16 +2264,6 @@ const solidPeopleEditor = {
         scope === this.actions.solidPeopleFilterKey() &&
         selected === this.runtime.selected;
       await this.actions.solidPeopleFlushSaves();
-      if (!current()) {
-        return;
-      }
-      try {
-        await this.actions.solidPeopleCommitOrganization();
-      }
-      catch (error) {
-        this.runtime.host.message(error);
-        return;
-      }
       if (!current()) {
         return;
       }
@@ -2149,13 +2323,21 @@ const solidPeopleEditor = {
       this.data.solidPeoplePhotoLabel = remaining.length
         ? 'change photo'
         : 'add photo';
+      const next = remaining[0];
+      const cached = next ? this.runtime.solidPeoplePhotos?.get(next) : null;
+      this.data.profile.portrait = cached
+        ? { src: cached, hidden: null }
+        : { src: null, hidden: '' };
+      if (next && !cached) {
+        this.actions.solidPeopleLoadPhoto?.(next);
+      }
     },
-    async solidPeopleEditPhoto(button) {
+    async solidPeopleEditPhoto() {
+      const host = this.runtime.host;
       if (this.data.profile.linkActions.hidden !== null) {
-        button.form.elements.photos.focus();
+        host.message('Connect through Workbench to choose a photo from Files.');
         return;
       }
-      const host = this.runtime.host;
       const subject = this.runtime.profile.subject;
       const owner = host.selectedWebId;
       const api = this.api.profile;
@@ -2164,10 +2346,28 @@ const solidPeopleEditor = {
           new URL('../files/', location.href).href,
           { webId: owner }
         );
+        const book =
+          this.runtime.solidPeopleEditingSource?.book ||
+          this.runtime.linkedBook;
+        const request = {
+          mode: 'open',
+          accept: [...api.photoMediaTypes],
+          defaultFolder: 'pictures'
+        };
+        if (book?.url) {
+          const bookFolder = new URL('./', book.url).href;
+          const storage = host.session?.storage?.[0] || '';
+          const isRoot =
+            (storage && bookFolder === storage) ||
+            new URL(bookFolder).pathname === '/';
+          if (!isRoot) {
+            request.folder = bookFolder;
+          }
+        }
         const result = await host.muzeSolidUiInvoke(
           api.browseCapability,
           provider,
-          { mode: 'open' },
+          request,
           'Choose a profile photo'
         );
         if (
@@ -2187,6 +2387,13 @@ const solidPeopleEditor = {
           [...new Set([url, ...remaining])].join('\n')
         );
         this.data.solidPeoplePhotoLabel = 'change photo';
+        const cached = this.runtime.solidPeoplePhotos?.get(url);
+        if (cached) {
+          this.data.profile.portrait = { src: cached, hidden: null };
+        }
+        else {
+          this.actions.solidPeopleLoadPhoto?.(url, { reportError: true });
+        }
       }
       catch (error) {
         if (error.code !== 'cancelled') {
@@ -2867,14 +3074,84 @@ const solidPeopleNavigation = {
         const [, book, record] = route.split('/');
         const id = decodeURIComponent(record || '');
         const origin = decodeURIComponent(book);
-        const sources = this.runtime.solidPeopleSources.get(id) || [];
+        let sources = this.runtime.solidPeopleSources.get(id) || [];
+        if (!sources.some((entry) => (entry.book?.url || '') === origin)) {
+          const session = this.runtime.host.session;
+          const ownStorage =
+            origin &&
+            session &&
+            !session.disconnected &&
+            navigator.onLine &&
+            session.storage?.some((root) => origin.startsWith(root));
+          if (ownStorage) {
+            try {
+              const owner = this.runtime.collectionOwner || session.webId;
+              const opened = new this.api.LinkedAddressBook(owner, origin);
+              await opened.open(session);
+              await opened.loadCachedCards();
+              if (
+                location.href !== url ||
+                session !== this.runtime.host.session
+              ) {
+                return;
+              }
+              if (opened.url !== this.runtime.linkedBook?.url) {
+                this.runtime.solidPeopleExtraBooks.set(opened.url, opened);
+                this.runtime.solidPeopleHiddenBooks?.delete(opened.url);
+                this.actions.solidPeopleRememberBooks?.();
+              }
+              this.actions.refreshPeople();
+              sources = this.runtime.solidPeopleSources.get(id) || [];
+            }
+            catch {}
+          }
+        }
         if (!sources.some((entry) => (entry.book?.url || '') === origin)) {
           if (!this.runtime.profile.saving) {
             await this.actions.selectContact(null);
           }
-          this.runtime.host.message(
-            'Open the address book containing this contact to view it.'
-          );
+          const session = this.runtime.host.session;
+          const externalUrl =
+            origin &&
+            /^https?:\/\//i.test(origin) &&
+            session &&
+            !session.disconnected;
+          if (externalUrl) {
+            this.runtime.host.notify(
+              'Open the address book containing this contact to view it.',
+              {
+                action: {
+                  label: 'Open address book',
+                  run: () =>
+                    this.runtime.host.run(async () => {
+                      const owner =
+                        this.runtime.collectionOwner || session.webId;
+                      const opened = new this.api.LinkedAddressBook(
+                        owner,
+                        origin
+                      );
+                      await opened.open(session);
+                      await opened.loadCachedCards();
+                      if (opened.url !== this.runtime.linkedBook?.url) {
+                        this.runtime.solidPeopleExtraBooks.set(
+                          opened.url,
+                          opened
+                        );
+                        this.runtime.solidPeopleHiddenBooks?.delete(opened.url);
+                        this.actions.solidPeopleRememberBooks?.();
+                      }
+                      this.actions.refreshPeople();
+                      await this.actions.solidPeopleRoute();
+                    })
+                }
+              }
+            );
+          }
+          else {
+            this.runtime.host.message(
+              'Open the address book containing this contact to view it.'
+            );
+          }
           list.scrollIntoView({ block: 'nearest', inline: 'start' });
           return;
         }
@@ -3031,7 +3308,16 @@ const swbBookGroups = {
           if (!current() || dialog.returnValue !== 'apply') {
             return;
           }
-          await this.api.confirmBookChange(book, plan, session);
+          const unsafeWrites = this.api.unsafeDocuments(plan).length > 0;
+          if (
+            unsafeWrites &&
+            !(await this.actions.solidPeopleAllowUnsafeWrites())
+          ) {
+            return;
+          }
+          await this.api.confirmBookChange(book, plan, session, {
+            unsafeWrites
+          });
           await this.actions.selectContact(id);
           this.runtime.host.notify('Group memberships updated.');
         }
@@ -3508,9 +3794,9 @@ const swbRecipientPicker = {
 
 var styles$1 = "/* The upstream sheet owns tile, row, command and field appearance. These\n * rules connect the controls to Workbench's fixed-height panes and model. */\n@layer page {\n  .swb-people .solid-theme {\n    --swb-main-padding: 0;\n  }\n  .swb-people .swb-suite-header:not([data-muze-solid-ui-content-view]) {\n    display: grid;\n    grid-template-columns: minmax(0, 1fr) auto;\n    background: var(--swb-header-background, var(--solid-surface));\n    padding: 1.25rem var(--solid-inset)\n      calc(var(--solid-title-size) * 0.11 + 2px);\n  }\n  .swb-people .solid-app-context {\n    grid-column: 1;\n    padding-inline-end: min(35vw, 12rem);\n  }\n  .swb-people .swb-header-title {\n    grid-column: 1 / -1;\n    padding: 0;\n    text-transform: lowercase;\n  }\n  @media (max-width: 40rem) {\n    .swb-people .swb-suite-header:not([data-muze-solid-ui-content-view]) {\n      padding-block-start: 3.75rem;\n    }\n    .swb-people .solid-app-context {\n      grid-column: 1 / -1;\n      padding-inline-end: 0;\n    }\n  }\n  .swb-people .swb-suite-status {\n    grid-column: 1 / -1;\n  }\n  .swb-people .swb-account-button {\n    block-size: 100%;\n    min-block-size: 100%;\n  }\n  .swb-people .solid-panel-header {\n    padding-inline-end: 0;\n  }\n  .swb-people .solid-panel-header > .solid-close {\n    block-size: auto;\n  }\n  .swb-people .solid-toast {\n    transform: none;\n  }\n  .swb-people .swb-account-button::before {\n    content: none;\n  }\n  /* The shared account template also applies the centered button style. */\n  .swb-people .swb-account-link {\n    justify-content: start;\n  }\n  .solid-people-browser {\n    display: flex;\n    flex-direction: column;\n    min-block-size: 0;\n  }\n  .solid-people-browser > .solid-list-detail {\n    flex: 1;\n    min-block-size: 0;\n  }\n  .swb-people-scroll {\n    flex: 1;\n    padding-block: 0.25rem 1rem;\n  }\n  .solid-people-index {\n    display: none;\n  }\n  .swb-people-alphabet[data-index='open'] > .solid-people-index {\n    display: grid;\n    grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));\n    padding-block: 0.75rem;\n  }\n  .swb-people-alphabet[data-index='open']\n    > [data-simply-list='swb_letterGroups'] {\n    display: none;\n  }\n  .solid-people-jump {\n    aspect-ratio: 1;\n  }\n  .solid-people-jump,\n  .swb-letter {\n    border: 0;\n  }\n  .solid-people-initials::before {\n    display: none;\n  }\n  .solid-people-actions {\n    flex-wrap: wrap;\n  }\n  .solid-people-command {\n    padding-inline: clamp(0.25rem, 1.75vw, 0.875rem);\n  }\n  .swb-people-book-menu:popover-open {\n    display: grid;\n  }\n  .swb-people-book-menu > details {\n    margin: 0;\n    padding: 0.5rem 1rem;\n  }\n  .solid-people-row-note:empty,\n  .swb-empty:empty {\n    display: none;\n  }\n}\n\n@layer page {\n  .solid-people-page {\n    flex: 1;\n    min-block-size: 0;\n  }\n  .solid-people-account-owner,\n  .solid-people-main,\n  .swb-people-layout {\n    display: contents;\n  }\n  .solid-people-page-scroll {\n    --solid-app-header-start: 1.25rem;\n    --solid-app-header-end: calc(var(--solid-title-size) * 0.11 + 2px);\n    --solid-sticky-top: calc(\n      var(--solid-title-size) * 1.05 + var(--solid-app-header-end)\n    );\n  }\n  .swb-people .swb-suite-header {\n    inset-block-start: calc(-1 * (1.25rem + 0.875rem * 1.5));\n  }\n  @media (max-width: 40rem) {\n    .solid-people-page-scroll {\n      --solid-app-header-start: 0rem;\n      --solid-sticky-top: calc(\n        3.75rem + var(--solid-title-size) * 1.05 + var(--solid-app-header-end)\n      );\n    }\n    .swb-people .swb-suite-header {\n      inset-block-start: 0;\n    }\n    .swb-people .swb-suite-header:has(> .solid-app-context:not(:empty)) {\n      inset-block-start: -1.3125rem;\n    }\n  }\n  .solid-people-write-trigger {\n    position: relative;\n    padding-inline-end: 2rem;\n  }\n  .solid-people-write-menu {\n    position-anchor: auto;\n    position-area: none;\n    inset: auto;\n    margin: 0;\n    inline-size: max-content;\n    max-inline-size: min(24rem, calc(100vw - 1rem));\n  }\n  .solid-people-write-choice {\n    text-transform: none;\n    overflow-wrap: anywhere;\n  }\n  .solid-people-text-select {\n    min-block-size: 2.25rem;\n    padding-block: 0.25rem;\n    padding-inline: 0.375rem 2rem;\n    border: 0;\n    background: transparent;\n    color: var(--solid-text);\n    color-scheme: inherit;\n  }\n  .solid-people-text-select:hover {\n    box-shadow: inset 0 -1px var(--solid-divider);\n  }\n  .solid-people-text-select:focus {\n    background: var(--solid-selected);\n    box-shadow: inset 0 -2px var(--solid-accent-text);\n  }\n  .solid-people-property-inputs .contact-edit-line {\n    grid-template-columns: minmax(6rem, 1fr) minmax(0, 2fr) auto;\n  }\n  .swb-people .muze-solid-profile-source {\n    display: none;\n  }\n}\n";
 
-var sourcePeopleList = "<div style=\"display:contents\"><div class=\"swb-people-scroll\" data-simply-behavior=\"solidPeopleLinks\">\n  <p id=\"solid-people-edit-hint\" class=\"solid-status solid-people-edit-hint\"\n    role=\"status\" data-simply-field=\"solidPeopleEditHint\"\n    data-simply-transform=\"escape_html\"></p>\n  <div\n    class=\"swb-people-alphabet swb-people-people\"\n    id=\"solid-people-results\"\n    data-simply-field=\"swb_letterNavigation\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"data-index\"\n  >\n    <nav class=\"solid-people-index solid-jump-index\" aria-label=\"Jump to initial\"\n  data-simply-list=\"solidPeopleIndexTiles\">\n  <template><button type=\"button\" class=\"solid-people-jump solid-jump\"\n    data-simply-command=\"swb_chooseLetter\" data-simply-field=\"tile\"\n    data-simply-transform=\"attributes\" data-simply-attributes=\"aria-label aria-disabled disabled\">\n    <span data-simply-field=\"letter\" data-simply-transform=\"escape_html\"></span>\n  </button></template>\n</nav>\n\n    <div data-simply-list=\"swb_letterGroups\">\n      <template\n        ><section class=\"swb-letter-section\" data-solid-group>\n          <h3 class=\"solid-group-letter\">\n            <button\n              type=\"button\"\n              class=\"swb-letter solid-jump\"\n              data-simply-command=\"swb_chooseLetter\"\n              data-simply-value=\":value.letter\"\n              data-simply-field=\"toggle\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"aria-label\"\n            >\n              <span\n                data-simply-field=\"letter\"\n                data-simply-transform=\"escape_html\"\n              ></span>\n            </button>\n          </h3>\n          <ul class=\"swb-person-list solid-list\" data-simply-list=\"people\">\n            <template\n              ><li class=\"swb-list-item\">\n                <a\n                  class=\"swb-contact-select solid-row\"\n                  data-simply-field=\"selection\"\n                  data-simply-transform=\"attributes\"\n                  data-simply-attributes=\"href aria-current data-person-id\"\n                >\n                  <span\n                    class=\"solid-people-initials solid-row-picture\"\n                    aria-hidden=\"true\"\n                    data-simply-field=\"pictureClass\"\n                    data-simply-transform=\"attributes\"\n                    data-simply-attributes=\"class\"\n                  >\n                    <span\n                      data-simply-field=\"initials\"\n                      data-simply-transform=\"escape_html\"\n                    ></span>\n                    <img\n                      alt=\"\"\n                      hidden\n                      data-simply-field=\"portrait\"\n                      data-simply-transform=\"attributes\"\n                      data-simply-attributes=\"src hidden\"\n                    />\n                  </span>\n                  <span\n                    data-simply-field=\"label\"\n                    data-simply-transform=\"escape_html\"\n                  ></span>\n                  <small class=\"solid-people-row-note solid-row-note\"\n                    ><span\n                      data-simply-field=\"bookColour\"\n                      data-simply-transform=\"attributes\"\n                      data-simply-attributes=\"class\"\n                      ><span\n                        data-simply-field=\"note\"\n                        data-simply-transform=\"escape_html\"\n                      ></span></span\n                  ></small>\n                </a></li\n            ></template>\n          </ul></section\n      ></template>\n    </div>\n  </div>\n  <p\n    class=\"swb-empty solid-empty-title\"\n    data-simply-field=\"empty\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n</div>\n<dialog\n  class=\"solid-form-dialog solid-frame-dialog new-contact-dialog\"\n  aria-labelledby=\"solid-people-new-title\"\n  data-simply-behavior=\"solidDialog\"\n>\n  <form class=\"solid-app solid-app-fit\" data-simply-command=\"add\">\n    <div class=\"solid-app-corner\">\n      <button\n        class=\"solid-corner-button\"\n        type=\"button\"\n        data-simply-command=\"cancelNew\"\n        aria-label=\"Close new contact dialog\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-close-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#x\"></use>\n        </svg>\n      </button>\n    </div>\n    <div class=\"solid-app-scroll\">\n      <header class=\"solid-app-header\">\n        <p class=\"solid-context\">People</p>\n        <h2 class=\"solid-title\" id=\"solid-people-new-title\">new contact</h2>\n      </header>\n      <div class=\"solid-app-content solid-fields\">\n        <label class=\"solid-label\"\n          >Save in\n          <select\n            class=\"solid-control\"\n            name=\"addressBook\"\n            data-simply-command=\"solidPeopleChooseDefaultWriteBook\"\n            data-simply-field=\"solidPeopleWriteBooks\"\n          ></select>\n        </label>\n        <fieldset class=\"solid-choices\">\n          <legend class=\"solid-legend\">A new</legend>\n          <label class=\"solid-choice\"\n            ><input\n              class=\"solid-choice-input\"\n              type=\"radio\"\n              name=\"kind\"\n              value=\"Individual\"\n              checked\n            />\n            Person</label\n          >\n          <label class=\"solid-choice\"\n            ><input\n              class=\"solid-choice-input\"\n              type=\"radio\"\n              name=\"kind\"\n              value=\"Organization\"\n            />\n            Organisation</label\n          >\n        </fieldset>\n        <label class=\"solid-label\"\n          >Name\n          <input\n            class=\"solid-control\"\n            name=\"name\"\n            autocomplete=\"off\"\n            required\n          />\n        </label>\n      </div>\n    </div>\n    <footer\n      class=\"solid-command-bar solid-app-bar\"\n      aria-label=\"New contact\"\n    >\n      <button class=\"solid-command\" type=\"submit\">\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#check\"></use></svg\n        >save\n      </button>\n      <button\n        class=\"solid-command\"\n        type=\"button\"\n        data-simply-command=\"cancelNew\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#x\"></use></svg\n        >cancel\n      </button>\n    </footer>\n  </form>\n</dialog>\n</div>";
+var sourcePeopleList = "<div style=\"display:contents\"><div class=\"swb-people-scroll\" data-simply-behavior=\"solidPeopleLinks\">\n  <div\n    class=\"swb-people-alphabet swb-people-people\"\n    id=\"solid-people-results\"\n    data-simply-field=\"swb_letterNavigation\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"data-index\"\n  >\n    <nav class=\"solid-people-index solid-jump-index\" aria-label=\"Jump to initial\"\n  data-simply-list=\"solidPeopleIndexTiles\">\n  <template><button type=\"button\" class=\"solid-people-jump solid-jump\"\n    data-simply-command=\"swb_chooseLetter\" data-simply-field=\"tile\"\n    data-simply-transform=\"attributes\" data-simply-attributes=\"aria-label aria-disabled disabled\">\n    <span data-simply-field=\"letter\" data-simply-transform=\"escape_html\"></span>\n  </button></template>\n</nav>\n\n    <div data-simply-list=\"swb_letterGroups\">\n      <template\n        ><section class=\"swb-letter-section\" data-solid-group>\n          <h3 class=\"solid-group-letter\">\n            <button\n              type=\"button\"\n              class=\"swb-letter solid-jump\"\n              data-simply-command=\"swb_chooseLetter\"\n              data-simply-value=\":value.letter\"\n              data-simply-field=\"toggle\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"aria-label\"\n            >\n              <span\n                data-simply-field=\"letter\"\n                data-simply-transform=\"escape_html\"\n              ></span>\n            </button>\n          </h3>\n          <ul class=\"swb-person-list solid-list\" data-simply-list=\"people\">\n            <template\n              ><li class=\"swb-list-item\">\n                <a\n                  class=\"swb-contact-select solid-row\"\n                  data-simply-field=\"selection\"\n                  data-simply-transform=\"attributes\"\n                  data-simply-attributes=\"href aria-current data-person-id\"\n                >\n                  <span\n                    class=\"solid-people-initials solid-row-picture\"\n                    aria-hidden=\"true\"\n                    data-simply-field=\"pictureClass\"\n                    data-simply-transform=\"attributes\"\n                    data-simply-attributes=\"class\"\n                  >\n                    <span\n                      data-simply-field=\"initials\"\n                      data-simply-transform=\"escape_html\"\n                    ></span>\n                    <img\n                      alt=\"\"\n                      hidden\n                      data-simply-field=\"portrait\"\n                      data-simply-transform=\"attributes\"\n                      data-simply-attributes=\"src hidden\"\n                    />\n                  </span>\n                  <span\n                    data-simply-field=\"label\"\n                    data-simply-transform=\"escape_html\"\n                  ></span>\n                  <small class=\"solid-people-row-note solid-row-note\"\n                    ><span\n                      data-simply-field=\"bookColour\"\n                      data-simply-transform=\"attributes\"\n                      data-simply-attributes=\"class\"\n                      ><span\n                        data-simply-field=\"note\"\n                        data-simply-transform=\"escape_html\"\n                      ></span></span\n                  ></small>\n                </a></li\n            ></template>\n          </ul></section\n      ></template>\n    </div>\n  </div>\n  <p\n    class=\"swb-empty solid-empty-title\"\n    data-simply-field=\"empty\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n</div>\n<dialog\n  class=\"solid-form-dialog solid-frame-dialog new-contact-dialog\"\n  aria-labelledby=\"solid-people-new-title\"\n  data-simply-behavior=\"solidDialog\"\n>\n  <form class=\"solid-app solid-app-fit\" data-simply-command=\"add\">\n    <div class=\"solid-app-corner\">\n      <button\n        class=\"solid-corner-button\"\n        type=\"button\"\n        data-simply-command=\"cancelNew\"\n        aria-label=\"Close new contact dialog\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-close-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#x\"></use>\n        </svg>\n      </button>\n    </div>\n    <div class=\"solid-app-scroll\">\n      <header class=\"solid-app-header\">\n        <p class=\"solid-context\">People</p>\n        <h2 class=\"solid-title\" id=\"solid-people-new-title\">new contact</h2>\n      </header>\n      <div class=\"solid-app-content solid-fields\">\n        <label class=\"solid-label\"\n          >Save in\n          <select\n            class=\"solid-control\"\n            name=\"addressBook\"\n            data-simply-command=\"solidPeopleChooseDefaultWriteBook\"\n            data-simply-field=\"solidPeopleWriteBooks\"\n          ></select>\n        </label>\n        <fieldset class=\"solid-choices\">\n          <legend class=\"solid-legend\">A new</legend>\n          <label class=\"solid-choice\"\n            ><input\n              class=\"solid-choice-input\"\n              type=\"radio\"\n              name=\"kind\"\n              value=\"Individual\"\n              checked\n            />\n            Person</label\n          >\n          <label class=\"solid-choice\"\n            ><input\n              class=\"solid-choice-input\"\n              type=\"radio\"\n              name=\"kind\"\n              value=\"Organization\"\n            />\n            Organisation</label\n          >\n        </fieldset>\n        <label class=\"solid-label\"\n          >Name\n          <input\n            class=\"solid-control\"\n            name=\"name\"\n            autocomplete=\"off\"\n            required\n          />\n        </label>\n      </div>\n    </div>\n    <footer\n      class=\"solid-command-bar solid-app-bar\"\n      aria-label=\"New contact\"\n    >\n      <button class=\"solid-command\" type=\"submit\">\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#check\"></use></svg\n        >save\n      </button>\n      <button\n        class=\"solid-command\"\n        type=\"button\"\n        data-simply-command=\"cancelNew\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#x\"></use></svg\n        >cancel\n      </button>\n    </footer>\n  </form>\n</dialog>\n</div>";
 
-var toolbar = "<div style=\"display:contents\"><div style=\"display: contents\">\n  <div\n    class=\"solid-search-bar\"\n    hidden\n    data-simply-field=\"solidPeopleSearch\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <label\n      id=\"solid-people-search\"\n      class=\"solid-search\"\n      hidden\n      data-simply-field=\"solidPeopleSearch\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <span class=\"swb-visually-hidden\">Search contacts</span>\n      <svg\n  class=\"ds-icon ds-icon-feather solid-list-search-icon solid-search-icon\"\n  aria-hidden=\"true\"\n>\n  <use href=\"../assets/feather-icons.svg#search\"></use>\n</svg>\n\n      <input\n        class=\"solid-control solid-search-input\"\n        type=\"search\"\n        aria-controls=\"solid-people-results\"\n        placeholder=\"Search people\"\n        data-simply-behavior=\"solidPeopleSearchKeys\"\n        data-simply-field=\"peopleModel.state.options.search\"\n        data-simply-command=\"search\"\n        data-simply-immediate=\"true\"\n      />\n    </label>\n    <p\n      class=\"solid-status\"\n      role=\"status\"\n      data-simply-field=\"solidPeopleResultCount\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </div>\n  <nav\n    class=\"swb-people-toolbar solid-people-actions solid-command-bar solid-app-bar\"\n    aria-label=\"People\"\n  >\n    <button\n      type=\"button\"\n      class=\"solid-tool solid-people-command solid-command\"\n      data-simply-command=\"solidPeopleIndex\"\n      aria-label=\"Letter index\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#grid\"></use>\n      </svg>\n      index\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-tool solid-people-command solid-command\"\n      aria-controls=\"solid-people-search\"\n      aria-expanded=\"false\"\n      data-simply-field=\"solidPeopleSearch\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"aria-expanded\"\n      data-simply-command=\"solidPeopleToggleSearch\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#search\"></use>\n      </svg>\n      search\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-tool solid-people-command solid-command\"\n      data-simply-command=\"swb_openBookDialog\"\n      aria-label=\"Filter address books\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#filter\"></use>\n      </svg>\n      filter\n    </button>\n    <button\n      class=\"solid-tool solid-people-command solid-command\"\n      type=\"button\"\n      data-simply-command=\"solidPeopleToggleEditing\"\n      data-simply-field=\"solidPeopleEditMode\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"aria-pressed\"\n      aria-describedby=\"solid-people-edit-hint\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#edit-2\"></use>\n      </svg>\n      <span\n        data-simply-field=\"solidPeopleEditLabel\"\n        data-simply-transform=\"escape_html\"\n        >edit</span\n      >\n    </button>\n    <button\n      class=\"solid-tool solid-people-command solid-command\"\n      type=\"button\"\n      data-simply-command=\"newContact\"\n      aria-label=\"Add contact\"\n      title=\"Add contact\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#plus\"></use>\n      </svg>\n      new\n    </button>\n    <div class=\"solid-dropdown solid-people-more solid-menu-scope\">\n      <button\n        class=\"solid-tool solid-people-command solid-command solid-menu-trigger\"\n        type=\"button\"\n        popovertarget=\"swb-address-book-menu\"\n        aria-label=\"More address book actions\"\n        title=\"More address book actions\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#more-horizontal\"></use>\n        </svg>\n        more\n      </button>\n      <div\n        class=\"solid-popup solid-menu solid-popup-anchored swb-people-book-menu\"\n        popover\n        id=\"swb-address-book-menu\"\n      >\n        <p\n          class=\"swb-muted solid-menu-heading\"\n          data-simply-field=\"swb_bookName\"\n          data-simply-transform=\"escape_html\"\n        ></p>\n        <button\n          class=\"ds-dropdown-link swb-dropdown-link solid-menu-item\"\n          popovertarget=\"swb-address-book-menu\"\n          popovertargetaction=\"hide\"\n          data-simply-command=\"swb_newGroup\"\n          hidden\n          data-simply-field=\"swb_linkedBookActions\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          New group\n        </button>\n        <button\n          class=\"ds-dropdown-link swb-dropdown-link solid-menu-item\"\n          popovertarget=\"swb-address-book-menu\"\n          popovertargetaction=\"hide\"\n          data-simply-command=\"swb_openImport\"\n        >\n          Import contacts\n        </button>\n        <button\n          class=\"ds-dropdown-link swb-dropdown-link solid-menu-item\"\n          popovertarget=\"swb-address-book-menu\"\n          popovertargetaction=\"hide\"\n          data-simply-command=\"sync\"\n          data-simply-field=\"swb_localBookActions\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          Sync with Solid\n        </button>\n        <button\n          class=\"ds-dropdown-link swb-dropdown-link solid-menu-item\"\n          popovertarget=\"swb-address-book-menu\"\n          popovertargetaction=\"hide\"\n          data-simply-command=\"swb_localBook\"\n          data-simply-field=\"swb_linkedBookActions\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n          hidden\n        >\n          Return to default book\n        </button>\n        <details\n          class=\"swb-device-recovery\"\n          data-simply-field=\"swb_localBookActions\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          <summary>Device data recovery</summary>\n          <p>\n            Import contacts saved by an earlier version on this device into this\n            address book. The previous copy is retained.\n          </p>\n          <button\n            class=\"solid-button ds-button\"\n            data-simply-command=\"swb_recoverContacts\"\n          >\n            Import previous device contacts\n          </button>\n        </details>\n      </div>\n    </div>\n  </nav>\n</div>\n</div>";
+var toolbar = "<div style=\"display:contents\"><div style=\"display: contents\">\n  <div\n    class=\"solid-search-bar\"\n    hidden\n    data-simply-field=\"solidPeopleSearch\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <label\n      id=\"solid-people-search\"\n      class=\"solid-search\"\n      hidden\n      data-simply-field=\"solidPeopleSearch\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <span class=\"swb-visually-hidden\">Search contacts</span>\n      <svg\n  class=\"ds-icon ds-icon-feather solid-list-search-icon solid-search-icon\"\n  aria-hidden=\"true\"\n>\n  <use href=\"../assets/feather-icons.svg#search\"></use>\n</svg>\n\n      <input\n        class=\"solid-control solid-search-input\"\n        type=\"search\"\n        aria-controls=\"solid-people-results\"\n        placeholder=\"Search people\"\n        data-simply-behavior=\"solidPeopleSearchKeys\"\n        data-simply-field=\"peopleModel.state.options.search\"\n        data-simply-command=\"search\"\n        data-simply-immediate=\"true\"\n      />\n    </label>\n    <p\n      class=\"solid-status\"\n      role=\"status\"\n      data-simply-field=\"solidPeopleResultCount\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n  </div>\n  <nav\n    class=\"swb-people-toolbar solid-people-actions solid-command-bar solid-app-bar\"\n    aria-label=\"People\"\n  >\n    <button\n      type=\"button\"\n      class=\"solid-tool solid-people-command solid-command\"\n      data-simply-command=\"solidPeopleIndex\"\n      aria-label=\"Letter index\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#grid\"></use>\n      </svg>\n      index\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-tool solid-people-command solid-command\"\n      aria-controls=\"solid-people-search\"\n      aria-expanded=\"false\"\n      data-simply-field=\"solidPeopleSearch\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"aria-expanded\"\n      data-simply-command=\"solidPeopleToggleSearch\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#search\"></use>\n      </svg>\n      search\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-tool solid-people-command solid-command\"\n      data-simply-command=\"swb_openBookDialog\"\n      aria-label=\"Filter address books\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#filter\"></use>\n      </svg>\n      filter\n    </button>\n    <button\n      class=\"solid-tool solid-people-command solid-command\"\n      type=\"button\"\n      data-simply-command=\"solidPeopleToggleEditing\"\n      data-simply-field=\"solidPeopleEditMode\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"aria-pressed\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#edit-2\"></use>\n      </svg>\n      <span\n        data-simply-field=\"solidPeopleEditLabel\"\n        data-simply-transform=\"escape_html\"\n        >edit</span\n      >\n    </button>\n    <button\n      class=\"solid-tool solid-people-command solid-command\"\n      type=\"button\"\n      data-simply-command=\"newContact\"\n      aria-label=\"Add contact\"\n      title=\"Add contact\"\n    >\n      <svg\n        class=\"ds-icon ds-icon-feather solid-command-icon\"\n        aria-hidden=\"true\"\n      >\n        <use href=\"../assets/feather-icons.svg#plus\"></use>\n      </svg>\n      new\n    </button>\n    <div class=\"solid-dropdown solid-people-more solid-menu-scope\">\n      <button\n        class=\"solid-tool solid-people-command solid-command solid-menu-trigger\"\n        type=\"button\"\n        popovertarget=\"swb-address-book-menu\"\n        aria-label=\"More address book actions\"\n        title=\"More address book actions\"\n      >\n        <svg\n          class=\"ds-icon ds-icon-feather solid-command-icon\"\n          aria-hidden=\"true\"\n        >\n          <use href=\"../assets/feather-icons.svg#more-horizontal\"></use>\n        </svg>\n        more\n      </button>\n      <div\n        class=\"solid-popup solid-menu swb-people-book-menu\"\n        popover\n        id=\"swb-address-book-menu\"\n      >\n        <p\n          class=\"swb-muted solid-menu-heading\"\n          data-simply-field=\"swb_bookName\"\n          data-simply-transform=\"escape_html\"\n        ></p>\n        <button\n          class=\"ds-dropdown-link swb-dropdown-link solid-menu-item\"\n          popovertarget=\"swb-address-book-menu\"\n          popovertargetaction=\"hide\"\n          data-simply-command=\"swb_newGroup\"\n          hidden\n          data-simply-field=\"swb_linkedBookActions\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          New group\n        </button>\n        <button\n          class=\"ds-dropdown-link swb-dropdown-link solid-menu-item\"\n          popovertarget=\"swb-address-book-menu\"\n          popovertargetaction=\"hide\"\n          data-simply-command=\"swb_openImport\"\n        >\n          Import contacts\n        </button>\n        <button\n          class=\"ds-dropdown-link swb-dropdown-link solid-menu-item\"\n          popovertarget=\"swb-address-book-menu\"\n          popovertargetaction=\"hide\"\n          data-simply-command=\"sync\"\n          data-simply-field=\"swb_localBookActions\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          Sync with Solid\n        </button>\n        <button\n          class=\"ds-dropdown-link swb-dropdown-link solid-menu-item\"\n          popovertarget=\"swb-address-book-menu\"\n          popovertargetaction=\"hide\"\n          data-simply-command=\"swb_localBook\"\n          data-simply-field=\"swb_linkedBookActions\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n          hidden\n        >\n          Return to default book\n        </button>\n        <details\n          class=\"swb-device-recovery\"\n          data-simply-field=\"swb_localBookActions\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        >\n          <summary>Device data recovery</summary>\n          <p>\n            Import contacts saved by an earlier version on this device into this\n            address book. The previous copy is retained.\n          </p>\n          <button\n            class=\"solid-button ds-button\"\n            data-simply-command=\"swb_recoverContacts\"\n          >\n            Import previous device contacts\n          </button>\n        </details>\n      </div>\n    </div>\n  </nav>\n</div>\n</div>";
 
 const solidPeopleList = {
   styles: { 'swb-contact-list': styles$1 },
@@ -3652,7 +3938,7 @@ const solidPeopleList = {
         .from(rows)
         .where((row) => this.actions.matchesPerson(row, search))
         .orderBy({
-          label: (left, right) => this.actions.comparePeople(left, right)
+          sortKey: (left, right) => this.actions.comparePeople(left, right)
         })
         .toArray();
     },
@@ -3679,16 +3965,33 @@ const solidPeopleList = {
         'lime',
         'mauve'
       ];
-      const identity = book?.url || 'device';
-      let hash = 0;
-      for (const character of identity) {
-        hash = (hash * 31 + character.codePointAt(0)) >>> 0;
-      }
+      const identity = (entry) => entry?.url || 'device';
       const accent = this.runtime.host.preferences?.accent;
       const colours = palette.filter((colour) => colour !== accent);
+      const identities = [...new Set(books.map(identity))].sort();
+      const used = new Set();
+      const assigned = new Map();
+      for (const id of identities) {
+        let hash = 0;
+        for (const character of id) {
+          hash = (hash * 31 + character.codePointAt(0)) >>> 0;
+        }
+        let slot = hash % colours.length;
+        for (let step = 0; step < colours.length; step++) {
+          const candidate = colours[(slot + step) % colours.length];
+          if (!used.has(candidate)) {
+            used.add(candidate);
+            assigned.set(id, candidate);
+            break;
+          }
+        }
+        if (!assigned.has(id)) {
+          assigned.set(id, colours[slot]);
+        }
+      }
       return {
         class:
-          'solid-collection-text solid-accent-' + colours[hash % colours.length]
+          'solid-collection-text solid-accent-' + assigned.get(identity(book))
       };
     },
     solidPeopleRememberPhoto(url, blob) {
@@ -3697,19 +4000,88 @@ const solidPeopleList = {
         photos.set(url, URL.createObjectURL(blob));
         this.actions.refreshPeople();
       }
-      this.data.profile.portrait = { src: photos.get(url), hidden: null };
+      const activePhotos = (
+        this.runtime.profile.draftValues?.photos ??
+        this.data.profile.photos ??
+        ''
+      )
+        .split('\n')
+        .filter(Boolean);
+      if (activePhotos[0] === url) {
+        this.data.profile.portrait = { src: photos.get(url), hidden: null };
+        if (activePhotos.length === 1) {
+          this.data.profile.photoAction = { hidden: '' };
+        }
+      }
+    },
+    solidPeopleLoadPhoto(url, { reportError = false } = {}) {
+      const target = String(url || '').trim();
+      const photos = this.runtime.solidPeoplePhotos;
+      const failed = (this.runtime.solidPeoplePhotoFailed ||= new Set());
+      if (
+        !target ||
+        !navigator.onLine ||
+        !photos ||
+        photos.has(target) ||
+        (!reportError && failed.has(target))
+      ) {
+        return Promise.resolve();
+      }
+      if (reportError) {
+        failed.delete(target);
+      }
+      const loads = (this.runtime.solidPeoplePhotoLoads ||= new Map());
+      if (loads.has(target)) {
+        return loads.get(target);
+      }
+      const session = this.runtime.host?.session;
+      const request = (async () => {
+        try {
+          const src = await this.api.profile.photoUrl(
+            target,
+            (blob) => {
+              if (this.runtime.solidPeoplePhotos === photos) {
+                this.actions.solidPeopleRememberPhoto(target, blob);
+              }
+            },
+            session
+          );
+          URL.revokeObjectURL(src);
+        }
+        catch (error) {
+          if (this.runtime.solidPeoplePhotos === photos) {
+            failed.add(target);
+          }
+          if (reportError) {
+            this.runtime.host?.notify(
+              error?.message || 'Could not load the selected photo.',
+              { persistent: true }
+            );
+          }
+        }
+        finally {
+          if (loads.get(target) === request) {
+            loads.delete(target);
+          }
+        }
+      })();
+      loads.set(target, request);
+      return request;
     },
     solidPeopleClearPhotos() {
       for (const src of this.runtime.solidPeoplePhotos.values()) {
         URL.revokeObjectURL(src);
       }
       this.runtime.solidPeoplePhotos = new Map();
+      this.runtime.solidPeoplePhotoLoads = new Map();
+      this.runtime.solidPeoplePhotoFailed = new Set();
       this.data.profile.portrait = { src: null, hidden: '' };
     },
     refreshPeople() {
       const groups = this.api.groupPeople(this.actions.solidPeopleEntries());
       const sources = new Map();
       const rows = [];
+      const pendingPhotos = [];
       for (const group of groups) {
         const row = this.actions.contactRow(group[0].node);
         row.bookColour = this.actions.solidPeopleBookColour(group[0].book);
@@ -3718,6 +4090,9 @@ const solidPeopleList = {
           row.id,
           group[0].book?.url || ''
         );
+        if (row.photoUrl && !row.portrait.src) {
+          pendingPhotos.push(row.photoUrl);
+        }
         if (group.length > 1) {
           row.search = group
             .map((entry) => this.actions.contactRow(entry.node).search)
@@ -3727,6 +4102,9 @@ const solidPeopleList = {
       }
       this.runtime.solidPeopleSources = sources;
       this.data.peopleModel.state.data = rows;
+      for (const photoUrl of pendingPhotos) {
+        this.actions.solidPeopleLoadPhoto?.(photoUrl);
+      }
       const extra = [...this.runtime.solidPeopleExtraBooks.values()];
       this.actions.solidPeopleShowBookFilters();
       this.data.swb_bookName = [
@@ -3747,7 +4125,8 @@ const solidPeopleList = {
     contactRow(node) {
       const label =
         this.api.contactListLabel?.(node) || this.api.profileLabel(node);
-      const initial = [...label.trim().normalize('NFD')][0] || '#';
+      const sortKey = this.api.contactSortKey?.(node) || label;
+      const initial = [...sortKey.trim().normalize('NFD')][0] || '#';
       const profile = this.api.readProfile(node);
       const name = profile.name || label;
       const words = name
@@ -3761,9 +4140,8 @@ const solidPeopleList = {
           (type) =>
             (type.id || type) === 'http://www.w3.org/2006/vcard/ns#Organization'
         );
-      const photo = this.runtime.solidPeoplePhotos?.get(
-        profile.photos?.split('\n')[0]
-      );
+      const photoUrl = profile.photos?.split('\n')[0] || '';
+      const photo = this.runtime.solidPeoplePhotos?.get(photoUrl);
       return {
         id: node.id,
         recipientSelection: {
@@ -3775,9 +4153,15 @@ const solidPeopleList = {
             (organization ? ' solid-row-picture-plain' : '')
         },
         kind: organization ? 'organisation' : 'person',
+        photoUrl,
         portrait: { src: photo || null, hidden: photo ? null : '' },
         label,
-        note: profile.organization || profile.role,
+        sortKey,
+        note:
+          profile.organization
+            .split('\n')
+            .filter((name) => name && !/^(urn:|https?:\/\/)/iu.test(name))
+            .join(', ') || profile.role,
         initials: ends
           .map((word) => [...word][0])
           .join('')
@@ -3788,7 +4172,9 @@ const solidPeopleList = {
           'data-person-id': node.id,
           'aria-current': node.id === this.runtime.selected ? 'true' : null
         },
-        search: [label, ...Object.values(profile)].join(' ').toLowerCase()
+        search: [label, sortKey, ...Object.values(profile)]
+          .join(' ')
+          .toLowerCase()
       };
     },
     setSearch(value) {
@@ -3799,7 +4185,7 @@ const solidPeopleList = {
       this.actions.solidPeopleRememberDraft?.();
       this.actions.solidPeopleFlushDrafts?.();
       await this.actions.solidPeopleFlushSaves?.();
-      await this.actions.solidPeopleCommitOrganization?.();
+      this.actions.solidPeopleCloseOrgSuggestions?.();
       this.container.querySelector('#solid-people-record-menu:popover-open')?.hidePopover();
       const selection = Symbol();
       this.runtime.solidPeopleSelection = selection;
@@ -3878,8 +4264,8 @@ const solidPeopleList = {
                 }
               ]
         );
-        const canDelete = !multiple && entries[0].book === (book || null) &&
-          book?.canEdit(id) !== false;
+        const canDelete =
+          !multiple && entries[0].book?.canEdit(entries[0].node.id) !== false;
         const canEditGroups = book?.members.has(id) &&
           entries.some((entry) => entry.book === book);
         this.data.solidPeopleRecordActions = {
@@ -3920,7 +4306,9 @@ const solidPeopleList = {
           this.data.profile.photos.split('\n')[0]
         )
       ) {
-        this.commands.call('swb_viewPhotos');
+        this.actions.solidPeopleLoadPhoto(
+          this.data.profile.photos.split('\n')[0]
+        );
       }
       if (node && this.actions.contactRow(node).kind === 'organisation') {
         this.actions.solidPeopleLoadMembers(id);
@@ -3941,7 +4329,7 @@ const solidPeopleList = {
       return row.search.includes(search.toLowerCase());
     },
     comparePeople(a, b) {
-      return a.label.localeCompare(b.label);
+      return (a.sortKey || a.label).localeCompare(b.sortKey || b.label);
     }
   },
   commands: {
@@ -4044,7 +4432,7 @@ const solidPeopleList = {
   }
 };
 
-var sourcePeopleDetails = "<div\n  style=\"display: contents\"\n  hidden\n  data-simply-field=\"visibility\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <div\n    class=\"solid-people-edit-tools solid-menu-scope\"\n    role=\"group\"\n    aria-label=\"Contact actions\"\n    data-simply-field=\"profile.detailsVisibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <button\n      type=\"button\"\n      class=\"solid-button\"\n      data-simply-command=\"editProfile\"\n    >\n      edit\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-button solid-menu-trigger\"\n      popovertarget=\"solid-people-record-menu\"\n      data-simply-field=\"solidPeopleRecordActions.more\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n      hidden\n    >\n      more\n    </button>\n    <div\n      id=\"solid-people-record-menu\"\n      class=\"solid-popup solid-menu solid-popup-anchored\"\n      popover\n    >\n      <button\n        type=\"button\"\n        class=\"solid-menu-item\"\n        data-simply-command=\"swb_editMemberships\"\n        data-simply-field=\"solidPeopleRecordActions.groups\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n        popovertarget=\"solid-people-record-menu\"\n        popovertargetaction=\"hide\"\n        hidden\n      >\n        Contact groups…\n      </button>\n      <button\n        type=\"button\"\n        class=\"solid-menu-item\"\n        data-simply-command=\"remove\"\n        data-simply-field=\"solidPeopleRecordActions.deletion\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n        popovertarget=\"solid-people-record-menu\"\n        popovertargetaction=\"hide\"\n        hidden\n      >\n        Delete contact\n      </button>\n    </div>\n  </div>\n</div>\n";
+var sourcePeopleDetails = "<div\n  style=\"display: contents\"\n  hidden\n  data-simply-field=\"visibility\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <div\n    class=\"solid-people-edit-tools solid-menu-scope\"\n    role=\"group\"\n    aria-label=\"Contact actions\"\n    data-simply-field=\"profile.detailsVisibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <button\n      type=\"button\"\n      class=\"solid-button\"\n      data-simply-command=\"editProfile\"\n    >\n      edit\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-button solid-menu-trigger\"\n      popovertarget=\"solid-people-record-menu\"\n      data-simply-field=\"solidPeopleRecordActions.more\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n      hidden\n    >\n      more\n    </button>\n    <div\n      id=\"solid-people-record-menu\"\n      class=\"solid-popup solid-menu\"\n      popover\n    >\n      <button\n        type=\"button\"\n        class=\"solid-menu-item\"\n        data-simply-command=\"swb_editMemberships\"\n        data-simply-field=\"solidPeopleRecordActions.groups\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n        popovertarget=\"solid-people-record-menu\"\n        popovertargetaction=\"hide\"\n        hidden\n      >\n        Contact groups…\n      </button>\n      <button\n        type=\"button\"\n        class=\"solid-menu-item\"\n        data-simply-command=\"remove\"\n        data-simply-field=\"solidPeopleRecordActions.deletion\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\"\n        popovertarget=\"solid-people-record-menu\"\n        popovertargetaction=\"hide\"\n        hidden\n      >\n        Delete contact\n      </button>\n    </div>\n  </div>\n</div>\n";
 
 const solidPeopleEditing = {
   templates: { 'solid-people-details': sourcePeopleDetails },
@@ -4053,8 +4441,9 @@ const solidPeopleEditing = {
       this.runtime.solidPeopleEditing = editing;
       this.data.solidPeopleEditMode = { 'aria-pressed': String(editing) };
       this.data.solidPeopleEditLabel = editing ? 'done' : 'edit';
-      this.data.solidPeopleEditHint = editing
-        ? 'Choose a person or organisation to edit.' : '';
+      if (editing && !this.runtime.selected) {
+        this.runtime.host?.notify('Choose a person or organisation to edit.');
+      }
     },
     solidPeopleRememberDraft() {
       const profile = this.runtime.profile;
@@ -4144,9 +4533,12 @@ const solidPeopleEditing = {
         }
         if (key === this.actions.solidPeopleFilterKey()) {
           this.actions.refreshPeople();
-          this.actions.solidPeoplePendingStatus();
           if (book) {
             this.actions.solidPeopleSyncBook(book);
+          }
+          else {
+            this.actions.solidPeoplePendingStatus();
+            this.actions.solidPeopleSyncLocalStore();
           }
         }
       };
@@ -4160,12 +4552,19 @@ const solidPeopleEditing = {
     },
     solidPeopleFlushSaves() {
       clearTimeout(this.runtime.solidPeopleSaveTimer);
-      for (const save of this.runtime.solidPeoplePendingSaves?.values() || []) {
+      // A failed save keeps its draft: Done must not forget that edit.
+      const failed = (this.runtime.solidPeopleFailedSaves ||= new Set());
+      const pending = this.runtime.solidPeoplePendingSaves || new Map();
+      for (const [key, save] of pending) {
         this.runtime.solidPeopleSaveQueue = (
           this.runtime.solidPeopleSaveQueue || Promise.resolve()
         )
           .then(save)
-          .catch((error) => this.runtime.host.message(error));
+          .then(() => failed.delete(key))
+          .catch((error) => {
+            failed.add(key);
+            this.runtime.host.message(error);
+          });
       }
       this.runtime.solidPeoplePendingSaves?.clear();
       return this.runtime.solidPeopleSaveQueue;
@@ -4200,6 +4599,43 @@ const solidPeopleEditing = {
             new Error('Device draft could not be saved. ' + error.message)
           );
         }
+      }
+    },
+    // After Done everything is saved, so the remembered draft is forgotten.
+    // Organisations are saved on Done, not by a field save, so a change to
+    // them alone would otherwise leave the draft to return at the next edit.
+    // A draft whose field save failed is kept for a retry.
+    solidPeopleForgetSavedDraft(source, scope) {
+      const origin = source.book?.url || '';
+      const id = source.node.id;
+      if (
+        this.runtime.solidPeopleFailedSaves?.has(
+          JSON.stringify([scope, origin, id])
+        )
+      ) {
+        return;
+      }
+      const key = scope + ':draft:' + JSON.stringify([origin, id]);
+      this.runtime.solidPeopleDraftWrites?.delete(key);
+      try {
+        localStorage.removeItem(key);
+      }
+      catch {}
+    },
+    solidPeopleClearDraft(origin, id) {
+      const prefix = this.actions.solidPeopleFilterKey();
+      const draftKey = prefix + ':draft:' + JSON.stringify([origin || '', id]);
+      this.runtime.solidPeopleDraftWrites?.delete(draftKey);
+      this.runtime.solidPeoplePendingSaves?.delete(
+        JSON.stringify([prefix, origin || '', id])
+      );
+      try {
+        localStorage.removeItem(draftKey);
+      }
+      catch {}
+      this.runtime.solidPeopleEditingSource = null;
+      if (this.runtime.profile.subject?.id === id) {
+        this.actions.profileCancelEdit?.();
       }
     },
     solidPeopleResumeDraft(origin, id) {
@@ -4270,6 +4706,7 @@ const solidPeopleEditing = {
         dcterms$modified: new Date().toISOString()
       });
       this.actions.refreshPeople();
+      this.actions.solidPeopleSyncLocalStore();
       if (select) {
         await this.actions.selectContact(node.id);
         location.hash = this.actions.solidPeopleHref(node.id, '');
@@ -4366,7 +4803,11 @@ const solidPeopleEditing = {
           return;
         }
       }
-      await this.api.confirmBookChange(book, plan, session);
+      const unsafeWrites = this.api.unsafeDocuments(plan).length > 0;
+      if (unsafeWrites && !(await this.actions.solidPeopleAllowUnsafeWrites())) {
+        return;
+      }
+      await this.api.confirmBookChange(book, plan, session, { unsafeWrites });
       if (
         scope === this.actions.solidPeopleFilterKey() &&
         selected === this.runtime.selected
@@ -4375,41 +4816,120 @@ const solidPeopleEditing = {
         await this.actions.selectContact(selected);
       }
     },
+    async solidPeopleSyncLocalStore() {
+      const session = this.runtime.host?.session;
+      if (
+        !this.runtime.solidPeopleStoreSynced ||
+        !this.runtime.store ||
+        !navigator.onLine ||
+        !session ||
+        session.disconnected
+      ) {
+        return;
+      }
+      try {
+        await session.perform(() => this.runtime.store.sync());
+      }
+      catch (error) {
+        if (session === this.runtime.host?.session) {
+          this.runtime.host.notify(
+            'Saved on this device. ' + (error?.message || String(error)),
+            { persistent: true }
+          );
+        }
+      }
+    },
     async solidPeopleSyncBook(book) {
       const session = this.runtime.host.session;
+      const offlineNotified = (this.runtime.solidPeopleOfflineNotified ||=
+        new Set());
       if (
         !navigator.onLine ||
         !session ||
         session.disconnected ||
         session.webId !== book.owner
       ) {
+        const shouldNotify = !offlineNotified.has(book.url);
+        offlineNotified.add(book.url);
+        this.actions.solidPeoplePendingStatus({ notify: shouldNotify });
         return;
       }
-      for (const [id, pending] of book.pendingCards) {
+      offlineNotified.delete(book.url);
+      let firstError = null;
+      const failedIds = [];
+      for (const [id, pending] of [...book.pendingCards]) {
         if (pending.indexed) {
           continue;
         }
         try {
-          await book.syncCard(id, session);
+          let synced = await book.syncCard(id, session);
+          while (
+            !synced &&
+            book.pendingCards.has(id) &&
+            !book.pendingCards.get(id).indexed
+          ) {
+            synced = await book.syncCard(id, session);
+          }
         }
         catch (error) {
-          if (session === this.runtime.host.session) {
-            this.runtime.host.message(
-              new Error('Pending on this device. ' + error.message)
-            );
+          failedIds.push(id);
+          if (!firstError) {
+            firstError = error;
           }
-          return;
         }
+      }
+      if (firstError && session === this.runtime.host.session) {
+        this.runtime.host.notify(
+          'Pending on this device. ' + firstError.message,
+          {
+            persistent: true,
+            action: failedIds.length
+              ? {
+                  label: 'Reload from Pod',
+                  run: () =>
+                    this.runtime.host.run(() =>
+                      this.actions.solidPeopleReloadBookCards(book, failedIds)
+                    )
+                }
+              : null
+          }
+        );
       }
       this.actions.solidPeoplePendingStatus();
     },
-    solidPeoplePendingStatus() {
+    async solidPeopleReloadBookCards(book, ids) {
+      const session = this.runtime.host.requireSession();
+      if (session.webId !== book.owner) {
+        return;
+      }
+      this.runtime.host.notify('Reloading from your Pod…', { progress: true });
+      try {
+        for (const id of ids) {
+          const url = id.split('#')[0];
+          await book.cache('draft:' + url).save('');
+          book.pendingCards.delete(id);
+          this.actions.solidPeopleClearDraft?.(book.url, id);
+        }
+        await book.open(session);
+        await book.loadCachedCards();
+        this.actions.refreshPeople();
+        if (this.runtime.selected) {
+          await this.actions.selectContact(this.runtime.selected);
+        }
+        this.runtime.host.notify('Reloaded from your Pod.');
+      }
+      catch (error) {
+        this.runtime.host.clearProgress();
+        throw error;
+      }
+    },
+    solidPeoplePendingStatus({ notify = false } = {}) {
       const entries =
         this.runtime.solidPeopleSources?.get(this.runtime.selected) || [];
       const pending = entries.filter((entry) =>
         entry.book?.pendingCards.has(entry.node.id)
       );
-      this.data.solidPeoplePending = pending
+      const summary = pending
         .map((entry) => 'Pending on this device · ' + entry.label)
         .join(' · ');
       const review = pending.find(
@@ -4417,51 +4937,112 @@ const solidPeopleEditing = {
       );
       this.runtime.solidPeopleReview = review;
       this.data.solidPeopleReviewButton = { hidden: review ? null : '' };
+      if (notify && summary) {
+        this.runtime.host?.notify(summary);
+      }
     },
-    async swb_deleteLinked(id) {
-      const book = this.runtime.linkedBook;
-      const session = this.runtime.host.requireSession();
-      const plan = await this.api.prepareBookChange(book, id, {}, session, {
-        deleting: true
-      });
-      if (book !== this.runtime.linkedBook || id !== this.runtime.selected) {
+    async swb_deleteLinked(id, book = this.runtime.linkedBook) {
+      if (!book) {
         return;
       }
-      this.data.swb_deleteCard = plan.card.url;
-      this.data.swb_deleteMetadata = plan.tombstone.url;
-      this.data.swb_deleteGroups = plan.groups;
-      this.data.swb_deleteSummary = plan.groups.length
-        ? 'Memberships to remove'
-        : 'No groups in this book reference this card.';
-      const dialog = this.container.querySelector('.swb-delete-review');
-      dialog.returnValue = '';
-      const closed = new Promise((resolve) =>
-        dialog.addEventListener('close', resolve, { once: true })
-      );
-      this.actions.solidOpenDialog(dialog);
-      await closed;
+      const activeBook = () => this.actions.solidPeopleAllBooks().includes(book);
+      const session = this.runtime.host.requireSession();
+      this.runtime.host.notify('Checking contact…', { progress: true });
+      let plan;
+      try {
+        plan = await this.api.prepareBookChange(book, id, {}, session, {
+          deleting: true
+        });
+      }
+      finally {
+        this.runtime.host.clearProgress();
+      }
+      if (!activeBook() || id !== this.runtime.selected) {
+        return;
+      }
+      const node = book.cards.get(id) || book.members.get(id);
+      const label = node ? this.api.profileLabel(node) : 'this contact';
+      const groupNames = plan.groups
+        .map((group) => group.name)
+        .filter(Boolean);
+      const accepted = await this.actions.solidConfirm({
+        context: 'People',
+        title: 'delete contact',
+        message: 'Delete “' + label + '”?',
+        detail: groupNames.length
+          ? 'Also removes them from: ' + groupNames.join(', ') + '.'
+          : '',
+        confirmLabel: 'Delete',
+        cancelLabel: 'Keep',
+        danger: true
+      });
       if (
-        dialog.returnValue !== 'delete' ||
-        book !== this.runtime.linkedBook ||
+        !accepted ||
+        !activeBook() ||
         id !== this.runtime.selected ||
         session !== this.runtime.host.session
       ) {
         return;
       }
-      await this.api.confirmBookChange(book, plan, session);
-      if (book === this.runtime.linkedBook) {
+      const unsafeWrites = this.api.unsafeDocuments(plan).length > 0;
+      if (unsafeWrites && !(await this.actions.solidPeopleAllowUnsafeWrites())) {
+        return;
+      }
+      this.runtime.host.notify('Deleting contact…', { progress: true });
+      try {
+        await this.api.confirmBookChange(book, plan, session, {
+          unsafeWrites
+        });
+      }
+      catch (error) {
+        this.runtime.host.clearProgress();
+        throw error;
+      }
+      if (activeBook()) {
+        this.actions.solidPeopleClearDraft?.(book.url, id);
+        this.actions.solidPeopleSetEditMode(false);
         this.actions.refreshPeople();
         this.actions.selectContact(null);
-        this.runtime.host.notify(
-          'Contact removed from the book and card marked deleted on the Pod.'
-        );
+        this.runtime.host.notify('Contact deleted.');
+      }
+      else {
+        this.runtime.host.clearProgress();
       }
     },
+    // Some Pods give no version information (ETag) and accept no N3 Patch
+    // for a document, so a write cannot check that nobody changed it in the
+    // meantime. Ask once per session whether such unsafe writes may go ahead.
+    async solidPeopleAllowUnsafeWrites() {
+      const session = this.runtime.host.session;
+      if (session && this.runtime.solidPeopleUnsafeWritesAllowed === session) {
+        return true;
+      }
+      const accepted = await this.actions.solidConfirm({
+        context: 'People',
+        title: 'save without checks?',
+        message:
+          'Your Pod does not tell People which version of a document it ' +
+          'has, so People cannot check that nobody else changed it first.',
+        detail:
+          'If you continue, a change made elsewhere at the same time can be ' +
+          'overwritten. People will not ask again until you reload or sign ' +
+          'in again.',
+        confirmLabel: 'Continue',
+        cancelLabel: 'Cancel'
+      });
+      if (accepted) {
+        this.runtime.solidPeopleUnsafeWritesAllowed = session;
+      }
+      return accepted;
+    },
     async deleteContact(id) {
+      this.actions.solidPeopleClearDraft?.('', id);
+      this.actions.solidPeopleSetEditMode(false);
       await this.runtime.store.collection.delete(id);
       this.actions.refreshPeople();
       this.actions.selectContact(null);
-      this.runtime.host.notify('Contact marked deleted.');
+      await this.actions.solidPeopleSyncLocalStore();
+      this.runtime.host.notify('Contact deleted.');
     },
     async synchronizeContacts() {
       const session = this.runtime.host.requireSession();
@@ -4473,57 +5054,69 @@ const solidPeopleEditing = {
           'people: Reopen People for the selected WebID. Previous data is retained.'
         );
       }
-      const resource = this.actions.swb_contactsResource();
-      const localKey = session.webId + ':' + resource;
-      if (this.runtime.collectionKey !== localKey) {
-        if (this.runtime.collectionOwner === session.webId &&
-            this.runtime.contactsResource === 'contacts' &&
-            this.runtime.store.collection.list().length) {
-          await this.api.recoverCollection(this.runtime.collectionKey, localKey);
+      this.runtime.host.notify('Synchronizing contacts…', { progress: true });
+      try {
+        const resource = this.actions.swb_contactsResource();
+        const localKey = session.webId + ':' + resource;
+        if (this.runtime.collectionKey !== localKey) {
+          if (this.runtime.collectionOwner === session.webId &&
+              this.runtime.contactsResource === 'contacts' &&
+              this.runtime.store.collection.list().length) {
+            await this.api.recoverCollection(this.runtime.collectionKey, localKey);
+          }
+          this.runtime.store = await this.api.openCollection('contacts', {
+            scalarPredicates: this.api.scalarPredicates,
+            localKey
+          });
+          this.runtime.collectionKey = localKey;
+          this.runtime.collectionOwner = session.webId;
+          this.runtime.contactsResource = resource;
         }
-        this.runtime.store = await this.api.openCollection('contacts', {
-          scalarPredicates: this.api.scalarPredicates,
-          localKey
-        });
-        this.runtime.collectionKey = localKey;
-        this.runtime.collectionOwner = session.webId;
-        this.runtime.contactsResource = resource;
-      }
-      const key = this.runtime.collectionKey;
-      const native = await this.api.configuredAddressBook(
-        session,
-        this.runtime.contactsResource
-      );
-      if (
-        key !== this.runtime.collectionKey ||
-        session !== this.runtime.host.session
-      ) {
-        return;
-      }
-      if (native) {
-        const book = new this.api.LinkedAddressBook(session.webId, native);
-        await book.open(session);
+        const key = this.runtime.collectionKey;
+        const native = await this.api.configuredAddressBook(
+          session,
+          this.runtime.contactsResource
+        );
         if (
-          key === this.runtime.collectionKey &&
-          session === this.runtime.host.session
+          key !== this.runtime.collectionKey ||
+          session !== this.runtime.host.session
         ) {
-          localStorage.setItem(
-            this.actions.solidPeopleFilterKey() + ':primary',
-            native
-          );
-          this.actions.swb_showBook(book);
-          this.runtime.host.notify(
-            'Opened the SolidOS address book. Your default device contacts are retained.'
-          );
+          this.runtime.host.clearProgress();
+          return;
         }
-        return;
+        if (native) {
+          const book = new this.api.LinkedAddressBook(session.webId, native);
+          await book.open(session);
+          if (
+            key === this.runtime.collectionKey &&
+            session === this.runtime.host.session
+          ) {
+            localStorage.setItem(
+              this.actions.solidPeopleFilterKey() + ':primary',
+              native
+            );
+            this.actions.swb_showBook(book);
+            this.runtime.host.notify(
+              'Opened the SolidOS address book. Your default device contacts are retained.'
+            );
+          }
+          else {
+            this.runtime.host.clearProgress();
+          }
+          return;
+        }
+        await this.runtime.store.connect(session, this.runtime.contactsResource);
+        this.runtime.solidPeopleStoreSynced = true;
+        this.actions.refreshPeople();
+        if (this.runtime.selected) {
+          this.actions.selectContact(this.runtime.selected);
+        }
+        this.runtime.host.notify('Contacts synchronized with Solid.');
       }
-      await this.runtime.store.connect(session, this.runtime.contactsResource);
-      this.actions.refreshPeople();
-      if (this.runtime.selected) {
-        this.actions.selectContact(this.runtime.selected);
+      catch (error) {
+        this.runtime.host.clearProgress();
+        throw error;
       }
-      this.runtime.host.notify('Contacts synchronized with Solid.');
     }
   },
   commands: {
@@ -4565,6 +5158,7 @@ const solidPeopleEditing = {
       if (!current()) {
         return;
       }
+      this.actions.solidPeopleForgetSavedDraft(source, scope);
       this.actions.solidPeopleSetEditMode(false);
       await this.actions.selectContact(this.runtime.selected);
     },
@@ -4660,22 +5254,33 @@ const solidPeopleEditing = {
     remove() {
       const id = this.runtime.selected;
       const sources = this.runtime.solidPeopleSources.get(id) || [];
-      if (
-        sources.length !== 1 ||
-        sources[0].book !== (this.runtime.linkedBook || null)
-      ) {
+      if (sources.length !== 1) {
         return;
       }
-      if (id && this.runtime.linkedBook) {
-        return this.runtime.host.run(() => this.actions.swb_deleteLinked(id));
+      const source = sources[0];
+      if (source.book?.canEdit(source.node.id) === false) {
+        return;
       }
-      if (
-        id &&
-        confirm(
-          'Delete this contact? A tombstone will remain in your address book.'
-        )
-      ) {
-        return this.runtime.host.run(() => this.actions.deleteContact(id));
+      if (id && source.book) {
+        return this.runtime.host.run(() =>
+          this.actions.swb_deleteLinked(source.node.id, source.book)
+        );
+      }
+      if (id) {
+        return this.runtime.host.run(async () => {
+          const label = this.api.profileLabel(source.node);
+          const accepted = await this.actions.solidConfirm({
+            context: 'People',
+            title: 'delete contact',
+            message: 'Delete “' + label + '”?',
+            confirmLabel: 'Delete',
+            cancelLabel: 'Keep',
+            danger: true
+          });
+          if (accepted && id === this.runtime.selected) {
+            await this.actions.deleteContact(id);
+          }
+        });
       }
     },
     sync() {
@@ -4686,7 +5291,7 @@ const solidPeopleEditing = {
   }
 };
 
-var styles = "@layer page {\n  .swb-contact-details {\n    display: flex;\n    flex-direction: column;\n  }\n  .solid-people-edit-tools {\n    display: flex;\n    align-items: center;\n    gap: 0.75rem;\n  }\n  .swb-contact-profile {\n    flex: none;\n    min-block-size: 0;\n    overflow: visible;\n    padding-block-end: 1rem;\n  }\n  .swb-contact-profile .swb-profile-card,\n  .swb-contact-profile .swb-profile-details {\n    display: block;\n    height: auto;\n  }\n  .swb-contact-profile .solid-people-editor {\n    display: block;\n    height: auto;\n    max-width: none;\n  }\n  .solid-people-editor .solid-people-value-label {\n    display: contents;\n  }\n  .solid-people-editor .solid-people-address {\n    min-inline-size: 0;\n    margin: 0;\n    border: 0;\n    padding: 0;\n  }\n  .solid-people-editor label.contact-edit-line {\n    margin: 0;\n  }\n  .solid-people-editor textarea.contact-edit-value {\n    block-size: auto;\n    field-sizing: content;\n    resize: none;\n  }\n  .solid-people-editor textarea.contact-edit-value:hover {\n    box-shadow: inset 0 -1px var(--solid-divider);\n  }\n  .solid-people-editor textarea.contact-edit-value:focus {\n    background: var(--solid-selected);\n    box-shadow: inset 0 -2px var(--solid-accent-text);\n  }\n  @supports not (field-sizing: content) {\n    .solid-people-editor textarea.contact-edit-value {\n      resize: vertical;\n    }\n  }\n  .solid-people-back-wide {\n    display: none;\n  }\n  @container solid-list-detail (min-width: 40.001rem) {\n    .solid-people-back-wide {\n      display: inline;\n    }\n  }\n  .swb-contact-profile .swb-profile-fields {\n    grid-template-columns: minmax(0, 1fr);\n    overflow: visible;\n  }\n  .swb-contact-profile .swb-profile-label {\n    font-weight: 400;\n  }\n  .solid-people-sources dd {\n    white-space: pre-line;\n  }\n  .solid-people-sources summary {\n    padding-block: 0.5rem;\n  }\n  .solid-people-card-actions:has(li) {\n    display: block;\n  }\n  .solid-people-pending:empty,\n  .contact-role:empty {\n    display: none;\n  }\n  .swb-contact-profile .contact-picture::before {\n    display: none;\n  }\n  .solid-people-card-picture:empty {\n    display: none;\n  }\n  .swb-book-choice {\n    overflow-wrap: anywhere;\n  }\n  #solid-people-record-menu:popover-open {\n    display: grid;\n  }\n}\n\n@layer page {\n  .solid-people-initials > *,\n  .solid-people-card-picture > * {\n    grid-area: 1 / 1;\n  }\n  .solid-people-initials img,\n  .solid-people-card-picture img {\n    inline-size: 100%;\n    block-size: 100%;\n    object-fit: cover;\n  }\n}\n\n@layer page {\n  .swb-contact-profile .solid-people-property-section > .contact-heading {\n    display: block;\n  }\n  .solid-people-property-section:not(:has(dd)) {\n    display: none;\n  }\n}\n\n@layer page {\n  .contact-edit-line:has(.solid-people-value-label) {\n    grid-template-columns: minmax(6.5rem, 1fr) minmax(0, 3fr) 2rem;\n  }\n  .solid-people-contact-value {\n    grid-column: 2;\n  }\n}\n\n@layer page {\n  .solid-people-affiliations {\n    list-style: none;\n    padding: 0;\n    margin: 0;\n  }\n  .solid-people-affiliations:empty {\n    display: none;\n  }\n  .solid-people-affiliations .swb-contact-select {\n    box-shadow: none;\n  }\n}\n\n@layer page {\n  .solid-people-property-inputs .contact-edit-remove,\n  .contact-edit-line:has(.solid-people-value-label) .contact-edit-remove {\n    grid-column: 3;\n  }\n}\n\n@layer page {\n  .solid-people-other-values {\n    white-space: pre-line;\n    overflow-wrap: anywhere;\n    color: var(--solid-muted);\n    font-size: 0.875rem;\n  }\n  .solid-people-other-values:empty {\n    display: none;\n  }\n}\n";
+var styles = "@layer page {\n  .swb-contact-details {\n    display: flex;\n    flex-direction: column;\n  }\n  .solid-people-edit-tools {\n    display: flex;\n    align-items: center;\n    gap: 0.75rem;\n  }\n  .swb-contact-profile {\n    flex: none;\n    min-block-size: 0;\n    overflow: visible;\n    padding-block-end: 1rem;\n  }\n  .swb-contact-profile .swb-profile-card,\n  .swb-contact-profile .swb-profile-details {\n    display: block;\n    height: auto;\n  }\n  .swb-contact-profile .solid-people-editor {\n    display: block;\n    height: auto;\n    max-width: none;\n  }\n  .solid-people-editor .solid-people-value-label {\n    display: contents;\n  }\n  .solid-people-editor .solid-people-address {\n    min-inline-size: 0;\n    margin: 0;\n    border: 0;\n    padding: 0;\n  }\n  .solid-people-editor label.contact-edit-line {\n    margin: 0;\n  }\n  .solid-people-editor textarea.contact-edit-value {\n    block-size: auto;\n    field-sizing: content;\n    resize: none;\n  }\n  .solid-people-editor textarea.contact-edit-value:hover {\n    box-shadow: inset 0 -1px var(--solid-divider);\n  }\n  .solid-people-editor textarea.contact-edit-value:focus {\n    background: var(--solid-selected);\n    box-shadow: inset 0 -2px var(--solid-accent-text);\n  }\n  @supports not (field-sizing: content) {\n    .solid-people-editor textarea.contact-edit-value {\n      resize: vertical;\n    }\n  }\n  .solid-people-back-wide {\n    display: none;\n  }\n  @container solid-list-detail (min-width: 40.001rem) {\n    .solid-people-back-wide {\n      display: inline;\n    }\n  }\n  .swb-contact-profile .swb-profile-fields {\n    grid-template-columns: minmax(0, 1fr);\n    overflow: visible;\n  }\n  .swb-contact-profile .swb-profile-label {\n    font-weight: 400;\n  }\n  .solid-people-sources dd {\n    white-space: pre-line;\n  }\n  .solid-people-sources summary {\n    padding-block: 0.5rem;\n  }\n  .solid-people-card-actions:has(li) {\n    display: block;\n  }\n  .contact-role:empty {\n    display: none;\n  }\n  .swb-contact-profile .contact-picture::before {\n    display: none;\n  }\n  .solid-people-card-picture:empty {\n    display: none;\n  }\n  .swb-book-choice {\n    overflow-wrap: anywhere;\n  }\n  #solid-people-record-menu:popover-open {\n    display: grid;\n  }\n}\n\n@layer page {\n  .solid-people-initials > *,\n  .solid-people-card-picture > * {\n    grid-area: 1 / 1;\n  }\n  .solid-people-initials:has(> img:not([hidden])) > span,\n  .solid-people-card-picture:has(> img:not([hidden])) > span {\n    visibility: hidden;\n  }\n  .solid-people-initials img,\n  .solid-people-card-picture img {\n    inline-size: 100%;\n    block-size: 100%;\n    object-fit: cover;\n  }\n  .solid-people-edit-footer {\n    margin-block-start: 1rem;\n  }\n  .solid-people-org-rows {\n    margin: 0;\n    padding: 0;\n    list-style: none;\n  }\n  .solid-people-org-rows > li {\n    margin: 0;\n  }\n  .solid-people-org-name {\n    min-inline-size: 0;\n    overflow-wrap: anywhere;\n  }\n  .solid-people-org-control {\n    position: relative;\n    min-inline-size: 0;\n  }\n  .solid-people-org-control > .contact-edit-value {\n    inline-size: 100%;\n  }\n  .solid-people-org-suggestions {\n    position: absolute;\n    inset-inline: 0;\n    inset-block-start: 100%;\n    z-index: 20;\n    margin-block-start: 2px;\n    padding: 0.25rem 0;\n    max-block-size: 14rem;\n    overflow-y: auto;\n    background: var(--solid-chrome);\n    color: var(--solid-text);\n    box-shadow: var(--solid-popup-elevation);\n    border: 1px solid var(--solid-divider);\n  }\n  .solid-people-org-suggestions > ul {\n    margin: 0;\n    padding: 0;\n    list-style: none;\n  }\n  .solid-people-org-option {\n    text-transform: none;\n  }\n  .solid-people-org-option[aria-selected=\"true\"] {\n    background: var(--solid-selected);\n  }\n}\n\n@layer page {\n  .swb-contact-profile .solid-people-property-section > .contact-heading {\n    display: block;\n  }\n  .solid-people-property-section:not(:has(dd)) {\n    display: none;\n  }\n}\n\n@layer page {\n  .contact-edit-line:has(.solid-people-value-label) {\n    grid-template-columns: minmax(6.5rem, 1fr) minmax(0, 3fr) 2rem;\n  }\n  .solid-people-contact-value {\n    grid-column: 2;\n  }\n}\n\n@layer page {\n  .solid-people-affiliations {\n    list-style: none;\n    padding: 0;\n    margin: 0;\n  }\n  .solid-people-affiliations:empty {\n    display: none;\n  }\n  .solid-people-affiliations .swb-contact-select {\n    box-shadow: none;\n  }\n  /* Several organisations make the titles taller than the picture. Keep the\n   * picture at the top, beside the context line. A short head still lines\n   * its text up with the bottom of the picture, as solid-design describes. */\n  .solid-people-card-head {\n    align-items: start;\n  }\n  .solid-people-card-head > .solid-record-titles {\n    display: flex;\n    flex-direction: column;\n    justify-content: flex-end;\n    min-block-size: var(--solid-record-picture, 6.5rem);\n  }\n}\n\n@layer page {\n  .solid-people-property-inputs .contact-edit-remove,\n  .contact-edit-line:has(.solid-people-value-label) .contact-edit-remove {\n    grid-column: 3;\n  }\n}\n\n@layer page {\n  .solid-people-other-values {\n    white-space: pre-line;\n    overflow-wrap: anywhere;\n    color: var(--solid-muted);\n    font-size: 0.875rem;\n  }\n  .solid-people-other-values:empty {\n    display: none;\n  }\n}\n";
 
 const solidPeopleSession = {
   styles: { 'swb-contact-layout': styles },
@@ -5058,6 +5663,7 @@ const solidPeopleSession = {
         this.runtime.solidPeopleExtraBooks = new Map();
         this.runtime.solidPeopleTemporaryBooks = new Set();
         this.runtime.linkedBook = null;
+        this.runtime.solidPeopleStoreSynced = false;
         const store = await this.api.openCollection('contacts', {
           scalarPredicates: this.api.scalarPredicates,
           localKey: key
@@ -5083,6 +5689,7 @@ const solidPeopleSession = {
             this.actions.solidPeopleSyncBook(book);
           }
         }
+        this.actions.solidPeopleSyncLocalStore?.();
       };
       window.addEventListener('online', this.runtime.solidPeopleRetry);
       this.runtime.solidPeopleRetry();
@@ -5097,6 +5704,9 @@ const solidPeopleSession = {
           this.actions.refreshPeople();
         }
         this.runtime.solidPeopleRetry();
+        if (location.hash.startsWith('#solid-person/')) {
+          await this.actions.solidPeopleRoute();
+        }
         this.runtime.host.message(
           'Connected. Choose Sync with Solid to attach your address book.'
         );
@@ -5189,26 +5799,461 @@ const solidPeopleSession = {
   }
 };
 
+const vcardOrganization = 'http://www.w3.org/2006/vcard/ns#Organization';
+
+// The organisation names of a person, one per line.
+function organizationNames(text) {
+  return String(text || '')
+    .split('\n')
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
+// An identifier is never a name. An earlier build could save an
+// organisation's urn or URL as its name; such names are dropped.
+function isIdentifier(name) {
+  return /^(urn:|https?:\/\/)/iu.test(name.trim());
+}
+
+function sameName(left, right) {
+  return (
+    left.trim().toLocaleLowerCase() === right.trim().toLocaleLowerCase()
+  );
+}
+
+function isOrganization(node) {
+  return []
+    .concat(node.a || [])
+    .some((type) => (type.id || type) === vcardOrganization);
+}
+
+// A linked organisation is known by its record, a text-only one by its name.
+function rowKey(row) {
+  return row.id ? 'id:' + row.id : 'name:' + row.label.toLocaleLowerCase();
+}
+
 const solidPeopleOrganizations = {
   behaviors: {
     solidPeopleOrganizationInput(input) {
-      const finish = (event) => {
-        // Choosing an existing entity or cancelling must not first create one
-        // from the unfinished name. Other focus changes commit the field.
-        const command = event.relatedTarget?.closest('[data-simply-command]')
-          ?.dataset.simplyCommand;
-        if (
-          ['solidPeopleOfferOrganization', 'cancelProfile'].includes(command)
-        ) {
+      const openList = () => {
+        this.actions.solidPeopleFilterOrgSuggestions(input.value, true);
+        this.actions.solidPeopleEnsureKnownOrganizations?.();
+      };
+      const onFocusOut = (event) => {
+        const list = input
+          .closest('.solid-people-org-field')
+          ?.querySelector('.solid-people-org-suggestions');
+        if (event.relatedTarget && list?.contains(event.relatedTarget)) {
           return;
         }
-        this.runtime.host.run(this.actions.solidPeopleCommitOrganization);
+        this.actions.solidPeopleCloseOrgSuggestions();
       };
-      input.addEventListener('focusout', finish);
-      return () => input.removeEventListener('focusout', finish);
+      const onKeyDown = (event) => {
+        const items = this.data.solidPeopleOrganizationSuggestions || [];
+        const isOpen =
+          this.data.solidPeopleOrgListVisibility?.hidden === null &&
+          items.length > 0;
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!isOpen) {
+            this.actions.solidPeopleFilterOrgSuggestions(input.value, true);
+            if ((this.data.solidPeopleOrganizationSuggestions || []).length) {
+              this.actions.solidPeopleSetOrgActive(0, input);
+            }
+            return;
+          }
+          const next =
+            ((this.runtime.solidPeopleOrgActiveIndex ?? -1) + 1) % items.length;
+          this.actions.solidPeopleSetOrgActive(next, input);
+          return;
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!isOpen) {
+            return;
+          }
+          const current = this.runtime.solidPeopleOrgActiveIndex ?? 0;
+          const next = (current - 1 + items.length) % items.length;
+          this.actions.solidPeopleSetOrgActive(next, input);
+          return;
+        }
+        if (event.key === 'Enter') {
+          const active = this.runtime.solidPeopleOrgActiveIndex ?? -1;
+          if (isOpen && active >= 0 && items[active]) {
+            event.preventDefault();
+            event.stopPropagation();
+            this.actions.solidPeopleApplyOrgSuggestion(items[active], input);
+            return;
+          }
+          if (input.value.trim()) {
+            event.preventDefault();
+            event.stopPropagation();
+            this.actions.solidPeopleApplyOrgSuggestion(
+              { id: '', label: input.value.trim() },
+              input
+            );
+          }
+          return;
+        }
+        if (event.key === 'Tab') {
+          // Tab leaves the field for the next control; only the arrow keys
+          // move through the suggestions.
+          this.actions.solidPeopleCloseOrgSuggestions();
+          return;
+        }
+        if (event.key === 'Escape' && isOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+          this.actions.solidPeopleCloseOrgSuggestions();
+        }
+      };
+      input.addEventListener('focus', openList);
+      input.addEventListener('click', openList);
+      input.addEventListener('focusout', onFocusOut);
+      input.addEventListener('keydown', onKeyDown);
+      return () => {
+        input.removeEventListener('focus', openList);
+        input.removeEventListener('click', openList);
+        input.removeEventListener('focusout', onFocusOut);
+        input.removeEventListener('keydown', onKeyDown);
+      };
     }
   },
   actions: {
+    solidPeopleKnownOrganizations() {
+      const entries = this.actions.solidPeopleEntries();
+      const orgs = [];
+      const seenNames = new Set();
+      for (const entry of entries) {
+        if (!isOrganization(entry.node)) {
+          continue;
+        }
+        const label = this.actions.solidPeopleOrganizationName(entry.node);
+        if (!label) {
+          continue;
+        }
+        seenNames.add(label.toLocaleLowerCase());
+        orgs.push({
+          key: 'id:' + entry.node.id,
+          id: entry.node.id,
+          label
+        });
+      }
+      for (const entry of entries) {
+        const names = organizationNames(
+          this.api.readProfile(entry.node).organization
+        );
+        for (const name of names) {
+          const lower = name.toLocaleLowerCase();
+          if (isIdentifier(name) || seenNames.has(lower)) {
+            continue;
+          }
+          seenNames.add(lower);
+          orgs.push({ key: 'name:' + lower, id: '', label: name });
+        }
+      }
+      orgs.sort((left, right) => left.label.localeCompare(right.label));
+      return orgs;
+    },
+    async solidPeopleEnsureKnownOrganizations() {
+      const session = this.runtime.host?.session;
+      if (!navigator.onLine || !session || session.disconnected) {
+        return;
+      }
+      if (this.runtime.solidPeopleOrgScan) {
+        return this.runtime.solidPeopleOrgScan;
+      }
+      const uncached = this.actions
+        .solidPeopleEntries()
+        .filter((entry) => entry.book && !entry.book.cards.has(entry.node.id));
+      if (!uncached.length) {
+        return;
+      }
+      const scope = this.actions.solidPeopleFilterKey();
+      const scan = (async () => {
+        for (let start = 0; start < uncached.length; start += 4) {
+          if (
+            scope !== this.actions.solidPeopleFilterKey() ||
+            session !== this.runtime.host?.session
+          ) {
+            return;
+          }
+          await Promise.all(
+            uncached.slice(start, start + 4).map((entry) =>
+              entry.book.card(entry.node.id, session).catch(() => {})
+            )
+          );
+        }
+        if (
+          scope === this.actions.solidPeopleFilterKey() &&
+          this.data.solidPeopleOrgListVisibility?.hidden === null
+        ) {
+          const input = this.container?.querySelector('#solid-people-org-input');
+          this.actions.solidPeopleFilterOrgSuggestions(
+            input?.value ?? this.data.solidPeopleOrgAddText ?? '',
+            true
+          );
+        }
+      })();
+      this.runtime.solidPeopleOrgScan = scan;
+      try {
+        await scan;
+      }
+      finally {
+        if (this.runtime.solidPeopleOrgScan === scan) {
+          this.runtime.solidPeopleOrgScan = null;
+        }
+      }
+    },
+    solidPeopleFilterOrgSuggestions(query, open) {
+      const needle = String(query || '').trim().toLocaleLowerCase();
+      const all = this.actions.solidPeopleKnownOrganizations();
+      const filtered = needle
+        ? all
+            .filter((item) => item.label.toLocaleLowerCase().includes(needle))
+            .sort((left, right) => {
+              const leftStarts = left.label
+                .toLocaleLowerCase()
+                .startsWith(needle);
+              const rightStarts = right.label
+                .toLocaleLowerCase()
+                .startsWith(needle);
+              if (leftStarts !== rightStarts) {
+                return leftStarts ? -1 : 1;
+              }
+              return left.label.localeCompare(right.label);
+            })
+        : all;
+      this.runtime.solidPeopleOrgActiveIndex = -1;
+      this.data.solidPeopleOrganizationSuggestions = filtered.map(
+        (item, index) => ({
+          ...item,
+          option: {
+            id: 'solid-people-org-opt-' + index,
+            'aria-selected': 'false'
+          }
+        })
+      );
+      const show = Boolean(open && filtered.length);
+      this.data.solidPeopleOrgListVisibility = { hidden: show ? null : '' };
+      const input = this.container?.querySelector?.('#solid-people-org-input');
+      if (input) {
+        input.setAttribute('aria-expanded', String(show));
+        input.removeAttribute('aria-activedescendant');
+      }
+    },
+    solidPeopleSetOrgActive(index, input) {
+      const items = this.data.solidPeopleOrganizationSuggestions || [];
+      this.runtime.solidPeopleOrgActiveIndex = index;
+      this.data.solidPeopleOrganizationSuggestions = items.map((item, i) => ({
+        ...item,
+        option: {
+          ...item.option,
+          'aria-selected': String(i === index)
+        }
+      }));
+      if (input && items[index]) {
+        input.setAttribute('aria-activedescendant', items[index].option.id);
+      }
+    },
+    solidPeopleCloseOrgSuggestions() {
+      this.runtime.solidPeopleOrgActiveIndex = -1;
+      this.data.solidPeopleOrgListVisibility = { hidden: '' };
+      const input = this.container?.querySelector?.('#solid-people-org-input');
+      if (input) {
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+      }
+    },
+    // Choosing a suggestion, or pressing Enter on a typed name, adds it as
+    // an organisation row and empties the field for the next one.
+    solidPeopleApplyOrgSuggestion(item, input) {
+      this.data.solidPeopleOrgAddText = '';
+      if (input) {
+        input.value = '';
+      }
+      this.actions.solidPeopleCloseOrgSuggestions();
+      this.actions.solidPeopleAddOrganizationRow({
+        id: item.id,
+        label: item.label
+      });
+      input?.focus({ preventScroll: true });
+    },
+    // The saved name of an organisation, or '' when it has none. Never an
+    // identifier: people should not see a urn or URL as a name.
+    solidPeopleOrganizationName(node) {
+      const name = (this.api.readProfile(node).name || '').trim();
+      return isIdentifier(name) ? '' : name;
+    },
+    // The record of a linked organisation: from the listed address books,
+    // or from an open address book hidden by the filter, or the device.
+    solidPeopleOrganizationNode(id) {
+      const entry = this.actions
+        .solidPeopleEntries()
+        .find((item) => item.node.id === id);
+      if (entry) {
+        return entry.node;
+      }
+      const books = [
+        this.runtime.linkedBook,
+        ...(this.runtime.solidPeopleExtraBooks?.values() || [])
+      ].filter(Boolean);
+      for (const book of books) {
+        const node = book.cards.get(id) || book.members.get(id);
+        if (node) {
+          return node;
+        }
+      }
+      return this.runtime.store?.collection?.get(id) || null;
+    },
+    // Incorrect organisation links, removed on Done:
+    // - to an organisation that no longer exists. A urn: identity names a
+    //   record of the Device address book on this device, so when no open
+    //   or hidden address book holds it, the record was deleted. Links to
+    //   the Pod are kept: their card may only be out of reach right now.
+    // - to an organisation whose name is an identifier. An earlier build
+    //   could create such a record from an identifier it showed as a name.
+    solidPeopleMissingOrganizations(subject) {
+      const store = this.runtime.store;
+      const books = [
+        this.runtime.linkedBook,
+        ...(this.runtime.solidPeopleExtraBooks?.values() || [])
+      ].filter(Boolean);
+      const deleted = (id) =>
+        Boolean(store?.collection) &&
+        id.startsWith('urn:') &&
+        !store.collection.get(id) &&
+        !books.some((book) => book.members.has(id));
+      const namedByIdentifier = (id) => {
+        const node = this.actions.solidPeopleOrganizationNode(id);
+        return Boolean(
+          node && isIdentifier(this.api.readProfile(node).name || '')
+        );
+      };
+      return this.api
+        .organizationLinks(subject)
+        .filter((id) => deleted(id) || namedByIdentifier(id));
+    },
+    // One row per organisation of the person: each linked organisation,
+    // then each saved name that no linked organisation carries.
+    solidPeopleOrganizationEditRows(subject) {
+      const rows = [];
+      for (const id of this.api.organizationLinks(subject)) {
+        const node = this.actions.solidPeopleOrganizationNode(id);
+        const label = node ? this.actions.solidPeopleOrganizationName(node) : '';
+        // Organisations are shown by name only. A link without a name is
+        // left out; see solidPeopleMissingOrganizations for removal.
+        if (label) {
+          rows.push({ id, label });
+        }
+      }
+      const saved = organizationNames(this.api.readProfile(subject).organization);
+      for (const name of saved) {
+        if (isIdentifier(name)) {
+          continue;
+        }
+        if (!rows.some((row) => sameName(row.label, name))) {
+          rows.push({ id: '', label: name });
+        }
+      }
+      return rows;
+    },
+    // Shows the organisation rows when editing starts or a draft returns.
+    // A restored draft keeps its names; a name the person already had keeps
+    // its link.
+    solidPeopleShowOrganizationRows(values) {
+      const subject = this.runtime.profile.subject;
+      const start = subject
+        ? this.actions.solidPeopleOrganizationEditRows(subject)
+        : [];
+      this.runtime.solidPeopleOrgStart = start;
+      this.runtime.solidPeopleOrgPendingRow = null;
+      this.data.solidPeopleOrgAddText = '';
+      // An identifier is never restored as a name, also not from a draft
+      // remembered by an earlier build.
+      const draftList = organizationNames(values.organization).filter(
+        (name) => !isIdentifier(name)
+      );
+      const draftNames = draftList.join('\n');
+      const savedText = subject
+        ? this.api.readProfile(subject).organization
+        : '';
+      const unchanged = [savedText, start.map((row) => row.label).join('\n')]
+        .map((text) =>
+          organizationNames(text)
+            .filter((name) => !isIdentifier(name))
+            .join('\n')
+        )
+        .includes(draftNames);
+      const rows = unchanged
+        ? start
+        : draftList.map(
+            (name) =>
+              start.find((row) => sameName(row.label, name)) || {
+                id: '',
+                label: name
+              }
+          );
+      this.actions.solidPeopleSetOrganizationRows(rows, { saveDraft: false });
+    },
+    solidPeopleSetOrganizationRows(rows, { saveDraft = true } = {}) {
+      this.data.solidPeopleOrganizationRows = rows.map((row) => ({
+        key: rowKey(row),
+        id: row.id,
+        label: row.label,
+        remove: { 'aria-label': 'Remove organisation ' + row.label }
+      }));
+      if (saveDraft) {
+        this.actions.solidPeopleSaveOrganizationDraft();
+      }
+    },
+    // The draft keeps every organisation name, also one still being typed,
+    // so reloading the page restores the edit.
+    solidPeopleSaveOrganizationDraft() {
+      const names = (this.data.solidPeopleOrganizationRows || []).map(
+        (row) => row.label
+      );
+      const typed = (this.data.solidPeopleOrgAddText || '').trim();
+      if (typed) {
+        names.push(typed);
+      }
+      this.actions.profileUpdateDraft('organization', names.join('\n'));
+    },
+    // Adds an organisation unless it is listed already. A linked
+    // organisation takes the place of a text-only row with its name.
+    solidPeopleAddOrganizationRow(row) {
+      if (isIdentifier(row.label)) {
+        this.runtime.host?.notify?.('Enter the name of the organisation.');
+        return false;
+      }
+      const rows = this.data.solidPeopleOrganizationRows || [];
+      let next;
+      if (row.id) {
+        if (rows.some((item) => item.id === row.id)) {
+          return this.actions.solidPeopleAlreadyListed(row.label);
+        }
+        const plain = rows.find(
+          (item) => !item.id && sameName(item.label, row.label)
+        );
+        next = plain
+          ? rows.map((item) => (item === plain ? row : item))
+          : [...rows, row];
+      }
+      else {
+        if (rows.some((item) => sameName(item.label, row.label))) {
+          return this.actions.solidPeopleAlreadyListed(row.label);
+        }
+        next = [...rows, row];
+      }
+      this.actions.solidPeopleSetOrganizationRows(next);
+      return true;
+    },
+    solidPeopleAlreadyListed(label) {
+      this.runtime.host?.notify?.(label + ' is already listed.');
+      return false;
+    },
     async solidPeopleLoadMembers(id) {
       const scope = this.actions.solidPeopleFilterKey();
       const session = this.runtime.host.session;
@@ -5249,75 +6294,125 @@ const solidPeopleOrganizations = {
           : '';
       }
     },
+    // On Done: link the listed organisations and unlink removed ones. A new
+    // name links to the one organisation with that name, asks which one when
+    // there are several, or becomes a new organisation.
     async solidPeopleCommitOrganization() {
       const source = this.runtime.solidPeopleEditingSource;
       const draft = this.runtime.widget.draft();
       if (!source || !draft || draft.subject !== source.node.id) {
         return;
       }
-      const name = draft.values.organization?.trim();
-      if (!name) {
+      // A name left in the add field counts as added.
+      const typed = (this.data.solidPeopleOrgAddText || '').trim();
+      if (typed) {
+        this.data.solidPeopleOrgAddText = '';
+        this.actions.solidPeopleAddOrganizationRow({ id: '', label: typed });
+      }
+      const start = this.runtime.solidPeopleOrgStart || [];
+      const rows = this.data.solidPeopleOrganizationRows || [];
+      const subject = this.runtime.profile.subject;
+      const missing = subject
+        ? this.actions.solidPeopleMissingOrganizations(subject)
+        : [];
+      // Names that are identifiers, saved by an earlier build, are removed.
+      const savedNames = subject
+        ? organizationNames(this.api.readProfile(subject).organization)
+        : [];
+      const startKeys = start.map(rowKey);
+      const changed =
+        missing.length > 0 ||
+        savedNames.some(isIdentifier) ||
+        rows.length !== start.length ||
+        rows.some((row) => !startKeys.includes(rowKey(row)));
+      if (!changed) {
         return;
       }
       const scope = this.actions.solidPeopleFilterKey();
       const store = this.runtime.store;
-      const entries = this.actions.solidPeopleEntries();
       const key =
         scope +
-        ':organization:' +
-        JSON.stringify([source.book?.url || '', source.node.id, name]);
+        ':organizations:' +
+        JSON.stringify([
+          source.book?.url || '',
+          source.node.id,
+          rows.map(rowKey)
+        ]);
       const pending = (this.runtime.solidPeopleOrganizationSaves ||= new Map());
       if (pending.has(key)) {
         return pending.get(key);
       }
+      const current = () =>
+        scope === this.actions.solidPeopleFilterKey() &&
+        source === this.runtime.solidPeopleEditingSource;
       const save = async () => {
-        const person = source.book
-          ? await source.book.card(source.node.id, null)
-          : store.collection.get(source.node.id);
-        const links = this.api.organizationLinks(person);
-        const linked = entries.find(
-          (entry) =>
-            links.includes(entry.node.id) &&
-            this.api.profileLabel(entry.node) === name
-        );
-        let id = linked?.node.id;
-        if (!id) {
-          // Persist the creation identity before either write. Reloading after
-          // a failed link must resume the same card, not create another one.
-          const state = new this.api.AppState();
-          const saved = localStorage.getItem(key);
-          if (saved) {
-            state.restore({ turtle: saved });
+        const entries = this.actions.solidPeopleEntries();
+        const startNames = start
+          .filter((row) => !row.id)
+          .map((row) => row.label.toLocaleLowerCase());
+        const resolved = [];
+        for (const [index, row] of rows.entries()) {
+          if (row.id || startNames.includes(row.label.toLocaleLowerCase())) {
+            resolved.push({ id: row.id, label: row.label });
+            continue;
           }
-          let creationKey = state.read(this.api.apps + 'creationKey');
-          if (!creationKey) {
-            creationKey = crypto.randomUUID();
-            state.set(this.api.apps + 'creationKey', creationKey);
-            localStorage.setItem(key, state.snapshot().turtle);
-          }
-          if (source.book) {
-            id = await source.book.createCard(
-              this.api.newBookCard(name, 'Organization', creationKey)
-            );
-          }
-          else {
-            id = 'urn:uuid:' + creationKey;
-            if (!store.collection.get(id)) {
-              await store.collection.create({
-                id,
-                a: this.api.prefixes.vcard + 'Organization',
-                vcard$fn: name,
-                dcterms$modified: new Date().toISOString()
-              });
+          const matches = this.actions.solidPeopleUniqueOrganizations(
+            entries.filter(
+              (entry) =>
+                isOrganization(entry.node) &&
+                sameName(
+                  this.actions.solidPeopleOrganizationName(entry.node),
+                  row.label
+                )
+            )
+          );
+          if (matches.length > 1) {
+            if (current()) {
+              this.actions.solidPeopleSetOrganizationRows(
+                [...resolved, ...rows.slice(index)],
+                { saveDraft: false }
+              );
+              this.runtime.solidPeopleOrgPendingRow = rowKey(row);
+              await this.actions.solidPeopleShowOrganizationChoices(
+                matches,
+                'Several organisations are called “' +
+                  row.label +
+                  '”. Choose the right one, or add a new one.',
+                { finishEditing: true, name: row.label }
+              );
             }
+            return;
           }
+          if (matches.length === 1) {
+            resolved.push({ id: matches[0].id, label: matches[0].label });
+            continue;
+          }
+          const id = await this.actions.solidPeopleCreateOrganizationRecord(
+            source,
+            row.label,
+            scope
+          );
+          resolved.push({ id, label: row.label });
         }
-        await this.actions.solidPeopleStoreOrganization(
+        const listed = resolved.filter((row) => row.id).map((row) => row.id);
+        const removed = [
+          ...start
+            .filter((row) => row.id && !listed.includes(row.id))
+            .map((row) => row.id),
+          ...missing
+        ];
+        await this.actions.solidPeopleStoreOrganizations(
           source,
-          id,
-          name,
+          resolved,
+          removed,
           store
         );
+        if (current()) {
+          this.runtime.solidPeopleOrgStart = resolved;
+          this.actions.solidPeopleSetOrganizationRows(resolved, {
+            saveDraft: false
+          });
+        }
         if (scope === this.actions.solidPeopleFilterKey()) {
           this.actions.refreshPeople();
           if (source.book) {
@@ -5339,42 +6434,98 @@ const solidPeopleOrganizations = {
         pending.delete(key);
       }
     },
-    async solidPeopleStoreOrganization(source, id, name, store) {
-      const edits = { organization: name, organizationEntity: id };
+    // Creates the organisation record for a new name. The creation identity
+    // is remembered before the write, so a retry after a failed link, even
+    // after a reload, finds the same record instead of creating another.
+    async solidPeopleCreateOrganizationRecord(source, name, scope) {
+      const store = this.runtime.store;
+      const key =
+        scope +
+        ':organization:' +
+        JSON.stringify([source.book?.url || '', source.node.id, name]);
+      const state = new this.api.AppState();
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        state.restore({ turtle: saved });
+      }
+      let creationKey = state.read(this.api.apps + 'creationKey');
+      if (!creationKey) {
+        creationKey = crypto.randomUUID();
+        state.set(this.api.apps + 'creationKey', creationKey);
+        localStorage.setItem(key, state.snapshot().turtle);
+      }
+      if (source.book) {
+        return source.book.createCard(
+          this.api.newBookCard(name, 'Organization', creationKey)
+        );
+      }
+      const id = 'urn:uuid:' + creationKey;
+      if (!store.collection.get(id)) {
+        await store.collection.create({
+          id,
+          a: this.api.prefixes.vcard + 'Organization',
+          vcard$fn: name,
+          dcterms$modified: new Date().toISOString()
+        });
+      }
+      return id;
+    },
+    // Saves the organisation names and links of the person being edited.
+    // removed: the organisations the user took off the list.
+    async solidPeopleStoreOrganizations(source, rows, removed, store) {
+      const edits = {
+        organization: rows.map((row) => row.label).join('\n'),
+        organizationLinks: rows.filter((row) => row.id).map((row) => row.id),
+        replacedOrganizations: removed
+      };
       if (source.book) {
         await source.book.stageCard(source.node.id, edits);
       }
       else {
         const node = store.collection.get(source.node.id);
-        this.api.applyProfileEdits(node, edits);
-        this.api.applyOrganizationLink(node, id);
+        this.api.applyProfileEdits(node, { organization: edits.organization });
+        this.api.applyOrganizationLinks(
+          node,
+          edits.organizationLinks,
+          removed
+        );
+        node.dcterms$modified = new Date().toISOString();
         await store.collection.save(node);
       }
     },
-    async solidPeopleSaveOrganization(id, name) {
-      const source = this.runtime.solidPeopleEditingSource;
-      const scope = this.actions.solidPeopleFilterKey();
-      await this.actions.solidPeopleStoreOrganization(
-        source,
-        id,
-        name,
-        this.runtime.store
-      );
-      if (source.book) {
-        this.actions.solidPeopleSyncBook(source.book);
+    // A choice from the organisation dialog. While Done waits for it, it
+    // settles the ambiguous row; otherwise it adds a row. Saving happens on
+    // Done.
+    async solidPeopleUseOrganization(id, label) {
+      const pendingRow = this.runtime.solidPeopleOrgPendingRow;
+      this.runtime.solidPeopleOrgPendingRow = null;
+      if (pendingRow) {
+        const rows = this.data.solidPeopleOrganizationRows || [];
+        this.actions.solidPeopleSetOrganizationRows(
+          rows.some((row) => row.id === id)
+            ? rows.filter((row) => row.key !== pendingRow)
+            : rows.map((row) =>
+                row.key === pendingRow ? { id, label } : row
+              )
+        );
       }
-      if (
-        scope !== this.actions.solidPeopleFilterKey() ||
-        source !== this.runtime.solidPeopleEditingSource
-      ) {
-        return;
+      else {
+        this.data.solidPeopleOrgAddText = '';
+        this.actions.solidPeopleAddOrganizationRow({ id, label });
       }
-      this.actions.profileUpdateDraft('organization', name);
       this.actions.refreshPeople();
-      this.actions.solidPeopleRelationships(this.runtime.selected);
       await this.actions.solidCloseDialog(
         this.container.querySelector('.solid-people-organization-dialog')
       );
+      if (this.runtime.solidPeopleFinishAfterOrganization) {
+        this.runtime.solidPeopleFinishAfterOrganization = false;
+        await this.commands.call('solidPeopleDone');
+      }
+      else {
+        this.container
+          .querySelector('#solid-people-org-input')
+          ?.focus({ preventScroll: true });
+      }
     },
     solidPeopleRelationships(id) {
       const entries = this.actions.solidPeopleEntries();
@@ -5391,9 +6542,9 @@ const solidPeopleOrganizations = {
           members.set(member.node.id, member);
         }
       }
-      const rows = (selected) =>
+      const rows = (selected, label) =>
         selected.map((entry) => ({
-          label: this.api.profileLabel(entry.node),
+          label: label(entry.node),
           role: this.api.readProfile(entry.node).role,
           link: {
             href: this.actions.solidPeopleHref(
@@ -5404,9 +6555,16 @@ const solidPeopleOrganizations = {
           }
         }));
       this.data.solidPeopleOrganizations = rows(
-        entries.filter((entry) => ids.has(entry.node.id))
+        entries.filter(
+          (entry) =>
+            ids.has(entry.node.id) &&
+            this.actions.solidPeopleOrganizationName(entry.node)
+        ),
+        (node) => this.actions.solidPeopleOrganizationName(node)
       );
-      this.data.solidPeopleMembers = rows([...members.values()]);
+      this.data.solidPeopleMembers = rows([...members.values()], (node) =>
+        this.api.profileLabel(node)
+      );
       const organization = sources.some(
         (entry) => this.actions.contactRow(entry.node).kind === 'organisation'
       );
@@ -5417,38 +6575,120 @@ const solidPeopleOrganizations = {
         organization && !members.size
           ? 'No linked people in the loaded cards.'
           : '';
-    }
-  },
-  commands: {
-    async solidPeopleOfferOrganization() {
-      const name = this.runtime.profile.draftValues.organization.trim();
+    },
+    // An organisation can be listed by several open address books. Offer
+    // each record once. Its note names the address book and counts linked
+    // people, so organisations with the same name can be told apart.
+    solidPeopleUniqueOrganizations(entries) {
+      const everyone = this.actions.solidPeopleEntries();
+      const choices = new Map();
+      for (const entry of entries) {
+        const label = this.actions.solidPeopleOrganizationName(entry.node);
+        if (!label || choices.has(entry.node.id)) {
+          continue;
+        }
+        const people = new Set(
+          this.api
+            .organizationMembers(entry.node, everyone)
+            .map((member) => member.node.id)
+        ).size;
+        const linked =
+          people === 1 ? '1 person linked' : people + ' people linked';
+        choices.set(entry.node.id, {
+          id: entry.node.id,
+          label,
+          book: [entry.label, linked].filter(Boolean).join(' · ')
+        });
+      }
+      return [...choices.values()];
+    },
+    // finishEditing: the user pressed Done, so a choice also ends editing.
+    // name: the name a new organisation would get.
+    async solidPeopleShowOrganizationChoices(
+      choices,
+      intro,
+      { finishEditing = false, name = '' } = {}
+    ) {
+      this.runtime.solidPeopleFinishAfterOrganization = finishEditing;
+      if (!finishEditing) {
+        this.runtime.solidPeopleOrgPendingRow = null;
+      }
       this.runtime.newContactKey = crypto.randomUUID();
       this.data.solidPeopleOrganizationName = name;
-      this.data.solidPeopleOrganizationChoices = this.actions
-        .solidPeopleEntries()
-        .filter(
-          (entry) => this.actions.contactRow(entry.node).kind === 'organisation'
-        )
-        .map((entry) => ({
-          id: entry.node.id,
-          label: this.api.profileLabel(entry.node)
-        }));
+      this.data.solidPeopleOrganizationIntro = intro;
+      this.data.solidPeopleOrganizationCreate = {
+        hidden: name ? null : '',
+        'aria-label': 'new organisation “' + name + '”'
+      };
+      this.data.solidPeopleOrganizationChoices = choices;
       await this.actions.solidOpenDialog(
         this.container.querySelector('.solid-people-organization-dialog')
       );
+    }
+  },
+  commands: {
+    solidPeopleOrganizationChanged(input) {
+      this.data.solidPeopleOrgAddText = input.value;
+      this.actions.solidPeopleSaveOrganizationDraft();
+      this.actions.solidPeopleFilterOrgSuggestions(input.value, true);
+    },
+    solidPeoplePickOrganization(button, key) {
+      const item = (this.data.solidPeopleOrganizationSuggestions || []).find(
+        (entry) => entry.key === key
+      );
+      if (!item) {
+        return;
+      }
+      const input = button
+        .closest('.solid-people-org-field')
+        ?.querySelector('#solid-people-org-input');
+      this.actions.solidPeopleApplyOrgSuggestion(item, input);
+    },
+    solidPeopleRemoveOrganization(_button, key) {
+      const rows = this.data.solidPeopleOrganizationRows || [];
+      const removed = rows.find((row) => row.key === key);
+      this.actions.solidPeopleSetOrganizationRows(
+        rows.filter((row) => row.key !== key)
+      );
+      if (removed) {
+        this.runtime.host?.notify?.(removed.label + ' removed.');
+      }
+      // The removed button is gone; continue in the add field.
+      this.container
+        .querySelector('#solid-people-org-input')
+        ?.focus({ preventScroll: true });
+    },
+    async solidPeopleOfferOrganization() {
+      const name = (this.data.solidPeopleOrgAddText || '').trim();
+      const listed = (this.data.solidPeopleOrganizationRows || []).map(
+        (row) => row.id
+      );
+      const choices = this.actions.solidPeopleUniqueOrganizations(
+        this.actions
+          .solidPeopleEntries()
+          .filter(
+            (entry) =>
+              isOrganization(entry.node) && !listed.includes(entry.node.id)
+          )
+      );
+      await this.actions.solidPeopleShowOrganizationChoices(
+        choices,
+        name
+          ? 'Choose an organisation to add, or add “' + name + '” as a new one.'
+          : 'Choose an organisation to add.',
+        { name }
+      );
     },
     solidPeopleSelectOrganization(_button, id) {
-      return this.runtime.host.run(async () => {
-        const entry = this.actions
-          .solidPeopleEntries()
-          .find((item) => item.node.id === id);
-        if (entry) {
-          await this.actions.solidPeopleSaveOrganization(
-            id,
-            this.api.profileLabel(entry.node)
-          );
-        }
-      });
+      const entry = this.actions
+        .solidPeopleEntries()
+        .find((item) => item.node.id === id);
+      if (entry) {
+        return this.actions.solidPeopleUseOrganization(
+          id,
+          this.actions.solidPeopleOrganizationName(entry.node)
+        );
+      }
     },
     solidPeopleCreateOrganization() {
       return this.runtime.host.run(async () => {
@@ -5465,46 +6705,48 @@ const solidPeopleOrganizations = {
           selected === this.runtime.selected &&
           source === this.runtime.solidPeopleEditingSource
         ) {
-          await this.actions.solidPeopleSaveOrganization(id, name);
+          await this.actions.solidPeopleUseOrganization(id, name);
         }
       });
     }
   }
 };
 
-var componentSources0 = { "solidPeopleEditor": { url: new URL('../../authoring/people-editor-solidPeopleEditor.entries-J62b3TRS.js', import.meta.url).href } };
+var componentSources0 = { "solidPeopleEditor": { url: new URL('../../authoring/people-editor-solidPeopleEditor.entries-BgTd88Hf.js', import.meta.url).href } };
 
 var componentSources1 = { "solidPeopleProperties": { url: new URL('../../authoring/people-properties-solidPeopleProperties.entries-BLvCG2SX.js', import.meta.url).href } };
 
 var componentSources2 = { "solidPeopleBooks": { url: new URL('../../authoring/people-books-solidPeopleBooks.entries-DZPngO-J.js', import.meta.url).href } };
 
-var componentSources3 = { "solidPeopleNavigation": { url: new URL('../../authoring/people-navigation-solidPeopleNavigation.entries-BJim2J7s.js', import.meta.url).href } };
+var componentSources3 = { "solidPeopleNavigation": { url: new URL('../../authoring/people-navigation-solidPeopleNavigation.entries-BQouHf-c.js', import.meta.url).href } };
 
-var componentSources4 = { "swbBookGroups": { url: new URL('../../authoring/book-groups-swbBookGroups.entries-B5woHgZk.js', import.meta.url).href } };
+var componentSources4 = { "swbBookGroups": { url: new URL('../../authoring/book-groups-swbBookGroups.entries-ByodihxL.js', import.meta.url).href } };
 
 var componentSources5 = { "swbPhoneImport": { url: new URL('../../authoring/phone-import-swbPhoneImport.entries-D1-g82jV.js', import.meta.url).href } };
 
 var componentSources6 = { "swbRecipientPicker": { url: new URL('../../authoring/recipient-picker-swbRecipientPicker.entries-CZ_Nr6-M.js', import.meta.url).href } };
 
-var componentSources7 = { "solidPeopleList": { url: new URL('../../authoring/contact-list-solidPeopleList.entries-C7897s4W.js', import.meta.url).href } };
+var componentSources7 = { "solidPeopleList": { url: new URL('../../authoring/contact-list-solidPeopleList.entries-CgLmf80Z.js', import.meta.url).href } };
 
-var componentSources8 = { "solidPeopleEditing": { url: new URL('../../authoring/contact-editing-solidPeopleEditing.entries-Bw0oQV--.js', import.meta.url).href } };
+var componentSources8 = { "solidPeopleEditing": { url: new URL('../../authoring/contact-editing-solidPeopleEditing.entries-BzrO0jXi.js', import.meta.url).href } };
 
-var componentSources9 = { "solidPeopleSession": { url: new URL('../../authoring/contact-session-solidPeopleSession.entries-DeGD01vW.js', import.meta.url).href } };
+var componentSources9 = { "solidPeopleSession": { url: new URL('../../authoring/contact-session-solidPeopleSession.entries-7GNGYADR.js', import.meta.url).href } };
 
-var componentSources12 = { "solidPeopleOrganizations": { url: new URL('../../authoring/people-organizations-solidPeopleOrganizations.entries-18e5owLm.js', import.meta.url).href } };
+var componentSources12 = { "solidPeopleOrganizations": { url: new URL('../../authoring/people-organizations-solidPeopleOrganizations.entries-P5oFcwau.js', import.meta.url).href } };
 
 var sources = { "solidPeopleEditor": componentSources0["solidPeopleEditor"], "solidPeopleProperties": componentSources1["solidPeopleProperties"], "solidPeopleBooks": componentSources2["solidPeopleBooks"], "solidPeopleNavigation": componentSources3["solidPeopleNavigation"], "swbBookGroups": componentSources4["swbBookGroups"], "swbPhoneImport": componentSources5["swbPhoneImport"], "swbRecipientPicker": componentSources6["swbRecipientPicker"], "solidPeopleList": componentSources7["solidPeopleList"], "solidPeopleEditing": componentSources8["solidPeopleEditing"], "solidPeopleSession": componentSources9["solidPeopleSession"], "solidDialog": componentSources4$1["solidDialog"], "solidDropdown": componentSources4$1["solidDropdown"], "solidListDetails": componentSources4$1["solidListDetails"], "solidToolbar": componentSources4$1["solidToolbar"], "solidPeopleOrganizations": componentSources12["solidPeopleOrganizations"] };
 
 var collectionSource = new URL('../../authoring/collection.module-source-BQxsyRkI.js', import.meta.url).href;
 
 const host = shell({
+  toastMessages: true,
   errorToasts: true,
   templates: { account: accountTemplate }
 });
 const definition = {
   container: host.main,
   components: {
+    solidConfirm,
     solidDialog,
     solidListDetails: { ...solidListDetails, styles: {} },
     solidToolbar,
@@ -5549,15 +6791,25 @@ const definition = {
     swb_groupError: '',
     swb_memberships: [],
     swb_affectedGroups: [],
-    swb_deleteGroups: [],
-    swb_deleteCard: '',
-    swb_deleteMetadata: '',
-    swb_deleteSummary: '',
     swb_localBookActions: { hidden: null },
     swb_linkedBookActions: { hidden: '' },
     swb_recipientStatus: 'Waiting for a recipient request…',
     profile: profileDefaults(),
+    solidConfirm: {
+      context: '',
+      title: '',
+      message: '',
+      detail: '',
+      detailState: { hidden: '' },
+      confirmLabel: 'Confirm',
+      cancelLabel: 'Cancel',
+      accept: {
+        class: 'solid-button solid-button-primary solid-confirm-accept'
+      }
+    },
     solidPeopleContactGroups: [],
+    solidPeopleOrganizationSuggestions: [],
+    solidPeopleOrgListVisibility: { hidden: '' },
     solidPeoplePhotoLabel: 'add photo',
     peopleModel: null,
     empty: '',
@@ -5576,7 +6828,7 @@ const definition = {
     applyContactKinds,
     organizationLinks,
     organizationMembers,
-    applyOrganizationLink,
+    applyOrganizationLinks,
     applyPersonIdentity,
     recipientReview,
     newBookCard,
@@ -5590,6 +6842,7 @@ const definition = {
     LinkedAddressBook,
     prepareBookChange,
     confirmBookChange,
+    unsafeDocuments,
     selectRecipientCapability,
     recipientId,
     describeRecipient,
@@ -5602,10 +6855,13 @@ const definition = {
     profileLabel,
     contactWebIds,
     contactListLabel,
+    contactSortKey,
     readProfile,
     applyProfileEdits,
     validProfileInput,
-    scalarPredicates,
+    // The profile fields and the organisation links are replaced as a
+    // whole when a device sync finds a newer copy.
+    scalarPredicates: [...scalarPredicates, ...organizationLinkPredicates],
     profileView,
     writeDraft,
     readDraft

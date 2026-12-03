@@ -6491,6 +6491,7 @@ function requireSingleReference(subject, predicate, target) {
 }
 
 const v$2 = prefixes.vcard;
+const rdfType = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 const nameFields = [
   { name: 'givenName', label: 'Given name', predicates: [v$2 + 'given-name'] },
   { name: 'familyName', label: 'Family name', predicates: [v$2 + 'family-name'] }
@@ -6508,9 +6509,20 @@ function prepareNameEdits(subject, edits, previous) {
     return () => {};
   }
   const names = many(valueAt(subject, v$2 + 'hasName'));
-  if (names.length > 1) {
-    throw new Error('solid-profile: This card has several structured names.');
+  const distinct = distinctNames(names, subject.graph);
+  // Editors show the other saved names (otherSavedNames) beside the fields,
+  // so an edit may replace them, unless they hold details it cannot show.
+  if (
+    distinct.length > 1 &&
+    !distinct.every((name) => isPlainName(name, subject.graph))
+  ) {
+    throw new Error(
+      'solid-profile: This person has more than one name saved, with ' +
+        'details People cannot edit, so the name was not changed. ' +
+        'Change the full name instead.'
+    );
   }
+  const replaceOthers = names.length > 1;
   let target = names[0] || subject;
   const create =
     !names.length &&
@@ -6546,6 +6558,9 @@ function prepareNameEdits(subject, edits, previous) {
       target = subject.graph.addBlankNode(crypto.randomUUID());
       subject.graph.set(subject, v$2 + 'hasName', target);
     }
+    else if (replaceOthers) {
+      subject.graph.set(subject, v$2 + 'hasName', target);
+    }
     for (const { predicate, values } of prepared) {
       if (values.length) {
         subject.graph.set(target, predicate, values);
@@ -6555,6 +6570,87 @@ function prepareNameEdits(subject, edits, previous) {
       }
     }
   };
+}
+
+// The given and family names saved besides the one the editor shows, such as
+// a second name left by an earlier device sync. Each is one line of text.
+function otherSavedNames(subject) {
+  const names = many(valueAt(subject, v$2 + 'hasName'));
+  const [shown, ...others] = distinctNames(names, subject.graph);
+  // Only values that differ from the name the editor shows.
+  const values = (predicate) => {
+    const current = new Set(many(valueAt(shown, predicate)).map(String));
+    return [
+      ...new Set(
+        others.flatMap((name) => many(valueAt(name, predicate)).map(String))
+      )
+    ].filter((value) => !current.has(value));
+  };
+  return {
+    givenName: values(v$2 + 'given-name').join('\n'),
+    familyName: values(v$2 + 'family-name').join('\n')
+  };
+}
+
+// A name the editor can replace without losing anything: only a given name,
+// a family name and the vcard:Name type, as plain text.
+const plainNameTerms = [rdfType, v$2 + 'given-name', v$2 + 'family-name'];
+function isPlainName(name, graph) {
+  if (!(name instanceof oldm$1.BlankNode)) {
+    return false;
+  }
+  return Object.entries(name).every(([property, value]) => {
+    const iri = property === 'a' ? rdfType : graph.fullURI(property);
+    if (!plainNameTerms.includes(iri)) {
+      return false;
+    }
+    return many(value).every((item) =>
+      iri === rdfType
+        ? (item?.id ?? String(item)) === v$2 + 'Name'
+        : !(item instanceof oldm$1.BlankNode) &&
+          !(item instanceof oldm$1.NamedNode) &&
+          !hasLiteralMetadata(item)
+    );
+  });
+}
+
+// Earlier device syncs could repeat the same structured name. Identical copies
+// state one fact, so they count as one name. Names that differ, or that hold
+// nested structure, stay distinct.
+function distinctNames(names, graph) {
+  const byContent = new Map();
+  for (const name of names) {
+    const key = nameContentKey(name, graph);
+    if (!key || !byContent.has(key)) {
+      byContent.set(key ?? name, name);
+    }
+  }
+  return [...byContent.values()];
+}
+
+function nameContentKey(name, graph) {
+  if (!(name instanceof oldm$1.BlankNode)) {
+    return null;
+  }
+  const entries = [];
+  for (const [property, value] of Object.entries(name)) {
+    const items = many(value);
+    if (items.some((item) => item instanceof oldm$1.BlankNode)) {
+      return null;
+    }
+    const terms = items
+      .map((item) =>
+        JSON.stringify([
+          item?.id ?? String(item),
+          item?.type || '',
+          item?.language || ''
+        ])
+      )
+      .sort();
+    entries.push([graph.fullURI(property), terms]);
+  }
+  entries.sort(([left], [right]) => left.localeCompare(right));
+  return JSON.stringify(entries);
 }
 
 const addressFields = {
@@ -6772,7 +6868,13 @@ const fields = [
   },
   { name: 'notes', label: 'Notes', predicates: [v + 'note', s + 'description'] }
 ];
-const scalarPredicates = fields.flatMap((field) => field.predicates);
+// vCard allows one structured name (RFC 6350 section 6.2.2, cardinality *1).
+// Declaring it scalar lets a device sync keep the newest name structure
+// instead of adding the older copy beside it.
+const scalarPredicates = [
+  ...fields.flatMap((field) => field.predicates),
+  v + 'hasName'
+];
 function present(subject, field) {
   return (
     field.predicates.find(
@@ -6881,10 +6983,40 @@ function profileLabel(subject) {
   return readProfile(subject).name || subject?.id || 'Unnamed person';
 }
 function contactListLabel(node) {
+  const formatted = readProfile(node).name;
+  if (formatted) {
+    return formatted;
+  }
   const name = many(valueAt(node, v + 'hasName'))[0] || node;
   const surname = idOf(many(valueAt(name, v + 'family-name'))[0]);
   const given = idOf(many(valueAt(name, v + 'given-name'))[0]);
   return [surname, given].filter(Boolean).join(', ') || profileLabel(node);
+}
+function familyNameSortHead(familyName) {
+  const trimmed = String(familyName || '').trim();
+  if (!trimmed) {
+    return '';
+  }
+  const upper = /\p{Lu}/u.exec(trimmed);
+  if (upper && upper.index > 0) {
+    const head = trimmed.slice(upper.index);
+    const prefix = trimmed.slice(0, upper.index).trim();
+    return prefix ? head + ', ' + prefix : head;
+  }
+  return trimmed;
+}
+function contactSortKey(node) {
+  const formatted = readProfile(node).name;
+  if (formatted) {
+    return formatted;
+  }
+  const name = many(valueAt(node, v + 'hasName'))[0] || node;
+  const surname = idOf(many(valueAt(name, v + 'family-name'))[0]);
+  const given = idOf(many(valueAt(name, v + 'given-name'))[0]);
+  if (surname) {
+    return [familyNameSortHead(surname), given].filter(Boolean).join(', ');
+  }
+  return given || profileLabel(node);
 }
 // Preserve the type and identity of a SolidOS contact point. Match unchanged
 // values first so removing one line never transfers its type to another.
@@ -8063,6 +8195,12 @@ const muzeSolidUiAppToolbar = {
   }
 };
 
+// Thrown errors start with their module name for developers, such as
+// "solid-profile: ". People only need the sentence after it.
+function readableErrorMessage(error) {
+  return String(error?.message ?? '').replace(/^[a-z][a-z0-9-]*: /, '');
+}
+
 const sessionServices = {
   actions: {
     notify(text, options) {
@@ -8080,7 +8218,7 @@ const sessionServices = {
       }
       this.runtime.messageError = text instanceof Error ? text : null;
       this.data.message = this.runtime.messageError
-        ? text.message
+        ? readableErrorMessage(text)
         : text;
       if (
         this.runtime.toastMessages ||
@@ -9040,7 +9178,7 @@ const sessionRecovery = {
       this.data.muzeSolidUiRecoveryVisibility = { hidden: '' };
       const error = this.runtime.messageError;
       if (error?.code === 'sign_in_required' &&
-          this.data.message === error.message) {
+          this.data.message === readableErrorMessage(error)) {
         this.actions.message('');
       }
       this.actions.muzeSolidUiAccountStatus();
@@ -9326,7 +9464,7 @@ const muzeSolidUiAccountPresenter = {
             const error = this.runtime.messageError;
             return {
               ...this.actions.muzeSolidUiAccountSnapshot(),
-              feedback: (error !== previousError && error?.message) ||
+              feedback: (error !== previousError && readableErrorMessage(error)) ||
                 'Could not connect. Try again.'
             };
           }
@@ -9430,7 +9568,7 @@ var componentSources1 = { "account": { url: new URL('../authoring/account-accoun
 
 var componentSources2$1 = { "muzeSolidUiAppToolbar": { url: new URL('../authoring/app-toolbar-muzeSolidUiAppToolbar.entries-D7kbqHK_.js', import.meta.url).href } };
 
-var componentSources3$1 = { "sessionServices": { url: new URL('../authoring/session-services-sessionServices.entries-DjS04s4d.js', import.meta.url).href } };
+var componentSources3$1 = { "sessionServices": { url: new URL('../authoring/session-services-sessionServices.entries-dM2-4GAE.js', import.meta.url).href } };
 
 var componentSources4$2 = { "accountLifecycle": { url: new URL('../authoring/account-lifecycle-accountLifecycle.entries-aCUPLNIm.js', import.meta.url).href } };
 
@@ -9448,9 +9586,9 @@ var componentSources5 = { "solidToolbar": { url: new URL('../authoring/toolbar-s
 
 var componentSources4 = { "solidDialog": componentSources0["solidDialog"], "solidListDetails": componentSources2["solidListDetails"], "solidDropdown": componentSources3["solidDropdown"], "solidToast": componentSources4$1["solidToast"], "solidToolbar": componentSources5["solidToolbar"]};
 
-var componentSources7 = { "sessionRecovery": { url: new URL('../authoring/session-recovery-sessionRecovery.entries-Cfjk-BzF.js', import.meta.url).href } };
+var componentSources7 = { "sessionRecovery": { url: new URL('../authoring/session-recovery-sessionRecovery.entries-DEJMeO0K.js', import.meta.url).href } };
 
-var componentSources8 = { "muzeSolidUiAccountPresenter": { url: new URL('../authoring/account-presenter-muzeSolidUiAccountPresenter.entries-DQUVOPaf.js', import.meta.url).href } };
+var componentSources8 = { "muzeSolidUiAccountPresenter": { url: new URL('../authoring/account-presenter-muzeSolidUiAccountPresenter.entries-CYi8RI84.js', import.meta.url).href } };
 
 var componentSources9 = { "muzeSolidUiPopoverLifecycle": { url: new URL('../authoring/popover-lifecycle-muzeSolidUiPopoverLifecycle.entries-UzfdLCxJ.js', import.meta.url).href } };
 
@@ -10624,5 +10762,5 @@ async function recoverCollection(name, localKey) {
   await destination.save(graph.write());
 }
 
-export { announcePreferences as A, PreferenceState as B, shortcutMetadataEndpoint as C, recoverCollection as D, openCollection as E, providerCapabilities as F, requireSingleReference as G, applyProfileEdits as H, contactWebIds as I, scalarPredicates as J, validProfileInput as K, contactListLabel as L, isPerson as M, defaults as N, accentPalette as O, PreferenceDrafts as P, solidTheme as Q, profileInitials as a, profileLabel as b, colourTiles as c, defaultProfileActions as d, readProfile as e, fields as f, addressFields as g, getInspectorPresentation as h, requestInspectorWindow as i, setInspectorPresentation as j, componentSources0$1 as k, applyPreferences as l, suiteAppearance as m, normalizeHex as n, openInspector as o, pictureColorStyle as p, shell as q, readAddresses as r, solidListDetails as s, solidDropdown as t, solidToolbar as u, solidDialog as v, breadcrumbs as w, componentSources4 as x, solidToast as y, solidConfirm as z };
+export { solidConfirm as A, announcePreferences as B, PreferenceState as C, shortcutMetadataEndpoint as D, recoverCollection as E, openCollection as F, providerCapabilities as G, requireSingleReference as H, applyProfileEdits as I, contactWebIds as J, scalarPredicates as K, validProfileInput as L, contactSortKey as M, contactListLabel as N, isPerson as O, PreferenceDrafts as P, defaults as Q, accentPalette as R, solidTheme as S, profileInitials as a, profileLabel as b, colourTiles as c, defaultProfileActions as d, readProfile as e, fields as f, addressFields as g, getInspectorPresentation as h, requestInspectorWindow as i, setInspectorPresentation as j, componentSources0$1 as k, openInspector as l, applyPreferences as m, normalizeHex as n, otherSavedNames as o, pictureColorStyle as p, suiteAppearance as q, readAddresses as r, solidListDetails as s, shell as t, solidDropdown as u, solidToolbar as v, solidDialog as w, breadcrumbs as x, componentSources4 as y, solidToast as z };
 //# sourceMappingURL=ui.js.map

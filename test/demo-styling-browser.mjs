@@ -545,7 +545,7 @@ try {
   );
   await wait('solidFiles.ui.data.muzeSolidFilesFolderName === "Child"');
   const crumbs = await evaluate(`Array.from(
-    document.querySelectorAll('.muze-solid-files-location a'), link => ({
+    document.querySelectorAll('.muze-solid-files-header .muze-solid-files-location a'), link => ({
       label: link.textContent.trim(), href: link.href, current: link.getAttribute('aria-current')
     }))`);
   assert.deepEqual(crumbs.slice(1).map((item) => item.label), ['Parent', 'Child']);

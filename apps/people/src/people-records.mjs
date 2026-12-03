@@ -207,6 +207,17 @@ export function contactActions(person, addresses, subject, sources = []) {
   return rows;
 }
 
+// A person's organisation links, in both schema.org namespaces. People edits
+// them as one list, so a device sync keeps the newest list as a whole, like
+// the profile fields. Merging both copies would bring back a link the user
+// removed on another copy.
+export const organizationLinkPredicates = [
+  'https://schema.org/',
+  'http://schema.org/'
+].flatMap((namespace) =>
+  ['worksFor', 'memberOf'].map((property) => namespace + property)
+);
+
 // The reference's organisation relation is represented by an explicit IRI.
 // Read both directions in existing data, including the demo's employee links.
 export function organizationLinks(person) {
@@ -221,22 +232,41 @@ export function organizationLinks(person) {
   ];
 }
 
-export function applyOrganizationLink(person, organization) {
-  if (organization === undefined) {
-    return;
-  }
-  if (organization && !/^(https?:\/\/|urn:)/u.test(organization)) {
-    throw new Error('people: Choose an organisation entity.');
-  }
-  const predicate = 'https://schema.org/worksFor';
-  if (organization) {
-    const previous = many(valueAt(person, predicate));
-    if (!previous.some((value) => idOf(value) === organization)) {
-      person.graph.set(person.id, predicate, [
-        ...previous,
-        person.graph.addNamedNode(organization)
-      ]);
+// The person's organisations as edited. Each listed organisation is linked
+// with schema:worksFor unless it already is. The links to the organisations
+// the user removed go, in both directions and namespaces. Links to other
+// organisations stay.
+export function applyOrganizationLinks(person, listed = [], removed = []) {
+  for (const organization of listed) {
+    if (!/^(https?:\/\/|urn:)/u.test(organization)) {
+      throw new Error('people: Choose an organisation entity.');
     }
+  }
+  const dropped = removed.filter((id) => !listed.includes(id));
+  for (const namespace of ['https://schema.org/', 'http://schema.org/']) {
+    for (const property of ['worksFor', 'memberOf']) {
+      const predicate = namespace + property;
+      const values = many(valueAt(person, predicate));
+      const kept = values.filter((value) => !dropped.includes(idOf(value)));
+      if (kept.length === values.length) {
+        continue;
+      }
+      if (kept.length) {
+        person.graph.set(person.id, predicate, kept);
+      }
+      else {
+        person.graph.delete(person.id, predicate);
+      }
+    }
+  }
+  const linked = organizationLinks(person);
+  const missing = listed.filter((id) => !linked.includes(id));
+  if (missing.length) {
+    const predicate = 'https://schema.org/worksFor';
+    person.graph.set(person.id, predicate, [
+      ...many(valueAt(person, predicate)),
+      ...missing.map((id) => person.graph.addNamedNode(id))
+    ]);
   }
 }
 

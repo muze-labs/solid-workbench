@@ -447,122 +447,6 @@
       Dismiss
     </button>
   </section>
-  <div style="display:contents" data-feature="files-picker" data-simply-field="layout"><template id="files-picker"><section
-  class="swb-picker-request"
-  hidden
-  data-simply-field="picker"
-  data-simply-transform="attributes"
-  data-simply-attributes="hidden"
->
-  <div
-  class="files-location muze-solid-files-location"
-  data-simply-field="muzeSolidFilesHeaderLocation"
-  data-simply-transform="attributes"
-  data-simply-attributes="hidden"
-  hidden
->
-  <div class="files-pod">
-    <a
-      class="files-pod-name solid-crumb"
-      data-muze-solid-files-row
-      data-simply-field="muzeSolidFilesPodLink"
-      data-simply-transform="attributes"
-      data-simply-attributes="href aria-current"
-    >
-      <svg class="ds-icon ds-icon-feather" aria-hidden="true">
-        <use href="../assets/feather-icons.svg#hard-drive"></use>
-      </svg>
-      <span
-        class="muze-solid-files-pod-name"
-        data-simply-field="muzeSolidFilesPodName"
-        data-simply-transform="escape_html"
-      ></span>
-    </a>
-  </div>
-  <nav
-    class="solid-breadcrumbs solid-scrollable-breadcrumbs"
-    aria-label="Folder location"
-    data-simply-field="muzeSolidFilesTrail"
-    data-simply-transform="attributes"
-    data-simply-attributes="hidden"
-    hidden
-  >
-    <ol
-      class="muze-solid-files-breadcrumbs"
-      data-simply-list="muzeSolidFilesFolders"
-    >
-      <template>
-        <li>
-          <a
-            class="solid-crumb"
-            data-muze-solid-files-row
-            data-simply-field="link"
-            data-simply-transform="attributes"
-            data-simply-attributes="href aria-current"
-          ><span
-            data-simply-field="label"
-            data-simply-transform="escape_html"
-          ></span></a>
-        </li>
-      </template>
-    </ol>
-  </nav>
-</div>
-
-  <h2
-    class="solid-section-title swb-picker-title"
-    data-simply-field="muzeSolidFilesPickerTitle"
-    data-simply-transform="escape_html"
-  ></h2>
-  <p class="solid-caption">
-    Requested by
-    <span
-      data-simply-field="requester"
-      data-simply-transform="escape_html"
-    ></span>
-  </p>
-  <p
-    class="solid-caption"
-    data-simply-field="muzeSolidFilesPickerDescription"
-    data-simply-transform="escape_html"
-  ></p>
-  <ul class="swb-resource-choices solid-list" data-simply-list="pickerEntries">
-    <template>
-      <li class="swb-resource-choice">
-        <button
-          type="button"
-          class="solid-row"
-          data-simply-command="selectResource"
-          data-simply-value=":value.url"
-          data-simply-field="pickerChoice"
-          data-simply-transform="attributes"
-          data-simply-attributes="disabled"
-        >
-          <svg
-            class="ds-icon ds-icon-feather solid-row-icon"
-            aria-hidden="true"
-          >
-            <use
-              data-simply-field="icon"
-              data-simply-transform="attributes"
-              data-simply-attributes="href"
-            ></use>
-          </svg>
-          <span
-            data-simply-field="name"
-            data-simply-transform="escape_html"
-          ></span>
-          <span
-            class="solid-row-note"
-            data-simply-field="note"
-            data-simply-transform="escape_html"
-          ></span>
-        </button>
-      </li>
-    </template>
-  </ul>
-</section>
-</template></div>
   <div
     class="muze-solid-files-browser-body"
     data-simply-field="editing"
@@ -1289,6 +1173,115 @@
       </div>
     </div>
   </div>
+  <div style="display:contents" data-feature="files-picker" data-simply-field="layout"><template id="files-picker"><section
+  class="swb-picker-request"
+  hidden
+  data-simply-field="picker"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden"
+>
+  <div
+  class="files-location muze-solid-files-location"
+  data-simply-field="muzeSolidFilesHeaderLocation"
+  data-simply-transform="attributes"
+  data-simply-attributes="hidden"
+  hidden
+>
+  <div class="files-pod">
+    <a
+      class="files-pod-name solid-crumb"
+      data-muze-solid-files-row
+      data-simply-field="muzeSolidFilesPodLink"
+      data-simply-transform="attributes"
+      data-simply-attributes="href aria-current"
+    >
+      <svg class="ds-icon ds-icon-feather" aria-hidden="true">
+        <use href="../assets/feather-icons.svg#hard-drive"></use>
+      </svg>
+      <span
+        class="muze-solid-files-pod-name"
+        data-simply-field="muzeSolidFilesPodName"
+        data-simply-transform="escape_html"
+      ></span>
+    </a>
+  </div>
+  <nav
+    class="solid-breadcrumbs solid-scrollable-breadcrumbs"
+    aria-label="Folder location"
+    data-simply-field="muzeSolidFilesTrail"
+    data-simply-transform="attributes"
+    data-simply-attributes="hidden"
+    hidden
+  >
+    <ol
+      class="muze-solid-files-breadcrumbs"
+      data-simply-list="muzeSolidFilesFolders"
+    >
+      <template>
+        <li>
+          <a
+            class="solid-crumb"
+            data-muze-solid-files-row
+            data-simply-field="link"
+            data-simply-transform="attributes"
+            data-simply-attributes="href aria-current"
+          ><span
+            data-simply-field="label"
+            data-simply-transform="escape_html"
+          ></span></a>
+        </li>
+      </template>
+    </ol>
+  </nav>
+</div>
+
+  <h2
+    class="solid-section-title swb-picker-title"
+    data-simply-field="muzeSolidFilesPickerTitle"
+    data-simply-transform="escape_html"
+  ></h2>
+  <p
+    class="solid-caption"
+    data-simply-field="muzeSolidFilesPickerDescription"
+    data-simply-transform="escape_html"
+  ></p>
+  <ul class="swb-resource-choices solid-list" data-simply-list="pickerEntries">
+    <template>
+      <li class="swb-resource-choice">
+        <button
+          type="button"
+          class="solid-row"
+          data-simply-command="selectResource"
+          data-simply-value=":value.url"
+          data-simply-field="pickerChoice"
+          data-simply-transform="attributes"
+          data-simply-attributes="disabled"
+        >
+          <svg
+            class="ds-icon ds-icon-feather solid-row-icon"
+            aria-hidden="true"
+          >
+            <use
+              data-simply-field="icon"
+              data-simply-transform="attributes"
+              data-simply-attributes="href"
+            ></use>
+          </svg>
+          <span
+            data-simply-field="name"
+            data-simply-transform="escape_html"
+          ></span>
+          <span
+            class="solid-row-note"
+            data-simply-field="note"
+            data-simply-transform="escape_html"
+          ></span>
+        </button>
+      </li>
+    </template>
+  </ul>
+</section>
+</template></div>
   <div style="display:contents" data-feature="files-editing" data-simply-field="layout"><template id="files-editing"><div style="display: contents">
   <input
     class="swb-file-upload-input"
@@ -1881,6 +1874,9 @@
       type="file"
       hidden
       aria-label="Upload and select file"
+      data-simply-field="swb_pickerFileInput"
+      data-simply-transform="attributes"
+      data-simply-attributes="accept"
       data-simply-command="swb_uploadSelection"
     />
     <button

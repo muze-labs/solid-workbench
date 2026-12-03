@@ -400,6 +400,113 @@ follow the deletion cycle or be grouped with it as the maintainer chooses:
 - **Upload progress.** *"upload does work, but doesn't show a progress bar
   during upload, or any indication."*
 
+## Consistent cross-app draft and save-location notifications
+
+Maintainer direction, 3 December 2026 (recorded outside CYC408 for a future
+cycle): messages such as *"Draft saves on this device."* are a suite-wide
+persistence concern rather than an app-specific screen element, and are not
+important enough to occupy permanent inline placement in an app's edit header
+or toolbar (for example, People's current inline `.contact-edit-status` line).
+
+- **Notify only on change via a shared toast:** Remove permanent per-screen
+  inline "draft saves on this device" banners from individual apps and surface
+  local-draft / save-destination transitions consistently through the shared
+  toast component only when the state changes.
+- **Details in a shared dialog:** Offer fuller status, explanation, and
+  recovery/sync actions in a shared dialog (following the same pattern as the
+  shared Account/Connection dialog) rather than crowding editing views with
+  persistent prose.
+- **Suite-wide consistency:** Define one shared presentation and trigger
+  contract across People, Profile, Notebook, Presenter, Files, and future
+  editing apps so users see the same placement and wording everywhere.
+
+## Plain-language pronoun editing in People and Profile
+
+Maintainer direction, 3 December 2026 (recorded outside CYC408 for a future
+cycle): the separate **"subject pronoun"**, **"object pronoun"**, and
+**"relative pronoun"** fields mirror the underlying `solid:preferred*Pronoun`
+RDF predicates too literally and are confusing to most users.
+
+- **Human-friendly entry:** Replace or rethink the three grammatical labels
+  with a clearer single-field or plain-language UX (for example, a combined
+  **Pronouns** input with familiar examples such as `she/her`, `he/him`,
+  `they/them`, or contextual sentence/example prompts) across both People and
+  Profile.
+- **Preserve native RDF:** Keep reading and writing the standard
+  `solid:preferredSubjectPronoun`, `solid:preferredObjectPronoun`, and
+  `solid:preferredRelativePronoun` predicates cleanly without flattening or
+  dropping custom/multilingual values.
+
+## WebID profile lookup and contact profile sync in People
+
+Maintainer direction, 3 December 2026 (recorded outside CYC408 for a future
+cycle): when a user enters a WebID on a contact in People, the app should fetch
+that WebID's Solid profile and help keep the contact up to date without
+silently overwriting user edits.
+
+- **Offer to fill from WebID on entry:** When a valid WebID is entered on a
+  contact, read its public/accessible profile document through the configured
+  Metro client and offer to fill matching profile fields (such as name, photo,
+  organisation, role, email, phone, website, and pronouns) into the contact,
+  letting the user review or choose what to apply.
+- **Sync all contacts with their WebID profiles:** Provide an explicit action
+  to refresh and reconcile all contacts that have WebIDs against their live
+  Solid profiles, surfacing changes or conflicts clearly while preserving local
+  notes and unrelated RDF.
+- **Optional scheduled sync:** Support scheduling periodic profile refreshes
+  for contacts with WebIDs so address books stay fresh automatically when the
+  user opts in.
+
+## Standard fragment parameters (`#key=value&...`) in People
+
+Maintainer direction, 3 December 2026 (recorded outside CYC408 for a future
+cycle): People currently encodes selected contacts as
+`#solid-person/<book>/<id>?webid=...` instead of standard query-string-style
+fragment parameters (`#book=...&person=...&webid=...`).
+
+- **Adopt `readFragmentRoute` / `writeFragmentRoute`:** Migrate People to
+  standard `#key=value&...` fragment parameters matching Files and the suite
+  launch contract, while retaining read-only fallback for existing
+  `#solid-person/...` links during transition.
+
+## Stacked toast notifications
+
+Maintainer direction, 3 December 2026 (recorded outside CYC408 for a future
+cycle): currently a single persistent toast blocks later toasts from appearing
+until the user dismisses it.
+
+- **Stack instead of suppressing:** Render new toasts stacked below currently
+  visible toasts so persistent warnings or errors never hide subsequent
+  confirmations, progress notices, or new errors.
+- **Reflow on dismiss/expiry:** Automatically move remaining toasts up when an
+  earlier toast expires or is dismissed, preserving focus and reduced-motion
+  support.
+
+## Next cycle: issues found while evaluating CYC408
+
+Maintainer report, 3 December 2026 (recorded outside CYC408 for the next
+cycle, while CYC408 waited for the `@muze-labs/simplysolid` release):
+
+- **Files: repeated upload fails.** A first upload of several files succeeds.
+  A second upload reports *"0 of 3 files uploaded. This resource changed
+  elsewhere. Reload before saving."* The error persists after a reload.
+  Find which document's precondition fails (the uploaded files, the
+  container, or its link metadata) and why a reload does not refresh it.
+- **Sign in again dialog.** Its large heading shares a line with the close
+  button and stretches the button. Apply the default solid-design dialog
+  styling, as in the other frame dialogs.
+- **Viewer: 501 on a PDF.** Opening a PDF on Community Solid Server returns
+  *501 Not implemented: No conversion path could be made from
+  application/pdf to text/\*, image/png, image/jpeg, image/gif, image/webp,
+  text/html, internal/\**. The viewer's read sends an `Accept` header that
+  leaves out the file's own type, so the server tries to convert it. Accept
+  the stored type (or `*/*`) for viewer reads.
+- **Authenticated reads within a storage.** A read first tries without
+  login, even when a request to its parent already needed one. Once the user
+  has signed in to a storage, send all later requests to that storage
+  authenticated and skip the anonymous attempt. Reuse the Metro client and
+  session mechanisms rather than adding an app-owned path.
+
 ## Applications
 
 ### Calendar

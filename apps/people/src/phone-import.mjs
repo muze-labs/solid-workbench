@@ -219,7 +219,7 @@ export async function importLinkedCard(book, row, session) {
     throw new Error('people: Connect the account that owns this import.');
   }
   const root = await session.perform(() =>
-    loadDocument(session.client, book.url)
+    loadDocument(session.client, book.url, { cache: 'no-cache' })
   );
   const source = new StateGraph(root.source, root.url);
   const indexes = source.values(named(book.id), v + 'nameEmailIndex');
@@ -232,7 +232,9 @@ export async function importLinkedCard(book, row, session) {
   const url = new URL('contact-' + row.key + '.ttl', root.url).href;
   const id = url + '#this';
   const added = await session.perform(async () => {
-    const index = await loadDocument(session.client, indexUrl);
+    const index = await loadDocument(session.client, indexUrl, {
+      cache: 'reload'
+    });
     const graph = new StateGraph(index.source, index.url);
     if (
       graph
@@ -242,7 +244,8 @@ export async function importLinkedCard(book, row, session) {
       return false;
     }
     const target = await loadDocument(session.client, url, {
-      allowMissing: true
+      allowMissing: true,
+      cache: 'reload'
     });
     const card = importedCard(row, id);
     const description = await loadContainerMetadata(
@@ -256,14 +259,32 @@ export async function importLinkedCard(book, row, session) {
       );
     }
     if (target.missing) {
-      await saveDocument(session.client, { ...target, graph: card });
+      await saveDocument(
+        session.client,
+        { ...target, graph: card },
+        { cache: 'reload' }
+      );
     }
     else if (!sameGraph(target.source, card.write(), url)) {
       throw new Error('people: A different contact already uses this ID.');
     }
     graph.add(named(id), v + 'inAddressBook', named(book.id));
     graph.add(named(id), v + 'fn', literal(row.label));
-    await saveDocument(session.client, { ...index, graph });
+    const savedIndex = await saveDocument(
+      session.client,
+      { ...index, graph },
+      { cache: 'reload' }
+    );
+    if (book.cache) {
+      await book.cache(indexUrl).save(savedIndex.source);
+      if (book.openedSources && !(await book.cache('draft:' + indexUrl).load())) {
+        for (const memberId of [...book.openedSources.keys()]) {
+          if (documentUrl(memberId) === indexUrl) {
+            book.openedSources.set(memberId, savedIndex.source);
+          }
+        }
+      }
+    }
     return true;
   });
   return { id, added };

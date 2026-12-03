@@ -1,3 +1,4 @@
+import { readableErrorMessage } from './session-services.mjs';
 import styles from './session-recovery.css' with { type: 'text' };
 export const sessionRecovery = {
   styles: { 'swb-session-recovery': styles },
@@ -71,7 +72,7 @@ export const sessionRecovery = {
       this.data.muzeSolidUiRecoveryVisibility = { hidden: '' };
       const error = this.runtime.messageError;
       if (error?.code === 'sign_in_required' &&
-          this.data.message === error.message) {
+          this.data.message === readableErrorMessage(error)) {
         this.actions.message('');
       }
       this.actions.muzeSolidUiAccountStatus();

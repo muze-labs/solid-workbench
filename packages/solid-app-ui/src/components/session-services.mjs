@@ -1,3 +1,9 @@
+// Thrown errors start with their module name for developers, such as
+// "solid-profile: ". People only need the sentence after it.
+export function readableErrorMessage(error) {
+  return String(error?.message ?? '').replace(/^[a-z][a-z0-9-]*: /, '');
+}
+
 export const sessionServices = {
   actions: {
     notify(text, options) {
@@ -15,7 +21,7 @@ export const sessionServices = {
       }
       this.runtime.messageError = text instanceof Error ? text : null;
       this.data.message = this.runtime.messageError
-        ? text.message
+        ? readableErrorMessage(text)
         : text;
       if (
         this.runtime.toastMessages ||
