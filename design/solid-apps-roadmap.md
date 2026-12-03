@@ -507,6 +507,27 @@ cycle, while CYC408 waited for the `@muze-labs/simplysolid` release):
   authenticated and skip the anonymous attempt. Reuse the Metro client and
   session mechanisms rather than adding an app-owned path.
 
+## People download size
+
+Maintainer direction, 3 December 2026: future roadmap work, not part of the
+next cycle. CYC408 grew People's complete app graph from 219,492 to 227,600
+bytes of gzipped JavaScript, against the advisory 200000-byte target. The
+largest addition is organisation editing, which went from 1.8 to 4.5 KB
+minified and gzipped.
+
+- **Load edit-only features on demand.** Organisation editing (autocomplete,
+  rows, picker and the Done commit) and the unsafe-write confirmation are
+  needed only in edit mode. Load them when editing starts, so viewing a
+  person does not download them. Viewing and editing a person must stay
+  usable offline from cached files.
+- **Remove the transitional organisation cleanup.** CYC408 drops urn/URL
+  organisation names and unlinks organisations named by an identifier. This
+  repairs data written by one intermediate build. Remove it once that data
+  is no longer expected (a few hundred bytes).
+- The vCard parser (`ical.js`, about 23 KB gzipped) already loads only for a
+  phone contacts import. It counts toward the complete app graph, not toward
+  the startup download.
+
 ## Applications
 
 ### Calendar
