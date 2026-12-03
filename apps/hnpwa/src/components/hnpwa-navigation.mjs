@@ -247,10 +247,12 @@ export const muzeSolidHnpwaNavigation = {
       { focusDetail = false, focusList = false } = {}
     ) {
       this.runtime.routeKey = `${route.section}|${route.page}|${route.item}`;
-      const feedChanged =
+      const sectionOrPageChanged =
         route.section !== this.runtime.section ||
-        route.page !== this.runtime.page ||
-        !this.runtime.feedLoaded;
+        route.page !== this.runtime.page;
+      const feedChanged =
+        sectionOrPageChanged ||
+        (!this.runtime.feedLoaded && !this.runtime.feedLoading);
       this.runtime.section = route.section;
       this.runtime.page = route.page;
       this.runtime.storiesModel.state.options.section = route.section;
@@ -259,13 +261,18 @@ export const muzeSolidHnpwaNavigation = {
         this.runtime.storiesModel.state.options.selected = route.item;
       }
       this.actions.muzeSolidHnpwaRenderSections();
+      if (sectionOrPageChanged) {
+        this.runtime.listScrollTop = 0;
+      }
       if (feedChanged) {
         this.actions.muzeSolidHnpwaSetSearch('');
       }
       const tasks = [];
       if (feedChanged) {
         tasks.push(
-          this.actions.muzeSolidHnpwaLoadFeed(route.section, route.page)
+          this.actions.muzeSolidHnpwaLoadFeed(route.section, route.page, {
+            resetScroll: sectionOrPageChanged
+          })
         );
       }
       if (route.item) {
@@ -278,7 +285,11 @@ export const muzeSolidHnpwaNavigation = {
       }
       await Promise.all(tasks);
     },
-    async muzeSolidHnpwaLoadFeed(section, page, { force = false } = {}) {
+    async muzeSolidHnpwaLoadFeed(
+      section,
+      page,
+      { force = false, resetScroll = false } = {}
+    ) {
       const request = ++this.runtime.feedRequest;
       const info = this.api.sectionInfo(section);
       this.runtime.feedLoading = true;
@@ -334,11 +345,13 @@ export const muzeSolidHnpwaNavigation = {
         else {
           this.data.muzeSolidHnpwaContext = info.label + ' · page ' + page;
         }
-        const listPane = this.container.querySelector(
-          '.muze-solid-hnpwa-list-pane'
-        );
-        if (listPane) {
-          listPane.scrollTop = 0;
+        if (resetScroll) {
+          const listPane = this.container.querySelector(
+            '.muze-solid-hnpwa-list-pane'
+          );
+          if (listPane) {
+            listPane.scrollTop = 0;
+          }
         }
       }
       catch (error) {

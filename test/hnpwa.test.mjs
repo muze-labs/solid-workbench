@@ -4,10 +4,10 @@ import {
   HNPWA_API_BASE,
   HNPWA_SECTIONS,
   HNPWA_SITE_BASE,
+  buildCommentTree,
   createHnpwaCache,
   fetchFeed,
   fetchItem,
-  flattenComments,
   formatHnpwaRoute,
   normalizeStory,
   parseHnpwaRoute,
@@ -134,7 +134,7 @@ test('normalizeStory distinguishes external URLs from internal HN discussions', 
   assert.match(askStory.meta, /1 comment$/);
 });
 
-test('flattenComments preserves hierarchy and hides descendants when collapsed', () => {
+test('buildCommentTree preserves nested hierarchy, descendant counts and deleted placeholders', () => {
   const tree = [
     {
       id: 1,
@@ -160,7 +160,6 @@ test('flattenComments preserves hierarchy and hides descendants when collapsed',
       ]
     },
     {
-      id: 4,
       deleted: true,
       time_ago: '10m ago',
       content: '',
@@ -168,26 +167,24 @@ test('flattenComments preserves hierarchy and hides descendants when collapsed',
     }
   ];
 
-  const expanded = flattenComments(tree, new Set());
-  assert.equal(expanded.length, 4);
-  assert.deepEqual(
-    expanded.map((row) => [row.id, row.depth, row.collapsed]),
-    [
-      ['1', 0, false],
-      ['2', 1, false],
-      ['3', 2, false],
-      ['4', 0, false]
-    ]
-  );
-  assert.equal(expanded[3].user, '[deleted]');
-
-  const collapsed = flattenComments(tree, new Set(['1']));
-  assert.equal(collapsed.length, 2);
-  assert.equal(collapsed[0].id, '1');
-  assert.equal(collapsed[0].collapsed, true);
-  assert.equal(collapsed[0].toggleAttributes['aria-expanded'], 'false');
-  assert.equal(collapsed[0].collapsedSummary, '2 replies hidden');
-  assert.equal(collapsed[1].id, '4');
+  const nodes = buildCommentTree(tree);
+  assert.equal(nodes.length, 2);
+  assert.equal(nodes[0].id, '1');
+  assert.equal(nodes[0].parentUser, '');
+  assert.equal(nodes[0].descendantCount, 2);
+  assert.equal(nodes[0].collapsedSummary, '2 replies hidden');
+  assert.equal(nodes[0].comments.length, 1);
+  assert.equal(nodes[0].comments[0].id, '2');
+  assert.equal(nodes[0].comments[0].parentUser, 'alice');
+  assert.equal(nodes[0].comments[0].descendantCount, 1);
+  assert.equal(nodes[0].comments[0].collapsedSummary, '1 reply hidden');
+  assert.equal(nodes[0].comments[0].comments[0].id, '3');
+  assert.equal(nodes[0].comments[0].comments[0].parentUser, 'bob');
+  assert.equal(nodes[0].comments[0].comments[0].collapsedSummary, 'collapsed');
+  assert.equal(nodes[1].user, '[deleted]');
+  assert.equal(nodes[1].parentUser, '');
+  assert.ok(nodes[1].id.length > 0, 'missing id receives a stable fallback key');
+  assert.equal(nodes[1].collapsedSummary, 'collapsed');
 });
 
 test('fetchFeed and fetchItem use Metro client, populate cache, and fall back offline', async () => {

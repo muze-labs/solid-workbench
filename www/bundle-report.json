@@ -95,7 +95,7 @@
     ]
   },
   "www/assets/hnpwa/src/index.js": {
-    "gzipBytes": 16819,
+    "gzipBytes": 16428,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -944,7 +944,7 @@
     ]
   },
   "www/assets/hnpwa/src/index.min.js": {
-    "gzipBytes": 14046,
+    "gzipBytes": 13566,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"

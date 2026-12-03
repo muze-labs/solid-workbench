@@ -52,7 +52,7 @@ const sharedDesignComponents = [
   'theme', 'accents', 'heading', 'prose', 'title-edit', 'breadcrumbs',
   'button', 'command-bar', 'menu', 'toolbar', 'field', 'choices',
   'record-head', 'action-rows', 'record', 'colour-picker', 'form',
-  'grouped-list', 'pivot', 'collections', 'row-actions', 'cards', 'strip',
+  'grouped-list', 'comments', 'pivot', 'collections', 'row-actions', 'cards', 'strip',
   'reorder', 'jump-index', 'list-detail', 'side-panel', 'app', 'view',
   'embed', 'progress', 'toast', 'sync', 'alert', 'empty', 'panel'
 ];

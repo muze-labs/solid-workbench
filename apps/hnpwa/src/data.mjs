@@ -461,72 +461,51 @@ export function normalizeItem(raw) {
   };
 }
 
-export function flattenComments(comments, collapsedIds = new Set()) {
-  const rows = [];
-  function walk(nodes, depth) {
-    if (!Array.isArray(nodes)) {
-      return;
+export function buildCommentTree(comments) {
+  const seenIds = new Set();
+
+  function walk(nodes, prefix, parentUser) {
+    if (!Array.isArray(nodes) || !nodes.length) {
+      return [];
     }
-    for (const node of nodes) {
-      const id = String(node?.id ?? '').trim();
+    const items = [];
+    for (let index = 0; index < nodes.length; index += 1) {
+      const node = nodes[index];
+      const rawId = String(node?.id ?? '').trim();
+      const baseId = rawId || prefix + '-' + index;
+      const id = seenIds.has(baseId) ? baseId + '-' + index : baseId;
+      seenIds.add(id);
       const deleted = Boolean(node?.deleted);
       const user = deleted
         ? '[deleted]'
         : String(node?.user ?? '').trim() || '[deleted]';
       const timeAgo = String(node?.time_ago ?? '').trim();
-      const children = Array.isArray(node?.comments) ? node.comments : [];
-      const descendantCount = countDescendants(children);
-      const collapsed = Boolean(id && collapsedIds.has(id));
+      const rawChildren = Array.isArray(node?.comments) ? node.comments : [];
+      const descendantCount = countDescendants(rawChildren);
       const contentHtml = deleted
         ? '<p><em>Comment deleted.</em></p>'
         : sanitizeHnHtml(node?.content || '');
-      const visualDepth = Math.min(depth, 6);
-      const hiddenLabel =
-        descendantCount === 1
+      const collapsedSummary = descendantCount
+        ? descendantCount === 1
           ? '1 reply hidden'
-          : descendantCount + ' replies hidden';
-      const toggleLabel = collapsed
-        ? 'Expand comment by ' + user +
-          (descendantCount ? ' and ' + hiddenLabel : '')
-        : 'Collapse comment by ' + user;
-      rows.push({
+          : descendantCount + ' replies hidden'
+        : 'collapsed';
+      items.push({
         id,
         user,
+        parentUser,
         timeAgo,
         meta: timeAgo ? user + ' · ' + timeAgo : user,
         contentHtml,
-        depth,
-        visualDepth,
         descendantCount,
-        collapsed,
-        toggleGlyph: collapsed ? '+' : '−',
-        collapsedSummary: collapsed
-          ? descendantCount
-            ? hiddenLabel
-            : 'collapsed'
-          : '',
-        rowAttributes: {
-          'data-hnpwa-depth': String(visualDepth),
-          'data-hnpwa-collapsed': collapsed ? 'true' : null
-        },
-        toggleAttributes: {
-          'aria-expanded': collapsed ? 'false' : 'true',
-          'aria-label': toggleLabel
-        },
-        bodyAttributes: {
-          hidden: collapsed ? '' : null
-        },
-        summaryAttributes: {
-          hidden: collapsed ? null : ''
-        }
+        collapsedSummary,
+        comments: walk(rawChildren, id, user)
       });
-      if (!collapsed && children.length) {
-        walk(children, depth + 1);
-      }
     }
+    return items;
   }
-  walk(comments, 0);
-  return rows;
+
+  return walk(comments, 'comment', '');
 }
 
 export function createHnpwaCache(storage = globalThis.localStorage) {
