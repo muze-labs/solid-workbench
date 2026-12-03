@@ -1984,6 +1984,31 @@ extensions, appearance tokens, draft acknowledgements and deck RDF terms remain
 implementation decisions. Refresh cited library/standards claims when selecting
 that work; this intake is a local design comparison, not conformance certification.
 
+### Embedded iframe API improvements (MatFrame review, 3 December 2026)
+
+Reviewed `bossartemii/matframe` (`0.1.3`) against our `PortConnection` /
+`WorkspaceBroker` / `EmbeddedView` / `capability-dialog` stack. Decision: keep
+our own iframe API (brokered private `MessagePort`s, tab/popup fallback,
+generation-scoped interruption checks, two-phase `prepare` close guards,
+SimplyFlow rendering and `solid-design` chrome), and add these targeted
+capabilities to our roadmap:
+
+- **Auto-height geometry for inline embeds:** add an opt-in auto-height mode on
+  top of `PortConnection` (alongside existing `bounded` and `scroll` geometries)
+  where the embedded app reports content height via `ResizeObserver` on
+  `documentElement` / `body`, clamped by host `min-height` / `max-height` bounds
+  and guarded against resize loops (tying into the constraint/allocation size
+  negotiation goal above).
+- **Two-phase load vs. handshake fast-fail:** split the current single load
+  timeout in `EmbeddedView` and `capability-dialog` into a pre-`load` network
+  timeout (`timeout`) and a short post-`load` handshake grace window (~2 s,
+  `no-handshake`), so frames blocked by `X-Frame-Options` or CSP
+  `frame-ancestors` fail fast with a clearer fallback ("blocked embedding or
+  did not respond — open in a new tab") rather than waiting the full 20 s.
+- **Deferred ergonomic notes (when relevant):** abort-aware pre-ready call
+  queuing, and a dev warning if a future sandboxed third-party embed omits
+  `allow-same-origin` while configuring an explicit origin allowlist.
+
 ## Deferred optional AI and composable interfaces
 
 Added at the maintainer's request on 2026-11-12 from the
