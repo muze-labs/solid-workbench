@@ -124,11 +124,12 @@ function storeLogin() {
   });
 }
 
-test('writes always send the login; reads and inbox notifications wait for a challenge', async (t) => {
+test('writes always send the login; reads elsewhere and inbox notifications wait for a challenge', async (t) => {
   const { session, requests } = await connect(t);
   storeLogin();
-  await session.client.get(folder);
-  await session.client.head(folder);
+  const elsewhere = 'https://other.example/public/';
+  await session.client.get(elsewhere);
+  await session.client.head(elsewhere);
   await session.client.put(folder + 'upload.txt', { body: 'once' });
   await session.client.post(folder, { body: 'new member' });
   await session.client.patch(folder + 'note.ttl', { body: 'patch' });
@@ -205,3 +206,74 @@ test('without an issuer every request is the user\'s own', async (t) => {
   assert.equal(requests.length, 1);
   session.logout();
 });
+
+test('reads in the user\'s own storage carry the login once signed in', async (t) => {
+  const { session, requests, opened } = await connect(t);
+  // Not signed in yet: a public read in the own storage does not ask for a
+  // sign-in.
+  await session.client.get(folder);
+  storeLogin();
+  await session.client.get(folder + 'private.ttl');
+  await session.client.get('https://other.example/public/');
+  assert.deepEqual(
+    requests.map(({ url, sentLogin }) => [url, sentLogin]),
+    [
+      [folder, false],
+      [folder + 'private.ttl', true],
+      ['https://other.example/public/', false]
+    ]
+  );
+  assert.deepEqual(opened, []);
+  session.logout();
+});
+
+test('once a read in another storage needed the login, later reads there carry it', async (t) => {
+  const { session, requests } = await connect(t);
+  storeLogin();
+  const storage = 'https://other.example/alice/';
+  const sent = [];
+  // Like a Solid Pod (Solid Protocol 0.11 §2.1, §4.1): Alice's storage
+  // answers 401 without a login, and its root says it is a storage.
+  globalThis.fetch = async (input, init) => {
+    const request = new Request(input, init);
+    const login = request.headers.has('Authorization');
+    sent.push([request.method, request.url, login]);
+    if (request.url.startsWith(storage) && !login) {
+      return new Response(null, { status: 401 });
+    }
+    const headers = request.url === storage
+      ? { Link: '<http://www.w3.org/ns/pim/space#Storage>; rel="type"' }
+      : {};
+    return new Response('', { headers });
+  };
+  // Like Metro's OIDC middleware: try without the login unless it is
+  // forced, and send it after a 401.
+  globalThis.sessionLoginPod = async (options, request) => {
+    const withLogin = () => request.with({
+      headers: { Authorization: 'DPoP fixture-access' }
+    });
+    requests.push({ url: request.url, sentLogin: options.force_authorization });
+    if (options.force_authorization) {
+      return options.client.fetch(withLogin());
+    }
+    const first = await options.client.fetch(request);
+    return first.status === 401 ? options.client.fetch(withLogin()) : first;
+  };
+  await session.client.get(storage + 'private/a.ttl');
+  // The folder counts at once; the storage root is found in the background.
+  for (let i = 0; i < 50 && !sent.some(([, url]) => url === storage); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  sent.length = 0;
+  await session.client.get(storage + 'private/b.ttl');
+  await session.client.get(storage + 'notes/c.ttl');
+  await session.client.get('https://other.example/bob/public.ttl');
+  assert.deepEqual(sent, [
+    ['GET', storage + 'private/b.ttl', true],
+    ['GET', storage + 'notes/c.ttl', true],
+    ['GET', 'https://other.example/bob/public.ttl', false]
+  ], 'Only Alice\'s storage skips the read without the login.');
+  session.logout();
+});
+

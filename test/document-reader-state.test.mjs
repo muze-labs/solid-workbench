@@ -160,21 +160,21 @@ test('reading mode defaults to scrolling, survives reload and rejects invalid va
   assert.equal(f.text(), before);
 });
 
-test('first wide spread reference survives competing windows and reload', async () => {
+test('a spread width saved by an earlier version is kept but no longer read', async () => {
+  // Pages now fit the room they have; the first spread's width used to be
+  // remembered. The stored value stays, like any RDF the reader does not
+  // use.
   const f = fixture();
-  const a = new ReaderState(f.store, 'owner', f.locks);
-  const b = new ReaderState(f.store, 'owner', f.locks);
-  assert.equal((await a.read()).spreadReferenceWidth, null);
-  await assert.rejects(
-    a.save({ spreadReferenceWidth: 390 })
+  await f.store.save(
+    '<urn:muze:documents:reader> ' +
+      '<https://vocab.muze.nl/documents#spreadReferenceWidth> ' +
+      '"1440"^^<http://www.w3.org/2001/XMLSchema#integer> .'
   );
-  const first = 1440;
-  const results = await Promise.all([
-    a.save({ spreadReferenceWidth: first }),
-    b.save({ spreadReferenceWidth: 2400 })
-  ]);
-  assert.deepEqual(results, [first, first]);
-  assert.deepEqual((await b.read()).spreadReferenceWidth, first);
+  const reader = new ReaderState(f.store, 'owner', f.locks);
+  assert.equal('spreadReferenceWidth' in (await reader.read()), false);
+  await reader.save({ settings: { mode: 'spread' } });
+  assert.equal((await reader.read()).mode, 'spread');
+  assert.match(f.text(), /spreadReferenceWidth/);
 });
 
 test('contents tab and page size survive reload; an open outline from before opens the contents', async () => {

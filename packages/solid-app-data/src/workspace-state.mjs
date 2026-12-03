@@ -18,7 +18,8 @@ import {
 
 function conflictError() {
   const error = new Error(
-    'workspace-state: Pod conflict; local state is retained. Review both versions.'
+    'workspace-state: Your workspace was also changed on another device or ' +
+      'browser. Both versions are kept until you choose one.'
   );
   error.code = 'workspace-conflict';
   return error;

@@ -482,30 +482,37 @@ until the user dismisses it.
   earlier toast expires or is dismissed, preserving focus and reduced-motion
   support.
 
-## Next cycle: issues found while evaluating CYC408
+## Done in CYC413: issues found while evaluating CYC408
 
-Maintainer report, 3 December 2026 (recorded outside CYC408 for the next
-cycle, while CYC408 waited for the `@muze-labs/simplysolid` release):
+The maintainer reported four issues on 3 December 2026; CYC413 resolved all
+of them, together with the workspace conflict toast and several PDF reading
+fixes found during its evaluation. See
+[CYC413](../.spiral/cycles/CYC-20261203-QG24H-413.md):
+- the repeated Files upload now asks keep both, replace or skip;
+- the Sign in again dialog uses the frame dialog;
+- the Viewer no longer requests a conversion for PDFs;
+- signed-in reads within a storage carry the login.
 
-- **Files: repeated upload fails.** A first upload of several files succeeds.
-  A second upload reports *"0 of 3 files uploaded. This resource changed
-  elsewhere. Reload before saving."* The error persists after a reload.
-  Find which document's precondition fails (the uploaded files, the
-  container, or its link metadata) and why a reload does not refresh it.
-- **Sign in again dialog.** Its large heading shares a line with the close
-  button and stretches the button. Apply the default solid-design dialog
-  styling, as in the other frame dialogs.
-- **Viewer: 501 on a PDF.** Opening a PDF on Community Solid Server returns
-  *501 Not implemented: No conversion path could be made from
-  application/pdf to text/\*, image/png, image/jpeg, image/gif, image/webp,
-  text/html, internal/\**. The viewer's read sends an `Accept` header that
-  leaves out the file's own type, so the server tries to convert it. Accept
-  the stored type (or `*/*`) for viewer reads.
-- **Authenticated reads within a storage.** A read first tries without
-  login, even when a request to its parent already needed one. Once the user
-  has signed in to a storage, send all later requests to that storage
-  authenticated and skip the anonymous attempt. Reuse the Metro client and
-  session mechanisms rather than adding an app-owned path.
+## Documents: PDF follow-ups after CYC413
+
+- **First page before the whole file.** Opening a PDF downloads the whole
+  file, computes its SHA-256 for annotation identity, and parses it before
+  the first page shows. The maintainer would like the first page as soon as
+  possible. That needs ranged reads (HTTP Range) through the Metro client,
+  used as a pdf.js range transport. The document identity would then be
+  computed after the first render, keeping annotations tied to the same
+  revision. Check how Community Solid Server and other Pods answer range
+  requests, offline reading from a cached file, and the Files preview
+  ([SRC414](../.spiral/sources/SRC-20261203-QG24H-414.md) item 11).
+- **Cover page in two side by side (needs a maintainer decision).** The
+  maintainer suggested starting two side by side with the first page alone
+  on the right, since it is usually the cover. Slides and reports without a
+  cover read better as 1–2, so this could be a remembered choice in the
+  view menu ("cover page alone"), or the default. It changes the pairing,
+  page turning and the first and last spread (SRC414 item 19).
+- **Loading indicator in the Files preview.** The preview now shows as soon
+  as the PDF is open, so a white page shows briefly before the first page
+  is drawn. Documents could keep its own loading indicator until then.
 
 ## People download size
 

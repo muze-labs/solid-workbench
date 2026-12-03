@@ -207,24 +207,41 @@ class PdfSession {
     this.dimensions = new Map();
     this.page = 1;
   }
-  async thumbnail(canvas, number) {
-    if (this.thumbnails.get(number)?.canvas === canvas) {
+  // Draws a page preview for a box of width × height CSS pixels, sharp on
+  // high-density screens like the pages themselves. The box has the page's
+  // shape; the stylesheet stretches the canvas to fill it.
+  async thumbnail(canvas, number, { width, height, rotation = 0 }) {
+    if (!(width > 0 && height > 0)) {
+      // Not laid out yet: a later pass draws it.
       return;
     }
-    const entry = { canvas, task: null };
+    const key = [width, height, rotation].join('/');
+    const drawn = this.thumbnails.get(number);
+    if (drawn?.canvas === canvas && drawn.key === key) {
+      return;
+    }
+    const entry = { canvas, key, task: null };
     this.thumbnails.set(number, entry);
+    // A canvas takes one drawing at a time: finish the earlier one first.
+    if (drawn?.task) {
+      drawn.task.cancel();
+      await drawn.task.promise.catch(() => {});
+    }
     const page = await this.document.getPage(number);
     if (this.thumbnails.get(number) !== entry) {
       return;
     }
-    const natural = page.getViewport({ scale: 1 });
-    const scale = Math.min(120 / natural.width, 160 / natural.height);
-    const viewport = page.getViewport({ scale });
-    canvas.width = Math.ceil(viewport.width);
-    canvas.height = Math.ceil(viewport.height);
+    const pageRotation = (page.rotate + rotation) % 360;
+    const natural = page.getViewport({ scale: 1, rotation: pageRotation });
+    const scale = Math.min(width / natural.width, height / natural.height);
+    const viewport = page.getViewport({ scale, rotation: pageRotation });
+    const pixelRatio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.ceil(viewport.width * pixelRatio);
+    canvas.height = Math.ceil(viewport.height * pixelRatio);
     entry.task = page.render({
       canvasContext: canvas.getContext('2d'),
-      viewport
+      viewport,
+      transform: [pixelRatio, 0, 0, pixelRatio, 0, 0]
     });
     try {
       await entry.task.promise;
@@ -272,10 +289,13 @@ class PdfSession {
   size(number, width, zoom, rotation) {
     const page = this.pageDimensions(number, rotation);
     // Paged layout supplies the final zoomed width of a visible page.
+    // One below the other, a page fits the width (less the scroller's
+    // padding), however wide or narrow that makes it: a large drawing may
+    // shrink a lot on a phone. The 0.01 only guards against a width of
+    // zero while laying out.
+    const fit = Math.max(0.01, (width - 24) / page.width);
     const scale =
-      this.readingMode === 'continuous'
-        ? Math.min(2, Math.max(0.25, (width - 24) / page.width)) * zoom
-        : width / page.width;
+      this.readingMode === 'continuous' ? fit * zoom : width / page.width;
     return { width: page.width * scale, height: page.height * scale, scale };
   }
   async render(surface, number, width, zoom, rotation) {

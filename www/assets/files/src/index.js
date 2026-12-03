@@ -1,7 +1,7 @@
-import { x as breadcrumbs, y as componentSources4$1, t as shell, e as readProfile, z as solidToast, A as solidConfirm, w as solidDialog } from '../../shared/ui.js';
-import { E as requireOk, v as valueAt, a6 as SolidAdapter, N as loadContainerMetadata, a7 as reportedWriteAccess, S as StateGraph, a as apps, n as named, b as literal, Q as xsd, K as parentContainer, a8 as unmarkResourceDeleted, D as createSolidMetroClient, a9 as markResourceDeleted, U as readFile, V as copyBytes, g as prepareDefinition, aa as linkState, h as httpUrl, w as writeFragmentRoute, ab as readFragmentRoute, f as launchUrl, ac as readRecipient, $ as selectRecipientCapability, ad as browseRequest, a0 as browseCapability, ae as AppState, af as viewResourceCapability, W as WorkspaceBroker, ag as EmbeddedView, y as exposeDefinition } from '../../shared/data.js';
+import { x as breadcrumbs, y as componentSources4$1, t as shell, z as readableErrorMessage, e as readProfile, A as solidToast, B as solidConfirm, w as solidDialog } from '../../shared/ui.js';
+import { E as requireOk, v as valueAt, a6 as SolidAdapter, N as loadContainerMetadata, a7 as reportedWriteAccess, S as StateGraph, a as apps, n as named, b as literal, Q as xsd, K as parentContainer, a8 as unmarkResourceDeleted, D as createSolidMetroClient, a9 as storageRoot, aa as markResourceDeleted, ab as linkTargets, U as readFile, V as copyBytes, g as prepareDefinition, ac as linkState, h as httpUrl, w as writeFragmentRoute, ad as readFragmentRoute, f as launchUrl, ae as readRecipient, $ as selectRecipientCapability, af as browseRequest, a0 as browseCapability, ag as AppState, ah as viewResourceCapability, W as WorkspaceBroker, ai as EmbeddedView, y as exposeDefinition } from '../../shared/data.js';
 
-var fileDataSource = new URL('../../authoring/data.module-source-Bckmb3nd.js', import.meta.url).href;
+var fileDataSource = new URL('../../authoring/data.module-source-B3EywEde.js', import.meta.url).href;
 
 // A folder view shows what is on the Pod now. 'no-cache' makes the browser
 // check with the Pod instead of reusing an older copy, which can happen for
@@ -280,35 +280,117 @@ async function readDownload(session, url) {
   return response.blob();
 }
 
-async function uploadFiles(session, files, urlFor, { onProgress } = {}) {
-  let saved = 0;
+// "photo.jpg" becomes "photo (2).jpg"; a name without an extension, or one
+// starting with a dot such as ".env", gets the number at the end.
+function numberedName(name, number) {
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0) {
+    return name + ' (' + number + ')';
+  }
+  return name.slice(0, dot) + ' (' + number + ')' + name.slice(dot);
+}
+
+function putFile(session, url, file, condition) {
+  return session.client.put(url, {
+    body: file,
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      ...condition
+    }
+  });
+}
+
+// Replaces the file that is there now. RFC 9110 §13.1.1: If-Match with the
+// file's ETag only replaces that version. Community Solid Server refuses
+// If-Match: * on a resource without an ETag, so '*' is only the fallback.
+async function replaceFile(session, url, file) {
+  const current = await session.client.head(url);
+  const etag = current.ok ? current.headers.get('ETag') : null;
+  return putFile(session, url, file, { 'If-Match': etag || '*' });
+}
+
+// Stores the upload next to the existing file under the first free numbered
+// name. Each try still refuses to overwrite (If-None-Match: *).
+async function keepBoth(session, urlFor, file) {
+  for (let number = 2; number <= 100; number++) {
+    const url = urlFor(numberedName(file.name, number));
+    const response = await putFile(session, url, file, {
+      'If-None-Match': '*'
+    });
+    if (response.status !== 412) {
+      return { response, url };
+    }
+  }
+  throw new Error(
+    'files: There are already too many copies of “' + file.name + '”.'
+  );
+}
+
+// Uploads files one by one without ever overwriting by accident: the PUT
+// carries If-None-Match: * (RFC 9110 §13.1.2), so a name that is already
+// taken answers 412. onExisting(file) then decides: 'replace', 'keep' (store
+// a numbered copy) or 'skip'. Without onExisting the upload stops with a
+// clear message. Returns the number saved, their addresses and the names
+// that were skipped.
+async function uploadFiles(
+  session,
+  files,
+  urlFor,
+  { onProgress, onExisting } = {}
+) {
+  const uploaded = [];
+  const skipped = [];
+  const total = files.length;
   try {
     for (const file of files) {
-      onProgress?.({ phase: 'start', done: saved, total: files.length, file });
-      requireOk(await session.client.put(urlFor(file.name), {
-        body: file,
-        headers: {
-          'Content-Type': file.type || 'application/octet-stream',
-          'If-None-Match': '*'
+      const done = uploaded.length + skipped.length;
+      onProgress?.({ phase: 'start', done, total, file });
+      let url = urlFor(file.name);
+      let response = await putFile(session, url, file, {
+        'If-None-Match': '*'
+      });
+      if (response.status === 412) {
+        if (!onExisting) {
+          throw new Error(
+            'files: A file named “' + file.name + '” already exists here.'
+          );
         }
-      }));
-      saved++;
-      onProgress?.({ phase: 'done', done: saved, total: files.length, file });
+        const choice = await onExisting(file);
+        if (choice === 'replace') {
+          response = await replaceFile(session, url, file);
+        }
+        else if (choice === 'keep') {
+          ({ response, url } = await keepBoth(session, urlFor, file));
+        }
+        else {
+          skipped.push(file.name);
+          onProgress?.({ phase: 'done', done: done + 1, total, file });
+          continue;
+        }
+      }
+      requireOk(response);
+      uploaded.push(url);
+      onProgress?.({ phase: 'done', done: done + 1, total, file });
     }
   }
   catch (error) {
+    const saved = uploaded.length;
+    // The reason keeps its sentence but not its module name: only the start
+    // of a message carries one.
+    const reason = String(error.message).replace(/^[a-z][a-z0-9-]*: /, '');
     const wrapped = new Error(
-      `files: ${saved} of ${files.length} files uploaded. ${error.message}`
+      `files: ${saved} of ${total} files uploaded. ${reason}`
     );
     wrapped.saved = saved;
+    wrapped.uploaded = uploaded;
     throw wrapped;
   }
-  return saved;
+  return { saved: uploaded.length, uploaded, skipped };
 }
 
-var accountTemplate = "<div style=\"display:contents\"><div class=\"swb-suite-account-chrome\">\n  <span\n    class=\"muze-solid-ui-embedded\"\n    hidden\n    data-simply-field=\"muzeSolidUiEmbedded\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  ></span>\n    <div\n    class=\"swb-account solid-app-corner solid-menu-scope ds-dropdown solid-dropdown\"\n    data-simply-shortcuts=\"solidDropdown\"\n    hidden\n    data-simply-field=\"muzeSolidUiMenuVisibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <button\n      type=\"button\"\n      data-simply-command=\"muzeSolidUiOwnProfile\"\n      class=\"swb-account-name solid-corner-name\"\n      title=\"View and edit your profile\"\n      aria-haspopup=\"dialog\"\n      data-simply-field=\"muzeSolidUiProfileButton\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden aria-label\"\n    >\n      <span\n        data-simply-field=\"accountName\"\n        data-simply-transform=\"escape_html\"\n      ></span>\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-button-quiet solid-button ds-button ds-button-naked muze-solid-ui-account-status solid-corner-button\"\n      data-simply-command=\"connectDialog\"\n      data-simply-field=\"muzeSolidUiStatusButton\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden aria-label title class\"\n      aria-haspopup=\"dialog\"\n    >\n      <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n        <use\n          data-simply-field=\"muzeSolidUiStatusIcon\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href\"\n        ></use>\n      </svg>\n    </button>\n    <button type=\"button\" class=\"swb-account-name solid-corner-name\"\n      data-simply-command=\"connectDialog\" aria-haspopup=\"dialog\"\n      title=\"Sign in, or get a pod\"\n      data-simply-field=\"muzeSolidUiSignInButton\"\n      data-simply-transform=\"attributes\" data-simply-attributes=\"hidden\">\n      sign in\n    </button>\n    <button\n      type=\"button\"\n      class=\"ds-button ds-button-naked solid-marker-button swb-account-button solid-corner-button solid-corner-marker solid-menu-trigger\"\n      popovertarget=\"muze-solid-ui-account-menu\"\n      aria-label=\"Account and preferences\"\n      title=\"Account and preferences\"\n    >\n      <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#user\"></use>\n      </svg>\n    </button>\n    <nav\n      id=\"muze-solid-ui-account-menu\"\n      class=\"solid-popup ds-dropdown-nav ds-dropdown-right swb-account-menu solid-menu swb-dropdown-menu\"\n      popover=\"auto\"\n      aria-label=\"Account\"\n    >\n      <ul class=\"ds-dropdown-list swb-dropdown-list\">\n        <li class=\"ds-dropdown-item swb-dropdown-item\" hidden\n          data-simply-field=\"logoutVisibility\"\n          data-simply-transform=\"attributes\" data-simply-attributes=\"hidden\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"muzeSolidUiOwnProfile\"\n          >\n            profile\n          </button>\n        </li>\n        <li class=\"ds-dropdown-item swb-dropdown-item\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"connectDialog\"\n          >\n            account\n          </button>\n        </li>\n        <li class=\"ds-dropdown-item swb-dropdown-item\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"preferences\"\n          >\n            preferences\n          </button>\n        </li>\n        <li class=\"ds-dropdown-item swb-dropdown-item\" hidden\n          data-simply-field=\"swbInspectVisibility\"\n          data-simply-transform=\"attributes\" data-simply-attributes=\"hidden\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"swbInspectApp\"\n          >\n            inspect\n          </button>\n        </li>\n        \n      </ul>\n    </nav>\n  </div>\n  <p\n    class=\"swb-suite-status\"\n    role=\"status\"\n    data-simply-field=\"headerMessage\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n  <dialog\n    class=\"ds-dialog solid-dialog muze-solid-ui-recovery-dialog\"\n    data-simply-behavior=\"muzeSolidUiRecoveryDialog\"\n    aria-labelledby=\"muze-solid-ui-recovery-title\"\n    aria-describedby=\"muze-solid-ui-recovery-description\"\n  >\n    <header class=\"solid-dialog-header\">\n      <h2 class=\"swb-dialog-title\" id=\"muze-solid-ui-recovery-title\">\n        Sign in again\n      </h2>\n      <button\n        type=\"button\"\n        class=\"ds-button solid-marker-button solid-dialog-close\"\n        data-simply-command=\"muzeSolidUiCancelSignIn\"\n        aria-label=\"Close sign-in dialog\"\n      >\n        <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n          <use href=\"../assets/feather-icons.svg#x\"></use>\n        </svg>\n      </button>\n    </header>\n    <div class=\"solid-dialog-content swb-recovery-content\">\n      <p id=\"muze-solid-ui-recovery-description\">\n        Your Solid session needs a new sign-in. Your edits are retained. Sign in\n        to continue the pending request, or cancel and try later.\n      </p>\n      <p\n        role=\"status\"\n        data-simply-field=\"muzeSolidUiRecoveryError\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <footer class=\"solid-dialog-footer\">\n      <button\n        type=\"button\"\n        class=\"solid-button ds-button ds-button-primary solid-button-primary\"\n        data-simply-command=\"muzeSolidUiSignInAgain\"\n        data-simply-field=\"muzeSolidUiRecoveryButton\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"disabled\"\n      >\n        Sign in again\n      </button>\n      <button\n        type=\"button\"\n        class=\"solid-button ds-button\"\n        data-simply-command=\"muzeSolidUiCancelSignIn\"\n      >\n        Cancel\n      </button>\n    </footer>\n  </dialog>\n\n</div>\n</div>";
+var accountTemplate = "<div style=\"display:contents\"><div class=\"swb-suite-account-chrome\">\n  <span\n    class=\"muze-solid-ui-embedded\"\n    hidden\n    data-simply-field=\"muzeSolidUiEmbedded\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  ></span>\n    <div\n    class=\"swb-account solid-app-corner solid-menu-scope ds-dropdown solid-dropdown\"\n    data-simply-shortcuts=\"solidDropdown\"\n    hidden\n    data-simply-field=\"muzeSolidUiMenuVisibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden\"\n  >\n    <button\n      type=\"button\"\n      data-simply-command=\"muzeSolidUiOwnProfile\"\n      class=\"swb-account-name solid-corner-name\"\n      title=\"View and edit your profile\"\n      aria-haspopup=\"dialog\"\n      data-simply-field=\"muzeSolidUiProfileButton\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden aria-label\"\n    >\n      <span\n        data-simply-field=\"accountName\"\n        data-simply-transform=\"escape_html\"\n      ></span>\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-button-quiet solid-button ds-button ds-button-naked muze-solid-ui-account-status solid-corner-button\"\n      data-simply-command=\"connectDialog\"\n      data-simply-field=\"muzeSolidUiStatusButton\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden aria-label title class\"\n      aria-haspopup=\"dialog\"\n    >\n      <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n        <use\n          data-simply-field=\"muzeSolidUiStatusIcon\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href\"\n        ></use>\n      </svg>\n    </button>\n    <button type=\"button\" class=\"swb-account-name solid-corner-name\"\n      data-simply-command=\"connectDialog\" aria-haspopup=\"dialog\"\n      title=\"Sign in, or get a pod\"\n      data-simply-field=\"muzeSolidUiSignInButton\"\n      data-simply-transform=\"attributes\" data-simply-attributes=\"hidden\">\n      sign in\n    </button>\n    <button\n      type=\"button\"\n      class=\"ds-button ds-button-naked solid-marker-button swb-account-button solid-corner-button solid-corner-marker solid-menu-trigger\"\n      popovertarget=\"muze-solid-ui-account-menu\"\n      aria-label=\"Account and preferences\"\n      title=\"Account and preferences\"\n    >\n      <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#user\"></use>\n      </svg>\n    </button>\n    <nav\n      id=\"muze-solid-ui-account-menu\"\n      class=\"solid-popup ds-dropdown-nav ds-dropdown-right swb-account-menu solid-menu swb-dropdown-menu\"\n      popover=\"auto\"\n      aria-label=\"Account\"\n    >\n      <ul class=\"ds-dropdown-list swb-dropdown-list\">\n        <li class=\"ds-dropdown-item swb-dropdown-item\" hidden\n          data-simply-field=\"logoutVisibility\"\n          data-simply-transform=\"attributes\" data-simply-attributes=\"hidden\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"muzeSolidUiOwnProfile\"\n          >\n            profile\n          </button>\n        </li>\n        <li class=\"ds-dropdown-item swb-dropdown-item\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"connectDialog\"\n          >\n            account\n          </button>\n        </li>\n        <li class=\"ds-dropdown-item swb-dropdown-item\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"preferences\"\n          >\n            preferences\n          </button>\n        </li>\n        <li class=\"ds-dropdown-item swb-dropdown-item\" hidden\n          data-simply-field=\"swbInspectVisibility\"\n          data-simply-transform=\"attributes\" data-simply-attributes=\"hidden\">\n          <button\n            type=\"button\"\n            class=\"solid-button-quiet solid-button ds-button ds-button-naked ds-dropdown-link swb-account-link solid-menu-item swb-dropdown-link\"\n            data-simply-command=\"swbInspectApp\"\n          >\n            inspect\n          </button>\n        </li>\n        \n      </ul>\n    </nav>\n  </div>\n  <p\n    class=\"swb-suite-status\"\n    role=\"status\"\n    data-simply-field=\"headerMessage\"\n    data-simply-transform=\"escape_html\"\n  ></p>\n  <dialog\n    class=\"solid-theme solid-form-dialog solid-frame-dialog muze-solid-ui-recovery-dialog\"\n    data-simply-behavior=\"muzeSolidUiRecoveryDialog\"\n    aria-labelledby=\"muze-solid-ui-recovery-title\"\n    aria-describedby=\"muze-solid-ui-recovery-description\"\n  >\n    <div class=\"solid-app solid-app-fit\">\n      <div class=\"solid-app-corner\">\n        <button\n          type=\"button\"\n          class=\"solid-corner-button\"\n          data-simply-command=\"muzeSolidUiCancelSignIn\"\n          aria-label=\"Close sign-in dialog\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#x\"></use>\n          </svg>\n        </button>\n      </div>\n      <div class=\"solid-app-scroll\">\n        <header class=\"solid-app-header\">\n          <p class=\"solid-context\">account</p>\n          <h2 id=\"muze-solid-ui-recovery-title\" class=\"solid-title\">\n            sign in again\n          </h2>\n        </header>\n        <div class=\"solid-app-content swb-recovery-content\">\n          <p id=\"muze-solid-ui-recovery-description\">\n            Your Solid session needs a new sign-in. Your edits are retained.\n            Sign in to continue the pending request, or cancel and try later.\n          </p>\n          <p\n            role=\"status\"\n            data-simply-field=\"muzeSolidUiRecoveryError\"\n            data-simply-transform=\"escape_html\"\n          ></p>\n        </div>\n      </div>\n      <footer class=\"muze-solid-ui-recovery-actions\">\n        <button\n          type=\"button\"\n          class=\"solid-button solid-button-primary\"\n          data-simply-command=\"muzeSolidUiSignInAgain\"\n          data-simply-field=\"muzeSolidUiRecoveryButton\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"disabled\"\n        >\n          Sign in again\n        </button>\n        <button\n          type=\"button\"\n          class=\"solid-button\"\n          data-simply-command=\"muzeSolidUiCancelSignIn\"\n        >\n          Cancel\n        </button>\n      </footer>\n    </div>\n  </dialog>\n\n</div>\n</div>";
 
-var trashSource = new URL('../../authoring/trash.module-source-D-H2A3j_.js', import.meta.url).href;
+var trashSource = new URL('../../authoring/trash.module-source-HRPornbW.js', import.meta.url).href;
 
 // Deletes waiting for a connection. When the user deletes while not
 // connected, Files remembers the move to the trash on this device and
@@ -370,21 +452,7 @@ function savePendingDeletes(webId, pending) {
 
 const trashFolderName = '.trash/';
 const daysKept = 30;
-const storageType = 'http://www.w3.org/ns/pim/space#Storage';
 const acl = 'http://www.w3.org/ns/auth/acl#';
-
-// Link header targets with a given relation, e.g. rel="type" or rel="acl".
-function linkTargets(header, relation, base) {
-  const targets = [];
-  for (const match of (header || '').matchAll(/<([^>]+)>\s*((?:;[^,]*)?)/g)) {
-    const rel = match[2].match(/;\s*rel\s*=\s*(?:"([^"]*)"|([^;\s]+))/i);
-    const relations = (rel?.[1] || rel?.[2] || '').toLowerCase().split(/\s+/);
-    if (relations.includes(relation)) {
-      targets.push(new URL(match[1], base).href);
-    }
-  }
-  return targets;
-}
 
 function isFolder(url) {
   return url.endsWith('/');
@@ -395,28 +463,6 @@ function nameOf(url) {
   const path = new URL(url).pathname;
   const name = path.replace(/\/$/, '').split('/').pop();
   return isFolder(url) ? name + '/' : name;
-}
-
-// The storage root a resource belongs to. Solid Protocol 0.11 §4.1: the root
-// container of a storage advertises Link rel="type" pim:Storage. The user's
-// own storage is known from their profile; elsewhere Files walks up.
-async function storageRoot(session, url) {
-  const own = session.storage.find((storage) => url.startsWith(storage));
-  if (own) {
-    return own;
-  }
-  let folder = isFolder(url) ? url : parentContainer(url);
-  while (true) {
-    const response = await session.client.head(folder);
-    const types = linkTargets(response.headers.get('Link'), 'type', folder);
-    if (types.includes(storageType)) {
-      return folder;
-    }
-    if (new URL(folder).pathname === '/') {
-      throw new Error('files: The storage this item belongs to was not found.');
-    }
-    folder = parentContainer(folder);
-  }
 }
 
 // Everything to handle when deleting or moving url: the item itself and,
@@ -913,7 +959,10 @@ const muzeSolidFileDetails = {
     },
     muzeSolidFilesViewFailure(message, code) {
       const blocked = code === 'denied';
-      this.data.muzeSolidFilesViewStatus = message;
+      // Messages start with their module name for developers; people only
+      // need the sentence.
+      this.data.muzeSolidFilesViewStatus =
+        this.api.readableErrorMessage({ message });
       this.data.muzeSolidFilesViewTitle = blocked
         ? 'Preview access denied' : 'The preview could not open';
       this.data.muzeSolidFilesViewIcon = {
@@ -1024,8 +1073,10 @@ const muzeSolidFileDetails = {
           webId: host.selectedWebId, resource
         })
       };
+      // The Viewer shows text and images, so it is no alternative for a PDF.
+      const viewerIsChosen = new URL(provider).href === builtIn.href;
       this.data.muzeSolidFilesViewerAlternative = {
-        hidden: new URL(provider).href === builtIn.href ? '' : null
+        hidden: viewerIsChosen || pdf ? '' : null
       };
       this.data.muzeSolidFilesProvider = provider;
       this.data.muzeSolidFilesStandalone = {
@@ -2021,14 +2072,44 @@ const fileNavigation = {
   }
 };
 
-var sourceFilesEditing = "<div style=\"display:contents\"><div style=\"display: contents\">\n  <input\n    class=\"swb-file-upload-input\"\n    type=\"file\"\n    multiple\n    hidden\n    aria-label=\"Upload files\"\n    data-simply-command=\"upload\"\n  />\n  <dialog\n    class=\"solid-form-dialog solid-frame-dialog muze-solid-files-create-dialog\"\n    data-simply-behavior=\"solidDialog\"\n    aria-labelledby=\"muze-solid-files-create-title\"\n  >\n    <div class=\"solid-app solid-app-fit\">\n      <div class=\"solid-app-corner\">\n        <button\n          type=\"button\"\n          class=\"solid-corner-button\"\n          data-simply-command=\"solidCloseDialog\"\n          aria-label=\"Close new folder dialog\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#x\"></use>\n          </svg>\n        </button>\n      </div>\n      <form\n        id=\"muze-solid-files-create-form\"\n        class=\"solid-app-scroll muze-solid-files-create-form\"\n        data-simply-command=\"mkdir\"\n      >\n        <header class=\"solid-app-header\">\n          <p class=\"solid-context\">Files</p>\n          <h2 id=\"muze-solid-files-create-title\" class=\"solid-title\">\n            new folder\n          </h2>\n        </header>\n        <div class=\"solid-app-content solid-fields\">\n          <label class=\"solid-field\">\n            <span class=\"solid-label\">Folder name</span>\n            <input\n              class=\"solid-control\"\n              name=\"name\"\n              autocomplete=\"off\"\n              required\n              autofocus\n            />\n          </label>\n        </div>\n      </form>\n      <nav class=\"solid-command-bar solid-app-bar\" aria-label=\"Folder name\">\n        <button type=\"submit\" class=\"solid-command\" form=\"muze-solid-files-create-form\">\n          <svg class=\"ds-icon ds-icon-feather solid-command-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#check\"></use>\n          </svg>\n          Create\n        </button>\n        <button\n          type=\"button\"\n          class=\"solid-command\"\n          data-simply-command=\"solidCloseDialog\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-command-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#x\"></use>\n          </svg>\n          Cancel\n        </button>\n      </nav>\n      <div\n  class=\"solid-toasts\"\n  role=\"status\"\n  aria-live=\"polite\"\n  aria-atomic=\"true\"\n>\n  <aside\n    class=\"ds-toast solid-toast\"\n    data-simply-behavior=\"solidToast\"\n    hidden\n    data-simply-field=\"solidNotice.visibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden inert data-solid-closing data-solid-toast-closing\"\n  >\n    <div class=\"solid-toast-body\">\n      <p\n        class=\"solid-toast-title\"\n        data-simply-field=\"solidNotice.title\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n      <p\n        class=\"swb-toast-text solid-toast-text\"\n        data-simply-field=\"solidNotice.text\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <button\n      type=\"button\"\n      class=\"solid-button solid-toast-action\"\n      data-simply-command=\"solidToastAction\"\n      data-simply-field=\"solidNotice.action\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n      hidden\n    ><span\n        data-simply-field=\"solidNotice.actionLabel\"\n        data-simply-transform=\"escape_html\"\n      ></span></button>\n    <button\n      type=\"button\"\n      class=\"ds-button ds-button-naked swb-toast-dismiss solid-toast-dismiss\"\n      data-simply-command=\"solidDismissToast\"\n      aria-label=\"Dismiss notification\"\n    >\n      <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#x\"></use>\n      </svg>\n    </button>\n    <progress\n      class=\"solid-progress-bar solid-toast-progress\"\n      hidden\n      data-simply-field=\"solidNotice.progressBar\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden value max\"\n    ></progress>\n    <div\n      class=\"solid-progress solid-toast-progress\"\n      aria-hidden=\"true\"\n      hidden\n      data-simply-field=\"solidNotice.progressDots\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n    </div>\n  </aside>\n</div>\n\n    </div>\n  </dialog>\n  <dialog\n    class=\"solid-form-dialog solid-frame-dialog muze-solid-files-trash-dialog\"\n    data-simply-behavior=\"solidDialog\"\n    aria-labelledby=\"muze-solid-files-trash-title\"\n  >\n    <div class=\"solid-app\">\n      <div class=\"solid-app-corner\">\n        <button\n          type=\"button\"\n          class=\"solid-corner-button\"\n          data-simply-command=\"solidCloseDialog\"\n          aria-label=\"Close trash\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#x\"></use>\n          </svg>\n        </button>\n      </div>\n      <div class=\"solid-app-scroll\">\n        <header class=\"solid-app-header\">\n          <p class=\"solid-context\">Files</p>\n          <h2 id=\"muze-solid-files-trash-title\" class=\"solid-title\">trash</h2>\n        </header>\n        <div class=\"solid-app-content\">\n          <div\n            class=\"solid-alert solid-alert-error muze-solid-files-trash-notice\"\n            role=\"alert\"\n            hidden\n            data-simply-field=\"muzeSolidFilesTrashError\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"hidden\"\n          >\n            <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n              <use href=\"../assets/feather-icons.svg#alert-circle\"></use>\n            </svg>\n            <div class=\"solid-alert-body\">\n              <p\n                class=\"solid-alert-text\"\n                data-simply-field=\"muzeSolidFilesTrashErrorText\"\n                data-simply-transform=\"escape_html\"\n              ></p>\n            </div>\n          </div>\n          <div\n            class=\"solid-alert solid-alert-success muze-solid-files-trash-notice muze-solid-files-trash-restored\"\n            role=\"status\"\n            aria-live=\"polite\"\n            hidden\n            data-simply-field=\"muzeSolidFilesTrashRestored\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"hidden\"\n          >\n            <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n              <use href=\"../assets/feather-icons.svg#check-circle\"></use>\n            </svg>\n            <div class=\"solid-alert-body\">\n              <p\n                class=\"solid-alert-text\"\n                data-simply-field=\"muzeSolidFilesTrashRestoredText\"\n                data-simply-transform=\"escape_html\"\n              ></p>\n            </div>\n            <div\n              class=\"solid-alert-actions\"\n              hidden\n              data-simply-field=\"muzeSolidFilesTrashRestoredAction\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"hidden\"\n            >\n              <button\n                type=\"button\"\n                class=\"solid-button solid-button-primary\"\n                data-simply-command=\"muzeSolidFilesOpenRestored\"\n              ><span\n                  data-simply-field=\"muzeSolidFilesTrashRestoredActionLabel\"\n                  data-simply-transform=\"escape_html\"\n                ></span></button>\n            </div>\n          </div>\n          <p\n            class=\"solid-status muze-solid-files-trash-status\"\n            role=\"status\"\n            data-simply-field=\"muzeSolidFilesTrashStatus\"\n            data-simply-transform=\"escape_html\"\n          ></p>\n          <ul\n            class=\"solid-list muze-solid-files-trash-list\"\n            aria-labelledby=\"muze-solid-files-trash-title\"\n            data-simply-list=\"muzeSolidFilesTrashEntries\"\n          >\n            <template>\n              <li class=\"solid-row-item\">\n                <label class=\"solid-choice muze-solid-files-trash-entry\">\n                  <input\n                    class=\"solid-choice-input\"\n                    type=\"checkbox\"\n                    name=\"trash-entry\"\n                    data-simply-field=\"choice\"\n                    data-simply-transform=\"attributes\"\n                    data-simply-attributes=\"value\"\n                  />\n                  <span class=\"muze-solid-files-trash-text\">\n                    <span\n                      data-simply-field=\"name\"\n                      data-simply-transform=\"escape_html\"\n                    ></span>\n                    <span\n                      class=\"solid-row-note\"\n                      data-simply-field=\"note\"\n                      data-simply-transform=\"escape_html\"\n                    ></span>\n                  </span>\n                </label>\n              </li>\n            </template>\n          </ul>\n        </div>\n      </div>\n      <nav class=\"solid-command-bar solid-app-bar\" aria-label=\"Trash actions\">\n        <button\n          type=\"button\"\n          class=\"solid-command\"\n          data-simply-command=\"muzeSolidFilesRestoreSelected\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-command-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#rotate-ccw\"></use>\n          </svg>\n          Restore\n        </button>\n        <button\n          type=\"button\"\n          class=\"solid-command\"\n          data-simply-command=\"muzeSolidFilesDeleteSelected\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-command-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#trash-2\"></use>\n          </svg>\n          Delete permanently\n        </button>\n        <button\n          type=\"button\"\n          class=\"solid-command\"\n          data-simply-command=\"solidCloseDialog\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-command-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#x\"></use>\n          </svg>\n          Close\n        </button>\n      </nav>\n      <div\n  class=\"solid-toasts\"\n  role=\"status\"\n  aria-live=\"polite\"\n  aria-atomic=\"true\"\n>\n  <aside\n    class=\"ds-toast solid-toast\"\n    data-simply-behavior=\"solidToast\"\n    hidden\n    data-simply-field=\"solidNotice.visibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden inert data-solid-closing data-solid-toast-closing\"\n  >\n    <div class=\"solid-toast-body\">\n      <p\n        class=\"solid-toast-title\"\n        data-simply-field=\"solidNotice.title\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n      <p\n        class=\"swb-toast-text solid-toast-text\"\n        data-simply-field=\"solidNotice.text\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <button\n      type=\"button\"\n      class=\"solid-button solid-toast-action\"\n      data-simply-command=\"solidToastAction\"\n      data-simply-field=\"solidNotice.action\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n      hidden\n    ><span\n        data-simply-field=\"solidNotice.actionLabel\"\n        data-simply-transform=\"escape_html\"\n      ></span></button>\n    <button\n      type=\"button\"\n      class=\"ds-button ds-button-naked swb-toast-dismiss solid-toast-dismiss\"\n      data-simply-command=\"solidDismissToast\"\n      aria-label=\"Dismiss notification\"\n    >\n      <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#x\"></use>\n      </svg>\n    </button>\n    <progress\n      class=\"solid-progress-bar solid-toast-progress\"\n      hidden\n      data-simply-field=\"solidNotice.progressBar\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden value max\"\n    ></progress>\n    <div\n      class=\"solid-progress solid-toast-progress\"\n      aria-hidden=\"true\"\n      hidden\n      data-simply-field=\"solidNotice.progressDots\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n    </div>\n  </aside>\n</div>\n\n    </div>\n  </dialog>\n  <div style=\"display:contents\" data-feature=\"solid-confirm\" data-simply-field=\"layout\"><template id=\"solid-confirm\"><dialog\n  class=\"solid-form-dialog solid-frame-dialog solid-confirm-dialog\"\n  role=\"alertdialog\"\n  data-simply-behavior=\"solidConfirm\"\n  aria-labelledby=\"solid-confirm-title\"\n  aria-describedby=\"solid-confirm-message\"\n>\n  <div class=\"solid-app solid-app-fit solid-confirm-frame\">\n    <div class=\"solid-app-corner\">\n      <button\n        type=\"button\"\n        class=\"solid-corner-button\"\n        data-simply-command=\"solidCancelConfirm\"\n        aria-label=\"Close confirmation\"\n      >\n        <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n          <use href=\"../assets/feather-icons.svg#x\"></use>\n        </svg>\n      </button>\n    </div>\n    <div class=\"solid-app-scroll\">\n      <header class=\"solid-app-header\">\n        <p\n          class=\"solid-context solid-confirm-context\"\n          data-simply-field=\"solidConfirm.context\"\n          data-simply-transform=\"escape_html\"\n        ></p>\n        <h2\n          id=\"solid-confirm-title\"\n          class=\"solid-title\"\n          data-simply-field=\"solidConfirm.title\"\n          data-simply-transform=\"escape_html\"\n        ></h2>\n      </header>\n      <div class=\"solid-app-content solid-confirm-body\">\n        <p\n          id=\"solid-confirm-message\"\n          class=\"solid-confirm-message\"\n          data-simply-field=\"solidConfirm.message\"\n          data-simply-transform=\"escape_html\"\n        ></p>\n        <p\n          class=\"solid-confirm-detail\"\n          hidden\n          data-simply-field=\"solidConfirm.detailState\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        ><span\n            data-simply-field=\"solidConfirm.detail\"\n            data-simply-transform=\"escape_html\"\n          ></span></p>\n      </div>\n    </div>\n    <footer class=\"solid-confirm-actions\">\n      <button\n        type=\"button\"\n        class=\"solid-button solid-button-primary solid-confirm-accept\"\n        data-simply-command=\"solidAcceptConfirm\"\n        data-simply-field=\"solidConfirm.accept\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"class\"\n      ><span\n          data-simply-field=\"solidConfirm.confirmLabel\"\n          data-simply-transform=\"escape_html\"\n        ></span></button>\n      <button\n        type=\"button\"\n        class=\"solid-button solid-confirm-cancel\"\n        data-simply-command=\"solidCancelConfirm\"\n      ><span\n          data-simply-field=\"solidConfirm.cancelLabel\"\n          data-simply-transform=\"escape_html\"\n        ></span></button>\n    </footer>\n  </div>\n</dialog>\n</template></div>\n</div>\n</div>";
+var sourceFilesEditing = "<div style=\"display:contents\"><div style=\"display: contents\">\n  <input\n    class=\"swb-file-upload-input\"\n    type=\"file\"\n    multiple\n    hidden\n    aria-label=\"Upload files\"\n    data-simply-command=\"upload\"\n  />\n  <dialog\n    class=\"solid-form-dialog solid-frame-dialog muze-solid-files-create-dialog\"\n    data-simply-behavior=\"solidDialog\"\n    aria-labelledby=\"muze-solid-files-create-title\"\n  >\n    <div class=\"solid-app solid-app-fit\">\n      <div class=\"solid-app-corner\">\n        <button\n          type=\"button\"\n          class=\"solid-corner-button\"\n          data-simply-command=\"solidCloseDialog\"\n          aria-label=\"Close new folder dialog\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#x\"></use>\n          </svg>\n        </button>\n      </div>\n      <form\n        id=\"muze-solid-files-create-form\"\n        class=\"solid-app-scroll muze-solid-files-create-form\"\n        data-simply-command=\"mkdir\"\n      >\n        <header class=\"solid-app-header\">\n          <p class=\"solid-context\">Files</p>\n          <h2 id=\"muze-solid-files-create-title\" class=\"solid-title\">\n            new folder\n          </h2>\n        </header>\n        <div class=\"solid-app-content solid-fields\">\n          <label class=\"solid-field\">\n            <span class=\"solid-label\">Folder name</span>\n            <input\n              class=\"solid-control\"\n              name=\"name\"\n              autocomplete=\"off\"\n              required\n              autofocus\n            />\n          </label>\n        </div>\n      </form>\n      <nav class=\"solid-command-bar solid-app-bar\" aria-label=\"Folder name\">\n        <button type=\"submit\" class=\"solid-command\" form=\"muze-solid-files-create-form\">\n          <svg class=\"ds-icon ds-icon-feather solid-command-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#check\"></use>\n          </svg>\n          Create\n        </button>\n        <button\n          type=\"button\"\n          class=\"solid-command\"\n          data-simply-command=\"solidCloseDialog\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-command-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#x\"></use>\n          </svg>\n          Cancel\n        </button>\n      </nav>\n      <div\n  class=\"solid-toasts\"\n  role=\"status\"\n  aria-live=\"polite\"\n  aria-atomic=\"true\"\n>\n  <aside\n    class=\"ds-toast solid-toast\"\n    data-simply-behavior=\"solidToast\"\n    hidden\n    data-simply-field=\"solidNotice.visibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden inert data-solid-closing data-solid-toast-closing\"\n  >\n    <div class=\"solid-toast-body\">\n      <p\n        class=\"solid-toast-title\"\n        data-simply-field=\"solidNotice.title\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n      <p\n        class=\"swb-toast-text solid-toast-text\"\n        data-simply-field=\"solidNotice.text\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <button\n      type=\"button\"\n      class=\"solid-button solid-toast-action\"\n      data-simply-command=\"solidToastAction\"\n      data-simply-field=\"solidNotice.action\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n      hidden\n    ><span\n        data-simply-field=\"solidNotice.actionLabel\"\n        data-simply-transform=\"escape_html\"\n      ></span></button>\n    <button\n      type=\"button\"\n      class=\"ds-button ds-button-naked swb-toast-dismiss solid-toast-dismiss\"\n      data-simply-command=\"solidDismissToast\"\n      aria-label=\"Dismiss notification\"\n    >\n      <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#x\"></use>\n      </svg>\n    </button>\n    <progress\n      class=\"solid-progress-bar solid-toast-progress\"\n      hidden\n      data-simply-field=\"solidNotice.progressBar\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden value max\"\n    ></progress>\n    <div\n      class=\"solid-progress solid-toast-progress\"\n      aria-hidden=\"true\"\n      hidden\n      data-simply-field=\"solidNotice.progressDots\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n    </div>\n  </aside>\n</div>\n\n    </div>\n  </dialog>\n  <dialog\n    class=\"solid-form-dialog solid-frame-dialog muze-solid-files-trash-dialog\"\n    data-simply-behavior=\"solidDialog\"\n    aria-labelledby=\"muze-solid-files-trash-title\"\n  >\n    <div class=\"solid-app\">\n      <div class=\"solid-app-corner\">\n        <button\n          type=\"button\"\n          class=\"solid-corner-button\"\n          data-simply-command=\"solidCloseDialog\"\n          aria-label=\"Close trash\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#x\"></use>\n          </svg>\n        </button>\n      </div>\n      <div class=\"solid-app-scroll\">\n        <header class=\"solid-app-header\">\n          <p class=\"solid-context\">Files</p>\n          <h2 id=\"muze-solid-files-trash-title\" class=\"solid-title\">trash</h2>\n        </header>\n        <div class=\"solid-app-content\">\n          <div\n            class=\"solid-alert solid-alert-error muze-solid-files-trash-notice\"\n            role=\"alert\"\n            hidden\n            data-simply-field=\"muzeSolidFilesTrashError\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"hidden\"\n          >\n            <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n              <use href=\"../assets/feather-icons.svg#alert-circle\"></use>\n            </svg>\n            <div class=\"solid-alert-body\">\n              <p\n                class=\"solid-alert-text\"\n                data-simply-field=\"muzeSolidFilesTrashErrorText\"\n                data-simply-transform=\"escape_html\"\n              ></p>\n            </div>\n          </div>\n          <div\n            class=\"solid-alert solid-alert-success muze-solid-files-trash-notice muze-solid-files-trash-restored\"\n            role=\"status\"\n            aria-live=\"polite\"\n            hidden\n            data-simply-field=\"muzeSolidFilesTrashRestored\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"hidden\"\n          >\n            <svg class=\"ds-icon ds-icon-feather solid-alert-icon\" aria-hidden=\"true\">\n              <use href=\"../assets/feather-icons.svg#check-circle\"></use>\n            </svg>\n            <div class=\"solid-alert-body\">\n              <p\n                class=\"solid-alert-text\"\n                data-simply-field=\"muzeSolidFilesTrashRestoredText\"\n                data-simply-transform=\"escape_html\"\n              ></p>\n            </div>\n            <div\n              class=\"solid-alert-actions\"\n              hidden\n              data-simply-field=\"muzeSolidFilesTrashRestoredAction\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"hidden\"\n            >\n              <button\n                type=\"button\"\n                class=\"solid-button solid-button-primary\"\n                data-simply-command=\"muzeSolidFilesOpenRestored\"\n              ><span\n                  data-simply-field=\"muzeSolidFilesTrashRestoredActionLabel\"\n                  data-simply-transform=\"escape_html\"\n                ></span></button>\n            </div>\n          </div>\n          <p\n            class=\"solid-status muze-solid-files-trash-status\"\n            role=\"status\"\n            data-simply-field=\"muzeSolidFilesTrashStatus\"\n            data-simply-transform=\"escape_html\"\n          ></p>\n          <ul\n            class=\"solid-list muze-solid-files-trash-list\"\n            aria-labelledby=\"muze-solid-files-trash-title\"\n            data-simply-list=\"muzeSolidFilesTrashEntries\"\n          >\n            <template>\n              <li class=\"solid-row-item\">\n                <label class=\"solid-choice muze-solid-files-trash-entry\">\n                  <input\n                    class=\"solid-choice-input\"\n                    type=\"checkbox\"\n                    name=\"trash-entry\"\n                    data-simply-field=\"choice\"\n                    data-simply-transform=\"attributes\"\n                    data-simply-attributes=\"value\"\n                  />\n                  <span class=\"muze-solid-files-trash-text\">\n                    <span\n                      data-simply-field=\"name\"\n                      data-simply-transform=\"escape_html\"\n                    ></span>\n                    <span\n                      class=\"solid-row-note\"\n                      data-simply-field=\"note\"\n                      data-simply-transform=\"escape_html\"\n                    ></span>\n                  </span>\n                </label>\n              </li>\n            </template>\n          </ul>\n        </div>\n      </div>\n      <nav class=\"solid-command-bar solid-app-bar\" aria-label=\"Trash actions\">\n        <button\n          type=\"button\"\n          class=\"solid-command\"\n          data-simply-command=\"muzeSolidFilesRestoreSelected\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-command-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#rotate-ccw\"></use>\n          </svg>\n          Restore\n        </button>\n        <button\n          type=\"button\"\n          class=\"solid-command\"\n          data-simply-command=\"muzeSolidFilesDeleteSelected\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-command-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#trash-2\"></use>\n          </svg>\n          Delete permanently\n        </button>\n        <button\n          type=\"button\"\n          class=\"solid-command\"\n          data-simply-command=\"solidCloseDialog\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-command-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#x\"></use>\n          </svg>\n          Close\n        </button>\n      </nav>\n      <div\n  class=\"solid-toasts\"\n  role=\"status\"\n  aria-live=\"polite\"\n  aria-atomic=\"true\"\n>\n  <aside\n    class=\"ds-toast solid-toast\"\n    data-simply-behavior=\"solidToast\"\n    hidden\n    data-simply-field=\"solidNotice.visibility\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"hidden inert data-solid-closing data-solid-toast-closing\"\n  >\n    <div class=\"solid-toast-body\">\n      <p\n        class=\"solid-toast-title\"\n        data-simply-field=\"solidNotice.title\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n      <p\n        class=\"swb-toast-text solid-toast-text\"\n        data-simply-field=\"solidNotice.text\"\n        data-simply-transform=\"escape_html\"\n      ></p>\n    </div>\n    <button\n      type=\"button\"\n      class=\"solid-button solid-toast-action\"\n      data-simply-command=\"solidToastAction\"\n      data-simply-field=\"solidNotice.action\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n      hidden\n    ><span\n        data-simply-field=\"solidNotice.actionLabel\"\n        data-simply-transform=\"escape_html\"\n      ></span></button>\n    <button\n      type=\"button\"\n      class=\"ds-button ds-button-naked swb-toast-dismiss solid-toast-dismiss\"\n      data-simply-command=\"solidDismissToast\"\n      aria-label=\"Dismiss notification\"\n    >\n      <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n        <use href=\"../assets/feather-icons.svg#x\"></use>\n      </svg>\n    </button>\n    <progress\n      class=\"solid-progress-bar solid-toast-progress\"\n      hidden\n      data-simply-field=\"solidNotice.progressBar\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden value max\"\n    ></progress>\n    <div\n      class=\"solid-progress solid-toast-progress\"\n      aria-hidden=\"true\"\n      hidden\n      data-simply-field=\"solidNotice.progressDots\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n      <span class=\"solid-progress-dot\"></span>\n    </div>\n  </aside>\n</div>\n\n    </div>\n  </dialog>\n  <dialog\n    class=\"solid-form-dialog solid-frame-dialog muze-solid-files-existing-dialog\"\n    data-simply-behavior=\"muzeSolidFilesExistingDialog\"\n    aria-labelledby=\"muze-solid-files-existing-title\"\n    aria-describedby=\"muze-solid-files-existing-message\"\n  >\n    <div class=\"solid-app solid-app-fit\">\n      <div class=\"solid-app-corner\">\n        <button\n          type=\"button\"\n          class=\"solid-corner-button\"\n          data-simply-command=\"muzeSolidFilesExistingChoice\"\n          data-simply-value=\"skip\"\n          aria-label=\"Close and skip this file\"\n        >\n          <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#x\"></use>\n          </svg>\n        </button>\n      </div>\n      <div class=\"solid-app-scroll\">\n        <header class=\"solid-app-header\">\n          <p class=\"solid-context\">Files</p>\n          <h2 id=\"muze-solid-files-existing-title\" class=\"solid-title\">\n            file already exists\n          </h2>\n        </header>\n        <div class=\"solid-app-content muze-solid-files-existing-body\">\n          <p\n            id=\"muze-solid-files-existing-message\"\n            data-simply-field=\"muzeSolidFilesExisting.message\"\n            data-simply-transform=\"escape_html\"\n          ></p>\n          <p class=\"muze-solid-files-existing-detail\">\n            Replace overwrites the file in this folder. Keep both saves the\n            upload with a number added to its name.\n          </p>\n          <label\n            class=\"solid-choice\"\n            hidden\n            data-simply-field=\"muzeSolidFilesExisting.allState\"\n            data-simply-transform=\"attributes\"\n            data-simply-attributes=\"hidden\"\n          >\n            <input\n              class=\"solid-choice-input muze-solid-files-existing-all\"\n              type=\"checkbox\"\n            />\n            <span>Do the same for other files that already exist</span>\n          </label>\n        </div>\n      </div>\n      <footer class=\"muze-solid-files-existing-actions\">\n        <button\n          type=\"button\"\n          class=\"solid-button solid-button-primary muze-solid-files-existing-keep\"\n          data-simply-command=\"muzeSolidFilesExistingChoice\"\n          data-simply-value=\"keep\"\n        >Keep both</button>\n        <button\n          type=\"button\"\n          class=\"solid-button\"\n          data-simply-command=\"muzeSolidFilesExistingChoice\"\n          data-simply-value=\"replace\"\n        >Replace</button>\n        <button\n          type=\"button\"\n          class=\"solid-button\"\n          data-simply-command=\"muzeSolidFilesExistingChoice\"\n          data-simply-value=\"skip\"\n        >Skip</button>\n      </footer>\n    </div>\n  </dialog>\n  <div style=\"display:contents\" data-feature=\"solid-confirm\" data-simply-field=\"layout\"><template id=\"solid-confirm\"><dialog\n  class=\"solid-form-dialog solid-frame-dialog solid-confirm-dialog\"\n  role=\"alertdialog\"\n  data-simply-behavior=\"solidConfirm\"\n  aria-labelledby=\"solid-confirm-title\"\n  aria-describedby=\"solid-confirm-message\"\n>\n  <div class=\"solid-app solid-app-fit solid-confirm-frame\">\n    <div class=\"solid-app-corner\">\n      <button\n        type=\"button\"\n        class=\"solid-corner-button\"\n        data-simply-command=\"solidCancelConfirm\"\n        aria-label=\"Close confirmation\"\n      >\n        <svg class=\"ds-icon ds-icon-feather solid-close-icon\" aria-hidden=\"true\">\n          <use href=\"../assets/feather-icons.svg#x\"></use>\n        </svg>\n      </button>\n    </div>\n    <div class=\"solid-app-scroll\">\n      <header class=\"solid-app-header\">\n        <p\n          class=\"solid-context solid-confirm-context\"\n          data-simply-field=\"solidConfirm.context\"\n          data-simply-transform=\"escape_html\"\n        ></p>\n        <h2\n          id=\"solid-confirm-title\"\n          class=\"solid-title\"\n          data-simply-field=\"solidConfirm.title\"\n          data-simply-transform=\"escape_html\"\n        ></h2>\n      </header>\n      <div class=\"solid-app-content solid-confirm-body\">\n        <p\n          id=\"solid-confirm-message\"\n          class=\"solid-confirm-message\"\n          data-simply-field=\"solidConfirm.message\"\n          data-simply-transform=\"escape_html\"\n        ></p>\n        <p\n          class=\"solid-confirm-detail\"\n          hidden\n          data-simply-field=\"solidConfirm.detailState\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"hidden\"\n        ><span\n            data-simply-field=\"solidConfirm.detail\"\n            data-simply-transform=\"escape_html\"\n          ></span></p>\n      </div>\n    </div>\n    <footer class=\"solid-confirm-actions\">\n      <button\n        type=\"button\"\n        class=\"solid-button solid-button-primary solid-confirm-accept\"\n        data-simply-command=\"solidAcceptConfirm\"\n        data-simply-field=\"solidConfirm.accept\"\n        data-simply-transform=\"attributes\"\n        data-simply-attributes=\"class\"\n      ><span\n          data-simply-field=\"solidConfirm.confirmLabel\"\n          data-simply-transform=\"escape_html\"\n        ></span></button>\n      <button\n        type=\"button\"\n        class=\"solid-button solid-confirm-cancel\"\n        data-simply-command=\"solidCancelConfirm\"\n      ><span\n          data-simply-field=\"solidConfirm.cancelLabel\"\n          data-simply-transform=\"escape_html\"\n        ></span></button>\n    </footer>\n  </div>\n</dialog>\n</template></div>\n</div>\n</div>";
 
-var styles$1 = "@layer page {\n  /* Trash notices inside the Trash dialog. */\n  .muze-solid-files-trash-notice {\n    margin-block: 0 var(--solid-gap);\n  }\n  /* Keep the Trash status line unobtrusive when empty. */\n  .muze-solid-files-trash-status:empty {\n    display: none;\n  }\n  /* A trash entry: its checkbox beside the name, destination and date below. */\n  .muze-solid-files-trash-entry {\n    align-items: start;\n    padding-block: 0.5rem;\n  }\n  .muze-solid-files-trash-entry > .solid-choice-input {\n    margin-block-start: 0.125rem;\n  }\n  .muze-solid-files-trash-text {\n    display: grid;\n    gap: 0.125rem;\n    min-inline-size: 0;\n    overflow-wrap: anywhere;\n  }\n}\n";
+var styles$1 = "@layer page {\n  /* Trash notices inside the Trash dialog. */\n  .muze-solid-files-trash-notice {\n    margin-block: 0 var(--solid-gap);\n  }\n  /* Keep the Trash status line unobtrusive when empty. */\n  .muze-solid-files-trash-status:empty {\n    display: none;\n  }\n  /* A trash entry: its checkbox beside the name, destination and date below. */\n  .muze-solid-files-trash-entry {\n    align-items: start;\n    padding-block: 0.5rem;\n  }\n  .muze-solid-files-trash-entry > .solid-choice-input {\n    margin-block-start: 0.125rem;\n  }\n  .muze-solid-files-trash-text {\n    display: grid;\n    gap: 0.125rem;\n    min-inline-size: 0;\n    overflow-wrap: anywhere;\n  }\n  /* The question for an upload whose name is already taken: three equal\n   * buttons below the text, wrapping on a narrow phone. */\n  .muze-solid-files-existing-dialog {\n    inline-size: min(30rem, calc(100% - 2rem));\n  }\n  @media (max-width: 480px) {\n    .muze-solid-files-existing-dialog {\n      inline-size: 100%;\n    }\n  }\n  .muze-solid-files-existing-body {\n    display: grid;\n    gap: 0.75rem;\n    padding-block-end: 0.75rem;\n  }\n  .muze-solid-files-existing-body > p {\n    margin: 0;\n    overflow-wrap: anywhere;\n  }\n  .muze-solid-files-existing-detail {\n    color: var(--solid-muted);\n    font-size: 0.9375rem;\n  }\n  .muze-solid-files-existing-actions {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 0.75rem;\n    padding: 0.75rem var(--solid-inset) var(--solid-inset);\n    background: var(--solid-surface);\n  }\n  .muze-solid-files-existing-actions > .solid-button {\n    flex: 1 1 7rem;\n  }\n}\n";
 
 const fileEditing = {
   styles: { 'muze-solid-files-editing': styles$1 },
   templates: { 'files-editing': sourceFilesEditing },
+  behaviors: {
+    // Esc or closing the question in any other way skips the file, so an
+    // upload never overwrites anything without an explicit choice.
+    muzeSolidFilesExistingDialog(dialog) {
+      const cancel = (event) => {
+        if (event.defaultPrevented) {
+          return;
+        }
+        event.preventDefault();
+        this.actions.muzeSolidFilesResolveExisting('skip');
+      };
+      const close = () => {
+        const finish = this.runtime.muzeSolidFilesExistingResolve;
+        if (finish) {
+          this.runtime.muzeSolidFilesExistingResolve = null;
+          finish({ choice: 'skip', forAll: false });
+        }
+      };
+      dialog.addEventListener('cancel', cancel);
+      dialog.addEventListener('close', close);
+      return () => {
+        dialog.removeEventListener('cancel', cancel);
+        dialog.removeEventListener('close', close);
+        close();
+      };
+    }
+  },
   commands: {
+    muzeSolidFilesExistingChoice(_button, choice) {
+      return this.actions.muzeSolidFilesResolveExisting(choice);
+    },
     muzeSolidFilesUpload() {
       this.actions.muzeSolidFilesUpdateWriteTools();
       if (this.data.muzeSolidFilesWriteTools.disabled !== null) {
@@ -2216,26 +2297,41 @@ const fileEditing = {
           : 'Uploading ' + (done + 1) + ' of ' + total + ': “' + file.name + '”…';
         this.actions.setProgress('list', label, { done, total });
       };
-      let saved = 0;
+      // A name that is already taken: ask, unless the user chose to do the
+      // same for every other such file.
+      let choiceForAll = null;
+      const onExisting = async (file) => {
+        if (choiceForAll) {
+          return choiceForAll;
+        }
+        const more = files.indexOf(file) < files.length - 1;
+        const { choice, forAll } =
+          await this.actions.muzeSolidFilesAskExisting(file, { more });
+        if (forAll) {
+          choiceForAll = choice;
+        }
+        return choice;
+      };
+      let result = { saved: 0, uploaded: [], skipped: [] };
       let failed = null;
       try {
-        saved = await this.api.uploadFiles(
+        result = await this.api.uploadFiles(
           this.runtime.host.requireSession(),
           files,
           (...args) => this.actions.child(...args),
-          { onProgress }
+          { onProgress, onExisting }
         );
       }
       catch (error) {
-        saved = error.saved ?? 0;
+        result = { saved: error.saved ?? 0, uploaded: error.uploaded ?? [] };
         failed = error;
       }
       finally {
         this.actions.setProgress('list', '');
       }
-      if (saved > 0) {
-        for (const file of files.slice(0, saved)) {
-          await this.actions.clearDeletedMark(this.actions.child(file.name));
+      if (result.uploaded.length > 0) {
+        for (const url of result.uploaded) {
+          await this.actions.clearDeletedMark(url);
         }
         await this.actions.browse(this.runtime.current, { fresh: true });
       }
@@ -2243,8 +2339,64 @@ const fileEditing = {
         throw failed;
       }
       this.runtime.host.notify(
-        saved === 1 ? '1 file uploaded.' : saved + ' files uploaded.'
+        this.actions.muzeSolidFilesUploadSummary(result)
       );
+    },
+    muzeSolidFilesUploadSummary({ saved, skipped = [] }) {
+      const uploaded = saved === 1
+        ? '1 file uploaded.'
+        : saved + ' files uploaded.';
+      if (!skipped.length) {
+        return uploaded;
+      }
+      const left = skipped.length === 1
+        ? '1 file skipped.'
+        : skipped.length + ' files skipped.';
+      return uploaded + ' ' + left;
+    },
+    // Asks what to do with an upload whose name is already taken. Resolves
+    // to { choice: 'replace' | 'keep' | 'skip', forAll }. "more" offers to
+    // use the same choice for the remaining files.
+    async muzeSolidFilesAskExisting(file, { more = false } = {}) {
+      const dialog = this.container.querySelector(
+        '.muze-solid-files-existing-dialog'
+      );
+      const previous = this.runtime.muzeSolidFilesExistingResolve;
+      if (previous) {
+        this.runtime.muzeSolidFilesExistingResolve = null;
+        previous({ choice: 'skip', forAll: false });
+      }
+      this.data.muzeSolidFilesExisting = {
+        message: '“' + file.name + '” already exists in this folder.',
+        allState: { hidden: more ? null : '' }
+      };
+      // Each question starts with "do the same" unticked (form reset).
+      dialog.querySelector('.muze-solid-files-existing-all').checked = false;
+      if (this.binding?.whenIdle) {
+        await this.binding.whenIdle();
+      }
+      const decision = new Promise((resolve) => {
+        this.runtime.muzeSolidFilesExistingResolve = resolve;
+      });
+      const opening = this.actions.solidOpenDialog(dialog);
+      // Keep both is the choice that loses nothing, so it has the focus.
+      dialog.querySelector('.muze-solid-files-existing-keep')
+        .focus({ preventScroll: true });
+      await opening;
+      return decision;
+    },
+    async muzeSolidFilesResolveExisting(choice) {
+      const finish = this.runtime.muzeSolidFilesExistingResolve;
+      this.runtime.muzeSolidFilesExistingResolve = null;
+      const dialog = this.container.querySelector(
+        '.muze-solid-files-existing-dialog'
+      );
+      const all = dialog.querySelector('.muze-solid-files-existing-all');
+      const forAll = all.checked && !all.closest('label').hidden;
+      if (dialog.open) {
+        await this.actions.solidCloseDialog(dialog);
+      }
+      finish?.({ choice, forAll });
     },
     // A new item may take the address of a deleted one. Remove the old
     // deletion mark, or Files and other apps would keep hiding it.
@@ -3275,13 +3427,13 @@ const lifecycle = {
   }
 };
 
-var componentSources0 = { "muzeSolidFileDetails": { url: new URL('../../authoring/file-details-muzeSolidFileDetails.entries-DARNzwWn.js', import.meta.url).href } };
+var componentSources0 = { "muzeSolidFileDetails": { url: new URL('../../authoring/file-details-muzeSolidFileDetails.entries-pCwTL22Q.js', import.meta.url).href } };
 
 var componentSources1 = { "swbFileSharing": { url: new URL('../../authoring/file-sharing-swbFileSharing.entries-B4xEuryh.js', import.meta.url).href } };
 
 var componentSources2 = { "fileNavigation": { url: new URL('../../authoring/file-navigation-fileNavigation.entries-BMgHN_Pm.js', import.meta.url).href } };
 
-var componentSources3 = { "fileEditing": { url: new URL('../../authoring/file-editing-fileEditing.entries-C--NkEGD.js', import.meta.url).href } };
+var componentSources3 = { "fileEditing": { url: new URL('../../authoring/file-editing-fileEditing.entries-6xFE1mJf.js', import.meta.url).href } };
 
 var componentSources4 = { "resourcePicker": { url: new URL('../../authoring/resource-picker-resourcePicker.entries-BirE1nGL.js', import.meta.url).href } };
 
@@ -3361,6 +3513,7 @@ const definition = {
     muzeSolidFilesDeleteTools: { disabled: '' },
     muzeSolidFilesTrashEntries: [],
     muzeSolidFilesTrashStatus: '',
+    muzeSolidFilesExisting: { message: '', allState: { hidden: '' } },
     muzeSolidFilesTrashRestored: { hidden: '' },
     muzeSolidFilesTrashRestoredText: '',
     muzeSolidFilesTrashRestoredAction: { hidden: '' },
@@ -3451,6 +3604,7 @@ const definition = {
     prepareTrash,
     removeEntry,
     restoreEntry,
+    readableErrorMessage,
     storageRoot,
     trashEntries,
     loadPendingDeletes,

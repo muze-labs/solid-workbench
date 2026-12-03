@@ -7,10 +7,11 @@ const screenshotDir = process.env.SWB_SHOTS_DIR || '';
 let origin;
 const uploaded = new Map();
 let releaseUpload = null;
+let uploadVersion = 0;
 
 function rootContainerTurtle() {
   const extra = [...uploaded.keys()]
-    .map((name) => `<${origin}/storage/${name}>`)
+    .map((name) => `<${origin}/storage/${encodeURIComponent(name)}>`)
     .join(', ');
   const contains = [
     `<${origin}/storage/zeta/>`,
@@ -23,7 +24,7 @@ function rootContainerTurtle() {
   ].join(', ');
   const extraDetails = [...uploaded.entries()]
     .map(([name, meta]) => `
-<${origin}/storage/${name}>
+<${origin}/storage/${encodeURIComponent(name)}>
   a <http://www.w3.org/ns/ldp#Resource> ;
   <http://purl.org/dc/terms/modified> "${meta.modified}"^^<http://www.w3.org/2001/XMLSchema#dateTime> ;
   <http://www.w3.org/ns/posix/stat#size> ${meta.size} .`)
@@ -96,7 +97,26 @@ const server = createServer(async (req, res) => {
     res.end(req.method === 'HEAD' ? '' : undatedContainerTurtle());
     return;
   }
+  // Uploaded files answer HEAD with their version (ETag).
+  const storedName = decodeURIComponent(path.slice('/storage/'.length));
+  if (req.method === 'HEAD' && uploaded.has(storedName)) {
+    res.setHeader('ETag', uploaded.get(storedName).etag);
+    res.end();
+    return;
+  }
   if (req.method === 'PUT' && path.startsWith('/storage/')) {
+    // RFC 9110 §13.1.1-2: If-None-Match: * refuses an existing name, If-Match
+    // refuses a missing file or another version.
+    const existing = uploaded.get(storedName);
+    const match = req.headers['if-match'];
+    if (
+      (req.headers['if-none-match'] === '*' && existing) ||
+      (match && (!existing || (match !== '*' && match !== existing.etag)))
+    ) {
+      for await (const _chunk of req) {}
+      res.writeHead(412).end();
+      return;
+    }
     const chunks = [];
     for await (const chunk of req) {
       chunks.push(chunk);
@@ -110,11 +130,14 @@ const server = createServer(async (req, res) => {
         done(resolve);
       });
     }
+    uploadVersion += 1;
     uploaded.set(name, {
       size: body.length,
+      body: body.toString(),
+      etag: '"v' + uploadVersion + '"',
       modified: '2026-12-02T17:00:00Z'
     });
-    res.writeHead(201).end();
+    res.writeHead(existing ? 205 : 201).end();
     return;
   }
   if (path === '/seed') {
@@ -321,7 +344,98 @@ try {
   await waitFor('document.querySelector(".solid-toast:not([hidden])")?.textContent.includes("2 files uploaded.")');
   await waitFor('document.querySelectorAll(".muze-solid-files-entry-name").length === 8');
 
-  console.log('PASS: Files 4-way sorting, disabled undated options, preference recall, and upload progress toast.');
+  // Uploading names that already exist asks what to do (phone first).
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+  });
+  const pickFiles = (files) => evalJs(`
+    const input = document.querySelector('.swb-file-upload-input');
+    const transfer = new DataTransfer();
+    for (const [body, name] of ${JSON.stringify(files)}) {
+      transfer.items.add(new File([body], name, { type: 'text/plain' }));
+    }
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  `);
+  const question = 'document.querySelector(".muze-solid-files-existing-dialog")';
+  // Enter needs its text ('\r') for Chrome to activate the focused button.
+  const pressKey = async (key, code, keyCode, text) => {
+    await page.send('Input.dispatchKeyEvent', {
+      type: 'keyDown', key, code, windowsVirtualKeyCode: keyCode,
+      ...(text ? { text } : {})
+    });
+    await page.send('Input.dispatchKeyEvent', {
+      type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode
+    });
+  };
+  await pickFiles([['again 1', 'upload-1.txt'], ['third', 'upload-3.txt']]);
+  await waitFor(question + '.open');
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  const asked = await evalJs(`
+    const dialog = ${question};
+    const all = dialog.querySelector('.muze-solid-files-existing-all');
+    const buttons = [...dialog.querySelectorAll(
+      '.muze-solid-files-existing-actions button'
+    )].map((button) => button.getBoundingClientRect());
+    return {
+      message: dialog.querySelector('#muze-solid-files-existing-message')
+        .textContent.trim(),
+      focused: document.activeElement.textContent.trim(),
+      offerAll: !all.closest('label').hidden,
+      title: dialog.querySelector('.solid-title').textContent.trim(),
+      fits: dialog.getBoundingClientRect().right <= innerWidth,
+      buttonHeights: buttons.map((rect) => Math.round(rect.height))
+    };
+  `);
+  assert.deepEqual(asked, {
+    message: '“upload-1.txt” already exists in this folder.',
+    focused: 'Keep both',
+    offerAll: true,
+    title: 'file already exists',
+    fits: true,
+    buttonHeights: asked.buttonHeights.map(() => asked.buttonHeights[0])
+  });
+  assert.ok(asked.buttonHeights[0] >= 44, 'Touch-size buttons on a phone');
+  await shot('phone-files-upload-exists');
+  // Keyboard: Enter on the focused "Keep both".
+  await pressKey('Enter', 'Enter', 13, '\r');
+  await waitFor('document.querySelector(".solid-toast:not([hidden])")' +
+    '?.textContent.includes("2 files uploaded.")');
+  assert.equal(uploaded.get('upload-1.txt').body, 'first');
+  assert.equal(uploaded.get('upload-1 (2).txt').body, 'again 1');
+  assert.equal(uploaded.get('upload-3.txt').body, 'third');
+  await waitFor('[...document.querySelectorAll(".muze-solid-files-entry-name")]' +
+    '.some((name) => name.textContent.trim() === "upload-1 (2).txt")');
+
+  // One file: no "do the same" offer; Esc skips and changes nothing.
+  await waitFor('!window.muzeSolidFilesApp.runtime.busy');
+  await pickFiles([['again 2', 'upload-2.txt']]);
+  await waitFor(question + '.open');
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  assert.equal(
+    await evalJs('return ' + question +
+      '.querySelector(".muze-solid-files-existing-all").closest("label").hidden;'),
+    true
+  );
+  await pressKey('Escape', 'Escape', 27);
+  await waitFor('document.querySelector(".solid-toast:not([hidden])")' +
+    '?.textContent.includes("0 files uploaded. 1 file skipped.")');
+  assert.equal(uploaded.get('upload-2.txt').body, 'second');
+
+  // Replace overwrites the version that is there.
+  await waitFor('!window.muzeSolidFilesApp.runtime.busy');
+  await pickFiles([['replaced', 'upload-2.txt']]);
+  await waitFor(question + '.open');
+  await evalJs(`
+    [...${question}.querySelectorAll('button')]
+      .find((button) => button.textContent.trim() === 'Replace').click();
+  `);
+  await waitFor('document.querySelector(".solid-toast:not([hidden])")' +
+    '?.textContent.includes("1 file uploaded.")');
+  assert.equal(uploaded.get('upload-2.txt').body, 'replaced');
+  assert.equal(await evalJs('return ' + question + '.open;'), false);
+
+  console.log('PASS: Files 4-way sorting, disabled undated options, preference recall, upload progress toast, and questions for existing names.');
 }
 finally {
   await browser.close();

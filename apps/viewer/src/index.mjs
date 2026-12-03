@@ -25,6 +25,9 @@ import { launchUrl } from '@muze-labs/solid-app-data/launch.mjs';
 import { parentContainer } from '@muze-labs/solid-app-data/link-metadata.mjs';
 import { shell } from '@muze-labs/solid-app-ui';
 import {
+  readableErrorMessage
+} from '@muze-labs/solid-app-ui/components/session-services.mjs';
+import {
   createSolidMetroClient,
   requireOk,
   httpUrl
@@ -107,6 +110,7 @@ const definition = {
     editTextCapability,
     textDraft,
     createSolidMetroClient,
+    readableErrorMessage,
     requireOk,
     httpUrl,
     launchUrl,

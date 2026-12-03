@@ -16,7 +16,7 @@
     ]
   },
   "www/assets/documents/src/index.js": {
-    "gzipBytes": 53021,
+    "gzipBytes": 55095,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -40,7 +40,7 @@
     ]
   },
   "www/assets/files/src/index.js": {
-    "gzipBytes": 36948,
+    "gzipBytes": 39227,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -82,7 +82,7 @@
     ]
   },
   "www/assets/files/src/settings-entry.js": {
-    "gzipBytes": 2674,
+    "gzipBytes": 2675,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -95,7 +95,7 @@
     ]
   },
   "www/assets/hnpwa/src/index.js": {
-    "gzipBytes": 16429,
+    "gzipBytes": 16487,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -121,7 +121,7 @@
     ]
   },
   "www/assets/launcher/src/index.js": {
-    "gzipBytes": 46762,
+    "gzipBytes": 47027,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -180,7 +180,7 @@
     ]
   },
   "www/assets/notebook/src/index.js": {
-    "gzipBytes": 28968,
+    "gzipBytes": 29009,
     "imports": [
       "shared/ui.js",
       "shared/cobalt.js",
@@ -221,7 +221,7 @@
     ]
   },
   "www/assets/people/src/index.js": {
-    "gzipBytes": 65120,
+    "gzipBytes": 65163,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -276,7 +276,7 @@
     ]
   },
   "www/assets/preferences/src/index.js": {
-    "gzipBytes": 21084,
+    "gzipBytes": 21128,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -317,7 +317,7 @@
     ]
   },
   "www/assets/presenter/src/index.js": {
-    "gzipBytes": 31563,
+    "gzipBytes": 31675,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -353,7 +353,7 @@
     ]
   },
   "www/assets/profile/src/index.js": {
-    "gzipBytes": 10628,
+    "gzipBytes": 10681,
     "imports": [
       "shared/ui.js",
       "shared/profile.js",
@@ -376,7 +376,7 @@
     ]
   },
   "www/assets/viewer/src/index.js": {
-    "gzipBytes": 16207,
+    "gzipBytes": 16595,
     "imports": [
       "shared/ui.js",
       "shared/cobalt.js",
@@ -422,7 +422,7 @@
     ]
   },
   "www/assets/design-examples/simplyflow.js": {
-    "gzipBytes": 605,
+    "gzipBytes": 604,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -432,7 +432,7 @@
     ]
   },
   "www/assets/shared/ui.js": {
-    "gzipBytes": 91801,
+    "gzipBytes": 91987,
     "imports": [
       "shared/data.js"
     ],
@@ -549,7 +549,7 @@
     ]
   },
   "www/assets/shared/data.js": {
-    "gzipBytes": 128494,
+    "gzipBytes": 130151,
     "imports": [],
     "modules": [
       "packages/solid-app-data/src/capabilities.mjs",
@@ -661,6 +661,7 @@
       "node_modules/@muze-labs/jsfs-solid/src/paths.mjs",
       "node_modules/@muze-labs/jsfs-solid/src/SolidAdapter.js",
       "node_modules/@muze-labs/jsfs-solid/src/index.mjs",
+      "packages/solid-app-data/src/storage.mjs",
       "packages/solid-app-data/src/index.mjs",
       "packages/solid-app-data/src/provider-login.mjs",
       "node_modules/@muze-labs/solid-workspace/src/graphs.mjs",
@@ -828,7 +829,7 @@
     ]
   },
   "www/assets/pdf.js": {
-    "gzipBytes": 4341,
+    "gzipBytes": 4717,
     "imports": [
       "documents/pdf-engine.js",
       "shared/data.js"
@@ -866,7 +867,7 @@
     ]
   },
   "www/assets/documents/src/index.min.js": {
-    "gzipBytes": 40033,
+    "gzipBytes": 40652,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -890,7 +891,7 @@
     ]
   },
   "www/assets/files/src/index.min.js": {
-    "gzipBytes": 28042,
+    "gzipBytes": 29481,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -932,7 +933,7 @@
     ]
   },
   "www/assets/files/src/settings-entry.min.js": {
-    "gzipBytes": 2272,
+    "gzipBytes": 2273,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -945,7 +946,7 @@
     ]
   },
   "www/assets/hnpwa/src/index.min.js": {
-    "gzipBytes": 13566,
+    "gzipBytes": 13620,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -971,7 +972,7 @@
     ]
   },
   "www/assets/launcher/src/index.min.js": {
-    "gzipBytes": 37021,
+    "gzipBytes": 37135,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1030,7 +1031,7 @@
     ]
   },
   "www/assets/notebook/src/index.min.js": {
-    "gzipBytes": 22648,
+    "gzipBytes": 22688,
     "imports": [
       "shared/ui.min.js",
       "shared/cobalt.min.js",
@@ -1071,7 +1072,7 @@
     ]
   },
   "www/assets/people/src/index.min.js": {
-    "gzipBytes": 49086,
+    "gzipBytes": 49143,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1126,7 +1127,7 @@
     ]
   },
   "www/assets/preferences/src/index.min.js": {
-    "gzipBytes": 16907,
+    "gzipBytes": 16951,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1167,7 +1168,7 @@
     ]
   },
   "www/assets/presenter/src/index.min.js": {
-    "gzipBytes": 24808,
+    "gzipBytes": 24846,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1203,7 +1204,7 @@
     ]
   },
   "www/assets/profile/src/index.min.js": {
-    "gzipBytes": 8708,
+    "gzipBytes": 8765,
     "imports": [
       "shared/ui.min.js",
       "shared/profile.min.js",
@@ -1226,7 +1227,7 @@
     ]
   },
   "www/assets/viewer/src/index.min.js": {
-    "gzipBytes": 13204,
+    "gzipBytes": 13362,
     "imports": [
       "shared/ui.min.js",
       "shared/cobalt.min.js",
@@ -1282,7 +1283,7 @@
     ]
   },
   "www/assets/shared/ui.min.js": {
-    "gzipBytes": 60693,
+    "gzipBytes": 60882,
     "imports": [
       "shared/data.min.js"
     ],
@@ -1399,7 +1400,7 @@
     ]
   },
   "www/assets/shared/data.min.js": {
-    "gzipBytes": 78742,
+    "gzipBytes": 79352,
     "imports": [],
     "modules": [
       "packages/solid-app-data/src/capabilities.mjs",
@@ -1511,6 +1512,7 @@
       "node_modules/@muze-labs/jsfs-solid/src/paths.mjs",
       "node_modules/@muze-labs/jsfs-solid/src/SolidAdapter.js",
       "node_modules/@muze-labs/jsfs-solid/src/index.mjs",
+      "packages/solid-app-data/src/storage.mjs",
       "packages/solid-app-data/src/index.mjs",
       "packages/solid-app-data/src/provider-login.mjs",
       "node_modules/@muze-labs/solid-workspace/src/graphs.mjs",
@@ -1678,7 +1680,7 @@
     ]
   },
   "www/assets/pdf.min.js": {
-    "gzipBytes": 3029,
+    "gzipBytes": 3112,
     "imports": [
       "documents/pdf-engine.min.js",
       "shared/data.min.js"

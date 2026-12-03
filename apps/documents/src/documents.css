@@ -455,6 +455,14 @@
     [data-reading-mode='spread']
   ) {
     padding: 0;
+  }
+  /* A whole page fits, so it needs no room for a scroll bar. A page that
+   * fits the width or is zoomed may scroll: its scroll bar's room stays
+   * reserved, so the bar appearing cannot change the page's width. */
+  .muze-documents-paper-scroll:is(
+      [data-reading-mode='single'],
+      [data-reading-mode='spread']
+    )[data-size='page']:not([data-zoomed]) {
     scrollbar-gutter: auto;
   }
   /* One or two pages at a time, Documents turns the page on a sideways
@@ -520,21 +528,24 @@
     min-inline-size: var(--muze-documents-target);
     min-block-size: var(--muze-documents-target);
     padding: 0;
+    /* The chevrons lie over the pages, which are mostly white in a light
+     * or dark theme. The button (transparent, as the design's commands
+     * are) has a shadow, and the chevron a halo in the surface colour:
+     * light around a dark chevron, dark around a light one, so it shows
+     * over any page. */
     color: var(--muze-documents-text);
-    background: color-mix(
-      in srgb,
-      var(--muze-documents-surface) 85%,
-      transparent
-    );
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
   }
-  .muze-documents-turn:is(:hover, :focus-visible) {
-    background: var(--muze-documents-surface);
+  .muze-documents-turn > .ds-icon {
+    filter: drop-shadow(0 0 1px var(--muze-documents-surface))
+      drop-shadow(0 0 1px var(--muze-documents-surface))
+      drop-shadow(0 0 3px var(--muze-documents-surface));
   }
   .muze-documents-turn-previous {
     inset-inline-start: 0;
   }
   .muze-documents-turn-next {
-    inset-inline-end: 0;
+    inset-inline-end: var(--muze-documents-gutter, 0px);
   }
 
   /* Page thumbnails: the drawn page inside the strip's paper preview. */
@@ -543,10 +554,11 @@
     place-items: center;
     overflow: hidden;
   }
+  /* The box has the page's shape, so the drawn page fills it. */
   .muze-documents-thumb > canvas {
     display: block;
-    max-inline-size: 100%;
-    max-block-size: 100%;
+    inline-size: 100%;
+    block-size: 100%;
   }
 
   /* The note editor (Cobalt) inside the composer. */

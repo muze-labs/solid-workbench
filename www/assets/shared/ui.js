@@ -9104,7 +9104,7 @@ const muzeSolidUiCapabilityDialog = {
   }
 };
 
-var styles = "@layer component {\n  .swb-recovery-content {\n    flex: 1;\n  }\n}\n";
+var styles = "@layer component {\n  /* The sign-in recovery dialog is a solid-design frame dialog with two\n   * actions, laid out like the shared confirmation dialog. Its styles live\n   * here because not every app composes that dialog. */\n  .swb-recovery-content {\n    display: grid;\n    gap: 0.5rem;\n    padding-block-end: 0.75rem;\n  }\n  .swb-recovery-content > p {\n    margin: 0;\n    overflow-wrap: anywhere;\n  }\n  .swb-recovery-content > p:empty {\n    display: none;\n  }\n  .muze-solid-ui-recovery-actions {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 0.75rem;\n    padding: 0.75rem var(--solid-inset) var(--solid-inset);\n    background: var(--solid-surface);\n  }\n  .muze-solid-ui-recovery-actions > .solid-button {\n    flex: 1 1 8.5rem;\n  }\n}\n";
 
 const sessionRecovery = {
   styles: { 'swb-session-recovery': styles },
@@ -10762,5 +10762,5 @@ async function recoverCollection(name, localKey) {
   await destination.save(graph.write());
 }
 
-export { solidConfirm as A, announcePreferences as B, PreferenceState as C, shortcutMetadataEndpoint as D, recoverCollection as E, openCollection as F, providerCapabilities as G, requireSingleReference as H, applyProfileEdits as I, contactWebIds as J, scalarPredicates as K, validProfileInput as L, contactSortKey as M, contactListLabel as N, isPerson as O, PreferenceDrafts as P, defaults as Q, accentPalette as R, solidTheme as S, profileInitials as a, profileLabel as b, colourTiles as c, defaultProfileActions as d, readProfile as e, fields as f, addressFields as g, getInspectorPresentation as h, requestInspectorWindow as i, setInspectorPresentation as j, componentSources0$1 as k, openInspector as l, applyPreferences as m, normalizeHex as n, otherSavedNames as o, pictureColorStyle as p, suiteAppearance as q, readAddresses as r, solidListDetails as s, shell as t, solidDropdown as u, solidToolbar as v, solidDialog as w, breadcrumbs as x, componentSources4 as y, solidToast as z };
+export { solidToast as A, solidConfirm as B, announcePreferences as C, PreferenceState as D, shortcutMetadataEndpoint as E, recoverCollection as F, openCollection as G, providerCapabilities as H, requireSingleReference as I, applyProfileEdits as J, contactWebIds as K, scalarPredicates as L, validProfileInput as M, contactSortKey as N, contactListLabel as O, PreferenceDrafts as P, isPerson as Q, defaults as R, accentPalette as S, solidTheme as T, profileInitials as a, profileLabel as b, colourTiles as c, defaultProfileActions as d, readProfile as e, fields as f, addressFields as g, getInspectorPresentation as h, requestInspectorWindow as i, setInspectorPresentation as j, componentSources0$1 as k, openInspector as l, applyPreferences as m, normalizeHex as n, otherSavedNames as o, pictureColorStyle as p, suiteAppearance as q, readAddresses as r, solidListDetails as s, shell as t, solidDropdown as u, solidToolbar as v, solidDialog as w, breadcrumbs as x, componentSources4 as y, readableErrorMessage as z };
 //# sourceMappingURL=ui.js.map

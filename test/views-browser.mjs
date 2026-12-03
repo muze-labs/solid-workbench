@@ -22,6 +22,7 @@ textContent += Array.from(
 ).join('');
 let unavailable = false;
 let blocked = false;
+let conversionReads = 0;
 let readOnly = false;
 // Like a Community Solid Server with SolidOS: when a request accepts HTML at
 // full preference through text/html or text/*, it answers with its own HTML
@@ -250,6 +251,14 @@ const server = createServer(async (request, response) => {
     );
     return;
   }
+  // Like Community Solid Server: a request whose Accept leaves out the
+  // stored type asks for a conversion the Pod cannot make (501).
+  if (['/storage/report.pdf', '/storage/drawing.dat'].includes(url.pathname)) {
+    conversionReads += 1;
+    response.writeHead(501, { 'Content-Type': 'text/plain' });
+    response.end('No conversion path could be made.');
+    return;
+  }
   if (url.pathname === '/storage/unsupported.bin') {
     response.setHeader('Content-Type', 'application/octet-stream');
     response.end('unsupported binary');
@@ -443,6 +452,40 @@ async function reviewStandaloneViewer(page) {
     }
   }
   console.log('PASS: standalone Viewer ready, blocked, missing, sign-in and unavailable at 390px and 1280px.');
+  // The Viewer does not ask a Pod to convert a PDF. A file the Pod cannot
+  // convert gets the same way forward instead of a 501 error.
+  for (const [resource, text, reads] of [
+    ['report.pdf', 'The Viewer cannot show PDF files.', 0],
+    ['drawing.dat', 'The Viewer cannot show this kind of file.', 1]
+  ]) {
+    conversionReads = 0;
+    await navigate(page, origin + '/viewer/#resource=' +
+      encodeURIComponent(origin + '/storage/' + resource));
+    await until(page, `document.querySelector('.muze-solid-viewer-message')
+      ?.dataset.muzeSolidViewerState === 'failed' &&
+      document.querySelector('.muze-solid-viewer-message').textContent
+        .includes(${JSON.stringify(text)}) &&
+      document.querySelector('[data-simply-command=muzeSolidViewerDownload]')
+        ?.checkVisibility()`);
+    // A PDF is never requested; another file is read before it is refused.
+    assert.equal(conversionReads > 0, reads > 0, resource + ' read requests');
+    const shown = await run(page, `
+      const message = document.querySelector('.muze-solid-viewer-message');
+      const open = document.querySelector(
+        '[data-simply-field=muzeSolidViewerOpenLink]');
+      return {
+        noPrefix: !/viewer:/.test(message.textContent),
+        noStatusCode: !/501/.test(document.body.textContent),
+        open: open?.checkVisibility() ? open.textContent.trim() : ''
+      };
+    `);
+    assert.deepEqual(shown, {
+      noPrefix: true,
+      noStatusCode: true,
+      open: resource.endsWith('.pdf') ? 'Open in Documents' : ''
+    }, resource + ' offers a way forward');
+  }
+  console.log('PASS: Viewer offers Documents or Download for PDFs and files the Pod cannot convert, without a conversion request for PDFs.');
   blocked = false;
   unavailable = false;
 }

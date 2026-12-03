@@ -1,6 +1,9 @@
 import '@muze-labs/solid-app-data/simply-runtime.mjs';
 import '@muze-labs/solid-app-data/jaqt-runtime.mjs';
 import {
+  readableErrorMessage
+} from '@muze-labs/solid-app-ui/components/session-services.mjs';
+import {
   EmbeddedView,
   viewResourceCapability
 } from '@muze-labs/solid-app-data/embedded-view.mjs';
@@ -141,6 +144,7 @@ const definition = {
     muzeSolidFilesDeleteTools: { disabled: '' },
     muzeSolidFilesTrashEntries: [],
     muzeSolidFilesTrashStatus: '',
+    muzeSolidFilesExisting: { message: '', allState: { hidden: '' } },
     muzeSolidFilesTrashRestored: { hidden: '' },
     muzeSolidFilesTrashRestoredText: '',
     muzeSolidFilesTrashRestoredAction: { hidden: '' },
@@ -231,6 +235,7 @@ const definition = {
     prepareTrash,
     removeEntry,
     restoreEntry,
+    readableErrorMessage,
     storageRoot,
     trashEntries,
     loadPendingDeletes,

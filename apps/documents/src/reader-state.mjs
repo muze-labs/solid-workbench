@@ -11,12 +11,6 @@ const root = named('urn:muze:documents:reader');
 const contentsTabs = ['outline', 'pages', 'bookmarks'];
 const sizes = ['width', 'page'];
 
-function validateSpreadWidth(width) {
-  if (!Number.isSafeInteger(width) || width < 720) {
-    throw new Error('documents/reader-state: Invalid spread reference width.');
-  }
-}
-
 function settings(graph) {
   const zoom = Number(graph.one(root, doc + 'zoom', 'decimal')?.value ?? 1);
   if (!Number.isFinite(zoom) || zoom < 0.5 || zoom > 3) {
@@ -34,11 +28,6 @@ function settings(graph) {
   if (!['continuous', 'single', 'spread'].includes(mode)) {
     throw new Error('documents/reader-state: Unsupported reading mode.');
   }
-  const width = graph.one(root, doc + 'spreadReferenceWidth', 'integer');
-  const spreadReferenceWidth = width ? Number(width.value) : null;
-  if (width) {
-    validateSpreadWidth(spreadReferenceWidth);
-  }
   const contentsTab =
     graph.one(root, doc + 'contentsTab', 'string')?.value ?? 'outline';
   if (!contentsTabs.includes(contentsTab)) {
@@ -55,7 +44,6 @@ function settings(graph) {
       ? boolean('contentsOpen')
       : boolean('outlineOpen');
   return {
-    spreadReferenceWidth,
     mode,
     zoom,
     size,
@@ -149,16 +137,6 @@ export class ReaderState {
         }
         return this.locks.request(this.lockName, async () => {
           const graph = new StateGraph((await this.store.load()) || '');
-          let { spreadReferenceWidth } = settings(graph);
-          if (change.spreadReferenceWidth !== undefined && !spreadReferenceWidth) {
-            validateSpreadWidth(change.spreadReferenceWidth);
-            spreadReferenceWidth = change.spreadReferenceWidth;
-            graph.set(
-              root,
-              doc + 'spreadReferenceWidth',
-              literal(spreadReferenceWidth, xsd + 'integer')
-            );
-          }
           if (change.settings) {
             const { zoom, contentsOpen, annotationsOpen, mode } =
               change.settings;
@@ -272,7 +250,6 @@ export class ReaderState {
             );
           }
           await this.store.save(graph.write());
-          return spreadReferenceWidth;
         });
       });
     return this.pending;

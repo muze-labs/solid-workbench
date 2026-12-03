@@ -1,4 +1,4 @@
-import { ay as handleRedirect } from './shared/data.js';
+import { aA as handleRedirect } from './shared/data.js';
 
 handleRedirect();
 //# sourceMappingURL=redirect.js.map
