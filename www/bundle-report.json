@@ -376,7 +376,7 @@
     ]
   },
   "www/assets/viewer/src/index.js": {
-    "gzipBytes": 16595,
+    "gzipBytes": 17181,
     "imports": [
       "shared/ui.js",
       "shared/cobalt.js",
@@ -1227,7 +1227,7 @@
     ]
   },
   "www/assets/viewer/src/index.min.js": {
-    "gzipBytes": 13362,
+    "gzipBytes": 13841,
     "imports": [
       "shared/ui.min.js",
       "shared/cobalt.min.js",

@@ -88,6 +88,8 @@ const definition = {
     muzeSolidViewerStatusStyle: { 'data-muze-solid-viewer-state': 'empty' },
     muzeSolidViewerRetry: { hidden: '' },
     muzeSolidViewerText: '',
+    muzeSolidViewerTextBar: { hidden: '' },
+    muzeSolidViewerWrapButton: { 'aria-pressed': 'false' },
     muzeSolidViewerAppearance: { style: '' },
     muzeSolidViewerImage: { hidden: '' },
     muzeSolidViewerStandalone: { hidden: host.task ? '' : null }

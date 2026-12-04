@@ -69,7 +69,7 @@
       ]
     },
     "viewer": {
-      "gzipBytes": 166515,
+      "gzipBytes": 166994,
       "scripts": [
         "www/assets/viewer/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -212,7 +212,7 @@
       ]
     },
     "viewer": {
-      "gzipBytes": 257101,
+      "gzipBytes": 257687,
       "scripts": [
         "www/assets/viewer/src/index.js",
         "www/assets/shared/ui.js",
@@ -561,9 +561,9 @@
         "gzipBytes": 1699
       },
       {
-        "fileName": "www/assets/authoring/viewer-muzeSolidViewer.entries-CsfL1ZDP.js",
-        "bytes": 50189,
-        "gzipBytes": 6769
+        "fileName": "www/assets/authoring/viewer-muzeSolidViewer.entries-BIy-VzmP.js",
+        "bytes": 54065,
+        "gzipBytes": 7197
       },
       {
         "fileName": "www/assets/authoring/cobalt-editor-muzeSolidCobaltEditor.entries-D3574Rcc.js",
