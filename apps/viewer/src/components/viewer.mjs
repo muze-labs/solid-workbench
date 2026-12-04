@@ -17,6 +17,29 @@ export const muzeSolidViewer = {
     }
   },
   commands: {
+    muzeSolidViewerToggleWrap() {
+      const wasPressed = this.data.muzeSolidViewerWrapButton['aria-pressed'];
+      const wrap = wasPressed !== 'true';
+      this.data.muzeSolidViewerWrapButton = { 'aria-pressed': String(wrap) };
+      try {
+        localStorage.setItem('solid-viewer.text-wrap', wrap ? 'on' : 'off');
+      }
+      catch {
+        // With storage disabled the button still works for this view.
+      }
+    },
+    async muzeSolidViewerCopyText() {
+      const host = this.runtime.host;
+      try {
+        await navigator.clipboard.writeText(this.data.muzeSolidViewerText);
+        host.notify('Text copied.');
+      }
+      catch {
+        host.notify('Select the text and copy it instead.', {
+          title: 'Could not copy text'
+        });
+      }
+    },
     muzeSolidViewerOpen(form) {
       return this.runtime.host.run(() =>
         this.actions.muzeSolidViewerLoad(form.elements.resource.value, {
@@ -74,6 +97,13 @@ export const muzeSolidViewer = {
   },
   actions: {
     async muzeSolidViewerInitialize() {
+      try {
+        const wrap = localStorage.getItem('solid-viewer.text-wrap') === 'on';
+        this.data.muzeSolidViewerWrapButton = { 'aria-pressed': String(wrap) };
+      }
+      catch {
+        // An embedded viewer may have no access to device storage.
+      }
       this.runtime.loadGeneration = 0;
       this.eventBindings.start();
       const host = this.runtime.host;
@@ -153,6 +183,8 @@ export const muzeSolidViewer = {
         if (capability === this.api.viewTextCapability) {
           const draft = this.api.textDraft(input);
           this.data.muzeSolidViewerText = draft.text;
+          this.runtime.hasTextPreview = true;
+          this.actions.muzeSolidViewerUpdateTextBar();
           this.data.muzeSolidViewerStatus = '';
           this.data.muzeSolidViewerImage = { hidden: '' };
           await this.actions.muzeSolidViewerContentReady(draft.text, '');
@@ -209,6 +241,15 @@ export const muzeSolidViewer = {
         }
       }
     },
+    muzeSolidViewerUpdateTextBar() {
+      const presentation = this.runtime.presentation;
+      const reading = !this.runtime.host.task ||
+        (presentation?.interaction === 'interactive' &&
+          presentation.geometry === 'scroll');
+      this.data.muzeSolidViewerTextBar = {
+        hidden: reading && this.runtime.hasTextPreview ? null : ''
+      };
+    },
     muzeSolidViewerContext(input) {
       const appearance = this.api.viewAppearance(input.appearance);
       const presentation = this.api.viewPresentation(input.presentation);
@@ -220,6 +261,7 @@ export const muzeSolidViewer = {
       }
       this.runtime.appearanceRevision = input.revision;
       this.runtime.presentation = presentation;
+      this.actions.muzeSolidViewerUpdateTextBar();
       // Complete hint sets: omission restores local defaults. Keep user scaling
       // and accessible minimums; forced colours remain controlled by the user.
       this.data.muzeSolidViewerAppearance = {
@@ -383,6 +425,8 @@ export const muzeSolidViewer = {
         this.runtime.imageUrl = image;
         this.data.muzeSolidViewerResource = url;
         this.data.muzeSolidViewerText = text;
+        this.runtime.hasTextPreview = type.startsWith('text/');
+        this.actions.muzeSolidViewerUpdateTextBar();
         this.data.muzeSolidViewerImage = {
           src: image || null,
           alt: 'Image from ' + url,

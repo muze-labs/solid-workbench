@@ -387,7 +387,81 @@ async function verifyCopyToast(page, selector, address) {
   await nativeClick(page, '.solid-toast-dismiss');
   await until(page, 'document.querySelector(".solid-toast").hidden');
 }
+async function reviewLineWrapping(page) {
+  const path = deletionFolder + 'long-lines.txt';
+  const text = ('Long log entry '.repeat(60) + '\n').repeat(45) + 'Last line';
+  storeResource(path, text);
+  const resource = encodeURIComponent(origin + path);
+  const standalone = origin + '/viewer/#resource=' + resource;
+  const files = origin + '/files/#folder=' + encodeURIComponent(
+    origin + deletionFolder
+  ) + '&file=' + resource;
+  const press = async (key, code, windowsVirtualKeyCode) => {
+    for (const type of ['keyDown', 'keyUp']) {
+      await page.send('Input.dispatchKeyEvent', {
+        type, key, code, windowsVirtualKeyCode
+      });
+    }
+  };
+  await page.send('Browser.grantPermissions', {
+    origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']
+  });
+  for (const width of [390, 1280]) {
+    await page.send('Emulation.setDeviceMetricsOverride', {
+      width, height: 844, deviceScaleFactor: 1, mobile: width === 390
+    });
+    for (const url of [standalone, files]) {
+      await navigate(page, url);
+      const doc = url === files
+        ? "document.querySelector('.muze-solid-files-frame')?.contentDocument"
+        : 'document';
+      const bar = doc + "?.querySelector('nav[aria-label=Text]')";
+      const wrap = bar + "?.querySelector('[aria-pressed]')";
+      const copy = bar + "?.querySelector('[data-simply-command=muzeSolidViewerCopyText]')";
+      const preview = doc + "?.querySelector('.muze-solid-viewer-text')";
+      await until(page, wrap + '?.checkVisibility()');
+      const fits = preview + '.scrollWidth === ' + preview + '.clientWidth';
+      const pressed = wrap + '.getAttribute("aria-pressed") === "true"';
+      // Standalone starts unwrapped. Files inherits the standalone choice.
+      const initiallyWrapped = url === files;
+      assert.equal(await run(page, 'return ' + pressed), initiallyWrapped);
+      assert.equal(await run(page, 'return ' + fits), initiallyWrapped);
+      const layout = await run(page, `
+        const bar = ${bar}.getBoundingClientRect();
+        const pre = ${preview};
+        pre.scrollTop = pre.scrollHeight;
+        return {
+          atBottom: Math.abs(bar.bottom - ${doc}.documentElement.clientHeight) <= 2,
+          belowText: Math.abs(bar.top - pre.getBoundingClientRect().bottom) <= 1,
+          textScrolled: pre.scrollTop > 0,
+          barStayed: ${bar}.getBoundingClientRect().top === bar.top,
+          pageFits: ${doc}.documentElement.scrollWidth <= ${doc}.documentElement.clientWidth
+        };
+      `);
+      assert.deepEqual(layout, {
+        atBottom: true, belowText: true, textScrolled: true,
+        barStayed: true, pageFits: true
+      }, 'Text scrolls above the bottom toolbar in ' + url + ' at ' + width);
+      await run(page, wrap + '.focus()');
+      await press(' ', 'Space', 32);
+      await until(page, '(' + pressed + ') === ' + !initiallyWrapped +
+        ' && (' + fits + ') === ' + !initiallyWrapped);
+      if (initiallyWrapped) {
+        await run(page, preview + '.focus()');
+        await press('ArrowRight', 'ArrowRight', 39);
+        await until(page, preview + '.scrollLeft > 0');
+      }
+      await run(page, copy + '.focus()');
+      await press(' ', 'Space', 32);
+      await until(page, doc + '.querySelector(".solid-toast:not([hidden])")');
+      assert.equal(await run(page, 'return await navigator.clipboard.readText()'), text);
+    }
+  }
+  podStore.delete(path);
+  console.log('PASS: standalone and Files text toolbar, keyboard, copy and remembered wrapping at 390 and 1280 px.');
+}
 async function reviewStandaloneViewer(page) {
+  await reviewLineWrapping(page);
   for (const width of [390, 1280]) {
     await page.send('Emulation.setDeviceMetricsOverride', {
       width, height: 844, deviceScaleFactor: 1, mobile: width === 390

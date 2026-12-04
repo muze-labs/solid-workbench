@@ -732,6 +732,39 @@
       data-simply-attributes="src alt hidden"
       hidden
     />
+    <nav
+      class="solid-command-bar solid-app-bar muze-solid-viewer-text-bar"
+      aria-label="Text"
+      data-simply-field="muzeSolidViewerTextBar"
+      data-simply-transform="attributes"
+      data-simply-attributes="hidden"
+      hidden
+    >
+      <button
+        type="button"
+        class="solid-command"
+        data-simply-command="muzeSolidViewerToggleWrap"
+        data-simply-field="muzeSolidViewerWrapButton"
+        data-simply-transform="attributes"
+        data-simply-attributes="aria-pressed"
+        aria-pressed="false"
+      >
+        <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#corner-down-left"></use>
+        </svg>
+        wrap
+      </button>
+      <button
+        type="button"
+        class="solid-command"
+        data-simply-command="muzeSolidViewerCopyText"
+      >
+        <svg class="ds-icon ds-icon-feather solid-command-icon" aria-hidden="true">
+          <use href="../assets/feather-icons.svg#copy"></use>
+        </svg>
+        copy
+      </button>
+    </nav>
   </div>
 </div>
 </template></div>
