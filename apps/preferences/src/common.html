@@ -6,6 +6,21 @@
   data-simply-attributes="hidden"
 >
   <fieldset class="solid-form-group">
+    <legend class="solid-form-title">design language</legend>
+    <label class="solid-field">
+      <span class="solid-label">Interface style</span>
+      <select class="solid-control" name="swb_designLanguage"
+        data-simply-field="designLanguage" data-simply-command="swb_pickDesign">
+        <option value="metro">Metro · Windows Phone 8</option>
+        <option value="tokamak">Tokamak · KDE</option>
+        <option value="material">Material · Android</option>
+        <option value="pearl">Pearl · iOS</option>
+        <option value="fluent">Fluent · Windows</option>
+      </select>
+    </label>
+    <p class="solid-hint">Changes the interface across apps. Keeps your colour scheme and accent.</p>
+  </fieldset>
+  <fieldset class="solid-form-group">
     <legend class="solid-form-title">theme</legend>
     <div class="prefs-theme-choices" role="radiogroup" aria-label="Theme preview">
       <label class="prefs-theme-card">

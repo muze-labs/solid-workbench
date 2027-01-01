@@ -1,0 +1,11 @@
+@layer component {
+  .solid-switch {border-color:var(--solid-muted);background:transparent}
+  .solid-switch::before {scale:.8;background:var(--solid-muted);box-shadow:none}
+  .solid-switch:checked::before {background:var(--solid-on-accent)}
+}
+@layer component {
+  .solid-slider::-webkit-slider-runnable-track {block-size:.25rem}
+  .solid-slider::-webkit-slider-thumb {margin-top:calc((.25rem - 1.18rem)/2);inline-size:1.18rem;block-size:1.18rem;background:var(--solid-accent);border:4px solid var(--solid-pane);box-shadow:0 0 0 1px var(--solid-divider),0 1px 3px #0003}
+  .solid-slider::-moz-range-track {block-size:.25rem}
+  .solid-slider::-moz-range-thumb {inline-size:1.18rem;block-size:1.18rem;background:var(--solid-accent);border:4px solid var(--solid-pane);box-shadow:0 0 0 1px var(--solid-divider),0 1px 3px #0003}
+}

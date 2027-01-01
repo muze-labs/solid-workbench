@@ -1,5 +1,5 @@
 import { t as shell, e as readProfile, u as solidDropdown, v as solidToolbar, w as solidDialog } from '../../shared/ui.js';
-import { h as httpUrl, d as saveDocument, c as loadDocument, S as StateGraph, H as rdf, n as named, F as sameGraph, b as literal, a4 as readFragment, a5 as cobalt, G as validateFragment, I as writeFragment, Q as xsd, g as prepareDefinition, K as parentContainer, w as writeFragmentRoute, l as local, W as WorkspaceBroker, m as many, v as valueAt, D as createSolidMetroClient, y as exposeDefinition } from '../../shared/data.js';
+import { h as httpUrl, d as saveDocument, c as loadDocument, S as StateGraph, I as rdf, n as named, G as sameGraph, b as literal, a5 as readFragment, a6 as cobalt, H as validateFragment, J as writeFragment, R as xsd, j as prepareDefinition, N as parentContainer, w as writeFragmentRoute, l as local, W as WorkspaceBroker, m as many, v as valueAt, E as createSolidMetroClient, z as exposeDefinition } from '../../shared/data.js';
 import { p as purify_default } from '../html.js';
 
 const oa = 'http://www.w3.org/ns/oa#';
@@ -5122,7 +5122,6 @@ ui.definition.modules = {
     dependencies: ['@muze-labs/cobalt-rich-text-note']
   }
 };
-simply.installEvents(ui);
 await ui.actions.muzeDocumentsInitialize();
 globalThis.muzeSolidDocumentsApp = ui;
 //# sourceMappingURL=index.js.map

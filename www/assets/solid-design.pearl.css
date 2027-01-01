@@ -1,0 +1,4830 @@
+/*! MIT License
+
+Copyright (c) 2026 Muze.nl
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ */
+@property --solid-control-surface { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --solid-border { syntax: '<color>'; inherits: true; initial-value: #767676; }
+@property --solid-accent { syntax: '<color>'; inherits: true; initial-value: #0050ef; }
+@property --solid-on-accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --solid-accent-text { syntax: '<color>'; inherits: true; initial-value: #0050ef; }
+@property --solid-error { syntax: '<color>'; inherits: true; initial-value: #c50f00; }
+@property --solid-title-line {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --solid-title-fill {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@layer solid-design {
+@layer reset, setup, theme, base, component, page, utility;
+
+/* Registered colours resolve light-dark() on the theme element. More in
+ * docs/theme.md. */
+
+
+
+
+
+
+
+@layer theme {
+  /* The DS adapter: keep all --ds-* references in this section. More in
+   * docs/theme.md. */
+  .solid-theme {
+    --solid-font: "Noto Sans", system-ui, sans-serif;
+    --solid-light: 450;
+    --solid-semibold: 600;
+    --solid-title-size: clamp(1.25rem, 2.4vw, 1.65rem);
+    --solid-accent: light-dark(#236fc8, #78bafa);
+    --solid-on-accent: light-dark(#fff, #091f36);
+    --solid-accent-text: light-dark(oklch(from var(--solid-accent) min(l,.495) c h), oklch(from var(--solid-accent) max(l,.78) c h));
+    --solid-surface: color-mix(in srgb,var(--solid-accent) 3%,light-dark(#fcfdff,#171a20));
+    --solid-chrome: color-mix(in srgb,var(--solid-accent) 5%,light-dark(#f3f5f8,#23272d));
+    --solid-pane: color-mix(in srgb,var(--solid-accent) 2%,light-dark(#fff,#22252d));
+    --solid-text: light-dark(#202934,#eff4fc);
+    --solid-muted: light-dark(#526173,#b2c0d0);
+    --solid-divider: color-mix(in srgb,var(--solid-text) 16%,var(--solid-surface));
+    --solid-close-surface: var(--solid-chrome);
+    --solid-selected: color-mix(in srgb,var(--solid-accent) 15%,transparent);
+    --solid-error: light-dark(#b22338,#ff8997);
+    --solid-warning: light-dark(#855103,#ffcb71);
+    --solid-success: light-dark(#126b43,#65dfb0);
+    --solid-focus: var(--solid-accent-text);
+    --solid-control-surface: color-mix(in srgb,var(--solid-accent) 4%,light-dark(#f4f6fb,#10141b));
+    --solid-control-focus-surface: light-dark(#fff,#181d24);
+    --solid-control-text: var(--solid-text);
+    --solid-control-hint: var(--solid-muted);
+    --solid-border: color-mix(in srgb,var(--solid-text) 29%,var(--solid-surface));
+    --solid-space: 1.25rem;
+    --solid-radius: .5rem;
+    --solid-stroke: 1px;
+    --solid-target: 2.25rem;
+    --solid-gap: calc(var(--solid-space)*.66);
+    --solid-inset: var(--solid-space);
+    --solid-sticky-top: 0px;
+    --solid-elevation: 0 1px 3px #001c4410, 0 1px 1px #001c440b;
+    --solid-popup-elevation: 0 14px 42px #041e422b, 0 2px 6px #04172d15;
+    --solid-frost: color-mix(in srgb,var(--solid-chrome) 90%,transparent);
+    --solid-blur: blur(25px) saturate(155%) brightness(1.04) contrast(1.04);
+    --solid-veil: blur(3px) saturate(.62);
+    --solid-well: inset 0 1px 3px #00163213, inset 0 0 0 1px #17202f04;
+    --solid-glaze: radial-gradient(ellipse 7rem 3.75rem at var(--solid-x,50%) var(--solid-y,0%),#ffffff32,transparent),linear-gradient(#ffffff0e,#00000008);
+    --solid-ease: linear(0, .144 10%, .383 20%, .593 30%, .745 40%, .844 50%, .911 60%, .95 70%, .975 80%, .992 90%, 1);
+    --solid-ease-exit: var(--solid-ease);
+    --solid-duration: 240ms;
+    --solid-duration-exit: 170ms;
+    --solid-fade: 130ms;
+    --solid-press: .985;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    .solid-theme { color-scheme: dark; }
+  }
+  .solid-theme.ds-lightmode,
+  :where(.ds-lightmode) .solid-theme {
+    color-scheme: light;
+  }
+  .solid-theme.ds-darkmode,
+  :where(.ds-darkmode) .solid-theme {
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .solid-theme {
+      --solid-duration: 0s;
+    --solid-duration-exit: 0s;
+    --solid-fade: 0s;
+      --solid-press: 1;
+    }
+  }
+  /* Explicit preference overrides: density, reduced motion and high contrast. */
+  .solid-theme.solid-density-compact,
+  :where(.solid-density-compact) .solid-theme {
+    --solid-space: .92rem;
+    --solid-target: 2rem;
+  }
+  .solid-theme.solid-reduce-motion,
+  :where(.solid-reduce-motion) .solid-theme {
+    --solid-duration: 0s;
+    --solid-duration-exit: 0s;
+    --solid-fade: 0s;
+    --solid-press: 1;
+  }
+  .solid-theme.solid-high-contrast,
+  :where(.solid-high-contrast) .solid-theme {
+    --solid-muted: var(--solid-text);
+    --solid-divider: var(--solid-text);
+    --solid-border: var(--solid-text);
+  }
+}
+
+@layer base {
+  .solid-theme {
+    font-family: var(--solid-font);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--solid-text);
+    background: var(--solid-surface);
+  }
+  /* The DS colours links per state; keep every state in the accent text colour. */
+  :where(.solid-theme) a,
+  :where(.solid-theme) a:is(:link, :visited, :hover, :active) { color: var(--solid-accent-text); }
+  :where(.solid-theme) :focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  /* New views slide up into place. */
+  @keyframes solid-enter {
+    from { opacity: 0; translate: 0 1rem; }
+  }
+}
+
+@layer utility {
+  .solid-theme [hidden] { display: none !important; }
+  /* Text for assistive technology only. */
+  .solid-sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@layer theme {
+  @media (pointer:coarse) { .solid-theme.solid-theme { --solid-target: 2.75rem } }
+  .solid-theme.solid-high-contrast, :where(.solid-high-contrast) .solid-theme {
+    --solid-frost:var(--solid-surface); --solid-veil:none; --solid-blur:none; --solid-glaze:none;
+  }
+  @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+    .solid-theme { --solid-frost:var(--solid-surface); --solid-veil:none; --solid-blur:none; --solid-glaze:none; }
+  }
+}
+@layer base {
+  .solid-theme, .solid-theme * { scrollbar-width:thin; scrollbar-color:color-mix(in srgb,var(--solid-muted) 50%,transparent) transparent }
+  .solid-theme .ds-icon-feather { stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; fill:color-mix(in srgb,currentColor 8%,transparent) }
+  .solid-theme :where(button, input, select, textarea) { font-family:inherit }
+  .solid-theme :where(a,button,input,summary,select,textarea,[tabindex]):focus-visible { outline:2px solid var(--solid-focus);outline-offset:2px }
+}
+@layer utility {
+  .solid-reduce-motion *, .solid-reduce-motion *::before, .solid-reduce-motion *::after {animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  @media(prefers-reduced-motion:reduce){
+    .solid-theme *, .solid-theme *::before, .solid-theme *::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  }
+}
+@layer theme {
+  .solid-theme {
+    --solid-icon-accent:var(--solid-accent-text);
+    --solid-icon-success:var(--solid-success);
+    --solid-icon-warning:var(--solid-warning);
+    --solid-icon-error:var(--solid-error);
+  }
+  .solid-theme :is(.solid-button-primary,[aria-current=page],.solid-embed-frame) {
+    --solid-icon-accent:currentColor;
+    --solid-icon-success:currentColor;
+    --solid-icon-warning:currentColor;
+    --solid-icon-error:currentColor;
+  }
+}
+
+@layer theme {
+  .solid-theme {
+    --solid-font:system-ui,sans-serif;
+    --solid-light:400;
+    --solid-title-size:clamp(1.65rem,3vw,2.1rem);
+    --solid-accent:light-dark(#0063ce,#62b1ff);
+    --solid-surface:light-dark(#f2f2f7,#09090b);
+    --solid-pane:light-dark(#fff,#1c1c1e);
+    --solid-chrome:light-dark(#e9e9ef,#242427);
+    --solid-text:light-dark(#141416,#fafafa);
+    --solid-muted:light-dark(#5e5e67,#b8b8c2);
+    --solid-control-surface:light-dark(#e8e8ee,#303034);
+    --solid-frost:color-mix(in srgb,var(--solid-pane) 82%,transparent);
+    --solid-blur:blur(24px) saturate(170%);
+    --solid-well:none;
+    --solid-glaze:none;
+    --solid-elevation:0 1px 4px #090b2026,0 1px 1px #090b2015;
+    --solid-press:.965;
+    --solid-radius:.875rem;
+    --solid-target:2.75rem;
+    --solid-divider:light-dark(#d8d8dd,#414144);
+    --solid-ease:cubic-bezier(.2,.8,.2,1);
+    --solid-ease-exit:cubic-bezier(.4,0,.8,.4);
+    --pearl-bar:color-mix(in srgb,var(--solid-surface) 86%,transparent);
+  }
+  .solid-high-contrast .solid-theme,.solid-theme.solid-high-contrast {
+    --pearl-bar:var(--solid-surface);
+    --solid-frost:var(--solid-pane);
+    --solid-blur:none;
+    --solid-muted:var(--solid-text);
+    --solid-divider:var(--solid-text);
+    --solid-border:var(--solid-text);
+  }
+  @media(pointer:fine) {
+    .solid-density-compact .solid-theme,.solid-theme.solid-density-compact {--solid-target:2rem}
+  }
+  @media(prefers-reduced-motion:reduce) {.solid-theme {--solid-press:1}}
+  .solid-reduce-motion .solid-theme,.solid-theme.solid-reduce-motion {--solid-press:1}
+  @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+    .solid-theme {--pearl-bar:var(--solid-surface);--solid-frost:var(--solid-pane);--solid-blur:none}
+  }
+}
+@layer base {
+  /* Each symbol chooses its own drawing. Only selection on a direct
+     destination affects its icon, never a status inside a nested menu. */
+  :is([aria-selected=true],[aria-current]:not([aria-current=false]),[aria-pressed=true]) > svg {
+    --pearl-outline:none;--pearl-filled:inline;
+  }
+}
+
+@layer theme {
+  /* Accent colours. More in docs/accents.md. */
+  .solid-accent-blue.solid-accent-blue,
+  :where(.solid-accent-blue) .solid-theme {
+    --solid-accent: light-dark(#236fc8, #78bafa);
+    --solid-on-accent: light-dark(#ffffff, #000000);
+  }
+  .solid-accent-lime.solid-accent-lime,
+  :where(.solid-accent-lime) .solid-theme {
+    --solid-accent: #a4c400;
+    --solid-on-accent: #000000;
+  }
+  .solid-accent-green.solid-accent-green,
+  :where(.solid-accent-green) .solid-theme {
+    --solid-accent: #60a917;
+    --solid-on-accent: #000000;
+  }
+  .solid-accent-emerald.solid-accent-emerald,
+  :where(.solid-accent-emerald) .solid-theme {
+    --solid-accent: #008a00;
+    --solid-on-accent: #000000;
+  }
+  .solid-accent-teal.solid-accent-teal,
+  :where(.solid-accent-teal) .solid-theme {
+    --solid-accent: #00aba9;
+    --solid-on-accent: #000000;
+  }
+  .solid-accent-cyan.solid-accent-cyan,
+  :where(.solid-accent-cyan) .solid-theme {
+    --solid-accent: #1ba1e2;
+    --solid-on-accent: #000000;
+  }
+  .solid-accent-cobalt.solid-accent-cobalt,
+  :where(.solid-accent-cobalt) .solid-theme {
+    --solid-accent: #0050ef;
+    --solid-on-accent: #ffffff;
+  }
+  .solid-accent-indigo.solid-accent-indigo,
+  :where(.solid-accent-indigo) .solid-theme {
+    --solid-accent: #6a00ff;
+    --solid-on-accent: #ffffff;
+  }
+  .solid-accent-violet.solid-accent-violet,
+  :where(.solid-accent-violet) .solid-theme {
+    --solid-accent: #aa00ff;
+    --solid-on-accent: #ffffff;
+  }
+  .solid-accent-pink.solid-accent-pink,
+  :where(.solid-accent-pink) .solid-theme {
+    --solid-accent: #f472d0;
+    --solid-on-accent: #000000;
+  }
+  .solid-accent-magenta.solid-accent-magenta,
+  :where(.solid-accent-magenta) .solid-theme {
+    --solid-accent: #d80073;
+    --solid-on-accent: #ffffff;
+  }
+  .solid-accent-crimson.solid-accent-crimson,
+  :where(.solid-accent-crimson) .solid-theme {
+    --solid-accent: #a20025;
+    --solid-on-accent: #ffffff;
+  }
+  .solid-accent-red.solid-accent-red,
+  :where(.solid-accent-red) .solid-theme {
+    --solid-accent: #e51400;
+    --solid-on-accent: #ffffff;
+  }
+  .solid-accent-orange.solid-accent-orange,
+  :where(.solid-accent-orange) .solid-theme {
+    --solid-accent: #fa6800;
+    --solid-on-accent: #000000;
+  }
+  .solid-accent-amber.solid-accent-amber,
+  :where(.solid-accent-amber) .solid-theme {
+    --solid-accent: #f0a30a;
+    --solid-on-accent: #000000;
+  }
+  .solid-accent-yellow.solid-accent-yellow,
+  :where(.solid-accent-yellow) .solid-theme {
+    --solid-accent: #e3c800;
+    --solid-on-accent: #000000;
+  }
+  .solid-accent-brown.solid-accent-brown,
+  :where(.solid-accent-brown) .solid-theme {
+    --solid-accent: #825a2c;
+    --solid-on-accent: #ffffff;
+  }
+  .solid-accent-olive.solid-accent-olive,
+  :where(.solid-accent-olive) .solid-theme {
+    --solid-accent: #6d8764;
+    --solid-on-accent: #000000;
+  }
+  .solid-accent-steel.solid-accent-steel,
+  :where(.solid-accent-steel) .solid-theme {
+    --solid-accent: #647687;
+    --solid-on-accent: #ffffff;
+  }
+  .solid-accent-mauve.solid-accent-mauve,
+  :where(.solid-accent-mauve) .solid-theme {
+    --solid-accent: #76608a;
+    --solid-on-accent: #ffffff;
+  }
+  .solid-accent-taupe.solid-accent-taupe,
+  :where(.solid-accent-taupe) .solid-theme {
+    --solid-accent: #87794e;
+    --solid-on-accent: #000000;
+  }
+  /* Any colour. More in docs/accents.md. */
+  .solid-accent-custom.solid-accent-custom,
+  :where(.solid-accent-custom) .solid-theme {
+    --solid-on-accent: oklch(from var(--solid-accent) clamp(0, (0.565 - l) * 1000, 1) 0 0);
+  }
+  :where(.solid-accent-custom) .solid-theme {
+    --solid-accent: var(--solid-custom-accent, light-dark(#236fc8, #78bafa));
+  }
+}
+
+@layer theme {
+  .solid-accent-blue.solid-accent-blue, :where(.solid-accent-blue) .solid-theme {
+    --solid-accent:light-dark(#0063ce,#62b1ff);
+  }
+}
+
+@layer component {
+  /* An uppercase application title above a compact page title. */
+  .solid-context, .solid-title, .solid-section-title, .solid-caption {
+    margin: 0;
+    font-family: var(--solid-font);
+    overflow-wrap: anywhere;
+  }
+  .solid-context {
+    font-size: 0.875rem;
+    font-weight: var(--solid-semibold);
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--solid-text);
+  }
+  .solid-title {
+    margin-inline-start: -0.04em;
+    font-size: var(--solid-title-size);
+    font-weight: var(--solid-light);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+  .solid-section-title {
+    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+    font-weight: var(--solid-light);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+  .solid-caption { color: var(--solid-muted); font-size: 0.9375rem; }
+}
+
+@layer component {
+.solid-title,.solid-section-title {font-weight:600;letter-spacing:-.02em}
+.solid-section-title {font-size:1.25rem;line-height:1.3}
+.solid-context {font-size:.875rem;color:var(--solid-muted);letter-spacing:.065em}
+}
+
+@layer component {
+  .solid-title {font-weight:750;letter-spacing:-.04em}
+  .solid-section-title {font-weight:680;letter-spacing:-.03em}
+}
+
+@layer component {
+  /* Long-form text. More in docs/prose.md. */
+  .solid-prose {
+    max-inline-size: 68ch;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+  }
+  .solid-prose :where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote, pre, figure, table, hr, .solid-prose-scroll) {
+    margin-block: 0;
+  }
+  .solid-prose > * + *,
+  .solid-prose :where(li, dd) > * + * {
+    margin-block-start: 1em;
+  }
+
+  /* Headings: light and large at the top, semibold from the third level down,
+   * with more space above than below. */
+  .solid-prose :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--solid-font);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .solid-prose > :is(h1, h2, h3, h4, h5, h6):not(:first-child) {
+    margin-block-start: 1.75em;
+  }
+  .solid-prose > :is(h1, h2, h3, h4, h5, h6) + * {
+    margin-block-start: 0.5em;
+  }
+  .solid-prose h1 {
+    font-size: 2.25rem;
+    font-weight: var(--solid-light);
+    letter-spacing: -0.01em;
+  }
+  .solid-prose h2 {
+    font-size: 1.75rem;
+    font-weight: var(--solid-light);
+  }
+  .solid-prose h3 {
+    font-size: 1.25rem;
+    font-weight: var(--solid-semibold);
+  }
+  .solid-prose :is(h4, h5, h6) {
+    font-size: 1rem;
+    font-weight: var(--solid-semibold);
+  }
+
+  .solid-prose a:is(:link, :visited) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+  }
+  .solid-prose a:is(:link, :visited):hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .solid-prose :is(ul, ol) {
+    padding-inline-start: 1.5em;
+  }
+  .solid-prose li {
+    margin: 0;
+    padding-inline-start: 0.25em;
+  }
+  .solid-prose li + li,
+  .solid-prose li > :is(ul, ol) {
+    margin-block-start: 0.25em;
+  }
+  .solid-prose ul > li::marker {
+    color: var(--solid-accent-text);
+  }
+  .solid-prose dt {
+    font-weight: var(--solid-semibold);
+  }
+  .solid-prose dd {
+    margin-inline-start: 1.5em;
+  }
+  .solid-prose dd + dt {
+    margin-block-start: 0.75em;
+  }
+
+  /* A quotation: larger light type beside an accent line. */
+  .solid-prose blockquote {
+    margin-inline: 0;
+    padding-inline-start: 1em;
+    border-inline-start: 4px solid var(--solid-accent);
+    font-size: 1.25rem;
+    font-weight: var(--solid-light);
+    line-height: 1.45;
+  }
+
+  .solid-prose :is(code, kbd, samp) {
+    padding: 0.1em 0.3em;
+    background: var(--solid-chrome);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 0.875em;
+  }
+  .solid-prose kbd {
+    box-shadow: inset 0 -2px var(--solid-divider);
+  }
+  .solid-prose pre {
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+    background: var(--solid-chrome);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    tab-size: 2;
+  }
+  .solid-prose pre code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+  }
+
+  .solid-prose table {
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .solid-prose :is(th, td) {
+    padding: 0.5em 1em 0.5em 0;
+    border-block-end: 1px solid var(--solid-divider);
+    text-align: start;
+    vertical-align: top;
+  }
+  .solid-prose th {
+    border-block-end: 2px solid var(--solid-text);
+    font-weight: var(--solid-semibold);
+  }
+  .solid-prose caption {
+    padding-block-end: 0.5em;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+    text-align: start;
+  }
+  .solid-prose-scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+  .solid-prose-scroll:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+
+  .solid-prose :is(img, video, svg, canvas) {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+  .solid-prose figure {
+    margin-inline: 0;
+  }
+  .solid-prose figcaption {
+    margin-block-start: 0.5em;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+  .solid-prose hr {
+    block-size: 0;
+    margin-block: 2em;
+    border: 0;
+    border-block-start: 1px solid var(--solid-divider);
+  }
+  .solid-prose mark {
+    background: color-mix(in srgb, var(--solid-accent) 35%, transparent);
+    color: inherit;
+  }
+  .solid-prose small {
+    font-size: 0.875em;
+  }
+}
+
+@layer component {
+.solid-prose :is(h1,h2,h3,h4){font-weight:600}.solid-prose :is(code,pre){border-radius:.45rem}
+}
+
+/* The line height of the heading around an editable title, as a length. */
+
+/* The field's fill while pointed at or focused, so it can fade. */
+
+@layer component {
+  /* An editable title. More in docs/title-edit.md. */
+  .solid-title-input {
+    box-sizing: content-box;
+    display: inline-block;
+    field-sizing: content;
+    inline-size: auto;
+    min-inline-size: 3ch;
+    max-inline-size: calc(100% - 0.5rem);
+    /* A title's tight leading would clip descenders, as a field clips its
+     * text to its own line. More in docs/title-edit.md. */
+    block-size: 1lh;
+    margin-block: calc((var(--solid-title-line) - 1lh) / 2) 0;
+    margin-inline: -0.25rem;
+    padding: 0 0.25rem;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: linear-gradient(var(--solid-title-fill), var(--solid-title-fill))
+      bottom / 100% calc(100% - (1lh - var(--solid-title-line)) / 2) no-repeat;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    vertical-align: baseline;
+    transition: --solid-title-fill var(--solid-duration) var(--solid-ease);
+  }
+  :has(> .solid-title-input) {
+    --solid-title-line: 1lh;
+  }
+  /* Without field-sizing, the field takes the heading's width. */
+  @supports not (field-sizing: content) {
+    .solid-title-input {
+      inline-size: calc(100% - 0.5rem);
+    }
+  }
+  .solid-title-input::placeholder {
+    color: var(--solid-muted);
+    opacity: 1;
+  }
+  .solid-title-input:hover {
+    --solid-title-fill: var(--solid-selected);
+  }
+  /* A text field always counts as keyboard focused, so the background and
+   * the accent line mark focus here, without an outline as well. */
+  .solid-title-input:focus {
+    --solid-title-fill: var(--solid-selected);
+    box-shadow: inset 0 -3px var(--solid-accent-text);
+  }
+  .solid-title-input:read-only {
+    --solid-title-fill: transparent;
+    box-shadow: none;
+    cursor: default;
+  }
+  @media (forced-colors: active) {
+    .solid-title-input:focus { outline: 2px solid Highlight; }
+  }
+}
+
+@layer component {
+  /* Breadcrumbs. More in docs/breadcrumbs.md. */
+  .solid-breadcrumbs {
+    min-inline-size: 0;
+    font-family: var(--solid-font);
+    /* The context line's size, so the trail can replace it. */
+    font-size: 0.875rem;
+    font-weight: var(--solid-semibold);
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+  }
+  .solid-breadcrumbs > ol {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    white-space: nowrap;
+  }
+  /* A spacer after the trail keeps a short trail at the start; once the
+   * trail does not fit, it has no room and the start is cut off. */
+  .solid-breadcrumbs > ol::after {
+    content: "";
+    flex: 1 1 auto;
+    order: 99;
+  }
+  .solid-breadcrumbs > ol > li {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .solid-breadcrumbs > ol > li[hidden] {
+    display: none;
+  }
+  /* A slash after each visible place but the last. */
+  .solid-breadcrumbs > ol > li:not([hidden]) ~ li::before {
+    content: "/" / "";
+    padding-inline: 0.375rem;
+    color: var(--solid-muted);
+    font-weight: normal;
+  }
+  .solid-crumb,
+  .solid-crumb:is(:link, :visited, :hover, :active) {
+    display: block;
+    max-inline-size: 20ch;
+    /* A taller hit area that keeps the line's height. */
+    margin-block: -0.375rem;
+    padding: 0.375rem 0.125rem;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .solid-crumb:is(a[href], button):hover {
+    text-decoration: underline;
+  }
+  .solid-crumb[aria-current]:not([aria-current='false']) {
+    color: var(--solid-muted);
+    cursor: default;
+  }
+  /* The "…" button for the cut-off places, and its menu. */
+  .solid-crumbs-more .solid-crumb {
+    padding-inline: 0.375rem;
+    letter-spacing: 0.1em;
+  }
+  .solid-breadcrumbs .solid-menu {
+    font-weight: normal;
+    letter-spacing: normal;
+  }
+  .solid-breadcrumbs .solid-menu-item {
+    /* Deeper places step in, showing the hierarchy. */
+    padding-inline-start: calc(1rem + var(--solid-crumb-depth, 0) * 1rem);
+    text-transform: none;
+  }
+}
+
+@layer component {
+  .solid-button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: var(--solid-target);
+    min-inline-size: var(--solid-target);
+    padding: 0.4375rem 1.25rem;
+    margin: 0;
+    border: var(--solid-stroke) solid var(--solid-text);
+    border-radius: var(--solid-radius);
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: var(--solid-semibold);
+    line-height: 1.4;
+    text-transform: none;
+    text-decoration: none;
+    cursor: pointer;
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+
+  .solid-button {
+    padding:.35rem .95rem;
+    border-color:var(--solid-border);
+    font-size:.9375rem;
+    font-weight:500;
+    background:linear-gradient(#ffffff15,#00000008),var(--solid-chrome);
+    box-shadow:inset 0 1px light-dark(#ffffffcf,#ffffff12),var(--solid-elevation);
+    transition:background-color var(--solid-fade),border-color var(--solid-fade),box-shadow var(--solid-fade),scale var(--solid-duration) var(--solid-ease);
+  }
+  .solid-button-quiet {border-color:transparent;background:transparent;box-shadow:none}
+  .solid-button:hover,.solid-button[aria-expanded=true] {
+    border-color:var(--solid-accent);background:var(--solid-glaze),var(--solid-chrome);text-decoration:none
+  }
+  .solid-button-primary,.solid-button[aria-pressed=true] {
+    color:var(--solid-on-accent);background:var(--solid-accent);
+    border-color:color-mix(in srgb,var(--solid-accent) 82%,black);
+    box-shadow:inset 0 1px #ffffff38,0 1px 4px #0817301c;
+  }
+  .solid-button:is(.solid-button-primary,[aria-pressed=true]):hover {
+    background:radial-gradient(ellipse 6rem 3rem at var(--solid-x,50%) var(--solid-y,0%),#ffffff21,transparent),var(--solid-accent);
+  }
+  .solid-button:active {scale:var(--solid-press);box-shadow:var(--solid-well)}
+  .solid-button:disabled,.solid-button[aria-disabled=true] {opacity:.52;cursor:default;pointer-events:none}
+  @media(forced-colors:active){.solid-button{border-color:ButtonText}}
+}
+
+@layer component {
+  .solid-button {background:transparent;color:var(--solid-accent-text);border-color:transparent;box-shadow:none;font-size:1rem;font-weight:500;padding:.4rem .8rem}
+  .solid-button:hover,.solid-button[aria-expanded=true] {border-color:transparent;background:var(--solid-selected)}
+  .solid-button:is(.solid-button-primary,[aria-pressed=true]) {color:var(--solid-on-accent);background:var(--solid-accent);font-weight:620;padding-inline:1.2rem}
+  .solid-button:active {opacity:.72}
+  .solid-high-contrast .solid-button {border-color:currentColor}
+  @media(forced-colors:active) {.solid-button {border-color:ButtonText}}
+}
+
+@layer component {
+  /* Commands share a toolbar and may be scoped to a pane. */
+  .solid-command-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 0 0.5rem;
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+  }
+  /* A bar can stack icon and label by setting --solid-command-flow: column. */
+  .solid-command {
+    display: inline-flex;
+    flex-direction: var(--solid-command-flow, row);
+    gap: 0.125rem 0.5rem;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: var(--solid-target);
+    min-inline-size: var(--solid-target);
+    padding: 0.375rem 0.875rem;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--solid-command-size, 1rem);
+    line-height: 1.2;
+    text-decoration: none;
+    text-transform: none;
+    cursor: pointer;
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+  .solid-command:hover {
+    background: var(--solid-selected);
+  }
+  .solid-command[aria-current="page"],
+  .solid-command[aria-pressed="true"],
+  .solid-command[aria-expanded="true"] {
+    color: var(--solid-accent-text);
+    box-shadow: inset 0 -3px var(--solid-accent-text);
+  }
+  .solid-command:active {
+    scale: var(--solid-press);
+  }
+  /* A command that does not apply here, such as up in the top folder, stays
+   * in its place, dimmed. A link uses aria-disabled="true". */
+  .solid-command:is(:disabled, [aria-disabled='true']) {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
+  }
+  /* Sizes a Feather icon (ds-icon ds-icon-feather) inside a command. */
+  .solid-command-icon {
+    flex: none;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+  /* A menu (solid-menu-scope) in a command bar sits at its end. */
+  .solid-command-bar > .solid-menu-scope {
+    margin-inline-start: auto;
+  }
+}
+
+@layer component {
+.solid-command-bar {gap:.175rem;padding:.3rem .5rem;background:var(--solid-frost);backdrop-filter:var(--solid-blur);box-shadow:0 1px var(--solid-divider),0 -1px var(--solid-divider)}
+.solid-command {border-radius:var(--solid-radius);padding:.32rem .68rem;text-transform:capitalize}
+.solid-command-icon {inline-size:1.2rem;block-size:1.2rem}
+.solid-command:is([aria-current=page],[aria-pressed=true],[aria-expanded=true]) {background:var(--solid-selected);box-shadow:inset 0 0 0 1px var(--solid-border)}
+.solid-command:hover {background:var(--solid-glaze),var(--solid-selected)}
+@media(max-width:35rem){.solid-command-bar {gap:0;justify-content:space-evenly}.solid-command{padding-inline:.42rem}}
+}
+
+@layer component {
+  .solid-command {color:var(--solid-accent-text);font-weight:500}
+  .solid-command-bar {padding-block:.42rem;background:var(--solid-frost);box-shadow:0 1px var(--solid-divider)}
+  .solid-command:is([aria-current=page],[aria-pressed=true],[aria-expanded=true]) {box-shadow:none;font-weight:600}
+  @media(max-width:47.99rem) and (min-height:30.01rem) {
+    .solid-app-bar {--solid-command-size:.78rem;gap:.12rem;padding-inline:.35rem}
+    .solid-app-bar > .solid-command,.solid-app-bar > .solid-menu-scope {flex:1 1 0;min-inline-size:0}
+    .solid-app-bar > .solid-menu-scope > .solid-command {inline-size:100%}
+    .solid-app-bar .solid-command {padding:.25rem .1rem;row-gap:.22rem;overflow-wrap:anywhere;white-space:normal}
+    .solid-app-bar .solid-command-icon {inline-size:1.42rem;block-size:1.42rem}
+    body.solid-app:not(.solid-app-fit) > .solid-app-bar {
+      margin:.4rem .75rem max(.6rem,env(safe-area-inset-bottom));border-radius:1.6rem;
+      box-shadow:0 3px 14px #00000012,0 0 0 1px var(--solid-divider);
+    }
+  }
+}
+
+@layer component {
+  /* An anchored menu. More in docs/menu.md. */
+  .solid-menu-scope {
+    anchor-scope: --solid-menu;
+  }
+  .solid-menu-trigger {
+    anchor-name: --solid-menu;
+  }
+  .solid-menu {
+    box-sizing: border-box;
+    min-inline-size: 12rem;
+    max-inline-size: min(24rem, calc(100vw - 1rem));
+    max-block-size: calc(100dvh - 1rem);
+    margin: auto;
+    padding: 0.5rem 0;
+    border: 0;
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    box-shadow: var(--solid-popup-elevation);
+    overflow: auto;
+    transition-property: opacity, translate;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+  /* Fade out in the top layer where the browser can keep it there (overlay);
+   * elsewhere the menu closes at once rather than showing in the page. */
+  @supports (overlay: auto) {
+    .solid-menu {
+      transition-property: opacity, translate, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+  }
+  .solid-menu:popover-open {
+    opacity: 1;
+    translate: none;
+    transition-duration: var(--solid-duration);
+    transition-timing-function: var(--solid-ease);
+  }
+  @starting-style {
+    .solid-menu:popover-open {
+      opacity: 0;
+      translate: 0 -0.5rem;
+    }
+  }
+  .solid-menu > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-menu li {
+    margin: 0;
+    padding: 0;
+  }
+  .solid-menu-heading {
+    margin: 0;
+    padding: 0.25rem 1rem 0.125rem;
+    font-size: 0.9375rem;
+    color: var(--solid-muted);
+    text-transform: none;
+  }
+  .solid-menu > ul + :is(ul, .solid-menu-heading) {
+    margin-block-start: 0.5rem;
+    padding-block-start: 0.5rem;
+    border-block-start: 1px solid var(--solid-divider);
+  }
+  .solid-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0.375rem 1rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1.125rem;
+    line-height: 1.2;
+    text-align: start;
+    text-decoration: none;
+    text-transform: none;
+    cursor: pointer;
+  }
+  .solid-menu-item:hover,
+  .solid-menu-item:focus-visible {
+    background: var(--solid-selected);
+  }
+  .solid-menu-item:focus-visible {
+    outline-offset: -3px;
+  }
+  .solid-menu-item[aria-current]:not([aria-current='false']) {
+    color: var(--solid-accent-text);
+  }
+  .solid-menu-item:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  @media (forced-colors: active) {
+    .solid-menu { border: 1px solid CanvasText; }
+  }
+}
+
+@supports (position-area: block-end) {
+  @layer component {
+    .solid-menu {
+      position-anchor: --solid-menu;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+      inset: auto;
+      margin: 0;
+    }
+    /* On a phone the menu spans the screen, like the application bar menu. */
+    @media (max-width: 480px) {
+      .solid-menu {
+        position-area: block-end span-all;
+        position-try-fallbacks: flip-block;
+        justify-self: stretch;
+        /* Popovers default to fit-content; let the area set the width. */
+        inline-size: auto;
+        max-inline-size: none;
+      }
+    }
+  }
+}
+
+@layer component {
+.solid-menu {background:var(--solid-frost);backdrop-filter:var(--solid-blur);border-radius:.8rem;padding:.32rem;border:1px solid var(--solid-divider)}
+.solid-menu .solid-menu-item {font-size:.9375rem;padding:.4rem .8rem;min-block-size:var(--solid-target);border-radius:.45rem;text-transform:none}
+.solid-menu-item::first-letter {text-transform:uppercase}
+.solid-menu-item:hover {background:var(--solid-glaze),var(--solid-selected)}
+.solid-menu-heading {font-size:.8125rem;font-weight:600;letter-spacing:.04em}
+.solid-menu::backdrop {background:transparent;backdrop-filter:var(--solid-veil);mask-image:radial-gradient(ellipse 20rem 18rem at var(--veil-x,50%) var(--veil-y,50%),#000,transparent);pointer-events:none}
+}
+
+@layer component {
+  .solid-menu {border-radius:1.25rem}
+}
+
+@layer component {
+  /* A floating toolbar for commands on a selection, such as text formatting.
+   * More in docs/toolbar.md. */
+  .solid-floating-bar {
+    --solid-bar-edge: 4px;
+    /* Commands stack a short label below their icon, as in the application bar. */
+    --solid-command-flow: column;
+    --solid-command-size: 0.75rem;
+    position: fixed;
+    inset: auto;
+    inline-size: max-content;
+    max-inline-size: calc(100vw - 1rem);
+    margin: 0;
+    padding: 0 0.25rem;
+    border: 0;
+    border-block-start: var(--solid-bar-edge) solid var(--solid-accent);
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    box-shadow: var(--solid-popup-elevation);
+    overflow: visible;
+    transition-property: opacity;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+    opacity: 0;
+  }
+  .solid-floating-bar[data-solid-side='above'] {
+    border-block-start: 0;
+    border-block-end: var(--solid-bar-edge) solid var(--solid-accent);
+  }
+  /* The arrow, in the accent colour, on the edge facing the selection. */
+  .solid-floating-bar::before {
+    content: "";
+    position: absolute;
+    inset-block-end: 100%;
+    left: calc(var(--solid-arrow-x, 50%) - 7px);
+    inline-size: 14px;
+    block-size: 7px;
+    margin-block-end: var(--solid-bar-edge);
+    background: var(--solid-accent);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  .solid-floating-bar[data-solid-side='above']::before {
+    inset-block: 100% auto;
+    margin-block: var(--solid-bar-edge) 0;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .solid-floating-bar:popover-open {
+    display: flex;
+    align-items: center;
+    opacity: 1;
+    transition-duration: var(--solid-duration);
+    transition-timing-function: var(--solid-ease);
+  }
+  @starting-style {
+    .solid-floating-bar:popover-open {
+      opacity: 0;
+    }
+  }
+  @media (forced-colors: active) {
+    .solid-floating-bar { border: 1px solid CanvasText; }
+    .solid-floating-bar::before { background: CanvasText; }
+  }
+}
+
+@layer component {
+.solid-floating-bar {border-radius:var(--solid-radius);background:var(--solid-frost);backdrop-filter:var(--solid-blur);box-shadow:var(--solid-popup-elevation);border:1px solid var(--solid-divider)}
+}
+
+@layer component {
+  .solid-label {
+    display: block;
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 400;
+    color: var(--solid-muted);
+  }
+  /* Mark the optional fields in a form, not the required ones. */
+  .solid-label-note {
+    margin-inline-start: 0.375rem;
+    font-size: 0.875rem;
+    color: var(--solid-muted);
+  }
+  .solid-hint,
+  .solid-error,
+  .solid-status {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--solid-muted);
+  }
+  .solid-error {
+    color: var(--solid-error);
+  }
+  /* A light text box in both modes. It turns white with an accent border while editing. */
+  .solid-control {
+    box-sizing: border-box;
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--solid-target);
+    block-size: auto;
+    padding: 0.5rem 0.625rem;
+    margin: 0;
+    border: var(--solid-stroke) solid var(--solid-border);
+    border-radius: var(--solid-radius);
+    outline: none;
+    background: var(--solid-control-surface);
+    color: var(--solid-control-text);
+    caret-color: var(--solid-accent-text);
+    color-scheme: light;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  .solid-control::placeholder {
+    color: var(--solid-control-hint);
+    opacity: 1;
+  }
+  .solid-control:focus {
+    border-color: var(--solid-accent-text);
+    background: var(--solid-control-focus-surface);
+  }
+  .solid-control[readonly] {
+    border-color: var(--solid-divider);
+    background: transparent;
+    color: var(--solid-text);
+    color-scheme: inherit;
+  }
+  .solid-control:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  /* An error the app reports, or one the browser finds once the field is used. */
+  .solid-control[aria-invalid='true'],
+  .solid-control:user-invalid {
+    border-color: var(--solid-error);
+  }
+  /* A field with a button right after it, such as showing a password. More
+   * in docs/field.md. */
+  .solid-input-group {
+    display: flex;
+    align-items: stretch;
+    gap: 0.25rem;
+    min-inline-size: 0;
+  }
+  .solid-input-group > .solid-control {
+    flex: 1;
+  }
+  .solid-input-action {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-inline-size: var(--solid-target);
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    cursor: pointer;
+  }
+  .solid-input-action:hover {
+    background: var(--solid-selected);
+  }
+  .solid-input-action:focus-visible {
+    outline-offset: -2px;
+  }
+  .solid-textarea {
+    min-block-size: 6rem;
+    resize: vertical;
+  }
+  .solid-field {
+    display: grid;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .solid-fields {
+    display: grid;
+    gap: var(--solid-gap);
+    min-inline-size: 0;
+  }
+  .solid-field-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--solid-gap);
+  }
+  .solid-choices {
+    min-inline-size: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .solid-legend {
+    padding: 0;
+    margin-block-end: 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 400;
+    color: var(--solid-muted);
+  }
+  .solid-choice {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: var(--solid-target);
+    margin: 0;
+    font-size: 1rem;
+  }
+  .solid-choice-input {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 0;
+    accent-color: var(--solid-accent);
+  }
+  /* A search box with a search icon inside it. The icon is decorative; give
+   * the input an accessible name, such as title="Find a contact". */
+  .solid-search {
+    position: relative;
+    min-inline-size: 0;
+  }
+  .solid-search-icon {
+    position: absolute;
+    inset-inline-start: 0.625rem;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--solid-control-hint);
+    pointer-events: none;
+  }
+  .solid-search-input {
+    padding-inline-start: 2.5rem;
+  }
+  .solid-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin: 0;
+  }
+  /* Actions that follow content, such as those of an open item. */
+  .solid-actions-start {
+    justify-content: flex-start;
+  }
+}
+
+@layer component {
+  /* .solid-control removes the outline for pointer focus; restore it for keyboard focus. */
+  .solid-control:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer component {
+.solid-control {color-scheme:inherit;box-shadow:var(--solid-well);padding-block:.365rem;font-size:.9375rem;transition:box-shadow var(--solid-fade),border-color var(--solid-fade)}
+.solid-control:focus {border-color:var(--solid-accent);box-shadow:0 0 0 2px var(--solid-selected),var(--solid-well)}
+select.solid-control:not([multiple], [size]),select.solid-control:not([multiple], [size]):focus {
+ appearance:none; padding-inline-end:2.1rem;
+ background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+ background-repeat:no-repeat;background-size:5px 5px;background-position:calc(100% - 1.16rem) center,calc(100% - 1.16rem + 5px) center;
+}
+select.solid-control:not([multiple], [size]):dir(rtl){background-position:.8rem center,calc(.8rem + 5px) center}
+.solid-label,.solid-choice,.solid-legend {font-size:.9375rem;color:var(--solid-text);font-weight:450}
+.solid-choice-input {inline-size:1.125rem;block-size:1.125rem}
+.solid-input-action,.solid-value-add {border-radius:var(--solid-radius)}
+}
+
+@media (forced-colors:active){select.solid-control {appearance:auto;background-image:none}}
+
+@layer component {
+  .solid-control {padding-block:.5rem;border-color:transparent;border-radius:.65rem}
+  .solid-control:focus {border-color:var(--solid-accent-text)}
+  .solid-high-contrast .solid-control:not([aria-invalid=true],:user-invalid) {border-color:var(--solid-border)}
+  .solid-choice-input {accent-color:var(--solid-accent)}
+}
+
+@layer component {
+  .solid-switch-field {margin:0;display:flex;align-items:center;gap:.75rem;min-height:var(--solid-target);cursor:pointer}
+  .solid-switch-label {flex:1;font-size:.9375rem}
+  .solid-switch-state {display:none}
+  .solid-switch {
+    appearance:none;box-sizing:border-box;cursor:pointer;flex:none;margin:0;
+    inline-size:2.5rem;block-size:1.375rem;border:1px solid var(--solid-border);border-radius:1rem;
+    background:var(--solid-divider);box-shadow:var(--solid-well);
+    transition:background-color var(--solid-fade),border-color var(--solid-fade);
+  }
+  .solid-switch::before {content:"";display:block;width:1rem;height:1rem;border-radius:100%;margin:calc(.1875rem - 1px);background:white;box-shadow:0 1px 4px #00163155;transition:translate var(--solid-duration) var(--solid-ease)}
+  .solid-switch:checked {background:var(--solid-accent);border-color:var(--solid-accent)}
+  .solid-switch:checked::before {translate:1.125rem 0}
+  .solid-switch:checked:dir(rtl)::before {translate:-1.125rem 0}
+  .solid-switch:hover {border-color:var(--solid-accent-text)}
+  .solid-switch:disabled {opacity:.5;cursor:default}
+  @media(forced-colors:active){.solid-switch {appearance:auto}.solid-switch::before {display:none}}
+  /* A slider for a value on a range where an approximate value is fine. More
+   * in docs/choices.md. */
+  .solid-slider {
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    block-size: var(--solid-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .solid-slider:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  .solid-slider::-webkit-slider-runnable-track {block-size:.375rem;border-radius:.375rem;background:linear-gradient(to right,var(--solid-accent) var(--solid-value,0%),var(--solid-divider) 0);box-shadow:var(--solid-well)}
+  .solid-slider:dir(rtl)::-webkit-slider-runnable-track {background:linear-gradient(to left,var(--solid-accent) var(--solid-value,0%),var(--solid-divider) 0)}
+  .solid-slider::-webkit-slider-thumb {appearance:none;box-sizing:border-box;margin-top:-.4375rem; inline-size:1.25rem;block-size:1.25rem;background:#fff;border-radius:50%;border:1px solid #142b403b;box-shadow:0 1px 4px #0e223638}
+  .solid-slider::-moz-range-track {block-size:.375rem;border-radius:.375rem;background:linear-gradient(to right,var(--solid-accent) var(--solid-value,0%),var(--solid-divider) 0);box-shadow:var(--solid-well)}
+  .solid-slider:dir(rtl)::-moz-range-track {background:linear-gradient(to left,var(--solid-accent) var(--solid-value,0%),var(--solid-divider) 0)}
+  .solid-slider::-moz-range-thumb {appearance:none;box-sizing:border-box; inline-size:1.25rem;block-size:1.25rem;background:#fff;border-radius:50%;border:1px solid #142b403b;box-shadow:0 1px 4px #0e223638}
+  .solid-slider:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .solid-slider-value {
+    font-size: 1rem;
+    font-weight: var(--solid-light);
+  }
+
+  /* A checklist: choose several items from a list, each row with a checkbox,
+   * its name and an optional detail. */
+  .solid-checklist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-checklist > li {
+    margin: 0;
+  }
+  .solid-check-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    min-block-size: var(--solid-target);
+    padding: 0.375rem 0.5rem;
+    font-size: 1rem;
+    font-weight: var(--solid-light);
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  .solid-check-row:hover {
+    background: var(--solid-selected);
+  }
+  .solid-check-text {
+    display: grid;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@layer component {
+  .solid-switch {inline-size:3.125rem;block-size:1.875rem;border-color:transparent}
+  .solid-switch::before {width:1.5rem;height:1.5rem}
+  .solid-switch:checked::before {translate:1.25rem 0}
+  .solid-switch:checked:dir(rtl)::before {translate:-1.25rem 0}
+}
+@layer component {
+  .solid-slider::-webkit-slider-runnable-track {block-size:.28rem}
+  .solid-slider::-webkit-slider-thumb {margin-top:calc((.28rem - 1.55rem)/2);inline-size:1.55rem;block-size:1.55rem;background:white;border:0;box-shadow:0 1px 5px #0004}
+  .solid-slider::-moz-range-track {block-size:.28rem}
+  .solid-slider::-moz-range-thumb {inline-size:1.55rem;block-size:1.55rem;background:white;border:0;box-shadow:0 1px 5px #0004}
+}
+
+@layer component {
+  /* A record's head: its picture, square as a tile, beside its title.
+   * Markup and use: docs/record-head.md. */
+  .solid-record-head {
+    --solid-record-picture: 6.5rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 1rem;
+    margin-block: 0.5rem 1rem;
+  }
+  .solid-record-picture {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    inline-size: var(--solid-record-picture);
+    block-size: var(--solid-record-picture);
+    object-fit: cover;
+    background: var(--solid-picture-background, var(--solid-chrome));
+    color: var(--solid-picture-text, var(--solid-text));
+    font-size: calc(var(--solid-record-picture) * 5 / 13);
+    font-weight: var(--solid-light);
+    line-height: 1;
+  }
+  /* Initials stay out of the text, as on rows. */
+  .solid-record-picture::before {
+    content: attr(data-initials);
+  }
+  .solid-record-picture-plain {
+    background: var(--solid-picture-background, var(--solid-close-surface));
+  }
+  .solid-record-titles {
+    min-inline-size: 0;
+  }
+  .solid-record-titles > .solid-section-title {
+    margin-block: 0;
+    overflow-wrap: anywhere;
+  }
+  .solid-record-subtitle,
+  .solid-record-aside {
+    margin: 0.25rem 0 0;
+  }
+  .solid-record-aside {
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+  }
+
+  @media (forced-colors: active) {
+    .solid-record-picture {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+  }
+}
+
+@layer component {
+.solid-record-picture {border-radius:var(--solid-radius);}
+}
+
+@layer component {
+  .solid-record-head {align-items:center}
+  .solid-record-picture {border-radius:50%}
+  .solid-detail > .solid-record-head:has(.solid-record-titles > h2):not(:has(input)) {
+    grid-template-columns:1fr;justify-items:center;text-align:center;gap:.62rem;margin-block:1rem 1.5rem;
+    --solid-record-picture:5.75rem;
+  }
+  .solid-record-titles>.solid-section-title {font-size:1.55rem}
+  .solid-record-titles>.solid-context {font-size:.79rem;text-transform:uppercase;font-weight:500}
+  .solid-record-subtitle {color:var(--solid-muted)}
+}
+
+@layer component {
+  /* Rows that act: the verb, with what it uses below it, as on a phone.
+   * Markup and use: docs/action-rows.md. */
+  .solid-action-rows {
+    margin-block: 0 1rem;
+  }
+  .solid-action-rows .solid-row {
+    font-size: 1rem;
+  }
+}
+
+@layer component {
+.solid-action-rows .solid-row {border-radius:var(--solid-radius);}
+}
+
+@layer component {
+  .solid-action-rows > li > .solid-row {color:var(--solid-accent-text)}
+  .solid-action-rows > li > .solid-row > .solid-row-note {color:var(--solid-text);font-size:1rem}
+}
+
+@layer component {
+  /* Editable record: lines of a property and its value that read as text
+   * until edited. Markup and use: docs/record.md. */
+  .solid-record {
+    --solid-record-prop: 10rem;
+    --solid-record-prop-narrow: 6.5rem;
+    container: solid-record / inline-size;
+  }
+  .solid-record-group {
+    margin-block: 1.25rem;
+  }
+  /* A container doesn't collapse margins: the page spaces the record. */
+  .solid-record > .solid-record-group:first-child {
+    margin-block-start: 0;
+  }
+  .solid-record > .solid-record-group:last-child {
+    margin-block-end: 0;
+  }
+  .solid-record-heading {
+    margin: 0 0 0.5rem;
+    color: var(--solid-muted);
+    font-size: 1rem;
+    font-weight: 400;
+    text-transform: none;
+  }
+  .solid-record-line {
+    display: grid;
+    grid-template-columns: minmax(0, var(--solid-record-prop)) minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    column-gap: 0.75rem;
+  }
+  /* Notes and anything else after the value go below it. */
+  .solid-record-line > :nth-child(n + 3):not(.solid-record-follow, .solid-record-remove) {
+    grid-column: 2 / -1;
+    min-inline-size: 0;
+  }
+  /* Another app's view of the value, in line with its text. */
+  .solid-record-line > .solid-embed-slot {
+    margin-inline-start: 0.375rem;
+  }
+  .solid-record-follow { grid-column: 3; }
+  .solid-record-remove { grid-column: 4; }
+
+  .solid-record :is(.solid-record-prop, .solid-record-value) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 2.25rem;
+    margin: 0;
+    padding: 0.25rem 0.375rem;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    transition: background-color var(--solid-duration) var(--solid-ease);
+  }
+  .solid-record .solid-record-prop {
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+  }
+  .solid-record :is(span, label).solid-record-prop {
+    display: flex;
+    align-items: center;
+  }
+  .solid-record .solid-record-value {
+    inline-size: 100%;
+    font-size: 1.125rem;
+    overflow-wrap: anywhere;
+  }
+  .solid-record :is(input, textarea).solid-record-prop {
+    inline-size: 100%;
+  }
+  .solid-record :is(input, textarea):is(.solid-record-prop, .solid-record-value):hover {
+    box-shadow: inset 0 -1px var(--solid-divider);
+  }
+  /* A text field always counts as keyboard focused: no outline as well. */
+  .solid-record :is(input, textarea):is(.solid-record-prop, .solid-record-value):focus {
+    background: var(--solid-selected);
+    box-shadow: inset 0 -2px var(--solid-accent-text);
+  }
+  .solid-record :is(input, textarea):is(.solid-record-prop, .solid-record-value):read-only {
+    box-shadow: none;
+    cursor: default;
+  }
+  .solid-record :is(.solid-record-prop, .solid-record-value)::placeholder {
+    color: var(--solid-muted);
+    opacity: 0.7;
+  }
+
+  .solid-record-locked > .solid-record-value {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .solid-record-locked > .solid-record-value > svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    color: var(--solid-muted);
+  }
+
+  .solid-record-note {
+    margin: 0 0 0.25rem 0.375rem;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+  }
+
+  .solid-record :is(.solid-record-follow, .solid-record-remove) {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-inline-size: 2.25rem;
+    min-block-size: 2.25rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+  }
+  .solid-record-follow {
+    color: var(--solid-accent-text);
+    font-size: 0.875rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .solid-record-follow:hover > .solid-record-follow-name {
+    text-decoration: underline;
+  }
+  .solid-record-remove {
+    color: var(--solid-muted);
+  }
+  .solid-record :is(.solid-record-follow, .solid-record-remove):hover {
+    background: var(--solid-selected);
+  }
+  .solid-record :is(.solid-record-follow, .solid-record-remove):focus-visible {
+    outline-offset: -2px;
+  }
+  .solid-record :is(.solid-record-follow, .solid-record-remove) > svg {
+    flex: none;
+  }
+  .solid-record-follow-name {
+    padding-inline-end: 0.375rem;
+  }
+
+  .solid-record-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--solid-accent-text);
+    font: inherit;
+    font-size: 0.9375rem;
+    text-transform: none;
+    cursor: pointer;
+  }
+  .solid-record-add > svg {
+    flex: none;
+  }
+  .solid-record-add:hover {
+    text-decoration: underline;
+  }
+
+  @media (pointer: coarse) {
+    .solid-record :is(.solid-record-prop, .solid-record-value, .solid-record-follow, .solid-record-remove) {
+      min-block-size: var(--solid-target);
+    }
+    .solid-record :is(.solid-record-follow, .solid-record-remove) {
+      min-inline-size: var(--solid-target);
+    }
+  }
+
+  /* Narrow: the follow link keeps only its arrow. */
+  @container solid-record (max-width: 30rem) {
+    .solid-record-line {
+      grid-template-columns: minmax(0, var(--solid-record-prop-narrow)) minmax(0, 1fr) auto auto;
+      column-gap: 0.25rem;
+    }
+    .solid-record-follow-name {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .solid-record :is(input, textarea):is(.solid-record-prop, .solid-record-value):focus {
+      outline: 2px solid Highlight;
+    }
+  }
+}
+
+@layer component {
+.solid-record-add,.solid-record-remove,.solid-record-line {border-radius:var(--solid-radius);}
+}
+
+@layer component {
+  /* Colour picker: the palette's colours as tiles, any other colour after
+   * them, and a last tile that opens the device's own colour dialog.
+   * Markup and use: docs/colour-picker.md. */
+  .solid-colour-picker {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .solid-colours {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, var(--solid-target));
+    gap: 0.25rem;
+    max-inline-size: calc(7 * var(--solid-target) + 6 * 0.25rem);
+  }
+  .solid-colour {
+    position: relative;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    inline-size: var(--solid-target);
+    block-size: var(--solid-target);
+    background: var(--solid-colour);
+    /* The check on a tile: black or white, whichever reads better. */
+    color: oklch(from var(--solid-colour) clamp(0, (0.565 - l) * 1000, 1) 0 0);
+    cursor: pointer;
+  }
+  .solid-colour > input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .solid-colour:has(> input:checked) {
+    outline: 2px solid var(--solid-text);
+    outline-offset: 2px;
+  }
+  .solid-colour:has(> input:checked)::after {
+    content: '';
+    inline-size: 0.5rem;
+    block-size: 1rem;
+    border-block-end: 3px solid currentColor;
+    border-inline-end: 3px solid currentColor;
+    rotate: 45deg;
+    translate: 0 -0.125rem;
+  }
+  .solid-colour:has(> input:focus-visible) {
+    outline: 3px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  /* A colour from outside the palette shows its edge on a page of the same
+   * colour. */
+  .solid-colour-added {
+    box-shadow: inset 0 0 0 1px var(--solid-divider);
+  }
+  .solid-colour-other {
+    --solid-colour: transparent;
+    color: var(--solid-text);
+    box-shadow: inset 0 0 0 1px var(--solid-divider);
+  }
+  .solid-colour-other:hover {
+    background: var(--solid-selected);
+  }
+  .solid-colour-other > svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+
+  @media (forced-colors: active) {
+    .solid-colour {
+      forced-color-adjust: none;
+      outline: 1px solid CanvasText;
+    }
+    .solid-colour:has(> input:checked) {
+      outline: 3px solid Highlight;
+    }
+  }
+}
+
+@layer component {
+.solid-colour {border-radius:var(--solid-radius)}
+}
+
+@layer component {
+  .solid-colours {gap:.55rem;max-inline-size:calc(7 * var(--solid-target) + 6 * .55rem)}
+  .solid-colour {border-radius:50%}
+}
+
+@layer component {
+  /* A group of related fields in a longer form, under a short heading. */
+  .solid-form-group {
+    display: grid;
+    gap: var(--solid-gap);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .solid-form-group + .solid-form-group {
+    margin-block-start: calc(var(--solid-gap) * 1.5);
+  }
+  .solid-form-title {
+    margin: 0 0 0.25rem;
+    padding: 0;
+    font-size: 1rem;
+    font-weight: var(--solid-light);
+    line-height: 1.25;
+  }
+
+  /* Repeated values, such as several email addresses. The script adds and
+   * removes rows from a <template>; without it the rows are plain fields. */
+  .solid-value-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-value-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+  }
+  .solid-value-row > .solid-control {
+    flex: 1;
+  }
+  .solid-value-add {
+    justify-self: start;
+  }
+
+  /* Choose files: the native file field, with its button drawn like ours. */
+  .solid-file {
+    display: block;
+    inline-size: auto;
+    max-inline-size: 100%;
+    block-size: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    font: inherit;
+    color: var(--solid-muted);
+  }
+  .solid-file:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  .solid-file::file-selector-button {
+    min-block-size: var(--solid-target);
+    margin-inline-end: 0.75rem;
+    padding: 0.4375rem 1.25rem;
+    border: var(--solid-stroke) solid var(--solid-text);
+    border-radius: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    font-weight: var(--solid-semibold);
+    cursor: pointer;
+  }
+  .solid-file:hover::file-selector-button {
+    background: var(--solid-selected);
+  }
+
+  /* Labelled values: a record shown rather than edited. Each label sits above
+   * its value, in the quieter label style of the form. */
+  .solid-properties {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+  }
+  .solid-property {
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+  }
+  .solid-property > dt {
+    font-size: 0.9375rem;
+    color: var(--solid-muted);
+  }
+  .solid-property > dd {
+    margin: 0;
+    font-size: 1.125rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@layer component {
+.solid-form-title,.solid-legend{font-weight:600}.solid-form-group{border-radius:var(--solid-radius)}
+}
+
+@layer component {
+  .solid-record-group > .solid-properties {gap:0;background:var(--solid-pane);border-radius:var(--solid-radius);padding-inline-start:1rem}
+  .solid-record-group > .solid-properties > .solid-property {padding:.75rem 1rem .75rem 0}
+  .solid-record-group > .solid-properties > .solid-property + .solid-property {border-block-start:1px solid var(--solid-divider)}
+  .solid-form-title,.solid-record-group > .solid-record-heading {
+    font-size:.82rem;font-weight:500;letter-spacing:.02em;color:var(--solid-muted);text-transform:uppercase
+  }
+  .solid-record-group > .solid-record-heading {margin-inline-start:1rem}
+  .solid-form-group:has(> .solid-switch-field) > .solid-switch-field + .solid-switch-field {border-block-start:1px solid var(--solid-divider);padding-block-start:var(--solid-gap)}
+}
+
+@layer component {
+  /* Group related rows under a secondary heading. */
+  .solid-group-title {
+    margin: 1.25rem 0 0.25rem;
+    font: var(--solid-light) 1.75rem/1.2 var(--solid-font);
+    color: var(--solid-accent-text);
+    text-transform: none;
+  }
+  /* A group that opens and closes. More in docs/grouped-list.md. */
+  .solid-group > summary {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    min-block-size: var(--solid-target);
+    margin-block: 1.25rem 0.25rem;
+    list-style: none;
+    cursor: pointer;
+  }
+  .solid-group > summary::-webkit-details-marker {
+    display: none;
+  }
+  .solid-group > summary > .solid-group-title {
+    margin: 0;
+  }
+  .solid-group-count {
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+  }
+  /* A chevron after the count: down while open, right while closed. */
+  .solid-group > summary::after {
+    content: "";
+    align-self: center;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-inline-end: 2px solid var(--solid-muted);
+    border-block-end: 2px solid var(--solid-muted);
+    rotate: 45deg;
+    translate: 0 -0.125rem;
+    transition: rotate var(--solid-duration) var(--solid-ease);
+  }
+  .solid-group:not([open]) > summary::after {
+    rotate: -45deg;
+    translate: 0;
+  }
+  .solid-group:dir(rtl):not([open]) > summary::after {
+    rotate: 135deg;
+  }
+  .solid-group > summary:hover::after {
+    border-color: var(--solid-text);
+  }
+  .solid-group > summary:focus-visible {
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .solid-group > summary::after { transition: none; }
+  }
+  .solid-list { list-style: none; margin: 0; padding: 0; }
+  .solid-list > li { margin: 0; }
+  /* A row is a link to its detail, or a button in a picker. */
+  .solid-row {
+    box-sizing: border-box;
+    display: grid;
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    align-content: center;
+    gap: 0.125rem;
+    min-block-size: var(--solid-target);
+    padding: 0.5rem 0.75rem;
+    color: inherit;
+    text-decoration: none;
+    font-size: 1rem;
+    font-weight: var(--solid-light);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    /* Land below a sticky header and group initial when targeted. */
+    scroll-margin-block-start: calc(var(--solid-sticky-top) + 3rem);
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+  .solid-row:hover {
+    background: var(--solid-selected);
+  }
+  .solid-row:active {
+    scale: var(--solid-press);
+  }
+  .solid-row[aria-current="true"] {
+    color: var(--solid-accent-text);
+    box-shadow: inset 4px 0 var(--solid-accent-text);
+  }
+  /* A row can lead with an icon for its kind, such as a folder or a file
+   * type, where people scan by kind. More in docs/grouped-list.md. */
+  .solid-row:has(> .solid-row-icon) {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.875rem;
+  }
+  .solid-row > .solid-row-icon {
+    grid-row: span 2;
+    align-self: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    stroke-width: 1.5;
+  }
+  /* A row can lead with a picture instead, such as a person's photo. More in
+   * docs/grouped-list.md. */
+  .solid-row:has(> .solid-row-picture) {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.875rem;
+    row-gap: 0;
+    padding-block: 0.3125rem;
+    padding-inline-start: 0;
+    line-height: 1.2;
+  }
+  .solid-row:has(> .solid-row-picture) > .solid-row-note {
+    line-height: 1.35;
+  }
+  .solid-row > .solid-row-picture {
+    box-sizing: border-box;
+    grid-row: span 2;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    object-fit: cover;
+    background: var(--solid-picture-background, var(--solid-chrome));
+    color: var(--solid-picture-text, var(--solid-text));
+    font-size: 1.125rem;
+    font-weight: var(--solid-light);
+    line-height: 1;
+  }
+  .solid-row > .solid-row-picture::before {
+    content: attr(data-initials);
+  }
+  .solid-row > .solid-row-picture-plain {
+    background: var(--solid-picture-background, var(--solid-close-surface));
+  }
+  /* The current row is marked at the picture's edge, where the row starts. */
+  .solid-row[aria-current='true'] > .solid-row-picture {
+    border-inline-start: 4px solid var(--solid-accent-text);
+  }
+  /* A row that cannot be chosen here, such as a file of another type in a
+   * picker: dimmed, with its note saying why. */
+  .solid-row:disabled,
+  .solid-row[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .solid-row:disabled:hover,
+  .solid-row[aria-disabled='true']:hover {
+    background: transparent;
+  }
+  .solid-row:disabled:active {
+    scale: none;
+  }
+  .solid-row-note {
+    font-size: 0.9375rem;
+    font-weight: 400;
+    color: var(--solid-muted);
+  }
+  @media (forced-colors: active) {
+    .solid-row[aria-current="true"] { outline: 2px solid Highlight; }
+  }
+}
+
+@layer component {
+.solid-group-title,.solid-menu-heading {font:600 .8125rem/1.5 var(--solid-font);letter-spacing:.055em;text-transform:uppercase;color:var(--solid-muted)}
+.solid-row,.solid-row-item,.solid-check-row {border-radius:var(--solid-radius)}
+.solid-row {font-size:1rem}
+.solid-row[aria-current=true] {background:var(--solid-selected);color:var(--solid-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--solid-accent) 46%,transparent)}
+.solid-row:hover {background:var(--solid-glaze),var(--solid-selected)}
+.solid-row-note {font-size:.875rem}
+.solid-row-picture {border-radius:50%}
+}
+
+@layer component {
+  .solid-group-title {font-weight:500;letter-spacing:.025em;margin-inline-start:1rem}
+  .solid-list:where(:not(.app-grid)) {background:var(--solid-pane);border-radius:var(--solid-radius)}
+  .solid-list > li > .solid-row {
+    --pearl-line-start:1rem;
+    position:relative;border-radius:0;padding-inline:1rem;
+    min-block-size:var(--solid-target);font-weight:480;
+    padding-block:.64rem;line-height:1.3;
+  }
+  .solid-list > li > .solid-row:has(> .solid-row-picture) {
+    --pearl-line-start:4.25rem;
+    padding-inline-start:.85rem;column-gap:.78rem;
+    padding-block:.55rem;
+  }
+  .solid-list > li > .solid-row:has(> .solid-row-icon) {
+    --pearl-line-start:3.625rem;column-gap:.875rem;
+  }
+  .solid-list > li > .solid-row > .solid-row-picture {inline-size:2.63rem;block-size:2.63rem;font-size:1rem}
+  .solid-list > li > .solid-row > .solid-row-note {font-size:.875rem;line-height:1.4}
+  .solid-list > li:nth-child(1 of :not([hidden])) > .solid-row {
+    border-start-start-radius:var(--solid-radius);border-start-end-radius:var(--solid-radius);
+  }
+  .solid-list > li:nth-last-child(1 of :not([hidden])) > .solid-row {
+    border-end-start-radius:var(--solid-radius);border-end-end-radius:var(--solid-radius);
+  }
+  .solid-list:where(:not(.app-grid)) > li:not([hidden]) ~ li > .solid-row::before {
+    content:"";position:absolute;inset-block-start:0;inset-inline:var(--pearl-line-start) 0;
+    border-block-start:1px solid var(--solid-divider);pointer-events:none;
+  }
+  .solid-list > li > .solid-row[aria-current=true] {
+    color:var(--solid-accent-text);background:var(--solid-selected);box-shadow:none;font-weight:610
+  }
+  .solid-row[aria-current=true] > .solid-row-picture {border-inline-start:0}
+  .solid-list > li > .solid-row:focus-visible {outline-offset:-2px}
+  .solid-list > li > a.solid-row:has(> .solid-row-picture,> .solid-row-icon) {
+    padding-inline-end:2.1rem;
+    &::after {
+      content:"";position:absolute;inset-inline-end:1rem;inset-block-start:calc(50% - .28rem);
+      inline-size:.48rem;block-size:.48rem;border:solid var(--solid-muted);
+      border-width:1.5px 1.5px 0 0;rotate:45deg;opacity:.72;
+    }
+    &:dir(rtl)::after {rotate:-135deg}
+  }
+  @media(pointer:fine) {
+    .solid-density-compact .solid-list > li > .solid-row {padding-block:.32rem}
+    .solid-density-compact .solid-list > li > .solid-row > .solid-row-picture {inline-size:2.25rem;block-size:2.25rem}
+    .solid-density-compact .solid-list > li > .solid-row:has(> .solid-row-picture) {--pearl-line-start:3.88rem}
+  }
+  .solid-high-contrast .solid-list .solid-row[aria-current=true] {outline:2px solid currentColor;outline-offset:-2px}
+}
+
+@layer component {
+  /* Threaded comments built on native details/summary. More in docs/comments.md. */
+  .solid-comments-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-block-end: 0.5rem;
+  }
+  .solid-comments-head > .solid-group-title {
+    margin: 0.5rem 0 0;
+  }
+
+  .solid-comments {
+    --solid-comment-indent: 1rem;
+    --solid-comment-measure: 42rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .solid-comments:not(:has(> li)) {
+    display: none;
+  }
+  .solid-comment-item {
+    margin: 0;
+    padding-block: 0.375rem;
+  }
+  .solid-comments > .solid-comment-item + .solid-comment-item {
+    margin-block-start: 0.25rem;
+  }
+
+  /* Indent nested replies with quiet whitespace; reveal one guide line on
+   * hover or focus of the comment header or text to preview its replies. */
+  .solid-comment > .solid-comments {
+    margin-block-start: 0.25rem;
+    padding-inline-start: calc(var(--solid-comment-indent) - 2px);
+    border-inline-start: 2px solid transparent;
+    transition: border-color var(--solid-duration) var(--solid-ease);
+  }
+  .solid-comment:has(
+    > .solid-comment-summary:is(:hover, :focus-visible),
+    > .solid-comment-body:hover
+  ) > .solid-comments {
+    border-inline-start-color: var(--solid-accent-text);
+  }
+
+  /* Stop indenting past five levels on wide screens; negative margin cancels
+   * the guide padding so deep replies align cleanly with zero pixel drift. */
+  .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments {
+    margin-inline-start: -0.5rem;
+    padding-inline-start: calc(0.5rem - 2px);
+  }
+
+  .solid-comment {
+    margin: 0;
+  }
+  .solid-comment-summary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    max-inline-size: 100%;
+    min-block-size: var(--solid-target);
+    padding: 0.25rem 0.375rem 0.25rem 0;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    list-style: none;
+    cursor: pointer;
+  }
+  .solid-comment-summary::-webkit-details-marker {
+    display: none;
+  }
+  /* Flat square disclosure tile: minus when open, plus when collapsed. */
+  .solid-comment-summary::before {
+    content: "−";
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    flex: none;
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    font-size: 0.875rem;
+    line-height: 1;
+  }
+  .solid-comment:not([open]) > .solid-comment-summary::before {
+    content: "+";
+  }
+  .solid-comment-summary:hover,
+  .solid-comment-summary:focus-visible {
+    color: var(--solid-accent-text);
+  }
+  .solid-comment-summary:hover .solid-comment-author,
+  .solid-comment-summary:focus-visible .solid-comment-author {
+    color: inherit;
+  }
+  .solid-comment-summary:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+
+  .solid-comment-author {
+    color: var(--solid-text);
+    font-weight: var(--solid-semibold);
+  }
+  /* Shown automatically once comments share the capped indent column (level 5+
+   * on wide screens, level 3+ on phones) so parent context stays clear. */
+  .solid-comment-reply-to {
+    display: none;
+    overflow-wrap: anywhere;
+  }
+  .solid-comment-reply-to::before {
+    content: "↳ " / "in reply to ";
+  }
+  .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments .solid-comment-reply-to:not(:empty) {
+    display: inline;
+  }
+
+  .solid-comment-meta {
+    overflow-wrap: anywhere;
+  }
+  .solid-comment-meta:empty {
+    display: none;
+  }
+  /* Collapsed reply hint appears only while the details element is closed. */
+  .solid-comment-collapsed {
+    display: none;
+    color: var(--solid-accent-text);
+  }
+  .solid-comment:not([open]) > .solid-comment-summary > .solid-comment-collapsed:not(:empty) {
+    display: inline;
+  }
+
+  .solid-comment-body {
+    max-inline-size: var(--solid-comment-measure);
+    margin-block-start: 0.125rem;
+    color: var(--solid-text);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .solid-comment-body > :first-child {
+    margin-block-start: 0;
+  }
+  .solid-comment-body > :last-child {
+    margin-block-end: 0;
+  }
+  .solid-comment-body p {
+    margin-block: 0.625em;
+  }
+  .solid-comment-body a {
+    color: var(--solid-accent-text);
+    overflow-wrap: anywhere;
+  }
+  .solid-comment-body blockquote {
+    margin: 0.625em 0;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 2px solid var(--solid-divider);
+    color: var(--solid-muted);
+  }
+  .solid-comment-body pre {
+    overflow-x: auto;
+    max-inline-size: 100%;
+    margin-block: 0.625em;
+    padding: 0.625rem 0.75rem;
+    background: var(--solid-chrome);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .solid-comment-body code {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 0.9em;
+  }
+  .solid-comment-body pre code {
+    font-size: inherit;
+  }
+
+  /* Phones cap indentation at three levels and reveal reply-to from level 3+. */
+  @media (max-width: 30rem) {
+    .solid-comments {
+      --solid-comment-indent: 0.75rem;
+    }
+    .solid-comments .solid-comments .solid-comments .solid-comments .solid-comments {
+      margin-inline-start: -0.5rem;
+      padding-inline-start: calc(0.5rem - 2px);
+    }
+    .solid-comments .solid-comments .solid-comments .solid-comments .solid-comment-reply-to:not(:empty) {
+      display: inline;
+    }
+  }
+  @media (forced-colors: active) {
+    .solid-comment-summary::before {
+      border: 1px solid ButtonText;
+    }
+    .solid-comment:has(
+      > .solid-comment-summary:is(:hover, :focus-visible),
+      > .solid-comment-body:hover
+    ) > .solid-comments {
+      border-inline-start-color: Highlight;
+    }
+  }
+}
+
+@layer component {
+.solid-comment-summary,.solid-comment-body {border-radius:var(--solid-radius);}
+}
+
+@layer component {
+  /* Tabs. More in docs/pivot.md. */
+  /* Headers size to the pivot's own width, not the screen's: a pivot in a
+   * list pane beside its detail is as narrow as one on a phone. */
+  .solid-pivot {
+    min-inline-size: 0;
+    container-type: inline-size;
+  }
+
+  .solid-pivot-headers {
+    display:flex;flex-wrap:nowrap;gap:.22rem;overflow-x:auto;scrollbar-width:thin;
+    padding:.25rem;border-radius:.72rem;background:var(--solid-control-surface);box-shadow:var(--solid-well);
+  }
+  .solid-pivot-headers:has(> .solid-pivot-header:only-child) {display:none}
+  .solid-pivot-header,.solid-pivot-header:is(:link,:visited) {
+    display:flex;flex:1 0 auto;align-items:center;justify-content:center;gap:.375rem;
+    min-block-size:var(--solid-target);font:500 .9375rem/1.25 var(--solid-font);
+    padding:.38rem .8rem;border:1px solid transparent;border-radius:var(--solid-radius);
+    background:transparent;color:var(--solid-muted);text-transform:capitalize;text-decoration:none;
+    transition:background-color var(--solid-fade),color var(--solid-fade),box-shadow var(--solid-fade);
+  }
+  .solid-pivot-header:hover {background:var(--solid-glaze),var(--solid-selected);text-decoration:none}
+  .solid-pivot-headers .solid-pivot-header:is([aria-selected=true],[aria-pressed=true],[aria-current=page]),
+  .solid-pivot:not(:has(> .solid-pivot-panel:target, > .solid-pivot-panel :target)) .solid-pivot-header:first-child:not([aria-selected]) {
+    background-color:var(--solid-pane);box-shadow:var(--solid-elevation),inset 0 -2px var(--solid-accent);
+    color:var(--solid-text);border-color:var(--solid-divider);
+  }
+  .solid-pivot-header:focus-visible {outline-offset:-2px}
+  .solid-pivot-header {white-space:nowrap}
+  .solid-pivot-header:target {scroll-margin-inline:.5rem}
+  @media(max-width:39.99rem){
+    .solid-pivot:not([data-solid-pivot-local]) {display:flex;flex-direction:column}
+    .solid-pivot:not([data-solid-pivot-local]) > .solid-pivot-headers {order:1;margin-top:.75rem}
+  }
+  .solid-pivot-panel {
+    padding-block-start: var(--solid-gap);
+    /* Sideways swipes switch tabs; vertical ones scroll. */
+    touch-action: pan-y;
+  }
+  .solid-pivot-panel:focus {
+    outline: none;
+  }
+  .solid-pivot-panel:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  /* Show the panel that is or holds the target, otherwise the first.
+   * Local pivots (data-solid-pivot-ready) switch panels with hidden instead. */
+  .solid-pivot:not([data-solid-pivot-ready]):has(> .solid-pivot-panel:target, > .solid-pivot-panel :target) > .solid-pivot-panel:not(:target, :has(:target)),
+  .solid-pivot:not([data-solid-pivot-ready]):not(:has(> .solid-pivot-panel:target, > .solid-pivot-panel :target)) > .solid-pivot-panel ~ .solid-pivot-panel {
+    display: none;
+  }
+}
+
+/* Switching panels with a view transition (set up by the script). More in
+ * docs/pivot.md. */
+@layer component {
+  @keyframes solid-pivot-out {
+    67% {opacity:0}
+    to { opacity: 0; translate: calc(-1 * var(--solid-pivot-shift, 4.5rem)) 0; }
+  }
+  @keyframes solid-pivot-in {
+    33% {opacity:0}
+    from { opacity: 0; translate: var(--solid-pivot-shift, 4.5rem) 0; }
+  }
+  :root[data-solid-pivot]::view-transition-old(solid-pivot-panel) {
+    animation: var(--solid-duration-exit, 0.175s) var(--solid-ease-exit, cubic-bezier(0.4, 0, 1, 1)) both solid-pivot-out;
+    mix-blend-mode: normal;
+  }
+  :root[data-solid-pivot]::view-transition-new(solid-pivot-panel) {
+    animation: var(--solid-duration, 0.25s) var(--solid-ease, cubic-bezier(0.1, 0.9, 0.2, 1)) both solid-pivot-in;
+    mix-blend-mode: normal;
+  }
+}
+
+@layer component {
+  .solid-pivot-headers {padding:3px;gap:2px;background:var(--solid-control-surface)}
+  .solid-pivot-header {font-size:.88rem;min-height:2rem}
+  .solid-pivot-headers .solid-pivot-header:is([aria-selected=true],[aria-pressed=true],[aria-current=page]),
+  .solid-pivot:not(:has(> .solid-pivot-panel:target, > .solid-pivot-panel :target)) .solid-pivot-header:first-child:not([aria-selected]) {
+    background:light-dark(white,#55555b);box-shadow:var(--solid-elevation);border-color:transparent;font-weight:600
+  }
+}
+
+@layer component {
+  /* Collection colours. More in docs/collections.md. */
+  .solid-collection-text {
+    /* The accent class on this element changes the fill; derive the shade
+     * for text from it here, as the theme does for the page. */
+    --solid-accent-text: light-dark(
+      oklch(from var(--solid-accent) min(l, 0.46) c h),
+      oklch(from var(--solid-accent) max(l, 0.72) c h)
+    );
+    color: var(--solid-accent-text);
+  }
+
+  /* Which collection a value on a combined record comes from: its name,
+   * under the value. More in docs/collections.md. */
+  .solid-collection-source {
+    display: block;
+    color: var(--solid-muted);
+    font-size: 0.875rem;
+    font-weight: normal;
+  }
+  .solid-collection-source.solid-collection-text {
+    color: var(--solid-accent-text);
+  }
+}
+
+@layer component {
+  /* A row with its own actions. More in docs/row-actions.md. */
+  .solid-row-item {
+    display: flex;
+    align-items: stretch;
+    margin: 0;
+  }
+  .solid-row-item > .solid-row {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  /* Touch: a long press opens the row's menu, not the browser's link menu. */
+  .solid-row-item:has(.solid-menu) {
+    -webkit-touch-callout: none;
+  }
+  .solid-row-actions {
+    display: flex;
+    flex: none;
+  }
+  .solid-row-action {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-inline-size: var(--solid-target);
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .solid-row-action:hover {
+    background: var(--solid-selected);
+  }
+  .solid-row-action:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* A removed item, kept in place for a while so it can be undone. */
+  .solid-row-removed {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: var(--solid-target);
+    padding: 0.25rem 0 0.25rem 0.75rem;
+    color: var(--solid-muted);
+  }
+  .solid-row-removed-text {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@layer component {
+.solid-row-action,.solid-fold-trigger {border-radius:var(--solid-radius);}
+}
+
+@layer component {
+  /* Cards. More in docs/cards.md. */
+  .solid-cards {
+    --solid-card-height: clamp(7rem, 20vw, 11rem);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Absorb the free space of the last row, so its cards keep their height. */
+  .solid-cards::after {
+    content: '';
+    flex-grow: 1000;
+  }
+  .solid-cards > * {
+    flex: var(--solid-card-ratio, 1) 1 calc(var(--solid-card-ratio, 1) * var(--solid-card-height));
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .solid-card-portrait { --solid-card-ratio: 0.7071; }
+  .solid-card-landscape { --solid-card-ratio: 1.7778; }
+  .solid-card-square { --solid-card-ratio: 1; }
+
+  .solid-card {
+    box-sizing: border-box;
+    display: grid;
+    align-content: start;
+    gap: 0.125rem;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+  .solid-card:hover {
+    color: var(--solid-accent-text);
+  }
+  .solid-card:active {
+    scale: var(--solid-press);
+  }
+  .solid-card[aria-current='true'],
+  .solid-card[aria-selected='true'] {
+    color: var(--solid-accent-text);
+  }
+  /* An image, or an empty element for an item without one. */
+  .solid-card-preview {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    aspect-ratio: var(--solid-card-ratio, 1);
+    margin-block-end: 0.375rem;
+    /* An edge for white pages on a white page. */
+    border: 1px solid var(--solid-divider);
+    object-fit: cover;
+    background: var(--solid-chrome);
+  }
+  .solid-card[aria-current='true'] > .solid-card-preview,
+  .solid-card[aria-selected='true'] > .solid-card-preview {
+    outline: 3px solid var(--solid-accent-text);
+    outline-offset: -3px;
+  }
+  .solid-card-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+  .solid-card-note {
+    font-size: 0.875rem;
+    color: var(--solid-muted);
+    overflow-wrap: anywhere;
+  }
+}
+
+@layer component {
+.solid-card,.solid-card-preview {border-radius:var(--solid-radius);}
+}
+
+@layer component {
+  /* A thumbnail strip. More in docs/strip.md. */
+  .solid-strip {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: solid-thumb;
+  }
+  .solid-strip > li {
+    counter-increment: solid-thumb;
+    margin: 0;
+    min-inline-size: 0;
+  }
+  .solid-strip-horizontal {
+    grid-auto-flow: column;
+    grid-auto-columns: var(--solid-thumb-size, 9rem);
+    overflow-x: auto;
+    padding-block-end: 0.25rem;
+  }
+  .solid-thumb {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    gap: 0 0.5rem;
+    align-items: start;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0.375rem 0.375rem 0.375rem 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    transition: scale var(--solid-duration) var(--solid-ease);
+  }
+  .solid-thumb::before {
+    content: counter(solid-thumb);
+    grid-row: 1 / span 2;
+    font-size: 0.875rem;
+    color: var(--solid-muted);
+    text-align: end;
+  }
+  .solid-thumb:hover {
+    background: var(--solid-selected);
+  }
+  .solid-thumb:active {
+    scale: var(--solid-press);
+  }
+  .solid-thumb-preview {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    aspect-ratio: var(--solid-card-ratio, 1.7778);
+    border: 1px solid var(--solid-divider);
+    object-fit: cover;
+    background: var(--solid-chrome);
+  }
+  .solid-thumb-title {
+    grid-column: 2;
+    padding-block-start: 0.25rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .solid-thumb[aria-current='true']::before {
+    color: var(--solid-accent-text);
+    font-weight: var(--solid-semibold);
+  }
+  .solid-thumb[aria-current='true'] > .solid-thumb-preview {
+    outline: 3px solid var(--solid-accent-text);
+    outline-offset: -3px;
+  }
+}
+
+@layer component {
+.solid-thumb,.solid-thumb-preview {border-radius:var(--solid-radius);}
+}
+
+@layer component {
+  /* Reordering a list, strip or grid. More in docs/reorder.md. */
+  [data-solid-reorder] {
+    position: relative;
+  }
+  .solid-reorder-item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .solid-reorder-item > :first-child {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .solid-reorder-controls {
+    display: none;
+    flex: none;
+    align-items: center;
+  }
+  [data-solid-reordering] .solid-reorder-controls {
+    display: flex;
+  }
+  .solid-reorder-controls > .solid-row-action:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .solid-drag-handle {
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--solid-target);
+    min-block-size: var(--solid-target);
+    color: var(--solid-muted);
+    cursor: grab;
+    /* The handle takes the drag, not the page's scrolling. */
+    touch-action: none;
+  }
+  .solid-reorder-item[data-solid-dragging] {
+    opacity: 0.4;
+  }
+  [data-solid-reorder][data-solid-dragging-active],
+  [data-solid-reorder][data-solid-dragging-active] .solid-drag-handle {
+    cursor: grabbing;
+  }
+  /* Where the dragged item will go. */
+  .solid-reorder-marker {
+    position: absolute;
+    z-index: 2;
+    background: var(--solid-accent-text);
+    box-shadow: 0 0 0 1px var(--solid-surface);
+    pointer-events: none;
+  }
+
+  /* SimplyFlow drag and drop. More in docs/reorder.md. */
+  [data-simply-sort='vertical'] > [data-simply-drop-before] {
+    box-shadow: inset 0 4px var(--solid-accent-text);
+  }
+  [data-simply-sort='vertical'][data-simply-drop-end] {
+    box-shadow: inset 0 -4px var(--solid-accent-text);
+  }
+  [data-simply-sort='horizontal'] > [data-simply-drop-before] {
+    box-shadow: inset 4px 0 var(--solid-accent-text);
+  }
+  [data-simply-sort='horizontal'] > [data-simply-drop-before]:dir(rtl) {
+    box-shadow: inset -4px 0 var(--solid-accent-text);
+  }
+  [data-simply-sort='horizontal'][data-simply-drop-end] {
+    box-shadow: inset -4px 0 var(--solid-accent-text);
+  }
+  [data-simply-sort='horizontal'][data-simply-drop-end]:dir(rtl) {
+    box-shadow: inset 4px 0 var(--solid-accent-text);
+  }
+  [data-simply-drop]:not([data-simply-sort])[data-simply-drag-over] {
+    outline: 2px dashed var(--solid-accent-text);
+    outline-offset: -2px;
+  }
+}
+
+@layer component {
+.solid-reorder-item {border-radius:var(--solid-radius);}
+}
+
+@layer component {
+  .solid-semantic-zoom {
+    --zoom-paper:var(--solid-pane,var(--solid-surface));
+    --zoom-edge:var(--solid-divider);
+    --zoom-padding:.75rem;
+    position:relative;
+    isolation:isolate;
+    min-inline-size:0;
+    background:var(--zoom-paper);
+    color:var(--solid-text);
+    border:1px solid var(--zoom-edge);
+    border-radius:var(--solid-radius);
+    overflow:clip;
+  }
+  .solid-zoom-list {
+    position:relative;
+    overflow:auto;
+    block-size:var(--solid-zoom-height,22rem);
+    padding-inline:var(--zoom-padding);
+    scrollbar-width:thin;
+    overflow-anchor:none;
+  }
+  .solid-zoom-list > section {position:relative;display:flow-root;margin:0;padding:0}
+  .solid-zoom-list > section > :first-child {
+    margin:0;
+    font:600 1rem/1.3 var(--solid-font);
+    padding-block:.7rem;
+    color:var(--solid-accent-text);
+  }
+  .solid-zoom-ready .solid-zoom-list > section > :first-child {
+    position:absolute;bottom:100%;inset-inline:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .solid-zoom-bar,.solid-zoom-heading {
+    display:flex;align-items:center;justify-content:space-between;gap:.45rem;
+  }
+  .solid-zoom-bar {padding:.56rem;background:var(--zoom-paper);border-block-end:1px solid var(--zoom-edge)}
+  .solid-semantic-zoom :where(.solid-zoom-bar,.solid-zoom-panel) button {
+    display:flex;align-items:center;justify-content:center;gap:.55rem;
+    min-block-size:2.65rem;min-inline-size:0;cursor:pointer;
+    padding:.3rem .66rem;
+    font:550 .94rem/1.26 var(--solid-font);
+    border:1px solid transparent;
+    border-radius:var(--solid-radius);
+    background:transparent;color:var(--solid-text);text-transform:none;
+  }
+  .solid-semantic-zoom :where(.solid-zoom-bar,.solid-zoom-panel) button:disabled {color:var(--solid-muted);opacity:.6;cursor:default}
+  .solid-semantic-zoom :is(.solid-zoom-open,.solid-zoom-year)::after,.solid-zoom-arrow::before {
+    content:"";flex:none;inline-size:.42rem;block-size:.42rem;
+    border:solid currentColor;border-width:0 1.5px 1.5px 0;
+    transform:translateY(-.1rem) rotate(45deg);
+  }
+  .solid-semantic-zoom .solid-zoom-open[aria-expanded=true]::after {transform:translateY(.06rem) rotate(225deg)}
+  .solid-zoom-arrow.previous::before {transform:rotate(135deg)}
+  .solid-zoom-arrow.next::before {transform:rotate(-45deg)}
+  .solid-semantic-zoom .solid-zoom-open {
+    flex:auto;justify-content:space-between;
+    font-size:1.04rem;text-align:start;padding-inline:.85rem 1rem;
+    background:var(--solid-accent);color:var(--solid-on-accent);
+  }
+  .solid-semantic-zoom .solid-zoom-back {flex:none;font-size:.84rem;padding-inline:.45rem}
+  .solid-zoom-back::before {content:"↶";font:1.3rem/1 var(--solid-font)}
+  .solid-zoom-panel {
+    position:absolute;inset:auto .4rem;top:calc(100% - var(--solid-zoom-height,22rem) + .4rem);
+    box-sizing:border-box;max-block-size:calc(var(--solid-zoom-height,22rem) - .8rem);
+    overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    padding:0 .55rem .55rem;
+    background:var(--zoom-paper);
+    border:1px solid var(--zoom-edge);border-radius:var(--solid-radius);
+    box-shadow:0 6px 19px #0002;
+  }
+  .solid-zoom-panel[hidden] {display:none}
+  .solid-zoom-heading {
+    min-block-size:2.9rem;margin:0;padding-inline:.3rem;
+    font:600 .94rem/1.4 var(--solid-font);
+  }
+  .solid-semantic-zoom .solid-zoom-arrow {min-inline-size:2.5rem}
+  .solid-zoom-grid {
+    display:grid;grid-template-columns:repeat(var(--solid-zoom-columns,6),minmax(0,1fr));gap:.24rem;
+  }
+  .solid-zoom-grid .solid-zoom-choice {
+    position:relative;min-block-size:2.65rem;padding:.1rem;
+    background:var(--solid-selected);font-size:.98rem;
+  }
+  /* Activity is secondary to the month label and the current selection. */
+  .solid-zoom-choice[data-amount]::after {
+    content:"";position:absolute;inset-inline-start:10%;bottom:.3rem;
+    block-size:2px;inline-size:calc(.8 * var(--solid-zoom-amount));
+    background:var(--solid-muted);opacity:.55;border-radius:var(--solid-radius);
+  }
+  .solid-zoom-choice[data-amount][aria-current]::after {background:currentColor}
+  .solid-high-contrast .solid-zoom-choice[data-amount]::after {
+    background:currentColor;opacity:1;block-size:3px;
+  }
+  @media (prefers-contrast:more), (forced-colors:active) {
+    .solid-zoom-choice[data-amount]::after {
+      background:currentColor;opacity:1;block-size:3px;forced-color-adjust:none;
+    }
+  }
+  .solid-zoom-outline .solid-zoom-choice {inline-size:100%;justify-content:start;text-align:start}
+  .solid-zoom-outline .solid-zoom-part {
+    margin:.5rem .3rem .2rem;color:var(--solid-muted);
+    font:600 .78rem/1.5 var(--solid-font);letter-spacing:.04em;text-transform:uppercase;
+  }
+  .solid-semantic-zoom :where(.solid-zoom-bar,.solid-zoom-panel) button[aria-current] {background:var(--solid-accent);color:var(--solid-on-accent)}
+  .solid-semantic-zoom :where(.solid-zoom-bar,.solid-zoom-panel) button:enabled:hover {box-shadow:inset 0 0 0 1px currentColor}
+  .solid-semantic-zoom :is(button,.solid-zoom-list):focus-visible {
+    outline:2px solid var(--solid-accent-text);outline-offset:1px;
+  }
+  .solid-semantic-zoom .solid-zoom-list:focus-visible {outline-offset:-2px}
+  @media (forced-colors:active) {
+    .solid-semantic-zoom :where(.solid-zoom-bar,.solid-zoom-panel) button[aria-current] {border:3px double Highlight}
+    .solid-semantic-zoom :where(.solid-zoom-bar,.solid-zoom-panel) button:disabled {color:GrayText;opacity:1}
+  }
+}
+
+@layer component {
+  .solid-zoom-choice.solid-zoom-extra {grid-column:1/-1}
+  .solid-zoom-list > section[hidden],.solid-semantic-zoom[hidden] {display:none}
+  .solid-zoom-ready .solid-zoom-list > section:not([hidden]):not(:has(~ section:not([hidden]))) {min-block-size:100%}
+  .solid-zoom-ready .solid-zoom-list > section:not([hidden]) ~ section:not([hidden]) {margin-block-start:2.9rem}
+  /* Use the existing app scroller. The overview travels with its sticky heading. */
+  .solid-semantic-zoom.solid-zoom-page {
+    overflow:visible;isolation:auto;box-shadow:none;background:none;border:0;
+    --zoom-paper:var(--solid-surface);
+  }
+  .solid-zoom-page .solid-zoom-list {
+    overflow:clip;block-size:auto;padding-inline:0;
+  }
+  .solid-zoom-page .solid-zoom-bar {
+    position:sticky;inset-block-start:var(--solid-sticky-top);z-index:2;
+    padding:.3rem 0;background:var(--solid-surface);
+  }
+  .solid-zoom-page .solid-zoom-open {flex:0 1 auto;min-inline-size:4rem;gap:1.15rem}
+  .solid-zoom-page .solid-zoom-panel {
+    inset:100% auto auto 0;
+    inline-size:min(100%,22rem);
+    max-block-size:min(23rem,calc(100cqb - var(--solid-sticky-top) - 4rem));
+  }
+  .solid-zoom-page .solid-zoom-list > section:not([hidden]):not(:has(~ section:not([hidden]))) {
+    min-block-size:calc(100cqb - var(--solid-sticky-top) - var(--solid-zoom-bar-height,3rem) + 1px);
+  }
+  .solid-zoom-page .solid-zoom-panel:dir(rtl) {inset-inline:0 auto}
+  .solid-zoom-page .solid-row {scroll-margin-block-start:calc(var(--solid-sticky-top) + 3.5rem)}
+}
+
+@layer component {
+  .solid-semantic-zoom {box-shadow:0 1px 3px #162b450c;border-radius:.9rem}
+  .solid-zoom-bar {background:var(--solid-chrome)}
+  .solid-semantic-zoom .solid-zoom-open {
+    font-weight:600;box-shadow:var(--solid-elevation);color:var(--solid-accent-text);
+    border-color:var(--solid-divider);background:var(--solid-glaze),var(--zoom-paper);
+  }
+  .solid-zoom-panel {
+    background:var(--solid-frost);backdrop-filter:var(--solid-blur);border-radius:.7rem;
+    box-shadow:0 5px 19px #071c3b25,0 1px 3px #071c3b1a;
+  }
+  .solid-zoom-grid .solid-zoom-choice {
+    color:var(--solid-accent-text);background:var(--zoom-paper);border-color:var(--solid-divider);
+  }
+  .solid-zoom-grid .solid-zoom-choice:disabled {background:transparent;border-color:transparent}
+  .solid-semantic-zoom .solid-zoom-choice[aria-current] {background:var(--solid-accent);color:var(--solid-on-accent)}
+}
+
+@layer component {
+  .solid-semantic-zoom,.solid-zoom-panel {border-radius:1.15rem;box-shadow:none}
+  .solid-zoom-bar {background:var(--solid-pane)}
+  .solid-zoom-page .solid-zoom-bar {background:var(--pearl-bar);backdrop-filter:var(--solid-blur);border-block-end:0}
+  .solid-semantic-zoom .solid-zoom-open,.solid-zoom-grid .solid-zoom-choice {
+    border-color:transparent;box-shadow:none;border-radius:var(--solid-radius);
+    background:var(--solid-control-surface);color:var(--solid-accent-text)
+  }
+  .solid-semantic-zoom .solid-zoom-open {background:var(--solid-pane);font-weight:650}
+  .solid-semantic-zoom .solid-zoom-back:enabled {color:var(--solid-accent-text)}
+  .solid-zoom-page .solid-zoom-list > section > :first-child {padding-inline-start:1rem;color:var(--solid-muted);font-size:.89rem}
+  .solid-zoom-panel {
+    background:var(--solid-pane);box-shadow:var(--solid-popup-elevation);transform-origin:12% 0;
+    animation:pearl-expand var(--solid-duration) var(--solid-ease);
+  }
+  .solid-zoom-panel:dir(rtl) {transform-origin:88% 0}
+  @keyframes pearl-expand {from {transform:translateY(-.7rem) scale(.8);opacity:0}}
+}
+
+@layer component {
+  /* A list and its detail. More in docs/list-detail.md. */
+  .solid-list-detail {
+    container: solid-list-detail / inline-size;
+    display: flex;
+    gap: var(--solid-gap);
+    max-block-size: var(--solid-list-detail-height, 100dvh);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .solid-list-detail { scroll-behavior: smooth; }
+  }
+  .solid-master, .solid-detail, .solid-detail-empty {
+    box-sizing: border-box;
+    flex: 0 0 100%;
+    min-inline-size: 0;
+    margin: 0;
+    /* Room for focus outlines at the sides of the scrolling pane. No block
+     * padding, so sticky content meets the top edge exactly. */
+    padding-inline: 0.25rem;
+    overflow-y: auto;
+    scroll-snap-align: start;
+  }
+  .solid-detail { display: none; }
+  /* A row can also link to something inside a detail, such as one entry in
+   * a longer document; that detail shows, scrolled to it. Embedded views and
+   * dialogs can show a detail with data-solid-current instead of :target. */
+  .solid-detail:is(:target, :has(:target), [data-solid-current]) {
+    display: block;
+    animation: solid-enter var(--solid-duration) var(--solid-ease);
+  }
+  /* The detail takes focus so reading continues there, but it is not a control
+   * and Tab cannot reach it, so it shows no focus outline. */
+  .solid-detail:focus {
+    outline: none;
+  }
+  .solid-detail-empty { color: var(--solid-muted); }
+  .solid-list-detail:has(> .solid-detail:target, > .solid-detail :target, > .solid-detail[data-solid-current]) > .solid-detail-empty { display: none; }
+
+  /* Inside .solid-app-scroll the app scrolls the list and, on a narrow
+   * layout, the strip. More in docs/list-detail.md. */
+  .solid-list-detail-page {
+    overflow: visible;
+    max-block-size: none;
+    scroll-snap-type: none;
+  }
+  .solid-list-detail-page > .solid-master,
+  .solid-list-detail-page > .solid-detail,
+  .solid-list-detail-page > .solid-detail-empty {
+    padding-inline: var(--solid-inset);
+  }
+  .solid-list-detail-page > .solid-master {
+    overflow: visible;
+    scroll-margin-block-start: var(--solid-sticky-top);
+  }
+  .solid-list-detail-page > .solid-detail,
+  .solid-list-detail-page > .solid-detail-empty {
+    position: sticky;
+    inset-block-start: var(--solid-sticky-top);
+    align-self: flex-start;
+    max-block-size: calc(100cqb - var(--solid-sticky-top));
+    scroll-margin-block-start: var(--solid-sticky-top);
+  }
+
+  /* Bars per pane. More in docs/list-detail.md. */
+  .solid-list-detail-page > .solid-master:has(> .solid-pane-end) {
+    display: flex;
+    flex-direction: column;
+    /* The app's height less the full header: title, context line and padding. */
+    min-block-size: calc(100cqb - var(--solid-sticky-top) - var(--solid-app-header-start, 1.25rem) - 0.875rem * 1.5);
+  }
+  .solid-list-detail-page > .solid-master > .solid-pane-end {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 2;
+    margin-block-start: auto;
+    margin-inline: calc(-1 * var(--solid-inset));
+  }
+  .solid-list-detail-page > .solid-detail > :is(.solid-command-bar, .solid-actions):first-child {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    margin-inline: calc(-1 * var(--solid-inset));
+    margin-block-end: var(--solid-gap);
+  }
+  /* A detail can end with its own bars too, such as a search for what it
+   * shows: at the bottom of the detail, however short it is. */
+  .solid-list-detail-page > .solid-detail:is(:target, :has(:target), [data-solid-current]):has(> .solid-pane-end) {
+    display: flex;
+    flex-direction: column;
+    min-block-size: calc(100cqb - var(--solid-sticky-top));
+  }
+  .solid-list-detail-page > .solid-detail > .solid-pane-end {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 2;
+    margin-block-start: auto;
+    margin-inline: calc(-1 * var(--solid-inset));
+  }
+  /* A row of buttons covers what scrolls under it, at the pane's own inset. */
+  .solid-list-detail-page > .solid-detail > .solid-actions:first-child {
+    padding: var(--solid-gap) var(--solid-inset);
+    background: var(--solid-surface);
+  }
+
+  /* The app header can head the list instead of the page, so a detail starts
+   * at the top, beside the corner. More in docs/list-detail.md. */
+  .solid-list-detail-page > .solid-master > .solid-app-header {
+    margin-inline: calc(-1 * var(--solid-inset));
+  }
+  .solid-list-detail-page > .solid-master:has(> .solid-app-header) {
+    /* What sticks in the list sticks below its header; the detail, at 0. */
+    --solid-sticky-top: calc(var(--solid-title-size) * 1.05 + var(--solid-app-header-end));
+    scroll-margin-block-start: 0;
+  }
+  .solid-list-detail-page > .solid-master:has(> .solid-app-header):has(> .solid-pane-end) {
+    min-block-size: 100cqb;
+  }
+  .solid-list-detail-page:has(> .solid-master > .solid-app-header) > .solid-detail-empty {
+    padding-block-start: 3.5rem;
+  }
+
+  /* A detail's head, in the order of a page title: a context line, the title,
+   * then views and actions on one line. More in docs/list-detail.md. */
+  .solid-detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem var(--solid-gap);
+    margin-block-end: var(--solid-gap);
+  }
+  .solid-detail-head > * {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin: 0;
+  }
+  /* With the header in the list pane, the corner sits over the top of the
+   * detail: what shares its height keeps clear of it. */
+  .solid-list-detail-page:has(> .solid-master > .solid-app-header) > .solid-detail {
+    --solid-head-beside: calc(var(--solid-corner-inline-size) + var(--solid-gap));
+    --solid-head-band: 3.5rem;
+  }
+  /* The context line, such as who can open it, level with the corner's
+   * account name. It fills the corner's height, so the title below it has
+   * the full width. */
+  .solid-detail-context {
+    display: flex;
+    flex: 0 0 100%;
+    align-items: center;
+    min-block-size: var(--solid-head-band, 0px);
+    max-block-size: 4rem;
+    padding-inline-end: var(--solid-head-beside, 0px);
+    overflow: hidden;
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  /* The title leads: its views are three quarters its size, whatever the
+   * width. A long title ends in an ellipsis, without clipping descenders. */
+  .solid-detail-head {
+    --solid-detail-title-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  }
+  .solid-detail-head > :is(h1, h2, h3, h4, h5, h6) {
+    flex: 1 1 100%;
+    overflow-x: clip;
+    font-size: var(--solid-detail-title-size);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .solid-detail-head > .solid-pivot-headers {
+    flex: 1 1 auto;
+    padding-block: 0;
+  }
+  .solid-detail-head > .solid-pivot-headers > .solid-pivot-header {
+    font-size: calc(var(--solid-detail-title-size) * 0.75);
+  }
+  .solid-detail-head > .solid-actions {
+    flex: none;
+    flex-wrap: nowrap;
+    margin-inline-start: auto;
+  }
+  /* Without views, the actions share the title's line. */
+  .solid-detail-head:not(:has(> .solid-pivot-headers)) > :is(h1, h2, h3, h4, h5, h6) {
+    flex: 1 1 0;
+  }
+  /* With no context line (none, or scrolled away), the title's line is
+   * beside the corner and keeps clear of it: the title itself, or the
+   * actions at its end. */
+  .solid-detail-head:has(> .solid-pivot-headers):not(:has(> .solid-detail-context)) > :is(h1, h2, h3, h4, h5, h6),
+  .solid-detail[data-solid-scrolled] > .solid-detail-head:has(> .solid-pivot-headers) > :is(h1, h2, h3, h4, h5, h6) {
+    padding-inline-end: var(--solid-head-beside, 0px);
+  }
+  .solid-detail-head:not(:has(> .solid-pivot-headers, > .solid-detail-context)) > .solid-actions,
+  .solid-detail[data-solid-scrolled] > .solid-detail-head:not(:has(> .solid-pivot-headers)) > .solid-actions {
+    margin-inline-end: var(--solid-head-beside, 0px);
+  }
+
+  /* The context line scrolls away while the detail's contents scroll (the
+   * script sets data-solid-scrolled). */
+  .solid-detail[data-solid-scrolled] > .solid-detail-head > .solid-detail-context {
+    min-block-size: 0;
+    max-block-size: 0;
+    padding-block: 0;
+    opacity: 0;
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .solid-detail-context {
+      transition: var(--solid-duration) var(--solid-ease);
+      transition-property: min-block-size, max-block-size, padding, opacity, visibility;
+    }
+  }
+
+  /* Actions that don't fit fold into their More menu (the script sets
+   * data-solid-folded), which then shows as a row's ⋮ button and lists
+   * them all. */
+  .solid-detail-head:not([data-solid-folded]) .solid-fold-item,
+  .solid-detail-head[data-solid-folded] > .solid-actions > :not(.solid-menu-scope),
+  .solid-fold-trigger > svg {
+    display: none;
+  }
+  .solid-detail-head[data-solid-folded] .solid-fold-trigger {
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--solid-target);
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--solid-text);
+  }
+  .solid-detail-head[data-solid-folded] .solid-fold-trigger:hover {
+    background: var(--solid-selected);
+  }
+  .solid-detail-head[data-solid-folded] .solid-fold-trigger > svg {
+    display: block;
+  }
+  .solid-detail-head[data-solid-folded] .solid-fold-trigger > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @container solid-list-detail (min-width: 40rem) {
+    .solid-master { flex: 2 1 0; }
+    .solid-detail, .solid-detail-empty { flex: 3 1 0; }
+    /* Beside the list, the corner is over the detail, not the header. */
+    .solid-list-detail-page > .solid-master > .solid-app-header {
+      padding-inline-end: var(--solid-inset);
+    }
+    /* With the list in view, Back only serves the keyboard: it shows once
+     * it has focus. */
+    .solid-detail-back:not(:focus) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      min-inline-size: 0;
+      min-block-size: 0;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* On a phone, a corner with the account name leaves too little room beside
+   * it: the detail's head starts below it. */
+  @media (max-width: 30rem) {
+    :not(.solid-embedded) > .solid-app:not(.solid-embedded):has(> .solid-app-corner > .solid-corner-name) .solid-list-detail-page:has(> .solid-master > .solid-app-header) > .solid-detail {
+      --solid-head-beside: 0px;
+      --solid-head-band: 0px;
+    }
+    :not(.solid-embedded) > .solid-app:not(.solid-embedded):has(> .solid-app-corner > .solid-corner-name) .solid-list-detail-page:has(> .solid-master > .solid-app-header) > .solid-detail > .solid-detail-head {
+      padding-block-start: 3.5rem;
+    }
+  }
+}
+
+@layer component {
+.solid-detail-head {background:var(--solid-frost);backdrop-filter:var(--solid-blur);box-shadow:0 1px var(--solid-divider)}
+.solid-detail-head>.solid-pivot-headers>.solid-pivot-header{font-size:.9375rem}
+.solid-master {background:var(--solid-surface)}
+@media(min-width:48rem){.solid-master {box-shadow:1px 0 var(--solid-divider)}}
+}
+@layer component {
+  @container solid-list-detail (min-width:40rem){
+    .solid-list-detail-page>.solid-master {background:var(--solid-pane)}
+    .solid-list-detail-page>.solid-detail-empty {padding-block-start:2rem;color:var(--solid-muted)}
+    .solid-list-detail-page>.solid-master:has(>.solid-app-header)>.solid-app-header {order:-2}
+    .solid-list-detail-page>.solid-master:has(>.solid-app-header)>.solid-pane-end:has(>.solid-command-bar) {
+      order:-1;position:static;margin-block:0 .4rem
+    }
+  }
+}
+
+@layer component {
+  .solid-list-detail-page > .solid-master {background:var(--solid-surface);padding-block-end:1rem}
+  .solid-list-detail-page > .solid-detail > .solid-actions:first-child {
+    background:var(--pearl-bar);backdrop-filter:var(--solid-blur);padding-block:.3rem;
+  }
+  .solid-list-detail-page > .solid-detail > .solid-actions:first-child > a:first-child {margin-inline-end:auto;padding-inline-start:0}
+  .solid-list-detail-page > .solid-detail > .solid-actions:first-child > a:first-child:not(:has(svg))::before {
+    content:"";width:.6rem;height:.6rem;border:solid currentColor;border-width:0 0 2px 2px;rotate:45deg
+  }
+  .solid-list-detail-page > .solid-detail > .solid-actions:first-child > a:first-child:dir(rtl):not(:has(svg))::before {rotate:-135deg}
+  /* Let the same native horizontal scroll carry both directions. Keep the
+     outgoing detail in its slot until the strip has returned to the list. */
+  @container solid-list-detail (width < 40rem) {
+    .solid-list-detail > .solid-detail:is(:target,:has(:target),[data-solid-current]) {animation:none}
+    .solid-list-detail-page > .solid-detail-empty {display:none}
+    .solid-list-detail-page:not(:has(> .solid-detail:is(:target,:has(:target),[data-solid-current]))) > .solid-detail {
+      transition:display calc(2 * var(--solid-duration)) allow-discrete;
+      pointer-events:none
+    }
+  }
+}
+
+@layer component {
+  /* Side panels beside the main content, such as an outline at the start and
+   * notes at the end. More in docs/side-panel.md. */
+  .solid-sides {
+    container-type: inline-size;
+    position: relative;
+    display: flex;
+    min-block-size: 0;
+  }
+  .solid-sides-main {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: auto;
+  }
+  .solid-side {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: var(--solid-side-size, 16rem);
+    max-inline-size: 60%;
+    min-block-size: 0;
+    background: var(--solid-surface);
+    color: var(--solid-text);
+  }
+  .solid-side[hidden] {
+    display: none;
+  }
+  .solid-side-start {
+    order: -1;
+    border-inline-end: 1px solid var(--solid-divider);
+  }
+  .solid-side-end {
+    order: 1;
+    border-inline-start: 1px solid var(--solid-divider);
+  }
+  .solid-side:focus {
+    outline: none;
+  }
+
+  /* A command that opens a panel shows it is open, like a pressed command. */
+  .solid-command[data-solid-side-toggle][aria-expanded='true'] {
+    color: var(--solid-accent-text);
+    box-shadow: inset 0 -3px var(--solid-accent-text);
+  }
+
+  .solid-side-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--solid-target);
+    padding-inline-start: 1rem;
+  }
+  .solid-side-title {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--solid-font);
+    font-size: 0.875rem;
+    font-weight: var(--solid-semibold);
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .solid-side-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--solid-target);
+    block-size: var(--solid-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .solid-side-close:hover {
+    background: var(--solid-selected);
+  }
+  .solid-side-close > svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .solid-side-content {
+    flex: 1;
+    min-block-size: 0;
+    padding: 0 1rem 1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* A list of links in a panel, such as an outline or sections; the current
+   * one (aria-current) is marked with an accent line. */
+  .solid-side-links {
+    margin: 0 -1rem;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-side-links li {
+    margin: 0;
+  }
+  .solid-side-links a,
+  .solid-side-links a:is(:link, :visited) {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--solid-target);
+    padding-inline: 1rem;
+    color: var(--solid-text);
+    text-decoration: none;
+  }
+  .solid-side-links a:hover {
+    background: var(--solid-selected);
+  }
+  .solid-side-links a:focus-visible {
+    outline-offset: -3px;
+  }
+  .solid-side-links a[aria-current]:not([aria-current='false']) {
+    box-shadow: inset 4px 0 var(--solid-accent);
+    font-weight: var(--solid-semibold);
+  }
+  .solid-side-links a[aria-current]:not([aria-current='false']):dir(rtl) {
+    box-shadow: inset -4px 0 var(--solid-accent);
+  }
+  /* Nested entries step in. */
+  .solid-side-links ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-side-links ul a {
+    padding-inline-start: 2rem;
+  }
+
+  /* The resize handle along the inner edge: a wide target with an accent line
+   * that shows on hover, keyboard focus and while dragging. */
+  .solid-side-handle {
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    inline-size: 12px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .solid-side-start > .solid-side-handle {
+    inset-inline-end: -7px;
+  }
+  .solid-side-end > .solid-side-handle {
+    inset-inline-start: -7px;
+  }
+  .solid-side-handle::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(50% - 2px);
+    inline-size: 4px;
+    background: var(--solid-accent);
+    opacity: 0;
+    transition: opacity var(--solid-duration) var(--solid-ease);
+  }
+  .solid-side-handle:is(:hover, :focus-visible, [data-solid-dragging])::after {
+    opacity: 1;
+  }
+  .solid-side-handle:focus-visible {
+    outline: none;
+  }
+  .solid-sides:has([data-solid-dragging]) {
+    cursor: col-resize;
+    user-select: none;
+  }
+
+  /* Narrow. More in docs/side-panel.md. */
+  @container (max-width: 40rem) {
+    .solid-side {
+      position: absolute;
+      inset-block: 0;
+      /* Over the main side's sticky app header (z-index 3). */
+      z-index: 4;
+      inline-size: min(20rem, 85%);
+      max-inline-size: none;
+      animation: solid-side-in var(--solid-duration) var(--solid-ease);
+    }
+    .solid-side-start {
+      --solid-side-from: -2rem;
+      inset-inline-start: 0;
+    }
+    .solid-side-end {
+      --solid-side-from: 2rem;
+      inset-inline-end: 0;
+    }
+    .solid-side:dir(rtl) {
+      --solid-side-flip: -1;
+    }
+    .solid-side-handle {
+      display: none;
+    }
+  }
+  .solid-sides::before {
+    content: none;
+  }
+  @container (max-width: 40rem) {
+    .solid-sides:has(> .solid-side:not([hidden]))::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background: light-dark(rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.6));
+      animation: solid-side-dim var(--solid-duration) var(--solid-ease);
+    }
+  }
+  @keyframes solid-side-in {
+    from {
+      opacity: 0;
+      translate: calc(var(--solid-side-from, 0) * var(--solid-side-flip, 1)) 0;
+    }
+  }
+  @keyframes solid-side-dim {
+    from { opacity: 0; }
+  }
+  @media (forced-colors: active) {
+    .solid-side-handle::after { background: Highlight; }
+  }
+}
+
+@layer component {
+.solid-side {border-radius:var(--solid-radius);}
+}
+
+@layer component {
+  /* App shell. More in docs/app.md. */
+  .solid-app {
+    --solid-app-header-start: 1.25rem;
+    /* The title's descenders reach about 0.11em below its line box; 2px more
+     * keeps them clear of what scrolls under the stuck header. */
+    --solid-app-header-end: calc(var(--solid-title-size) * 0.11 + 2px);
+    /* The corner's width, for what sits beside it rather than below it. The
+     * script measures it; this leaves room for a marker alone. */
+    --solid-corner-inline-size: 5rem;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    block-size: var(--solid-app-height, 100dvh);
+    margin: 0;
+    overflow: hidden;
+  }
+  .solid-app > :not(.solid-app-scroll, .solid-view) {
+    flex: none;
+  }
+  .solid-app > .solid-view {
+    flex: 1;
+    min-block-size: 0;
+  }
+  .solid-app-fit {
+    block-size: auto;
+    max-block-size: var(--solid-app-max-height, 100dvh);
+  }
+  /* Plain content in the scrolling area, aligned with the header. */
+  .solid-app-content {
+    padding-inline: var(--solid-inset);
+    padding-block: var(--solid-gap) var(--solid-inset);
+  }
+
+  /* One scroller for both axes, so sticky content works while scrolling down
+   * and while swiping a list-detail strip. More in docs/app.md. */
+  .solid-app-scroll {
+    container-type: size;
+    /* --solid-sticky-top stays 0 unless an app header sticks in here. */
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: x mandatory;
+  }
+  /* A frame sized to its content cannot contain its own size. */
+  .solid-app-fit > .solid-app-scroll {
+    flex: 0 1 auto;
+    container-type: normal;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .solid-app-scroll { scroll-behavior: smooth; }
+  }
+
+  .solid-app-scroll:has(> .solid-app-header) {
+    /* The title's line box (see .solid-title) plus the header's end padding. */
+    --solid-sticky-top: calc(var(--solid-title-size) * 1.05 + var(--solid-app-header-end));
+  }
+  .solid-app-header {
+    position: sticky;
+    /* Scroll away the top padding and the context line (.solid-context:
+     * 0.875rem at line-height 1.5); keep the title. */
+    inset-block-start: calc(-1 * (var(--solid-app-header-start) + 0.875rem * 1.5));
+    /* Stay in place while a list-detail strip scrolls sideways. */
+    inset-inline-start: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    padding-block: var(--solid-app-header-start) var(--solid-app-header-end);
+    /* Leave room on the right for the corner. */
+    padding-inline: var(--solid-inset) 5rem;
+    background: var(--solid-surface);
+  }
+
+  /* A search field for the list above it, kept at the bottom. Point the input's
+   * aria-controls at the list it filters. */
+  .solid-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem var(--solid-inset);
+    background: var(--solid-surface);
+  }
+  .solid-search-bar > .solid-search {
+    flex: 1 1 12rem;
+    max-inline-size: 24rem;
+  }
+
+  /* Stack icons on compact screens. Wide viewports use the row layout below. */
+  .solid-app-bar {
+    --solid-command-flow: column;
+    --solid-command-size: 0.75rem;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  /* Global controls in the top-right corner. More in docs/app.md. */
+  .solid-app-corner {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    block-size: 3.5rem;
+    padding-inline: 1.25rem 0.5rem;
+    background: var(--solid-close-surface);
+  }
+  /* Inside a frame (a dialog), the corner belongs to the frame, not the viewport. */
+  .solid-app > .solid-app-corner {
+    position: absolute;
+  }
+  /* Without the script: room for the longest name, status and marker. An
+   * embedded app hides its corner (below). */
+  :not(.solid-embedded) > .solid-app:not(.solid-embedded):has(> .solid-app-corner > .solid-corner-name) {
+    --solid-corner-inline-size: calc(min(12rem, 30vw) + 9rem);
+  }
+  /* With a marker button (solid-corner-marker), usually the account menu,
+   * only that button sits on the slanted surface. More in docs/app.md. */
+  .solid-app-corner:has(.solid-corner-marker) {
+    padding: 0;
+    background: transparent;
+    clip-path: none;
+  }
+  /* A lone button, such as a dialog's close button, is the slanted surface
+   * itself, so pointing at it darkens the whole shape, as on the marker.
+   * More in docs/app.md. */
+  .solid-app-corner > form {
+    display: contents;
+  }
+  .solid-app-corner:has(> .solid-corner-button:only-child, > form:only-child > .solid-corner-button:only-child) {
+    padding: 0;
+    background: transparent;
+    clip-path: none;
+  }
+  .solid-corner-button {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--solid-target);
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .solid-corner-button:hover {
+    background: var(--solid-selected);
+  }
+  /* The account name, as a button that opens the profile. Long names end in
+   * an ellipsis. */
+  .solid-corner-name {
+    display: block;
+    box-sizing: border-box;
+    max-inline-size: min(12rem, 30vw);
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0 0.5rem;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    font-size: 0.9375rem;
+    line-height: var(--solid-target);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .solid-corner-name:hover {
+    background: var(--solid-selected);
+  }
+  /* After the corner button rules, which it overrides. */
+  .solid-corner-marker,
+  :is(.solid-app-corner > .solid-corner-button, .solid-app-corner > form:only-child > .solid-corner-button):only-child {
+    box-sizing: border-box;
+    min-block-size: var(--solid-target);
+    margin-inline-start: .25rem;
+    padding-inline: .5rem;
+    background: var(--solid-close-surface);
+  }
+  :is(.solid-app-corner > .solid-corner-button, .solid-app-corner > form:only-child > .solid-corner-button):only-child {
+    margin-inline-start: 0;
+  }
+  .solid-corner-marker:is(:hover, [aria-expanded='true']),
+  :is(.solid-app-corner > .solid-corner-button, .solid-app-corner > form:only-child > .solid-corner-button):only-child:hover {
+    background: color-mix(in srgb, var(--solid-close-surface) 80%, var(--solid-text));
+  }
+  .solid-corner-button:focus-visible,
+  .solid-corner-name:focus-visible {
+    outline-offset: -3px;
+  }
+  @media (forced-colors: active) {
+    .solid-app-corner { border: 1px solid CanvasText; }
+  }
+  /* Embedded. More in docs/app.md. */
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) {
+    --solid-corner-inline-size: 0px;
+  }
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-corner {
+    display: none;
+  }
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll > .solid-app-header,
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll > .solid-list-detail-page > .solid-master > .solid-app-header {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll {
+    --solid-sticky-top: 0px;
+  }
+  /* On a phone, a corner with the account name is too wide to sit beside the
+   * header's context line, so the header starts below it. */
+  @media (max-width: 30rem) {
+    .solid-app:has(> .solid-app-corner > .solid-corner-name) {
+      --solid-app-header-start: 3.75rem;
+    }
+  }
+
+  /* Low screens. More in docs/app.md. */
+  @media (max-height: 30rem) and (min-aspect-ratio: 1/1) {
+    .solid-app {
+      --solid-title-size: 2rem;
+      --solid-app-header-start: 0.5rem;
+    }
+    .solid-app:has(> .solid-app-bar) {
+      padding-inline-end: 4.5rem;
+    }
+    .solid-app > .solid-app-bar {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      box-sizing: border-box;
+      inline-size: 4.5rem;
+      flex-direction: column;
+      /* Start below the corner. */
+      padding: 3.5rem 0 0.25rem;
+      overflow-y: auto;
+    }
+    .solid-app > .solid-app-bar > .solid-menu-scope {
+      margin-inline-start: 0;
+      margin-block-start: auto;
+    }
+    .solid-search-bar {
+      padding-block: 0.25rem;
+    }
+  }
+}
+
+@layer component {
+.solid-app {--solid-app-header-start:.75rem;--solid-app-header-end:.7rem}
+.solid-app-header,.solid-app-corner, .solid-search-bar {
+ background:var(--solid-frost);backdrop-filter:var(--solid-blur);box-shadow:0 1px var(--solid-divider)
+}
+.solid-app-corner,.solid-app-corner:dir(rtl) {
+ clip-path:none;block-size:2.875rem;padding:.25rem .4rem;border-end-start-radius:.8rem;
+ box-shadow:0 0 0 1px var(--solid-divider)
+}
+.solid-corner-button, .solid-corner-name {border-radius:var(--solid-radius);font-size:.875rem}
+.solid-corner-button:hover,.solid-corner-name:hover{background:var(--solid-selected)}
+.solid-corner-button .solid-close-icon{inline-size:1.2rem;block-size:1.2rem}
+.solid-app-bar {--solid-command-size:.875rem}
+@media(min-width:48rem){
+ .solid-app-bar {--solid-command-flow:row;--solid-command-size:.9375rem}
+ body.solid-app:not(:is(.solid-embedded *, .solid-app-fit)) > .solid-command-bar.solid-app-bar {
+   order:-2;min-height:3rem;padding-inline-end:calc(var(--solid-corner-inline-size) + 1rem)
+ }
+ body.solid-app > .solid-search-bar {order:-1}
+}
+}
+@layer component {
+  .solid-app > .solid-app-corner:has(.solid-corner-marker) {
+    padding:.3rem .4rem;background:var(--solid-frost);box-sizing:border-box
+  }
+  .solid-corner-marker {background:transparent}
+  .solid-app-header>.solid-title:first-letter {text-transform:uppercase}
+  .solid-app-header>.solid-context {font-size:.8125rem;line-height:1.3125rem}
+  @media(max-width:40rem) {
+    .solid-app-scroll:has(>.solid-list-detail-page) {scrollbar-width:none}
+  }
+}
+
+@layer component {
+  @media (max-width:26rem) {
+    .solid-app:has(.solid-zoom-page) > .solid-app-corner:has(.solid-menu [commandfor="profile-dialog"]) > .solid-corner-name {display:none}
+  }
+}
+
+@layer component {
+  /* Let the context scroll away. The compact title occupies the same sticky
+     strip throughout, so a group jump never changes the scroll geometry. */
+  .solid-app-header,.solid-search-bar {box-shadow:none;background:var(--pearl-bar)}
+  .solid-app-corner,.solid-app-corner:dir(rtl),.solid-app > .solid-app-corner:has(.solid-corner-marker) {
+    background:var(--pearl-bar);color:var(--solid-accent-text);box-shadow:none;border:0
+  }
+  .solid-corner-button,.solid-corner-name {color:var(--solid-accent-text)}
+  .solid-app-header>.solid-context {font-weight:500;letter-spacing:0;text-transform:none}
+  .solid-app-header>.solid-context::first-letter {text-transform:uppercase}
+  :where(body.solid-app:not(.solid-embedded)) > .solid-app-scroll:has(> .solid-app-header > .solid-context + .solid-title) {
+    --solid-sticky-top:3rem;
+    --pearl-context:2.4rem;
+    > .solid-app-header {
+      padding-block:0;inset-block-start:calc(-1 * var(--pearl-context));
+      padding-inline-end:var(--solid-inset);
+    }
+    > .solid-app-header > .solid-context {
+      box-sizing:border-box;block-size:var(--pearl-context);padding-block-start:.95rem;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    > .solid-app-header > .solid-title {
+      line-height:3rem;font-size:clamp(1.65rem,8vw,2.05rem);
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    @media (max-width:47.99rem) {
+      > .solid-app-header > :is(.solid-title,.solid-context) {
+        padding-inline-end:var(--solid-corner-inline-size);
+      }
+    }
+    @supports (animation-timeline:scroll()) {
+      @media (prefers-reduced-motion:no-preference) {
+        > .solid-app-header > .solid-title {
+          animation:pearl-compact-title linear both;
+          animation-timeline:scroll(nearest block);
+          animation-range:0px var(--pearl-context);
+        }
+      }
+    }
+  }
+  @keyframes pearl-compact-title {
+    from {font-size:clamp(1.65rem,8vw,2.05rem);font-weight:750;letter-spacing:-.04em}
+    to {font-size:1.13rem;font-weight:640;letter-spacing:-.018em}
+  }
+  .solid-reduce-motion .solid-app-scroll > .solid-app-header > .solid-title {animation:none!important}
+  @media(max-width:47.99rem) {
+    body.solid-app:has(> .solid-app-scroll > .solid-app-header) > .solid-app-corner > .solid-corner-name {display:none}
+  }
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll:has(> .solid-app-header) {--solid-sticky-top:0px}
+}
+
+@layer component {
+  /* An embedded view. More in docs/view.md. */
+  .solid-view {
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-block-size: 12rem;
+    background: var(--solid-surface);
+  }
+  .solid-view > * {
+    grid-area: 1 / 1;
+  }
+  .solid-view:focus {
+    outline: none;
+  }
+  .solid-view-frame {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+    transition:
+      opacity var(--solid-duration) var(--solid-ease),
+      visibility var(--solid-duration);
+  }
+  .solid-view:is([data-solid-view='loading'], [data-solid-view='failed'], [data-solid-view='blocked']) > .solid-view-frame {
+    opacity: 0;
+    visibility: hidden;
+    transition: none;
+  }
+
+  /* Loading: the dots along the top edge, the status below them. */
+  .solid-view-loading {
+    align-self: start;
+    display: grid;
+    gap: 0.75rem;
+    pointer-events: none;
+    transition:
+      opacity var(--solid-duration-exit) var(--solid-ease-exit),
+      visibility var(--solid-duration-exit);
+  }
+  .solid-view-loading > :not(.solid-progress) {
+    margin: 0;
+    padding-inline: var(--solid-inset);
+  }
+  .solid-view:not([data-solid-view='loading']) > .solid-view-loading {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* Failed (with try again) and blocked (not shared with you) take the
+   * frame's place. */
+  .solid-view > :is(.solid-view-failed, .solid-view-blocked) {
+    align-self: start;
+    margin: var(--solid-inset);
+  }
+  .solid-view:not([data-solid-view='failed']) > .solid-view-failed,
+  .solid-view:not([data-solid-view='blocked']) > .solid-view-blocked {
+    display: none;
+  }
+}
+
+@layer component {
+  /* Another app's embed, the host's side: the frame and its loading, failed
+   * and blocked states. Markup and use: docs/embed.md. */
+  .solid-embed-frame {
+    container: solid-embed-frame / size;
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    background: var(--solid-embed-fill, var(--solid-accent));
+    color: var(--solid-embed-on-fill, var(--solid-on-accent));
+  }
+  .solid-embed-iframe {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+    transition: opacity var(--solid-duration) var(--solid-ease);
+  }
+  .solid-embed-frame:not([data-state='ready']) > .solid-embed-iframe {
+    opacity: 0;
+    visibility: hidden;
+    transition: none;
+  }
+  .solid-embed-frame[data-state='ready'] > .solid-embed-state {
+    display: none;
+  }
+
+  .solid-embed-state {
+    box-sizing: border-box;
+    position: relative;
+    display: grid;
+    grid-template: 'icon' minmax(0, 1fr) 'text' auto 'actions' auto 'label' auto / minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.75rem;
+    overflow: hidden;
+  }
+  .solid-embed-state > .solid-progress {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+  .solid-embed-state-icon {
+    grid-area: icon;
+    display: grid;
+    place-items: center;
+    min-block-size: 0;
+  }
+  .solid-embed-state-icon > svg {
+    inline-size: min(3rem, 40cqmin);
+    block-size: min(3rem, 40cqmin);
+    opacity: 0.85;
+  }
+  /* What went wrong leads; the icon moves to the start. */
+  .solid-embed-frame:is([data-state='failed'], [data-state='blocked']) .solid-embed-state-icon {
+    place-items: start;
+  }
+  .solid-embed-frame:is([data-state='failed'], [data-state='blocked']) .solid-embed-state-icon > svg {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+  .solid-embed-state-text {
+    grid-area: text;
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+  }
+  .solid-embed-state-title {
+    font-size: 1.125rem;
+    line-height: 1.2;
+  }
+  .solid-embed-state-note {
+    font-size: 0.875rem;
+    opacity: 0.85;
+  }
+  .solid-embed-state-actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+  .solid-embed-state-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: var(--solid-target);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9375rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .solid-embed-state-action > svg {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+  .solid-embed-state-action:hover > span {
+    text-decoration: underline;
+  }
+  .solid-embed-state-action:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .solid-embed-state-label {
+    grid-area: label;
+    overflow: hidden;
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Tight boxes: the label goes first, then opening the app and why it
+   * failed. Where a file is and whom to ask stays while it fits. */
+  @container solid-embed-frame (max-height: 12rem) {
+    .solid-embed-frame:is([data-state='failed'], [data-state='blocked']) .solid-embed-state-label {
+      display: none;
+    }
+  }
+  @container solid-embed-frame (max-width: 16rem) {
+    .solid-embed-frame[data-state='failed'] .solid-embed-state-note,
+    .solid-embed-state-open {
+      display: none;
+    }
+    .solid-embed-state-title {
+      font-size: 1rem;
+    }
+  }
+
+  /* One cell: the icon only; failed is a single try again button. */
+  @container solid-embed-frame (max-width: 7.5rem) {
+    .solid-embed-state {
+      grid-template: 'icon' minmax(0, 1fr) / minmax(0, 1fr);
+      padding: 0.5rem;
+    }
+    .solid-embed-state :is(.solid-embed-state-text, .solid-embed-state-label) {
+      display: none;
+    }
+    .solid-embed-frame:is([data-state='failed'], [data-state='blocked']) .solid-embed-state-icon {
+      place-items: center;
+    }
+    .solid-embed-frame[data-state='failed'] .solid-embed-state-icon {
+      display: none;
+    }
+    .solid-embed-state-actions {
+      grid-area: icon;
+      justify-content: center;
+      align-items: center;
+    }
+    .solid-embed-state-action > span {
+      display: none;
+    }
+    .solid-embed-state-action > svg {
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+    }
+  }
+
+  /* Low and wide: one line, the label at the end. */
+  @container solid-embed-frame (min-width: 7.5rem) and (max-height: 7.5rem) {
+    .solid-embed-state {
+      grid-template: 'icon text actions label' minmax(0, 1fr) / auto minmax(0, 1fr) auto auto;
+      align-items: center;
+      column-gap: 1rem;
+    }
+    .solid-embed-frame .solid-embed-state-icon {
+      place-items: center;
+    }
+    .solid-embed-state-icon > svg {
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+    }
+    .solid-embed-state-label {
+      align-self: end;
+    }
+    .solid-embed-frame:not([data-state='loading']) .solid-embed-state-label {
+      display: none;
+    }
+  }
+
+  /* Sizes: as high as one, two or four rows of the launcher's square cells. */
+  .solid-embed-box {
+    --solid-embed-cell: 5.5rem;
+    --solid-embed-gap: 0.75rem;
+    display: grid;
+    block-size: var(--solid-embed-cell);
+  }
+  .solid-embed-box:is([data-size='medium'], [data-size='wide']) {
+    block-size: calc(2 * var(--solid-embed-cell) + var(--solid-embed-gap));
+  }
+  .solid-embed-box[data-size='large'] {
+    block-size: calc(4 * var(--solid-embed-cell) + 3 * var(--solid-embed-gap));
+  }
+
+  /* A slot under a value, with a choice of app where several fit. */
+  .solid-embed-slot {
+    display: grid;
+    gap: 0.375rem;
+    max-inline-size: 36rem;
+    margin-block: 0.5rem 0.25rem;
+  }
+  .solid-embed-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+  }
+  .solid-embed-choice {
+    min-block-size: 1.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--solid-muted);
+    font: inherit;
+    font-size: 0.9375rem;
+    text-transform: none;
+    cursor: pointer;
+  }
+  .solid-embed-choice:hover {
+    color: var(--solid-text);
+  }
+  .solid-embed-choice[aria-pressed='true'] {
+    color: var(--solid-text);
+    box-shadow: inset 0 -2px var(--solid-accent-text);
+  }
+  .solid-embed-choice:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  @media (pointer: coarse) {
+    .solid-embed-choice {
+      min-block-size: var(--solid-target);
+    }
+  }
+  @media (forced-colors: active) {
+    .solid-embed-choice[aria-pressed='true'] {
+      box-shadow: none;
+      text-decoration: underline 2px;
+      text-underline-offset: 0.25em;
+    }
+  }
+}
+
+@layer component {
+.solid-embed-box {border-radius:var(--solid-radius);}
+}
+
+@layer component {
+  .solid-embed-frame {border-radius:.8rem;box-shadow:var(--solid-elevation)}
+  .solid-embed-state {background-image:linear-gradient(153deg,#ffffff1b,transparent)}
+}
+
+@layer component {
+  /* Progress. More in docs/progress.md. */
+  .solid-progress {
+    container-type: inline-size;
+    position: relative;
+    display: block;
+    block-size: 4px;
+    overflow: hidden;
+    color: var(--solid-accent-text);
+  }
+  .solid-progress:dir(rtl) {
+    scale: -1 1;
+  }
+  .solid-progress-dot {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: 4px;
+    block-size: 4px;
+    background: currentColor;
+    opacity: 0;
+    animation: solid-progress-dot 3.5s infinite;
+    animation-delay: calc(var(--solid-dot, 0) * 0.12s);
+  }
+  .solid-progress-dot:nth-child(2) { --solid-dot: 1; }
+  .solid-progress-dot:nth-child(3) { --solid-dot: 2; }
+  .solid-progress-dot:nth-child(4) { --solid-dot: 3; }
+  .solid-progress-dot:nth-child(5) { --solid-dot: 4; }
+  @keyframes solid-progress-dot {
+    0% { translate: 0; opacity: 1; animation-timing-function: var(--solid-ease); }
+    30% { translate: 40cqi; animation-timing-function: linear; }
+    55% { translate: 60cqi; animation-timing-function: var(--solid-ease-exit); }
+    85% { translate: 100cqi; opacity: 1; }
+    86%, 100% { translate: 100cqi; opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Hold the dots in the middle and let them pulse instead of run. */
+    .solid-progress-dot {
+      translate: calc(50cqi + (var(--solid-dot, 0) - 2) * 12px);
+      animation: solid-progress-pulse 2s infinite alternate;
+      animation-delay: calc(var(--solid-dot, 0) * 0.2s);
+    }
+  }
+  @keyframes solid-progress-pulse {
+    from { opacity: 0.25; }
+    to { opacity: 1; }
+  }
+
+  .solid-progress-bar {
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    block-size: 4px;
+    margin: 0;
+    border: 0;
+    background: var(--solid-chrome);
+    color: var(--solid-accent-text);
+  }
+  .solid-progress-bar::-webkit-progress-bar {
+    background: var(--solid-chrome);
+  }
+  .solid-progress-bar::-webkit-progress-value {
+    background: var(--solid-accent-text);
+    transition: inline-size var(--solid-duration) var(--solid-ease);
+  }
+  .solid-progress-bar::-moz-progress-bar {
+    background: var(--solid-accent-text);
+  }
+  /* How far one item has come, such as a file being sent, under its row's
+   * note. A row that is not a link or button yet doesn't react to the
+   * pointer. More in docs/progress.md. */
+  .solid-row > .solid-row-progress {
+    grid-column: -2;
+    max-inline-size: 20rem;
+    margin-block: 0.375rem 0.125rem;
+  }
+  .solid-row:not(a, button):has(> .solid-row-progress, > .solid-row-note > .solid-sync-failed) {
+    background: transparent;
+    cursor: default;
+    scale: none;
+  }
+  @media (forced-colors: active) {
+    .solid-progress-dot { background: CanvasText; }
+    .solid-progress-bar { border: 1px solid CanvasText; }
+  }
+}
+
+@layer component {
+.solid-progress-bar{border-radius:1rem;overflow:hidden}.solid-progress-dot {border-radius:50%}
+}
+
+@layer component {
+  /* A toast. More in docs/toast.md. */
+  .solid-toasts {
+    position: fixed;
+    inset: var(--solid-toast-top, 4rem) auto auto;
+    inset-inline-end: 1rem;
+    inline-size: min(26rem, var(--solid-toast-available-width, calc(100vw - 2rem)));
+    block-size: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .solid-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    padding: 0.5rem 0.25rem 0.5rem 0.75rem;
+    border-inline-start: 4px solid var(--solid-accent-text);
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    box-shadow: var(--solid-popup-elevation);
+    pointer-events: auto;
+    transition-property: opacity, translate;
+    transition-duration: var(--solid-duration);
+    transition-timing-function: var(--solid-ease);
+  }
+  @starting-style {
+    .solid-toast {
+      opacity: 0;
+      translate: 0 -0.5rem;
+    }
+  }
+  .solid-toast[data-solid-closing] {
+    opacity: 0;
+    translate: 0 -0.5rem;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  .solid-toast-body {
+    flex: 1;
+    min-inline-size: 0;
+    align-self: center;
+    overflow-wrap: anywhere;
+  }
+  .solid-toast-title {
+    margin: 0;
+    font-weight: var(--solid-semibold);
+  }
+  .solid-toast-text {
+    margin: 0;
+  }
+  .solid-toast-dismiss {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-inline-size: var(--solid-target);
+    min-block-size: var(--solid-target);
+    margin: -0.25rem 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .solid-toast-dismiss:hover {
+    background: var(--solid-selected);
+  }
+  .solid-toast-dismiss:focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: -3px;
+  }
+  @media (forced-colors: active) {
+    .solid-toast { border: 1px solid CanvasText; border-inline-start-width: 4px; }
+  }
+}
+
+@layer component {
+.solid-toast {border-radius:var(--solid-radius);background:var(--solid-frost);backdrop-filter:var(--solid-blur);box-shadow:var(--solid-popup-elevation);border:1px solid var(--solid-divider)}
+}
+
+@layer component {
+  /* Where a change has got to: an icon and a few words, quiet unless it
+   * needs the reader. Markup, states and wording: docs/sync.md. */
+  .solid-sync {
+    --solid-sync-color: var(--solid-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    color: var(--solid-muted);
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .solid-sync > .solid-sync-icon {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  .solid-sync-icon {
+    color: var(--solid-sync-color);
+  }
+
+  /* Only the states that need the reader take a colour. */
+  .solid-sync-conflict,
+  .solid-sync-signin {
+    --solid-sync-color: var(--solid-warning);
+  }
+  .solid-sync-failed {
+    --solid-sync-color: var(--solid-error);
+  }
+  .solid-sync:is(.solid-sync-conflict, .solid-sync-signin, .solid-sync-failed) {
+    color: var(--solid-text);
+  }
+
+  /* A mark that opens its recovery is a quiet link or button. */
+  :is(a, button).solid-sync {
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  :is(a, button).solid-sync .solid-sync-text {
+    text-decoration: underline;
+    text-decoration-color: var(--solid-sync-color);
+    text-underline-offset: 0.2em;
+  }
+  :is(a, button).solid-sync:hover .solid-sync-text {
+    text-decoration-thickness: 2px;
+  }
+  :is(a, button).solid-sync:focus-visible {
+    outline: var(--solid-stroke) solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+
+  /* While a sync runs the icon fades in and out, by colour rather than
+   * opacity (AGENTS.md, Firefox in iframes). */
+  .solid-sync-busy .solid-sync-icon {
+    animation: solid-sync-busy 1.2s var(--solid-ease) infinite alternate;
+  }
+  @keyframes solid-sync-busy {
+    to { color: color-mix(in oklab, var(--solid-sync-color) 30%, transparent); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .solid-sync-busy .solid-sync-icon { animation: none; }
+  }
+
+  /* Icon only, for rows and lines; the words stay for screen readers. */
+  .solid-sync-compact .solid-sync-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A corner button keeps its own size; a state class colours its icon. */
+  .solid-corner-button:is(.solid-sync-conflict, .solid-sync-signin, .solid-sync-failed) > svg {
+    color: var(--solid-sync-color);
+  }
+
+  @media (forced-colors: active) {
+    .solid-sync-icon { color: CanvasText; }
+    .solid-sync:is(.solid-sync-conflict, .solid-sync-signin, .solid-sync-failed) .solid-sync-icon,
+    .solid-corner-button:is(.solid-sync-conflict, .solid-sync-signin, .solid-sync-failed) > svg {
+      color: Highlight;
+    }
+  }
+}
+
+@layer component {
+  /* An alert. More in docs/alert.md. */
+  .solid-alert {
+    --solid-alert-color: var(--solid-accent-text);
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem 0.75rem;
+    margin: 0;
+    padding: 0.75rem var(--solid-inset) 0.75rem 0.75rem;
+    border-inline-start: 4px solid var(--solid-alert-color);
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+  }
+  .solid-alert-error { --solid-alert-color: var(--solid-error); }
+  .solid-alert-warning { --solid-alert-color: var(--solid-warning); }
+  .solid-alert-success { --solid-alert-color: var(--solid-success); }
+  .solid-alert-icon {
+    flex: none;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    color: var(--solid-alert-color);
+  }
+  .solid-alert-body {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .solid-alert-title {
+    margin: 0;
+    font-weight: var(--solid-semibold);
+  }
+  .solid-alert-text {
+    margin: 0;
+  }
+  .solid-alert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-self: center;
+  }
+  /* Progress dots run along the bottom of an alert about work in progress. */
+  .solid-alert > .solid-progress {
+    flex: 1 0 100%;
+  }
+  /* An alert can take focus (an error summary does) so reading continues
+   * there, but it is not a control and Tab cannot reach it: no focus outline. */
+  .solid-alert:focus {
+    outline: none;
+  }
+
+  /* An error summary. More in docs/alert.md. */
+  .solid-error-summary-list {
+    margin: 0.25rem 0 0;
+    padding-inline-start: 1.25rem;
+  }
+  .solid-error-summary-list > li {
+    margin: 0.125rem 0;
+  }
+  @media (forced-colors: active) {
+    .solid-alert { border: 1px solid CanvasText; border-inline-start-width: 4px; }
+  }
+}
+
+@layer component {
+.solid-alert{border:1px solid color-mix(in srgb,var(--solid-alert-color) 45%,transparent);background:color-mix(in srgb,var(--solid-alert-color) 9%,var(--solid-surface));border-radius:var(--solid-radius)}
+}
+
+@layer component {
+  /* An empty state: what a list or view would show, and how to fill it. A short
+   * lowercase line, an explanation if it helps, and the action that fills it. */
+  .solid-empty {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    padding-block: 1.5rem;
+    color: var(--solid-muted);
+  }
+  .solid-empty-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: var(--solid-light);
+    line-height: 1.25;
+  }
+  .solid-empty-text {
+    max-inline-size: 40ch;
+    margin: 0;
+  }
+  .solid-empty > .solid-button {
+    margin-block-start: 0.5rem;
+  }
+}
+
+@layer component {
+.solid-empty-title{font-size:1.125rem;font-weight:600}
+}
+
+@layer component {
+  /* Flat two-tone panels: the heading on the page surface, controls on chrome. */
+  .solid-panel,
+  .solid-form-dialog {
+    box-sizing: border-box;
+    padding: 0;
+    border: 1px solid var(--solid-divider);
+    border-radius: var(--solid-radius);
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    font: inherit;
+    min-inline-size: 0;
+  }
+  .solid-panel {
+    container-type: inline-size;
+  }
+  .solid-panel-floating {
+    margin: 1rem;
+    box-shadow: var(--solid-elevation);
+  }
+  .solid-panel-docked {
+    margin: 0;
+    border-inline: 0;
+    border-block-end: 0;
+    box-shadow: none;
+  }
+  .solid-panel-header {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    min-block-size: 3.625rem;
+    padding-inline-start: var(--solid-inset);
+    background: var(--solid-surface);
+    border-block-end: 1px solid var(--solid-divider);
+  }
+  .solid-panel-title {
+    align-self: center;
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    margin: 0;
+    padding-block: 0.75rem;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: var(--solid-semibold);
+  }
+  .solid-panel-action {
+    align-self: center;
+  }
+  .solid-panel-content {
+    display: grid;
+    gap: var(--solid-gap);
+    min-inline-size: 0;
+    padding: var(--solid-inset);
+  }
+  .solid-panel-footer {
+    padding: calc(var(--solid-inset) * 0.5)
+      var(--solid-inset);
+    border-block-start: 1px solid var(--solid-divider);
+    background: var(--solid-surface);
+  }
+  .solid-close {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    flex: none;
+    min-inline-size: 3.375rem;
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0.5rem 0.5625rem 0.5rem 1.25rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  /* Sizes The DS Feather icon (ds-icon ds-icon-feather) inside the close button. */
+  .solid-close-icon {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+  /* Clip the decorative background, not the button or its focus indicator. */
+  .solid-close::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--solid-close-surface);
+    clip-path: polygon(0 0, 15px 100%, 100% 100%, 100% 0);
+  }
+  .solid-close:dir(rtl)::before {
+    clip-path: polygon(0 0, 0 100%, calc(100% - 15px) 100%, 100% 0);
+  }
+  .solid-close:hover::before {
+    background: color-mix(in srgb, var(--solid-close-surface) 80%, var(--solid-text));
+  }
+  .solid-close:focus-visible {
+    outline-offset: -3px;
+  }
+  /* A dialog uses the page surface throughout, for header and body alike.
+   * More in docs/panel.md. */
+  .solid-form-dialog {
+    background: var(--solid-surface);
+    inline-size: min(34rem, calc(100% - 2rem));
+    max-inline-size: calc(100% - 2rem);
+    max-block-size: calc(100dvh - 2rem);
+    margin: auto;
+    overflow: auto;
+    /* Scrolling past the dialog's end does not move the page behind it. */
+    overscroll-behavior: contain;
+    box-shadow: var(--solid-elevation);
+    transition-property: opacity, translate;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  /* On a single surface, the header needs no rule between it and the body. */
+  .solid-form-dialog .solid-panel-header {
+    border-block-end: 0;
+  }
+  /* A dialog built from the app frame (solid-app). More in docs/panel.md. */
+  .solid-frame-dialog {
+    --solid-title-size: clamp(2rem, 6vw, 2.75rem);
+    --solid-app-height: min(36rem, calc(100dvh - 2rem));
+    --solid-app-max-height: calc(100dvh - 2rem);
+    overflow: hidden;
+  }
+  /* A wider frame dialog for split-pane views such as preferences. */
+  .solid-dialog-wide {
+    inline-size: min(56rem, calc(100% - 2rem));
+    --solid-app-height: min(44rem, calc(100dvh - 2rem));
+  }
+  /* While a dialog is modal, the page behind it does not scroll, also when
+   * the wheel is used over a dialog with nothing to scroll. More in
+   * docs/panel.md. */
+  :root:has(.solid-form-dialog:modal):not(:has(> body.solid-app)) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  .solid-form-dialog:not([open]) {
+    display: none;
+    opacity: 0;
+    translate: 0 1rem;
+  }
+  .solid-form-dialog[open] {
+    display: block;
+    transition-duration: var(--solid-duration);
+    transition-timing-function: var(--solid-ease);
+  }
+  @starting-style {
+    .solid-form-dialog[open] {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+  }
+  .solid-form-dialog[data-solid-closing] {
+    opacity: 0;
+    translate: 0 1rem;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  /* The backdrop fades with exactly the dialog's timing, so neither lingers. */
+  .solid-form-dialog::backdrop {
+    background: #0009;
+    transition-property: background-color;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  .solid-form-dialog[open]::backdrop {
+    transition-duration: var(--solid-duration);
+    transition-timing-function: var(--solid-ease);
+  }
+  .solid-form-dialog:not([open])::backdrop,
+  .solid-form-dialog[data-solid-closing]::backdrop {
+    background: transparent;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  /* A dialog opened from another one takes its place, like a new page. More
+   * in docs/panel.md. */
+  .solid-form-dialog[data-solid-covered] {
+    opacity: 0;
+    translate: 0 1rem;
+    visibility: hidden;
+    transition-property: opacity, translate, visibility;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  /* The backdrop inherits from its dialog; the covered one keeps dimming. */
+  .solid-form-dialog[data-solid-covered]::backdrop {
+    visibility: visible;
+  }
+  .solid-form-dialog[data-solid-stacked]::backdrop {
+    background: transparent;
+  }
+  /* Keep a closing dialog rendered, and in the top layer, while it fades
+   * out. More in docs/panel.md. */
+  @supports (overlay: auto) {
+    .solid-form-dialog {
+      transition-property: opacity, translate, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+    .solid-form-dialog::backdrop {
+      transition-property: background-color, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+  }
+  @starting-style {
+    .solid-form-dialog[open]::backdrop {
+      background: transparent;
+    }
+  }
+  /* On a phone, a dialog spans the top of the screen. */
+  @media (max-width: 480px) {
+    .solid-form-dialog {
+      inline-size: 100%;
+      max-inline-size: 100%;
+      max-block-size: 100dvh;
+      margin: 0 0 auto;
+      border-inline: 0;
+      border-block-start: 0;
+    }
+    /* A list dialog takes the whole screen. */
+    .solid-frame-dialog {
+      --solid-app-height: 100dvh;
+      --solid-app-max-height: 100dvh;
+    }
+  }
+}
+
+@layer component {
+  .solid-disclosure {
+    box-sizing: border-box;
+    min-block-size: var(--solid-target);
+    padding: 0.75rem var(--solid-inset);
+    background: var(--solid-surface);
+    color: var(--solid-text);
+    font-weight: var(--solid-semibold);
+    cursor: pointer;
+  }
+}
+
+@layer component {
+.solid-panel,.solid-form-dialog {border:1px solid var(--solid-divider);border-radius:.85rem;box-shadow:var(--solid-elevation);background:var(--solid-chrome)}
+.solid-form-dialog,.solid-panel-floating {background:var(--solid-frost);backdrop-filter:var(--solid-blur);box-shadow:var(--solid-popup-elevation)}
+.solid-panel-header,.solid-panel-footer {background:transparent}
+.solid-panel-header {min-block-size:3rem}
+.solid-panel-title {font-weight:600;font-size:1.1rem}
+.solid-close {margin-inline:.35rem; padding:.25rem;min-inline-size:var(--solid-target);border-radius:.5rem}
+.solid-close::before {display:none}
+.solid-close:hover {color:var(--solid-error);background:color-mix(in srgb,var(--solid-error) 10%,transparent)}
+.solid-close-icon {inline-size:1.2rem;block-size:1.2rem}
+.solid-form-dialog::backdrop {background:#0b1c351c;backdrop-filter:var(--solid-veil)}
+.solid-form-dialog {--solid-title-size:1.35rem}
+}
+
+@layer component {
+  .solid-panel,.solid-form-dialog {border-radius:1.25rem}
+  .solid-panel {background:var(--solid-pane)}
+  .solid-form-dialog::backdrop {background:#080b183b}
+  /* Use the existing modal and its closing lifecycle, including Escape. */
+  @media(max-width:40rem) {
+    .solid-form-dialog {
+      --solid-app-height:92dvh;--solid-app-max-height:92dvh;
+      inline-size:100%;max-inline-size:100%;max-block-size:92dvh;
+      margin:auto 0 0;inset:0;border:0;border-radius:1.5rem 1.5rem 0 0;
+      padding-block-end:env(safe-area-inset-bottom);box-sizing:border-box;
+      overflow-x:clip;
+    }
+    .solid-form-dialog:where(.solid-frame-dialog) {overflow:hidden}
+    .solid-form-dialog:not([open]),.solid-form-dialog[data-solid-closing] {translate:0 100%}
+    @starting-style { .solid-form-dialog[open] {translate:0 100%;opacity:0} }
+    .solid-frame-dialog > .solid-app {border-radius:inherit}
+    .solid-form-dialog .solid-app-header {padding-block-start:.85rem}
+    .solid-form-dialog .solid-app-corner {background:transparent}
+  }
+}
+
+}

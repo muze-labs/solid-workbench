@@ -1,0 +1,21 @@
+@layer component {
+  .solid-panel,.solid-form-dialog {border-radius:1.25rem}
+  .solid-panel {background:var(--solid-pane)}
+  .solid-form-dialog::backdrop {background:#080b183b}
+  /* Use the existing modal and its closing lifecycle, including Escape. */
+  @media(max-width:40rem) {
+    .solid-form-dialog {
+      --solid-app-height:92dvh;--solid-app-max-height:92dvh;
+      inline-size:100%;max-inline-size:100%;max-block-size:92dvh;
+      margin:auto 0 0;inset:0;border:0;border-radius:1.5rem 1.5rem 0 0;
+      padding-block-end:env(safe-area-inset-bottom);box-sizing:border-box;
+      overflow-x:clip;
+    }
+    .solid-form-dialog:where(.solid-frame-dialog) {overflow:hidden}
+    .solid-form-dialog:not([open]),.solid-form-dialog[data-solid-closing] {translate:0 100%}
+    @starting-style { .solid-form-dialog[open] {translate:0 100%;opacity:0} }
+    .solid-frame-dialog > .solid-app {border-radius:inherit}
+    .solid-form-dialog .solid-app-header {padding-block-start:.85rem}
+    .solid-form-dialog .solid-app-corner {background:transparent}
+  }
+}

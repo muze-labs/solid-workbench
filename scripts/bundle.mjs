@@ -1,4 +1,4 @@
-import { editableSources } from './templates.mjs';
+import { editableSources, solidRdf } from './templates.mjs';
 import path from 'node:path';
 import { rollup } from 'rollup';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
@@ -140,7 +140,6 @@ function sharedChunk(id, { getModuleInfo }) {
 }
 
 export async function bundleApplications(root) {
-  const composition = path.join(root, 'packages/solid-app-data/src/oldm.mjs');
   const input = Object.fromEntries(
     appNames.map((name) => [
       name + '/src/index',
@@ -161,19 +160,7 @@ export async function bundleApplications(root) {
     preserveEntrySignatures: false,
     plugins: [
       editableSources(),
-      {
-        name: 'solid-apps-rdf',
-        resolveId(source) {
-          if (source === '@muze-nl/oldm') {
-            return composition;
-          }
-        },
-        load(id) {
-          if (/\/node_modules\/(?:n3|@muze-nl\/oldm-n3)\//.test(id)) {
-            throw new Error('bundle: N3 must not enter app or callback ' + id);
-          }
-        }
-      },
+      solidRdf(),
       nodeResolve({ browser: true })
     ],
     onwarn(warning) {

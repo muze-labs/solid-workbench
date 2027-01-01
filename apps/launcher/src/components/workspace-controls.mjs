@@ -96,7 +96,7 @@ export const workspaceControls = {
         message = 'Preparing workspace…'
       } = {}
     ) {
-      if (this.runtime.workspaceBusy) {
+      if (this.runtime.workspaceBusy || this.runtime.settingsSyncing) {
         return;
       }
       this.runtime.workspaceBusy = true;
@@ -107,7 +107,7 @@ export const workspaceControls = {
         }
         if (network && this.runtime.persistence.conflict && !allowConflict) {
           throw new Error(
-            'launcher: Your workspace was changed in two places. Review ' +
+            'launcher: Your local workspace is saved. Review ' +
               'both versions before saving.'
           );
         }
@@ -243,7 +243,7 @@ export const workspaceControls = {
       }
       return { session, url };
     },
-    saveWorkspace: async function (close = false) {
+    saveWorkspace: async function (close = false, { syncing = false } = {}) {
       this.actions.workspaceMessage('Collecting the latest app state…');
       await this.runtime.workspace.checkpoint();
       const { session, url } = await this.actions.preparePod({
@@ -265,6 +265,11 @@ export const workspaceControls = {
       }
       this.actions.render();
       if (!(await this.runtime.persistence.save(session, url))) {
+        if (syncing) {
+          // A newer selection is already local. Checkpoint it next.
+          this.actions.swb_queueSettingsSync();
+          return;
+        }
         throw new Error(
           'launcher: State changed during saving. Save again before closing.'
         );

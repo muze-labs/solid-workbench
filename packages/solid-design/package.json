@@ -1,17 +1,30 @@
 {
   "name": "@muze-labs/solid-design",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "exports": {
     ".": "./src/features.mjs",
     "./styles.css": "./src/styles.css",
-    "./*": "./src/*"
+    "./*": "./src/*",
+    "./css/*": "./css/*"
   },
   "dependencies": {
     "@muze-nl/theds": "^0.2.7"
   },
   "devDependencies": {
     "@muze-labs/solid-app-data": "0.1.0"
-  }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/muze-labs/solid-workbench.git",
+    "directory": "packages/solid-design"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src",
+    "css"
+  ]
 }

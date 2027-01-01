@@ -1,5 +1,5 @@
 import { w as solidDialog, v as solidToolbar, t as shell, H as providerCapabilities } from '../../shared/ui.js';
-import { l as local, S as StateGraph, H as rdf, n as named, b as literal, a4 as readFragment, h as httpUrl, Q as xsd, c as loadDocument, F as sameGraph, g as prepareDefinition, a as apps, ag as AppState, f as launchUrl, as as textDraft, at as editTextCapability, au as createTextCapability, av as viewTextCapability, a0 as browseCapability, ah as viewResourceCapability, W as WorkspaceBroker, ai as EmbeddedView, E as requireOk, D as createSolidMetroClient, G as validateFragment, _ as selectionUrl, ak as readLaunchContext, y as exposeDefinition } from '../../shared/data.js';
+import { l as local, S as StateGraph, I as rdf, n as named, b as literal, a5 as readFragment, h as httpUrl, R as xsd, c as loadDocument, G as sameGraph, j as prepareDefinition, a as apps, ah as AppState, f as launchUrl, at as textDraft, au as editTextCapability, av as createTextCapability, aw as viewTextCapability, a1 as browseCapability, ai as viewResourceCapability, W as WorkspaceBroker, aj as EmbeddedView, F as requireOk, E as createSolidMetroClient, H as validateFragment, $ as selectionUrl, al as readLaunchContext, z as exposeDefinition } from '../../shared/data.js';
 import { r as render } from '../../shared/cobalt.js';
 import { d as documentCollections, r as resolveResource, C as CollectionFileOperation, R as ResourceLifecycle, a as CollectionPreference, D as DocumentCollection, c as collectionOperationSource } from '../../shared/document-collections.js';
 import { D as DocumentSession, d as documentSessionSource } from '../../shared/document-session.js';
@@ -3454,7 +3454,6 @@ ui.definition.modules = {
     ]
   }
 };
-simply.installEvents(ui);
 await ui.actions.muzeSolidPresenterInitialize();
 globalThis.muzeSolidPresenterApp = ui;
 //# sourceMappingURL=index.js.map

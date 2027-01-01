@@ -1,0 +1,4 @@
+@layer component {
+  .solid-action-rows > li > .solid-row {color:var(--solid-accent-text)}
+  .solid-action-rows > li > .solid-row > .solid-row-note {color:var(--solid-text);font-size:1rem}
+}

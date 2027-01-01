@@ -1,0 +1,3 @@
+@layer component {
+.solid-alert{border:1px solid color-mix(in srgb,var(--solid-alert-color) 45%,transparent);background:color-mix(in srgb,var(--solid-alert-color) 9%,var(--solid-surface));border-radius:var(--solid-radius)}
+}

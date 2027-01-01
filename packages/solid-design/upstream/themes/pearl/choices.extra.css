@@ -1,0 +1,12 @@
+@layer component {
+  .solid-switch {inline-size:3.125rem;block-size:1.875rem;border-color:transparent}
+  .solid-switch::before {width:1.5rem;height:1.5rem}
+  .solid-switch:checked::before {translate:1.25rem 0}
+  .solid-switch:checked:dir(rtl)::before {translate:-1.25rem 0}
+}
+@layer component {
+  .solid-slider::-webkit-slider-runnable-track {block-size:.28rem}
+  .solid-slider::-webkit-slider-thumb {margin-top:calc((.28rem - 1.55rem)/2);inline-size:1.55rem;block-size:1.55rem;background:white;border:0;box-shadow:0 1px 5px #0004}
+  .solid-slider::-moz-range-track {block-size:.28rem}
+  .solid-slider::-moz-range-thumb {inline-size:1.55rem;block-size:1.55rem;background:white;border:0;box-shadow:0 1px 5px #0004}
+}

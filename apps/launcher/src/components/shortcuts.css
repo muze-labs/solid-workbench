@@ -80,6 +80,13 @@
   .muze-solid-launcher-move-label {
     display: var(--muze-solid-launcher-move-label-display, none);
   }
+  /* The first screen is also the drop target on an empty workspace. */
+  .swb-saved-apps .launcher-screen:has(.launcher-grid):not(:has(.swb-shortcut)) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
   .swb-home-empty {
     position: absolute;
     inset-block-start: 0.5rem;

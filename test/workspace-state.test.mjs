@@ -338,3 +338,92 @@ test('large checkpoints stay local on exit and can be explicitly saved', async (
   assert.equal(written().keepalive, undefined);
   assert.equal(written().headers['If-Match'], '"v1"');
 });
+
+test('a 412 with the intended graph already on the Pod needs no replay', async () => {
+  const { state, session, remote, source } = fixture();
+  await state.open();
+  await state.bind(session, url);
+  await state.stage(snapshot());
+  let attempts = 0;
+  session.client.put = async (_url, request) => {
+    attempts++;
+    remote('# different spelling\n' + request.body, '"new"');
+    return new Response(null, { status: 412 });
+  };
+  assert.equal(await state.save(session, url), true);
+  assert.equal(attempts, 1);
+  assert.equal(state.baseETag, '"new"');
+  const reopened = new WorkspaceState({ owner, source });
+  await reopened.open();
+  assert.equal(reopened.dirty, false);
+  assert.equal(reopened.snapshot.apps[0].id, 'one');
+});
+
+test('workspace retries once when only its strong validator changed', async () => {
+  const turtle = '<#other> <urn:metadata> [ <urn:label> "keep" ].';
+  const { state, session, remote } = fixture(turtle);
+  await state.open();
+  await state.bind(session, url);
+  await state.stage(snapshot());
+  const attempts = [];
+  session.client.put = async (_url, request) => {
+    attempts.push(request.headers['If-Match']);
+    if (attempts.length === 1) {
+      remote('<#other> <urn:metadata> _:new. _:new <urn:label> "keep".', '"v2"');
+      return new Response(null, { status: 412 });
+    }
+    assert.match(request.body, /keep/);
+    return new Response(null, { status: 204, headers: { ETag: '"v3"' } });
+  };
+  assert.equal(await state.save(session, url), true);
+  assert.deepEqual(attempts, ['"v1"', '"v2"']);
+});
+
+for (const change of ['unknown triple', 'deletion']) {
+  test('workspace preserves pending edits after 412 and ' + change, async () => {
+    const pod = { ...snapshot(), owner };
+    const { state, session, remote, source } = fixture(remoteTurtle(pod));
+    await state.open();
+    await state.bind(session, url);
+    await state.stage({ ...pod, launcher: { resource: 'local edit' } });
+    let attempts = 0;
+    session.client.put = async () => {
+      attempts++;
+      if (change === 'deletion') {
+        session.client.get = async () => new Response(null, { status: 404 });
+      }
+      else {
+        remote(remoteTurtle(pod).replace('preserve remote metadata', 'new'), '"new"');
+      }
+      return new Response(null, { status: 412 });
+    };
+    await assert.rejects(state.save(session, url), { code: 'workspace-conflict' });
+    const reopened = new WorkspaceState({ owner, source });
+    await reopened.open();
+    await assert.rejects(reopened.bind(session, url), { code: 'workspace-conflict' });
+    assert.equal(reopened.snapshot.launcher.resource, 'local edit');
+    assert.equal(reopened.dirty, true);
+    assert.equal(attempts, 1);
+  });
+}
+
+test('reloading during a workspace PUT does not send a second exit PUT', async () => {
+  const { state, session } = fixture();
+  await state.open();
+  await state.bind(session, url);
+  await state.stage(snapshot());
+  const started = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  let attempts = 0;
+  session.client.put = () => {
+    attempts++;
+    started.resolve();
+    return finish.promise;
+  };
+  const save = state.save(session, url);
+  await started.promise;
+  state.attemptExit(session, url);
+  finish.resolve(new Response(null, { status: 204 }));
+  await save;
+  assert.equal(attempts, 1);
+});

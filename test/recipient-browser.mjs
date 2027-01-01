@@ -134,8 +134,8 @@ async function until(page, condition) {
       const picker = doc.querySelector('.swb-recipient-picker');
       return JSON.stringify({text:doc.body.innerText.slice(-1800),
         focus:doc.activeElement?.outerHTML.slice(0,200),
-        index:picker?.querySelector('.swb-people-alphabet')?.dataset.index,
-        tiles:[...doc.querySelectorAll('.swb-recipient-picker .swb-letter:not(:disabled)')]
+        index:picker?.querySelector('.solid-zoom-open')?.ariaExpanded,
+        tiles:[...doc.querySelectorAll('.swb-recipient-picker .solid-zoom-open:not(:disabled)')]
           .map(b => b.textContent.trim())});`));
 }
 async function key(page, value, code) {
@@ -382,20 +382,20 @@ try {
   await until(files, 'document.querySelector("iframe")?.contentWindow.muzeSolidPeopleApp?.runtime.recipientRequest');
   await until(files,'document.querySelector("iframe").getAttribute("aria-busy")==="false"');
   await until(files, `Array.from(document.querySelector('iframe').contentDocument
-    .querySelectorAll('.swb-recipient-picker .swb-letter')).length === 2`);
+    .querySelectorAll('.swb-recipient-picker [data-zoom-key]')).length === 2`);
   await run(files, `const doc = document.querySelector('iframe').contentDocument;
-    doc.querySelector('.swb-recipient-picker .swb-letter').click();`);
+    doc.querySelector('.swb-recipient-picker .solid-zoom-open').click();`);
   await until(files, `document.querySelector('iframe').contentDocument
-    .querySelector('.swb-recipient-picker .swb-people-alphabet').dataset.index === 'open'`);
+    .querySelector('.swb-recipient-picker .solid-zoom-open').ariaExpanded === 'true'`);
   await until(files, `document.querySelector('iframe').contentDocument
-    .querySelectorAll('.swb-recipient-picker .solid-people-jump:disabled').length === 25`);
+    .querySelectorAll('.swb-recipient-picker .solid-zoom-choice:disabled').length === 25`);
   await run(files, `const doc = document.querySelector('iframe').contentDocument;
-    Array.from(doc.querySelectorAll('.swb-recipient-picker .solid-people-jump'))
+    Array.from(doc.querySelectorAll('.swb-recipient-picker .solid-zoom-choice'))
       .find(button => button.textContent.trim() === 'B').click();`);
   await until(files, `document.querySelector('iframe').contentDocument.activeElement
-    ?.matches('.swb-recipient-picker .swb-letter:not(:disabled)') &&
+    ?.matches('.swb-recipient-picker .solid-zoom-open:not(:disabled)') &&
     document.querySelector('iframe').contentDocument
-      .querySelector('.swb-recipient-picker .swb-people-alphabet').dataset.index !== 'open'`);
+      .querySelector('.swb-recipient-picker .solid-zoom-open').ariaExpanded !== 'true'`);
   const pickerDoc = 'document.querySelector("iframe").contentDocument';
   for (const filter of ['missing person', 'beta']) {
     await run(files, pickerDoc + '.querySelector("[aria-controls=solid-people-picker-search]").focus();');

@@ -201,6 +201,5 @@ ui.definition.modules = {
     dependencies: ['@muze-labs/cobalt-rich-text-note']
   }
 };
-simply.installEvents(ui);
 await ui.actions.muzeDocumentsInitialize();
 globalThis.muzeSolidDocumentsApp = ui;

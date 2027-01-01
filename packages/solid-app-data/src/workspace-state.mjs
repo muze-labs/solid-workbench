@@ -4,8 +4,9 @@ import {
   resetDefaultWorkspace
 } from './workspace-directory.mjs';
 import { local } from '@muze-labs/solid-workspace';
-import { httpUrl, requireOk } from './index.mjs';
-import { StateGraph, apps, named } from './state-rdf.mjs';
+import { graphDigest } from './graph-digest.mjs';
+import { httpUrl, requireOk, strongETag } from './index.mjs';
+import { StateGraph, apps, named, sameGraph } from './state-rdf.mjs';
 import { validateAppState } from './app-state.mjs';
 import {
   readWorkspace,
@@ -18,8 +19,8 @@ import {
 
 function conflictError() {
   const error = new Error(
-    'workspace-state: Your workspace was also changed on another device or ' +
-      'browser. Both versions are kept until you choose one.'
+    'workspace-state: Your workspace is saved on this device. ' +
+      'Review the Pod version before saving.'
   );
   error.code = 'workspace-conflict';
   return error;
@@ -109,6 +110,7 @@ export class WorkspaceState {
       this.snapshot = validateWorkspace(saved.snapshot);
       this.keys = saved.keys || {};
       this.baseETag = saved.baseETag || null;
+      this.baseDigest = saved.baseDigest;
       this.baseSnapshot = saved.baseSnapshot || null;
       this.baseUrl = saved.baseUrl || null;
       this.dirty = Boolean(saved.dirty);
@@ -120,6 +122,7 @@ export class WorkspaceState {
       snapshot: this.snapshot,
       keys: this.keys,
       baseETag: this.baseETag,
+      baseDigest: this.baseDigest,
       baseSnapshot: this.baseSnapshot,
       baseUrl: this.baseUrl,
       dirty: this.dirty
@@ -171,6 +174,7 @@ export class WorkspaceState {
     const changedTarget = previousTarget && previousTarget !== url;
     if (changedTarget) {
       this.baseETag = null;
+      this.baseDigest = null;
       this.baseSnapshot = null;
     }
     this.session = session;
@@ -179,17 +183,18 @@ export class WorkspaceState {
     this.prepared = null;
     this.reviewedDocument = null;
     const response = await session.client.get(url, {
+      cache: 'reload',
       headers: { Accept: 'text/turtle' }
     });
     const missing = response.status === 404;
-    if (
+    const recoverDefault =
       missing &&
       !forWrite &&
       !this.dirty &&
       this.baseUrl === url &&
       this.baseSnapshot?.directory &&
-      this.snapshot.directory
-    ) {
+      this.snapshot.directory;
+    if (recoverDefault) {
       // Keep a native local recovery copy before rebuilding externally deleted
       // default configuration. Failed reads never enter this branch.
       const backup = cacheRoot + '/recovered/' + crypto.randomUUID();
@@ -223,16 +228,16 @@ export class WorkspaceState {
     }
     const equal = remote && sameWorkspace(remote, this.snapshot);
     const remoteSnapshot = remote ? structuredClone(remote) : null;
-    const sameBaseline =
-      this.baseUrl === url &&
-      this.baseSnapshot !== null &&
-      sameWorkspace(remoteSnapshot, this.baseSnapshot);
+    // A workspace projection omits unrelated subjects and unknown terms.
+    // They matter when deciding whether it is safe to write after reload.
+    document.digest = missing ? 'missing' : await graphDigest(document.graph);
+    const known = this.baseUrl === url && this.baseDigest;
+    const changed = known
+      ? document.digest !== this.baseDigest
+      : remote && (this.baseUrl !== url || !document.etag ||
+          document.etag !== this.baseETag);
     this.conflict = Boolean(
-      remote &&
-        (this.dirty || forWrite) &&
-        !equal &&
-        document.etag !== this.baseETag &&
-        !sameBaseline
+      !recoverDefault && (this.dirty || forWrite) && !equal && changed
     );
     if (this.conflict) {
       this.dirty = true;
@@ -260,6 +265,7 @@ export class WorkspaceState {
     this.needsValidatorRefresh = false;
     this.remoteSnapshot = remote;
     if (!this.conflict) {
+      this.baseDigest = document.digest;
       this.baseETag = document.etag;
       this.baseSnapshot = remoteSnapshot;
     }
@@ -322,6 +328,7 @@ export class WorkspaceState {
     this.conflict = false;
     this.reviewedDocument = null;
     this.baseETag = this.document.etag;
+    this.baseDigest = this.document.digest;
     this.baseSnapshot = this.remoteSnapshot
       ? structuredClone(this.remoteSnapshot)
       : null;
@@ -334,7 +341,7 @@ export class WorkspaceState {
     if (!this.document || this.conflict || this.needsValidatorRefresh) {
       return;
     }
-    if (!this.document.missing && !this.document.etag) {
+    if (!this.document.missing && !strongETag(this.document.etag)) {
       throw new Error(
         'workspace-state: Pod GET supplied no ETag for a safe ' +
           'write at ' +
@@ -406,10 +413,45 @@ export class WorkspaceState {
     await this.prepare();
     this.checkTarget(session, url);
     const prepared = this.prepared;
-    const response = await session.client.put(url, {
-      headers: prepared.headers,
-      body: prepared.body
-    });
+    this.saving = true;
+    try {
+      return await this.writePrepared(session, prepared);
+    }
+    finally {
+      this.saving = false;
+    }
+  }
+  async writePrepared(session, prepared) {
+    const { url, body, headers } = prepared;
+    const original = this.document;
+    let response = await session.client.put(url, { headers, body });
+    if (response.status === 412) {
+      // Do not reuse this validator, including on exit if the read fails.
+      this.needsValidatorRefresh = true;
+      this.prepared = null;
+      const latest = await session.client.get(url, {
+        cache: 'reload',
+        headers: { Accept: 'text/turtle' }
+      });
+      if (latest.status !== 404) {
+        requireOk(latest);
+        const source = await latest.text();
+        const etag = latest.headers.get('ETag');
+        if (sameGraph(source, body, url)) {
+          // A lost response or overlapping save already applied this edit.
+          response = latest;
+        }
+        else if (!original.missing && !prepared.discardsRetiredSnapshot &&
+            strongETag(etag) && etag !== original.etag &&
+            sameGraph(source, original.graph.write(), url)) {
+          // Only the validator changed. Retry once with that validator.
+          response = await session.client.put(url, {
+            headers: { ...headers, 'If-Match': etag },
+            body
+          });
+        }
+      }
+    }
     if (response.status === 412) {
       this.conflict = true;
       this.reviewedDocument = null;
@@ -422,11 +464,13 @@ export class WorkspaceState {
     this.document = {
       ...prepared.draft,
       missing: false,
-      etag: response.headers.get('ETag')
+      etag: response.headers.get('ETag'),
+      digest: await graphDigest(prepared.draft.graph)
     };
+    this.baseDigest = this.document.digest;
     this.baseETag = this.document.etag;
     this.baseSnapshot = prepared.snapshot;
-    this.needsValidatorRefresh = !this.document.etag;
+    this.needsValidatorRefresh = !strongETag(this.document.etag);
     this.dirty = !sameWorkspace(prepared.snapshot, this.snapshot);
     await this.persist();
     await this.prepare();
@@ -436,6 +480,7 @@ export class WorkspaceState {
     if (
       !this.dirty ||
       this.skipExit ||
+      this.saving ||
       this.prepared?.discardsRetiredSnapshot
     ) {
       return;

@@ -119,7 +119,6 @@ ui.definition.modules = {
     dependencies: ['@muze-labs/solid-app-data']
   }
 };
-simply.installEvents(ui);
 await ui.actions.initialize();
 ui.definition.instances = {
   account: host.view

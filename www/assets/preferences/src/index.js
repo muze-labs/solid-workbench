@@ -1,6 +1,18 @@
-import { E as shortcutMetadataEndpoint, y as componentSources4$1, t as shell, R as defaults, s as solidListDetails, S as accentPalette, m as applyPreferences, C as announcePreferences, P as PreferenceDrafts, D as PreferenceState, H as providerCapabilities, v as solidToolbar } from '../../shared/ui.js';
-import { aj as editPreferenceSectionCapability, ar as preferenceSections, f as launchUrl, W as WorkspaceBroker, ai as EmbeddedView, g as prepareDefinition, u as editPreferencesCapability, $ as selectRecipientCapability, a0 as browseCapability, h as httpUrl, v as valueAt, i as idOf, p as prefixes, D as createSolidMetroClient, c as loadDocument, ad as readFragmentRoute, ah as viewResourceCapability, y as exposeDefinition } from '../../shared/data.js';
+import { E as shortcutMetadataEndpoint, y as componentSources4$1, t as shell, R as defaults, s as solidListDetails, S as accentPalette, T as setDesignLanguage, m as applyPreferences, C as announcePreferences, P as PreferenceDrafts, D as PreferenceState, H as providerCapabilities, v as solidToolbar } from '../../shared/ui.js';
+import { ak as editPreferenceSectionCapability, as as preferenceSections, f as launchUrl, W as WorkspaceBroker, aj as EmbeddedView, j as prepareDefinition, x as editPreferencesCapability, a0 as selectRecipientCapability, a1 as browseCapability, h as httpUrl, v as valueAt, i as idOf, p as prefixes, E as createSolidMetroClient, c as loadDocument, ae as readFragmentRoute, ai as viewResourceCapability, z as exposeDefinition } from '../../shared/data.js';
 import { b as backgrounds } from '../../shared/backgrounds.js';
+
+const settingNames = {
+  designLanguage: 'Interface style',
+  theme: 'Theme',
+  textScale: 'Text size',
+  accent: 'Accent colour',
+  filesRoot: 'Files starting folder'
+};
+function settingName(id) {
+  const words = id.replace(/[A-Z]/g, (letter) => ' ' + letter.toLowerCase());
+  return settingNames[id] || words[0].toUpperCase() + words.slice(1);
+}
 
 const preferences = {
   events: {
@@ -28,6 +40,43 @@ const preferences = {
     swb_changeSetting(input) {
       return this.actions.swb_applySetting(input.name, input.value);
     },
+    async swb_pickDesign(input) {
+      const host = this.runtime.host;
+      const language = input.value;
+      const request = Symbol();
+      this.runtime.designRequest = request;
+      this.data.designLanguage = language;
+      host.notify('Loading interface style…', { progress: true });
+      try {
+        // Save only after the new sheets load. A newer choice supersedes
+        // this request without changing the open apps or the saved value.
+        const selected = await this.api.setDesignLanguage(language);
+        if (request !== this.runtime.designRequest) {
+          return;
+        }
+        if (selected) {
+          await this.actions.swb_applySetting('designLanguage', selected);
+        }
+        const settings = this.runtime.settings.settings();
+        if (settings.designLanguage !== selected) {
+          this.data.designLanguage = settings.designLanguage;
+          this.api.applyPreferences(settings);
+        }
+      }
+      catch (error) {
+        if (request === this.runtime.designRequest) {
+          this.data.designLanguage = document.documentElement.dataset.solidDesign;
+          host.notify(
+            'Could not load this style. Check your connection and try again.'
+          );
+        }
+      }
+      finally {
+        if (request === this.runtime.designRequest) {
+          host.clearProgress();
+        }
+      }
+    },
     swb_pickTheme(input) {
       return this.actions.swb_applySetting('theme', input.value);
     },
@@ -38,9 +87,15 @@ const preferences = {
       }
     },
     async swb_retrySync() {
-      await this.actions.swb_synchronize({ interactive: true });
-      if (this.runtime.directory) {
-        await this.actions.swb_workspaceOperation('sync');
+      this.runtime.host.notify('Syncing preferences…', { progress: true });
+      try {
+        await this.actions.swb_synchronize({ interactive: true });
+        if (this.runtime.directory?.message) {
+          await this.actions.swb_workspaceOperation('sync');
+        }
+      }
+      finally {
+        this.runtime.host.clearProgress();
       }
     },
     swb_keepLocal(_button, id) {
@@ -126,6 +181,9 @@ const preferences = {
         await this.actions.swb_selectSection('appearance');
       }
       this.eventBindings.start();
+      if (this.data.swb_conflicts.length) {
+        await this.actions.swb_focusReview();
+      }
     },
     swb_refreshAppearanceControls() {
       const accent = String(this.data.accent || 'blue').toLowerCase();
@@ -244,6 +302,7 @@ const preferences = {
         host.session?.preferencesUrl ||
         localStorage.getItem('solid-apps.preferences-url:' + owner) ||
         '';
+      this.data.swb_conflicts = [];
       this.runtime.settings = new this.api.PreferenceState({ owner, url });
       this.runtime.drafts = new this.api.PreferenceDrafts(owner);
       await this.runtime.drafts.open();
@@ -390,42 +449,54 @@ const preferences = {
         this.data.swb_status = connectionRequired
           ? ''
           : 'Your choices are retained. ' + error.message;
-        const state = this.runtime.settings.conflicts?.length ? 'conflict' :
+        const conflicts = error.preferenceConflicts || [];
+        if (conflicts.length) {
+          this.data.swb_status =
+            'Your Pod data changed. Choose which settings to keep.';
+        }
+        const state = conflicts.length ? 'conflict' :
           connectionRequired ? 'signin' : 'failed';
         const marks = {
-          conflict: ['changed in two places', 'alert-triangle'],
+          conflict: ['review choices', 'alert-triangle'],
           signin: ['sign in to sync', 'log-in'],
           failed: ['not saved to your pod', 'alert-circle']
         };
-        this.actions.swb_setSyncMark?.(state, ...marks[state], true);
+        this.actions.swb_setSyncMark?.(state, ...marks[state], !conflicts.length);
         this.runtime.syncError = error;
         this.runtime.syncErrorMessage = this.data.swb_status;
-        this.data.swb_conflicts = (this.runtime.settings.conflicts || []).map(
-          (id) => ({
+        this.data.swb_conflicts = conflicts.map((id) => {
+          const { local, remote } = this.runtime.settings.review.get(id);
+          const device = this.actions.swb_preferenceLabel(id, local);
+          const pod = this.actions.swb_preferenceLabel(id, remote);
+          return {
             id,
-            label:
-              id +
-              ': your choice “' +
-              this.actions.swb_preferenceLabel(
-                id,
-                this.runtime.settings.settings()[id]
-              ) +
-              '”; Pod choice “' +
-              this.actions.swb_preferenceLabel(
-                id,
-                this.runtime.settings.confirmed(id)
-              ) +
-              '”.'
-          })
-        );
+            name: settingName(id),
+            label: 'On this device “' + device + '”. On your Pod “' + pod + '”.'
+          };
+        });
       }
     },
+    async swb_focusReview() {
+      await this.binding.whenIdle();
+      const list = this.container.querySelector('.swb-prefs-conflicts');
+      list.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      list.focus({ preventScroll: true });
+    },
     swb_preferenceLabel(id, value) {
+      if (id === 'theme' && value === 'system') {
+        return 'Browser default';
+      }
+      if (id === 'theme' || id === 'designLanguage') {
+        return value[0].toUpperCase() + value.slice(1);
+      }
       return Object.hasOwn(this.api.providerCapabilities, id)
         ? this.actions.swb_providerLabel(value, id)
         : String(value);
     },
     async swb_resolveConflict(id, keepLocal) {
+      const host = this.runtime.host;
+      host.notify('Saving your choice…', { progress: true });
+      this.actions.swb_localWriteStarted();
       try {
         await this.runtime.settings.resolve(id, keepLocal);
         Object.assign(
@@ -441,7 +512,21 @@ const preferences = {
       catch (error) {
         this.data.swb_status = error.message;
       }
-      await this.actions.swb_synchronize();
+      finally {
+        this.actions.swb_localWriteFinished();
+      }
+      try {
+        await this.actions.swb_synchronize({ interactive: true });
+        if (this.data.swb_conflicts.length) {
+          await this.actions.swb_focusReview();
+        }
+        else {
+          this.actions.swb_showSectionDetail();
+        }
+      }
+      finally {
+        host.clearProgress();
+      }
     }
   }
 };
@@ -634,9 +719,9 @@ const muzeSolidPreferenceContributions = {
   }
 };
 
-var styles$1 = "@layer page {\n  .swb-preferences .swb-suite-main {\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n    padding: 0;\n  }\n  .swb-preferences .swb-preferences-layout {\n    flex: 1;\n    min-height: 0;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n  }\n  .swb-prefs-shell {\n    flex: 1;\n    min-height: 0;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n  }\n  .prefs-layout {\n    flex: 1;\n    min-block-size: 0;\n  }\n  .prefs-master {\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n  }\n  .prefs-pivot {\n    flex: 1;\n    overflow: auto;\n  }\n  .prefs-pivot > .solid-pivot-headers {\n    position: sticky;\n    inset-block-start: 0;\n    z-index: 1;\n    background: var(--solid-surface);\n  }\n  .prefs-master > .solid-app-bar,\n  .prefs-master > .solid-search-bar {\n    flex: none;\n  }\n  .prefs-detail-body {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .swb-preferences .swb-suite-header:not(\n    [data-muze-solid-ui-content-view],\n    :has(> .muze-solid-ui-embedded:not([hidden]))\n  ) {\n    display: grid;\n    grid-template-columns: minmax(0, 1fr) auto;\n    background: var(--swb-header-background, var(--solid-surface));\n    padding: 3.5rem var(--solid-inset)\n      calc(var(--solid-title-size) * 0.11 + 2px);\n  }\n  .swb-preferences .swb-suite-header:not(\n    [data-muze-solid-ui-content-view],\n    :has(> .muze-solid-ui-embedded:not([hidden]))\n  ):has(.solid-app-context:not(:empty)) {\n    padding-block-start: 1.25rem;\n  }\n  .swb-preferences .solid-app-context {\n    grid-column: 1;\n    padding-inline-end: min(35vw, 12rem);\n  }\n  .swb-preferences .swb-header-title {\n    grid-column: 1 / -1;\n    padding: 0;\n    text-transform: lowercase;\n  }\n  .swb-preferences .swb-suite-status {\n    grid-column: 1 / -1;\n  }\n  .swb-preferences .swb-account-button {\n    block-size: 100%;\n    min-block-size: 100%;\n  }\n  .swb-preferences .swb-account-button::before {\n    content: none;\n  }\n  .swb-preferences .swb-account-link {\n    justify-content: start;\n  }\n  .swb-preferences .solid-toast {\n    transform: none;\n  }\n  @media (max-width: 40rem) {\n    .swb-preferences\n      .swb-suite-header:has(.swb-account-name span:not(:empty))\n      .solid-app-context {\n      padding-inline-end: min(58vw, 18rem);\n    }\n    .swb-preferences\n      .swb-suite-header:has(.swb-account-name span:not(:empty))\n      .swb-header-title {\n      margin-block-start: 1rem;\n    }\n  }\n  .prefs-pivot button.solid-pivot-header {\n    background: transparent;\n    border: 0;\n    padding: 0;\n    cursor: pointer;\n  }\n  .swb-preferences .swb-prefs-status:empty {\n    display: none;\n  }\n  .swb-prefs-conflicts {\n    display: grid;\n    gap: 0.75rem;\n  }\n  .swb-prefs-conflicts:empty {\n    display: none;\n  }\n  @media (max-height: 420px) {\n    .swb-preferences .swb-suite-main {\n      overflow: auto;\n    }\n    .swb-preferences .swb-preferences-layout {\n      overflow: visible;\n    }\n  }\n}\n";
+var styles$1 = "@layer page {\n  .swb-preferences .swb-suite-main {\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n    padding: 0;\n  }\n  .swb-preferences .swb-preferences-layout {\n    flex: 1;\n    min-height: 0;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n  }\n  .swb-prefs-shell {\n    flex: 1;\n    min-height: 0;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n  }\n  .prefs-layout {\n    flex: 1;\n    min-block-size: 0;\n  }\n  .prefs-master {\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n  }\n  @container solid-list-detail (min-width: 40rem) {\n    /* Pearl already supplies a responsive basis. The generic 2:3 split\n     * would add a share of the remaining width on top of that basis. */\n    [data-solid-design=\"pearl\"] .prefs-layout > .prefs-master {\n      flex-grow: 0;\n    }\n  }\n  .prefs-pivot {\n    flex: 1;\n    overflow: auto;\n  }\n  .prefs-pivot > .solid-pivot-headers {\n    position: sticky;\n    inset-block-start: 0;\n    z-index: 1;\n    background: var(--solid-surface);\n  }\n  .prefs-master > .solid-app-bar,\n  .prefs-master > .solid-search-bar {\n    flex: none;\n  }\n  .prefs-detail-body {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .swb-preferences .swb-suite-header:not(\n    [data-muze-solid-ui-content-view],\n    :has(> .muze-solid-ui-embedded:not([hidden]))\n  ) {\n    display: grid;\n    grid-template-columns: minmax(0, 1fr) auto;\n    background: var(--swb-header-background, var(--solid-surface));\n    padding: 3.5rem var(--solid-inset)\n      calc(var(--solid-title-size) * 0.11 + 2px);\n  }\n  .swb-preferences .swb-suite-header:not(\n    [data-muze-solid-ui-content-view],\n    :has(> .muze-solid-ui-embedded:not([hidden]))\n  ):has(.solid-app-context:not(:empty)) {\n    padding-block-start: 1.25rem;\n  }\n  .swb-preferences .solid-app-context {\n    grid-column: 1;\n    padding-inline-end: min(35vw, 12rem);\n  }\n  .swb-preferences .swb-header-title {\n    grid-column: 1 / -1;\n    padding: 0;\n    text-transform: lowercase;\n  }\n  .swb-preferences .swb-suite-status {\n    grid-column: 1 / -1;\n  }\n  .swb-preferences .swb-account-button {\n    block-size: 100%;\n    min-block-size: 100%;\n  }\n  .swb-preferences .swb-account-button::before {\n    content: none;\n  }\n  .swb-preferences .swb-account-link {\n    justify-content: start;\n  }\n  .swb-preferences .solid-toast {\n    transform: none;\n  }\n  @media (max-width: 40rem) {\n    .swb-preferences\n      .swb-suite-header:has(.swb-account-name span:not(:empty))\n      .solid-app-context {\n      padding-inline-end: min(58vw, 18rem);\n    }\n    .swb-preferences\n      .swb-suite-header:has(.swb-account-name span:not(:empty))\n      .swb-header-title {\n      margin-block-start: 1rem;\n    }\n  }\n  .prefs-pivot button.solid-pivot-header {\n    background: transparent;\n    border: 0;\n    padding: 0;\n    cursor: pointer;\n  }\n  .swb-preferences .swb-prefs-status:empty {\n    display: none;\n  }\n  .swb-prefs-conflicts {\n    display: grid;\n    gap: 0.75rem;\n  }\n  .swb-prefs-conflicts:empty {\n    display: none;\n  }\n  @media (max-height: 420px) {\n    .swb-preferences .swb-suite-main {\n      overflow: auto;\n    }\n    .swb-preferences .swb-preferences-layout {\n      overflow: visible;\n    }\n  }\n}\n";
 
-var template$5 = "<div style=\"display:contents\"><section\n  class=\"solid-fields\"\n  hidden\n  data-simply-field=\"swb_panels.appearance\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">theme</legend>\n    <div class=\"prefs-theme-choices\" role=\"radiogroup\" aria-label=\"Theme preview\">\n      <label class=\"prefs-theme-card\">\n        <input type=\"radio\" name=\"swb_themeCard\" value=\"system\"\n          data-simply-field=\"theme\" data-simply-command=\"swb_pickTheme\" />\n        <span class=\"prefs-theme-swatch prefs-theme-swatch-system\" aria-hidden=\"true\"></span>\n        <span class=\"prefs-theme-name\">Browser default</span>\n      </label>\n      <label class=\"prefs-theme-card\">\n        <input type=\"radio\" name=\"swb_themeCard\" value=\"light\"\n          data-simply-field=\"theme\" data-simply-command=\"swb_pickTheme\" />\n        <span class=\"prefs-theme-swatch prefs-theme-swatch-light\" aria-hidden=\"true\"></span>\n        <span class=\"prefs-theme-name\">Light</span>\n      </label>\n      <label class=\"prefs-theme-card\">\n        <input type=\"radio\" name=\"swb_themeCard\" value=\"dark\"\n          data-simply-field=\"theme\" data-simply-command=\"swb_pickTheme\" />\n        <span class=\"prefs-theme-swatch prefs-theme-swatch-dark\" aria-hidden=\"true\"></span>\n        <span class=\"prefs-theme-name\">Dark</span>\n      </label>\n    </div>\n  </fieldset>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">highlight colour</legend>\n    <div class=\"solid-colour-picker\">\n      <div class=\"solid-colours\">\n        <div style=\"display: contents\" data-simply-list=\"swb_accentTiles\">\n          <template\n            ><label\n              class=\"solid-colour\"\n              data-simply-field=\"tileAttributes\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"class style title\"\n              ><input\n                type=\"radio\"\n                name=\"swb_accentChoice\"\n                data-simply-field=\"inputAttributes\"\n                data-simply-transform=\"attributes\"\n                data-simply-attributes=\"value aria-label checked\"\n                data-simply-command=\"swb_pickAccent\"\n            /></label\n          ></template>\n        </div>\n        <label\n          class=\"solid-colour solid-colour-other\"\n          title=\"Other highlight colour…\"\n          ><input\n            type=\"color\"\n            aria-label=\"Other highlight colour…\"\n            data-simply-field=\"swb_accentCustomPicker\"\n            data-simply-command=\"swb_pickAccent\"\n          /><svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#plus\"></use></svg\n        ></label>\n      </div>\n    </div>\n    <div class=\"prefs-accent-preview\">\n      <span class=\"prefs-accent-sample\">Highlight text</span>\n      <span\n        class=\"solid-caption\"\n        data-simply-field=\"swb_accentLabel\"\n        data-simply-transform=\"escape_html\"\n      ></span>\n    </div>\n  </fieldset>\n  <p class=\"solid-actions solid-actions-start\">\n    <button type=\"button\" class=\"solid-button solid-button-quiet\"\n      data-simply-command=\"swb_selectAppRow\" data-simply-value=\"workbench\">\n      Launcher background\n    </button>\n  </p>\n</section>\n<section\n  class=\"solid-fields\"\n  hidden\n  data-simply-field=\"swb_panels.accessibility\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">reading and spacing</legend>\n    <div class=\"solid-field\">\n      <label class=\"solid-label\" for=\"swb-text-scale\">Text size</label>\n      <input\n        class=\"solid-slider\"\n        id=\"swb-text-scale\"\n        type=\"range\"\n        min=\"90\"\n        max=\"120\"\n        step=\"10\"\n        name=\"textScale\"\n        aria-describedby=\"swb-text-scale-hint\"\n        data-simply-field=\"textScale\"\n        data-simply-command=\"swb_changeSetting\"\n      />\n      <p id=\"swb-text-scale-hint\" class=\"solid-hint\">Choose 90%, 100%, 110% or 120%.</p>\n    </div>\n    <p class=\"prefs-text-sample\">The quick brown fox jumps over the lazy dog — 12:34.</p>\n    <fieldset class=\"solid-choices\">\n      <legend class=\"solid-legend\">Density</legend>\n      <label class=\"solid-choice\"><input class=\"solid-choice-input\" type=\"radio\" name=\"density\" value=\"comfortable\" data-simply-field=\"density\" data-simply-command=\"swb_changeSetting\" /> Comfortable</label>\n      <label class=\"solid-choice\"><input class=\"solid-choice-input\" type=\"radio\" name=\"density\" value=\"compact\" data-simply-field=\"density\" data-simply-command=\"swb_changeSetting\" /> Compact</label>\n    </fieldset>\n  </fieldset>\n</section>\n<section\n  class=\"solid-fields\"\n  hidden\n  data-simply-field=\"swb_panels.language\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">language</legend>\n    <div class=\"solid-field\">\n      <label class=\"solid-label\" for=\"swb-language\">Preferred language</label>\n      <input\n        class=\"solid-control\"\n        id=\"swb-language\"\n        name=\"language\"\n        list=\"swb-language-options\"\n        placeholder=\"en\"\n        aria-describedby=\"swb-language-hint\"\n        data-simply-field=\"language\"\n        data-simply-command=\"swb_changeSetting\"\n      />\n      <datalist id=\"swb-language-options\">\n        <option value=\"en\">English</option>\n        <option value=\"nl\">Nederlands</option>\n        <option value=\"de\">Deutsch</option>\n        <option value=\"fr\">Français</option>\n        <option value=\"es\">Español</option>\n      </datalist>\n      <p class=\"solid-hint\" id=\"swb-language-hint\">\n        Enter a language tag such as en or nl. Workbench currently uses English.\n      </p>\n    </div>\n  </fieldset>\n</section>\n\n\n<div style=\"display:contents\" data-feature=\"swb-provider-preferences\" data-simply-field=\"layout\"><template id=\"swb-provider-preferences\"><section\n  class=\"solid-fields\"\n  hidden\n  data-simply-field=\"swb_panels.providers\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">opening applications</legend>\n    <fieldset class=\"solid-choices\">\n      <legend class=\"solid-legend\">Open applications in</legend>\n      <label class=\"solid-choice\"><input class=\"solid-choice-input\" name=\"launchTarget\" value=\"tab\" type=\"radio\" data-simply-field=\"launchTarget\" data-simply-command=\"swb_changeSetting\" /> New tabs</label>\n      <label class=\"solid-choice\"><input class=\"solid-choice-input\" name=\"launchTarget\" value=\"window\" type=\"radio\" data-simply-field=\"launchTarget\" data-simply-command=\"swb_changeSetting\" /> New windows</label>\n    </fieldset>\n  </fieldset>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">default apps per task</legend>\n    <p class=\"solid-caption\">\n      Choose an installed app, enter a custom app URL, or reset to the built-in default.\n    </p>\n    <label class=\"solid-label\"\n      >Task\n      <span class=\"solid-select-wrap\"\n        ><select\n          class=\"solid-select solid-control swb-control swb-labeled-control\"\n          data-simply-field=\"swb_providerKind\"\n          data-simply-command=\"swb_chooseProviderKind\"\n        >\n          <option value=\"shortcutMetadataProvider\">Shortcut metadata</option>\n          <option value=\"browseProvider\">Files and folders</option>\n          <option value=\"recipientProvider\">Recipients</option>\n          <option value=\"viewProvider\">Resource views</option>\n          <option value=\"textViewProvider\">Text views</option>\n          <option value=\"textCreateProvider\">Create text</option>\n          <option value=\"noteBodyProvider\">Edit annotation body</option><option value=\"pdfViewProvider\">View PDF</option><option value=\"textEditProvider\">Edit text</option></select\n        ><span class=\"solid-chevron\" aria-hidden=\"true\"></span\n      ></span>\n    </label>\n    <p class=\"solid-caption\">\n      Current provider\n      <strong\n        class=\"swb-provider-current\"\n        data-simply-field=\"swb_providerCurrent\"\n        data-simply-transform=\"escape_html\"\n      ></strong>\n    </p>\n    <label class=\"solid-label\"\n      ><span data-simply-field=\"swb_providerLabel\"\n        data-simply-transform=\"escape_html\">Application</span>\n      <span class=\"solid-select-wrap\"\n        ><select\n          class=\"solid-select solid-control swb-control swb-labeled-control\"\n          data-simply-field=\"swb_providerSelect\"\n          data-simply-command=\"swb_chooseProvider\"\n          aria-describedby=\"swb-provider-help swb-preferences-status\"\n        ></select\n        ><span class=\"solid-chevron\" aria-hidden=\"true\"></span\n      ></span>\n    </label>\n    <div\n      hidden\n      data-simply-field=\"swb_providerCustom\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <label class=\"solid-label\"\n        >Custom provider URL\n        <input\n          type=\"url\"\n          name=\"swb_providerUrl\"\n          class=\"solid-control swb-control swb-labeled-control\"\n          data-simply-field=\"swb_providerUrl\"\n          data-simply-command=\"swb_customProvider\"\n          aria-describedby=\"swb-provider-help swb-preferences-status\"\n        />\n      </label>\n    </div>\n    <p class=\"solid-hint\" id=\"swb-provider-help\" data-simply-field=\"swb_providerHelp\"\n      data-simply-transform=\"escape_html\"></p>\n    <p\n      role=\"status\"\n      data-simply-field=\"swb_providerDiscovery\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <button\n      type=\"button\"\n      class=\"solid-button\"\n      data-simply-field=\"swb_providerRefresh\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n      data-simply-command=\"swb_refreshProviders\"\n    >\n      Refresh available apps\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-button\"\n      data-simply-command=\"swb_resetProvider\"\n    >\n      Use default provider\n    </button>\n  </fieldset>\n</section>\n</template></div>\n</div>";
+var template$5 = "<div style=\"display:contents\"><section\n  class=\"solid-fields\"\n  hidden\n  data-simply-field=\"swb_panels.appearance\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">design language</legend>\n    <label class=\"solid-field\">\n      <span class=\"solid-label\">Interface style</span>\n      <select class=\"solid-control\" name=\"swb_designLanguage\"\n        data-simply-field=\"designLanguage\" data-simply-command=\"swb_pickDesign\">\n        <option value=\"metro\">Metro · Windows Phone 8</option>\n        <option value=\"tokamak\">Tokamak · KDE</option>\n        <option value=\"material\">Material · Android</option>\n        <option value=\"pearl\">Pearl · iOS</option>\n        <option value=\"fluent\">Fluent · Windows</option>\n      </select>\n    </label>\n    <p class=\"solid-hint\">Changes the interface across apps. Keeps your colour scheme and accent.</p>\n  </fieldset>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">theme</legend>\n    <div class=\"prefs-theme-choices\" role=\"radiogroup\" aria-label=\"Theme preview\">\n      <label class=\"prefs-theme-card\">\n        <input type=\"radio\" name=\"swb_themeCard\" value=\"system\"\n          data-simply-field=\"theme\" data-simply-command=\"swb_pickTheme\" />\n        <span class=\"prefs-theme-swatch prefs-theme-swatch-system\" aria-hidden=\"true\"></span>\n        <span class=\"prefs-theme-name\">Browser default</span>\n      </label>\n      <label class=\"prefs-theme-card\">\n        <input type=\"radio\" name=\"swb_themeCard\" value=\"light\"\n          data-simply-field=\"theme\" data-simply-command=\"swb_pickTheme\" />\n        <span class=\"prefs-theme-swatch prefs-theme-swatch-light\" aria-hidden=\"true\"></span>\n        <span class=\"prefs-theme-name\">Light</span>\n      </label>\n      <label class=\"prefs-theme-card\">\n        <input type=\"radio\" name=\"swb_themeCard\" value=\"dark\"\n          data-simply-field=\"theme\" data-simply-command=\"swb_pickTheme\" />\n        <span class=\"prefs-theme-swatch prefs-theme-swatch-dark\" aria-hidden=\"true\"></span>\n        <span class=\"prefs-theme-name\">Dark</span>\n      </label>\n    </div>\n  </fieldset>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">highlight colour</legend>\n    <div class=\"solid-colour-picker\">\n      <div class=\"solid-colours\">\n        <div style=\"display: contents\" data-simply-list=\"swb_accentTiles\">\n          <template\n            ><label\n              class=\"solid-colour\"\n              data-simply-field=\"tileAttributes\"\n              data-simply-transform=\"attributes\"\n              data-simply-attributes=\"class style title\"\n              ><input\n                type=\"radio\"\n                name=\"swb_accentChoice\"\n                data-simply-field=\"inputAttributes\"\n                data-simply-transform=\"attributes\"\n                data-simply-attributes=\"value aria-label checked\"\n                data-simply-command=\"swb_pickAccent\"\n            /></label\n          ></template>\n        </div>\n        <label\n          class=\"solid-colour solid-colour-other\"\n          title=\"Other highlight colour…\"\n          ><input\n            type=\"color\"\n            aria-label=\"Other highlight colour…\"\n            data-simply-field=\"swb_accentCustomPicker\"\n            data-simply-command=\"swb_pickAccent\"\n          /><svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#plus\"></use></svg\n        ></label>\n      </div>\n    </div>\n    <div class=\"prefs-accent-preview\">\n      <span class=\"prefs-accent-sample\">Highlight text</span>\n      <span\n        class=\"solid-caption\"\n        data-simply-field=\"swb_accentLabel\"\n        data-simply-transform=\"escape_html\"\n      ></span>\n    </div>\n  </fieldset>\n  <p class=\"solid-actions solid-actions-start\">\n    <button type=\"button\" class=\"solid-button solid-button-quiet\"\n      data-simply-command=\"swb_selectAppRow\" data-simply-value=\"workbench\">\n      Launcher background\n    </button>\n  </p>\n</section>\n<section\n  class=\"solid-fields\"\n  hidden\n  data-simply-field=\"swb_panels.accessibility\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">reading and spacing</legend>\n    <div class=\"solid-field\">\n      <label class=\"solid-label\" for=\"swb-text-scale\">Text size</label>\n      <input\n        class=\"solid-slider\"\n        id=\"swb-text-scale\"\n        type=\"range\"\n        min=\"90\"\n        max=\"120\"\n        step=\"10\"\n        name=\"textScale\"\n        aria-describedby=\"swb-text-scale-hint\"\n        data-simply-field=\"textScale\"\n        data-simply-command=\"swb_changeSetting\"\n      />\n      <p id=\"swb-text-scale-hint\" class=\"solid-hint\">Choose 90%, 100%, 110% or 120%.</p>\n    </div>\n    <p class=\"prefs-text-sample\">The quick brown fox jumps over the lazy dog — 12:34.</p>\n    <fieldset class=\"solid-choices\">\n      <legend class=\"solid-legend\">Density</legend>\n      <label class=\"solid-choice\"><input class=\"solid-choice-input\" type=\"radio\" name=\"density\" value=\"comfortable\" data-simply-field=\"density\" data-simply-command=\"swb_changeSetting\" /> Comfortable</label>\n      <label class=\"solid-choice\"><input class=\"solid-choice-input\" type=\"radio\" name=\"density\" value=\"compact\" data-simply-field=\"density\" data-simply-command=\"swb_changeSetting\" /> Compact</label>\n    </fieldset>\n  </fieldset>\n</section>\n<section\n  class=\"solid-fields\"\n  hidden\n  data-simply-field=\"swb_panels.language\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">language</legend>\n    <div class=\"solid-field\">\n      <label class=\"solid-label\" for=\"swb-language\">Preferred language</label>\n      <input\n        class=\"solid-control\"\n        id=\"swb-language\"\n        name=\"language\"\n        list=\"swb-language-options\"\n        placeholder=\"en\"\n        aria-describedby=\"swb-language-hint\"\n        data-simply-field=\"language\"\n        data-simply-command=\"swb_changeSetting\"\n      />\n      <datalist id=\"swb-language-options\">\n        <option value=\"en\">English</option>\n        <option value=\"nl\">Nederlands</option>\n        <option value=\"de\">Deutsch</option>\n        <option value=\"fr\">Français</option>\n        <option value=\"es\">Español</option>\n      </datalist>\n      <p class=\"solid-hint\" id=\"swb-language-hint\">\n        Enter a language tag such as en or nl. Workbench currently uses English.\n      </p>\n    </div>\n  </fieldset>\n</section>\n\n\n<div style=\"display:contents\" data-feature=\"swb-provider-preferences\" data-simply-field=\"layout\"><template id=\"swb-provider-preferences\"><section\n  class=\"solid-fields\"\n  hidden\n  data-simply-field=\"swb_panels.providers\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">opening applications</legend>\n    <fieldset class=\"solid-choices\">\n      <legend class=\"solid-legend\">Open applications in</legend>\n      <label class=\"solid-choice\"><input class=\"solid-choice-input\" name=\"launchTarget\" value=\"tab\" type=\"radio\" data-simply-field=\"launchTarget\" data-simply-command=\"swb_changeSetting\" /> New tabs</label>\n      <label class=\"solid-choice\"><input class=\"solid-choice-input\" name=\"launchTarget\" value=\"window\" type=\"radio\" data-simply-field=\"launchTarget\" data-simply-command=\"swb_changeSetting\" /> New windows</label>\n    </fieldset>\n  </fieldset>\n  <fieldset class=\"solid-form-group\">\n    <legend class=\"solid-form-title\">default apps per task</legend>\n    <p class=\"solid-caption\">\n      Choose an installed app, enter a custom app URL, or reset to the built-in default.\n    </p>\n    <label class=\"solid-label\"\n      >Task\n      <span class=\"solid-select-wrap\"\n        ><select\n          class=\"solid-select solid-control swb-control swb-labeled-control\"\n          data-simply-field=\"swb_providerKind\"\n          data-simply-command=\"swb_chooseProviderKind\"\n        >\n          <option value=\"shortcutMetadataProvider\">Shortcut metadata</option>\n          <option value=\"browseProvider\">Files and folders</option>\n          <option value=\"recipientProvider\">Recipients</option>\n          <option value=\"viewProvider\">Resource views</option>\n          <option value=\"textViewProvider\">Text views</option>\n          <option value=\"textCreateProvider\">Create text</option>\n          <option value=\"noteBodyProvider\">Edit annotation body</option><option value=\"pdfViewProvider\">View PDF</option><option value=\"textEditProvider\">Edit text</option></select\n        ><span class=\"solid-chevron\" aria-hidden=\"true\"></span\n      ></span>\n    </label>\n    <p class=\"solid-caption\">\n      Current provider\n      <strong\n        class=\"swb-provider-current\"\n        data-simply-field=\"swb_providerCurrent\"\n        data-simply-transform=\"escape_html\"\n      ></strong>\n    </p>\n    <label class=\"solid-label\"\n      ><span data-simply-field=\"swb_providerLabel\"\n        data-simply-transform=\"escape_html\">Application</span>\n      <span class=\"solid-select-wrap\"\n        ><select\n          class=\"solid-select solid-control swb-control swb-labeled-control\"\n          data-simply-field=\"swb_providerSelect\"\n          data-simply-command=\"swb_chooseProvider\"\n          aria-describedby=\"swb-provider-help swb-preferences-status\"\n        ></select\n        ><span class=\"solid-chevron\" aria-hidden=\"true\"></span\n      ></span>\n    </label>\n    <div\n      hidden\n      data-simply-field=\"swb_providerCustom\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n    >\n      <label class=\"solid-label\"\n        >Custom provider URL\n        <input\n          type=\"url\"\n          name=\"swb_providerUrl\"\n          class=\"solid-control swb-control swb-labeled-control\"\n          data-simply-field=\"swb_providerUrl\"\n          data-simply-command=\"swb_customProvider\"\n          aria-describedby=\"swb-provider-help swb-preferences-status\"\n        />\n      </label>\n    </div>\n    <p class=\"solid-hint\" id=\"swb-provider-help\" data-simply-field=\"swb_providerHelp\"\n      data-simply-transform=\"escape_html\"></p>\n    <p\n      role=\"status\"\n      data-simply-field=\"swb_providerDiscovery\"\n      data-simply-transform=\"escape_html\"\n    ></p>\n    <button\n      type=\"button\"\n      class=\"solid-button\"\n      data-simply-field=\"swb_providerRefresh\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"hidden\"\n      data-simply-command=\"swb_refreshProviders\"\n    >\n      Refresh available apps\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-button\"\n      data-simply-command=\"swb_resetProvider\"\n    >\n      Use default provider\n    </button>\n  </fieldset>\n</section>\n</template></div>\n</div>";
 
 var template$4 = "<div style=\"display:contents\"><section\n  class=\"solid-fields\"\n  data-swb-preferences-workspace\n  hidden\n  data-simply-field=\"swb_panels.workspaces\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset\n    class=\"solid-form-group\"\n    data-simply-field=\"swb_workspaceFields\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"disabled\"\n  >\n    <legend class=\"solid-form-title\">selected workspace</legend>\n    <label class=\"solid-label\"\n      >Workspace title<input\n        class=\"solid-control swb-control swb-labeled-control\"\n        aria-describedby=\"swb-preferences-status\"\n        name=\"title\"\n        data-simply-field=\"swb_workspace.title\"\n        data-simply-command=\"swb_renameWorkspace\"\n        maxlength=\"100\" /></label\n    ><button\n      type=\"button\"\n      class=\"solid-button\"\n      data-simply-command=\"swb_deleteWorkspace\"\n      data-simply-field=\"swb_deleteButton\"\n      data-simply-transform=\"attributes\"\n      data-simply-attributes=\"disabled\"\n    >\n      Delete workspace\n    </button>\n    <p class=\"solid-caption\">\n      The default and active workspaces cannot be deleted. Linked files and\n      address books are retained.\n    </p>\n  </fieldset>\n  <fieldset class=\"solid-form-group\" data-simply-field=\"swb_workspaceFields\"\n    data-simply-transform=\"attributes\" data-simply-attributes=\"disabled\">\n    <legend class=\"solid-form-title\">new workspace</legend>\n    <label class=\"solid-label\"\n      >New workspace title<input\n        class=\"solid-control swb-control swb-labeled-control\"\n        aria-describedby=\"swb-preferences-status\"\n        name=\"swb_newWorkspace\"\n        data-simply-field=\"swb_newWorkspace\"\n        maxlength=\"100\" /></label\n    ><button\n      type=\"button\"\n      class=\"solid-button\"\n      data-simply-command=\"swb_createWorkspace\"\n    >\n      Create workspace\n    </button>\n  </fieldset>\n</section>\n<section\n  class=\"solid-fields\"\n  data-swb-preferences-workspace\n  hidden\n  data-simply-field=\"swb_panels.background\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset\n    class=\"solid-form-group\"\n    data-simply-field=\"swb_workspaceFields\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"disabled\"\n  >\n    <legend class=\"solid-form-title\">workspace background</legend>\n    <p class=\"solid-caption\">This background is used on the Launcher home screen in the selected workspace.</p>\n    <div class=\"prefs-bg-grid\" role=\"radiogroup\" aria-label=\"Workspace background\">\n      <label class=\"prefs-bg-option\">\n        <input type=\"radio\" name=\"swb_backgroundChoice\" value=\"none\"\n          data-simply-field=\"swb_backgroundChoice\" data-simply-command=\"swb_changeBackground\" />\n        <span class=\"prefs-bg-thumb\" aria-hidden=\"true\"></span>\n        <span class=\"prefs-bg-label\">None</span>\n      </label>\n      <label class=\"prefs-bg-option\">\n        <input type=\"radio\" name=\"swb_backgroundChoice\" value=\"bg1\"\n          data-simply-field=\"swb_backgroundChoice\" data-simply-command=\"swb_changeBackground\" />\n        <img class=\"prefs-bg-thumb\" src=\"../assets/backgrounds/bg1.jpg\" alt=\"\" loading=\"lazy\" />\n        <span class=\"prefs-bg-label\">Photo 1</span>\n      </label>\n      <label class=\"prefs-bg-option\">\n        <input type=\"radio\" name=\"swb_backgroundChoice\" value=\"bg2\"\n          data-simply-field=\"swb_backgroundChoice\" data-simply-command=\"swb_changeBackground\" />\n        <img class=\"prefs-bg-thumb\" src=\"../assets/backgrounds/bg2.jpg\" alt=\"\" loading=\"lazy\" />\n        <span class=\"prefs-bg-label\">Photo 2</span>\n      </label>\n      <label class=\"prefs-bg-option\">\n        <input type=\"radio\" name=\"swb_backgroundChoice\" value=\"bg3\"\n          data-simply-field=\"swb_backgroundChoice\" data-simply-command=\"swb_changeBackground\" />\n        <img class=\"prefs-bg-thumb\" src=\"../assets/backgrounds/bg3.jpg\" alt=\"\" loading=\"lazy\" />\n        <span class=\"prefs-bg-label\">Photo 3</span>\n      </label>\n      <label class=\"prefs-bg-option\">\n        <input type=\"radio\" name=\"swb_backgroundChoice\" value=\"bg4\"\n          data-simply-field=\"swb_backgroundChoice\" data-simply-command=\"swb_changeBackground\" />\n        <img class=\"prefs-bg-thumb\" src=\"../assets/backgrounds/bg4.jpg\" alt=\"\" loading=\"lazy\" />\n        <span class=\"prefs-bg-label\">Photo 4</span>\n      </label>\n      <label class=\"prefs-bg-option\">\n        <input type=\"radio\" name=\"swb_backgroundChoice\" value=\"bg5\"\n          data-simply-field=\"swb_backgroundChoice\" data-simply-command=\"swb_changeBackground\" />\n        <img class=\"prefs-bg-thumb\" src=\"../assets/backgrounds/bg5.jpg\" alt=\"\" loading=\"lazy\" />\n        <span class=\"prefs-bg-label\">Photo 5</span>\n      </label>\n      <label class=\"prefs-bg-option\">\n        <input type=\"radio\" name=\"swb_backgroundChoice\" value=\"bg6\"\n          data-simply-field=\"swb_backgroundChoice\" data-simply-command=\"swb_changeBackground\" />\n        <img class=\"prefs-bg-thumb\" src=\"../assets/backgrounds/bg6.jpg\" alt=\"\" loading=\"lazy\" />\n        <span class=\"prefs-bg-label\">Photo 6</span>\n      </label>\n      <label class=\"prefs-bg-option\" hidden\n        data-simply-field=\"swb_backgroundCustom\" data-simply-transform=\"attributes\"\n        data-simply-attributes=\"hidden\">\n        <input type=\"radio\" name=\"swb_backgroundChoice\" value=\"custom\"\n          data-simply-field=\"swb_backgroundChoice\" disabled />\n        <span class=\"prefs-bg-thumb\" aria-hidden=\"true\">\n          <svg class=\"ds-icon ds-icon-feather\" aria-hidden=\"true\">\n            <use href=\"../assets/feather-icons.svg#image\"></use>\n          </svg>\n        </span>\n        <span class=\"prefs-bg-label\">Custom image</span>\n      </label>\n    </div>\n    <label class=\"solid-label\"\n      >Image URL<input\n        class=\"solid-control swb-control swb-labeled-control\"\n        aria-describedby=\"swb-preferences-status\"\n        name=\"swb_backgroundUrl\"\n        type=\"url\"\n        data-simply-field=\"swb_backgroundUrl\"\n        data-simply-command=\"swb_changeBackground\" /></label\n    ><label class=\"solid-label\"\n      >Upload image<input\n        class=\"solid-file\"\n        aria-describedby=\"swb-preferences-status\"\n        name=\"swb_backgroundFile\"\n        type=\"file\"\n        accept=\"image/jpeg,image/png,image/webp\"\n        data-simply-command=\"swb_uploadBackground\" /></label\n    >\n  </fieldset>\n</section>\n<section\n  class=\"solid-fields\"\n  data-swb-preferences-workspace\n  hidden\n  data-simply-field=\"swb_panels.storage\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset\n    class=\"solid-form-group\"\n    data-simply-field=\"swb_workspaceFields\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"disabled\"\n  >\n    <legend class=\"solid-form-title\">pod endpoints</legend>\n    <label class=\"solid-label\"\n      >Private storage endpoints (one URL per line)<textarea\n        class=\"solid-control solid-textarea swb-control swb-labeled-control\"\n        aria-describedby=\"swb-preferences-status\"\n        name=\"storage\"\n        data-simply-field=\"swb_workspace.storage\"\n        data-simply-command=\"swb_workspaceStorage\"\n      ></textarea></label\n    >\n  </fieldset>\n  <fieldset class=\"solid-form-group\" data-simply-field=\"swb_workspaceFields\"\n    data-simply-transform=\"attributes\" data-simply-attributes=\"disabled\">\n    <legend class=\"solid-form-title\">workspace resources</legend>\n    <label class=\"solid-label\"\n      >Files starting folder<input\n        class=\"solid-control swb-control swb-labeled-control\"\n        aria-describedby=\"swb-preferences-status\"\n        type=\"url\"\n        name=\"filesRoot\"\n        data-simply-field=\"swb_workspace.filesRoot\"\n        data-simply-command=\"swb_workspaceSetting\" /></label\n    ><label class=\"solid-label\"\n      >People address book<input\n        class=\"solid-control swb-control swb-labeled-control\"\n        aria-describedby=\"swb-preferences-status\"\n        type=\"url\"\n        name=\"contactsResource\"\n        data-simply-field=\"swb_workspace.contactsResource\"\n        data-simply-command=\"swb_workspaceSetting\" /></label\n    ><label class=\"solid-label\"\n      >Launcher shortcuts resource<input\n        class=\"solid-control swb-control swb-labeled-control\"\n        aria-describedby=\"swb-preferences-status\"\n        type=\"url\"\n        name=\"launcherResource\"\n        data-simply-field=\"swb_workspace.launcherResource\"\n        data-simply-command=\"swb_workspaceSetting\"\n    /></label>\n    <p class=\"solid-caption\">\n      These settings belong to the selected workspace. Changes apply to apps on\n      their next launch.\n    </p>\n  </fieldset>\n</section>\n<section\n  class=\"solid-fields\"\n  data-swb-preferences-workspace\n  hidden\n  data-simply-field=\"swb_panels.advanced\"\n  data-simply-transform=\"attributes\"\n  data-simply-attributes=\"hidden\"\n>\n  <fieldset\n    class=\"solid-form-group\"\n    data-simply-field=\"swb_workspaceFields\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"disabled\"\n  >\n    <legend class=\"solid-form-title\">advanced and recovery</legend>\n    <label class=\"solid-label\"\n      >Workspace state Turtle resource<input\n        class=\"solid-control swb-control swb-labeled-control\"\n        aria-describedby=\"swb-preferences-status\"\n        name=\"workspaceResource\"\n        type=\"url\"\n        data-simply-field=\"workspaceResource\"\n        data-simply-command=\"swb_changeSetting\"\n    /></label>\n    <p class=\"solid-caption\">\n      Import shortcuts from an earlier version on this device into the selected\n      workspace. The previous copy is retained.\n    </p>\n    <button\n      type=\"button\"\n      class=\"solid-button\"\n      data-simply-command=\"swb_recoverShortcuts\"\n    >\n      Import previous device shortcuts\n    </button>\n    <button\n      type=\"button\"\n      class=\"solid-button\"\n      data-simply-command=\"swb_openDiagnostics\"\n    >\n      Open Workbench diagnostics\n    </button>\n  </fieldset>\n</section>\n</div>";
 
@@ -644,8 +729,15 @@ var template$4 = "<div style=\"display:contents\"><section\n  class=\"solid-fiel
 const swbWorkbenchSettings = {
   templates: { 'swb-workbench-settings': template$4 },
   commands: {
-    swb_refreshWorkspace() {
-      return this.actions.swb_loadWorkspace();
+    async swb_refreshWorkspace() {
+      const host = this.runtime.host;
+      host.notify('Loading workspace settings…', { progress: true });
+      try {
+        await this.actions.swb_loadWorkspace({ system: true });
+      }
+      finally {
+        host.clearProgress();
+      }
     },
     swb_chooseWorkspace(select) {
       this.data.swb_workspaceId = select.value;
@@ -747,6 +839,11 @@ const swbWorkbenchSettings = {
           operation: 'read'
         });
         this.runtime.directory = result;
+        if (this.runtime.sectionStatus) {
+          this.runtime.sectionStatus = '';
+          this.data.swb_status = '';
+        }
+        this.data.swb_retryWorkspace = { hidden: '' };
         this.data.swb_workspaces = result.entries.map((entry) => ({
           ...entry,
           option: { value: entry.id, text: entry.title }
@@ -761,15 +858,26 @@ const swbWorkbenchSettings = {
           selected: this.data.swb_workspaceId
         };
         await this.actions.swb_showWorkspace();
+        if (['workspaces', 'storage', 'background', 'advanced'].includes(
+          this.runtime.section
+        )) {
+          this.data.swb_workspaceVisibility = { hidden: null };
+        }
         this.actions.swb_refreshSectionSummaries?.();
       }
       catch (error) {
         if (this.data.swb_app !== 'workbench') {
           return;
         }
-        this.data.swb_openWorkbench = { hidden: null };
+        this.runtime.directory = null;
+        const connected = Boolean(this.runtime.callerWorkspace);
+        this.data.swb_openWorkbench = { hidden: connected ? '' : null };
+        this.data.swb_retryWorkspace = { hidden: connected ? null : '' };
         this.data.swb_workspaceFields = { disabled: '' };
-        this.runtime.sectionStatus = 'Open Preferences from Workbench to edit this workspace.';
+        this.runtime.workspaceReadError = error;
+        this.runtime.sectionStatus = connected
+          ? 'Could not load workspace settings. Try loading them again.'
+          : 'Open Preferences from Workbench to edit this workspace.';
         this.data.swb_status = this.runtime.sectionStatus;
         this.data.swb_workspaceVisibility = { hidden: '' };
       }
@@ -1183,7 +1291,9 @@ const sections = {
       if (id === 'appearance') {
         const mode = themeNames[this.data.theme] || 'browser default';
         const accent = this.data.accent || 'blue';
-        return mode + ' · ' + accent;
+        const style = this.data.designLanguage || 'metro';
+        const title = style[0].toUpperCase() + style.slice(1);
+        return title + ' · ' + mode + ' · ' + accent;
       }
       if (id === 'language') {
         return this.data.language || 'en';
@@ -1212,6 +1322,9 @@ const sections = {
     async swb_focusSelectedSection(previousFocus) {
       // Let the containing dialog reveal the iframe before moving focus.
       await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (!previousFocus && this.data.swb_conflicts.length) {
+        return this.actions.swb_focusReview();
+      }
       const doc = this.container.ownerDocument;
       if (previousFocus && doc.activeElement !== previousFocus &&
           doc.activeElement !== doc.body) {
@@ -1350,12 +1463,16 @@ const sections = {
       this.data.swb_workspaceVisibility = {
         hidden: workspaceSection && this.runtime.directory ? null : ''
       };
+      const unavailable = workspaceSection && !this.runtime.directory;
       this.data.swb_openWorkbench = {
-        hidden: workspaceSection && !this.runtime.directory ? null : ''
+        hidden: unavailable && !this.runtime.callerWorkspace ? null : ''
+      };
+      this.data.swb_retryWorkspace = {
+        hidden: unavailable && this.runtime.callerWorkspace ? null : ''
       };
       const scopes = {
         providers: 'These settings apply across your workspaces under the selected WebID.',
-        appearance: 'Theme and highlight colour apply across all apps and workspaces.',
+        appearance: 'Interface style, theme and highlight colour apply across all apps and workspaces.',
         workspaces: 'Each workspace has its own home screen, storage pods and default collections.',
         storage: 'These settings apply to apps the next time they open in this workspace.',
         advanced: 'System information and workspace recovery.',
@@ -1710,11 +1827,11 @@ const swbProviderPreferences = {
   }
 };
 
-var componentSources0$1 = { "preferences": { url: new URL('../../authoring/preferences-preferences.entries-Ck_pRIx5.js', import.meta.url).href } };
+var componentSources0$1 = { "preferences": { url: new URL('../../authoring/preferences-preferences.entries-CoOXpM-x.js', import.meta.url).href } };
 
-var componentSources1 = { "sections": { url: new URL('../../authoring/sections-sections.entries-pgO67DBQ.js', import.meta.url).href } };
+var componentSources1 = { "sections": { url: new URL('../../authoring/sections-sections.entries-7I6iePYA.js', import.meta.url).href } };
 
-var componentSources0 = { "swbWorkbenchSettings": { url: new URL('../../authoring/settings-editor-swbWorkbenchSettings.entries-Cn0f-UKi.js', import.meta.url).href } };
+var componentSources0 = { "swbWorkbenchSettings": { url: new URL('../../authoring/settings-editor-swbWorkbenchSettings.entries-CK-d_I41.js', import.meta.url).href } };
 
 var componentSources3 = { "swbWorkbenchSettings": componentSources0["swbWorkbenchSettings"] };
 
@@ -1788,6 +1905,7 @@ const definition = {
     swb_workspaceId: '',
     swb_workspaceVisibility: { hidden: '' },
     swb_openWorkbench: { hidden: '' },
+    swb_retryWorkspace: { hidden: '' },
     swb_scope: '',
     swb_status: '',
     swb_conflicts: [],
@@ -1820,6 +1938,7 @@ const definition = {
     PreferenceDrafts,
     announcePreferences,
     applyPreferences,
+    setDesignLanguage,
     defaults,
     accentPalette,
     editPreferencesCapability,
@@ -1830,7 +1949,6 @@ const definition = {
 const ui = simply.app(prepareDefinition(definition));
 exposeDefinition(ui, sources);
 host.inspectApp = ui;
-simply.installEvents(ui);
 host.onOpenPreferences = () => ui.actions.swb_selectSection('appearance');
 await ui.actions.swb_initializePreferences();
 globalThis.swbPreferencesApp = ui;

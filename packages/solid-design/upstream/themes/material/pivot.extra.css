@@ -1,0 +1,9 @@
+@layer component {
+  .solid-pivot-headers {background:transparent;border-radius:0;padding:0;border-bottom:1px solid var(--solid-divider)}
+  .solid-pivot-header {position:relative}
+  .solid-pivot-headers .solid-pivot-header:is([aria-selected=true],[aria-pressed=true],[aria-current=page]),
+  .solid-pivot:not(:has(> .solid-pivot-panel:target, > .solid-pivot-panel :target)) .solid-pivot-header:first-child:not([aria-selected]) {
+    background:transparent;border-color:transparent;box-shadow:none;color:var(--solid-accent-text);
+    &::after {content:"";position:absolute;inset:auto 18% 0;height:3px;background:currentColor;border-radius:5px 5px 0 0}
+  }
+}

@@ -1,7 +1,7 @@
 import { v as solidToolbar, w as solidDialog, t as shell } from '../../shared/ui.js';
 import { C as COBALT_NOTEBOOK_CLIPBOARD_MIME, w as writeFragmentsToClipboard, a as readFragmentsFromClipboard, c as createLinkAnnotationTag, d as defaultRegistry, e as edit } from '../../shared/cobalt.js';
 import { N as NotebookController } from '../controller.js';
-import { l as local, S as StateGraph, H as rdf, a4 as readFragment, n as named, b as literal, Q as xsd, c as loadDocument, h as httpUrl, F as sameGraph, g as prepareDefinition, G as validateFragment, _ as selectionUrl, a0 as browseCapability, ak as readLaunchContext, f as launchUrl, W as WorkspaceBroker, y as exposeDefinition } from '../../shared/data.js';
+import { l as local, S as StateGraph, I as rdf, a5 as readFragment, n as named, b as literal, R as xsd, c as loadDocument, h as httpUrl, G as sameGraph, j as prepareDefinition, H as validateFragment, $ as selectionUrl, a1 as browseCapability, al as readLaunchContext, f as launchUrl, W as WorkspaceBroker, z as exposeDefinition } from '../../shared/data.js';
 import { D as DocumentSession, d as documentSessionSource } from '../../shared/document-session.js';
 import { w as writeCobaltFragment } from '../../shared/cobalt-html.js';
 import { r as resolveResource, d as documentCollections, C as CollectionFileOperation, R as ResourceLifecycle, a as CollectionPreference, D as DocumentCollection, c as collectionOperationSource } from '../../shared/document-collections.js';
@@ -3353,7 +3353,6 @@ ui.definition.modules = {
     dependencies: ['@muze-labs/solid-workspace', '@muze-labs/solid-app-data']
   }
 };
-simply.installEvents(ui);
 globalThis.muzeSolidNotebookApp = ui;
 try {
   await ui.actions.muzeSolidNotebookInitialize();

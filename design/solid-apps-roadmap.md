@@ -23,6 +23,26 @@ cross-app launches. Check the HTTP requests for generated and migrated
 routes so filenames, folder names, WebIDs and resource identifiers are
 absent from app-page request URLs.
 
+## Navigate and rearrange Launcher shortcuts with the keyboard
+
+On 1 January 2027 the maintainer requested arrow-key navigation and
+Delete for Launcher icons. Apply these keys only when a shortcut has
+focus. Leave menus, dialogs and text fields in control of their own keys.
+
+- **Arrow keys** move focus to the next icon in that direction. Reveal
+  the adjacent screen when crossing a screen boundary.
+- **Delete** uses the existing Delete shortcut action. Keep the app and
+  its data intact. Focus the nearest remaining shortcut or Add apps when
+  the Launcher is empty. Ignore repeated Delete events from a held key.
+- **Shift + Arrow** is the proposed way to move the focused icon itself.
+  Reuse the existing ordering and screen membership rules. Keep focus
+  on the moved icon and announce its new screen and position. Keep
+  **Move to…** available for choosing a distant or new screen.
+
+Check short final rows, screens of different heights and enlarged text.
+Verify that navigation alone never changes the layout and that moves
+survive an offline reload and reconnection.
+
 ## Core apps release, 25 November 2026
 
 One four-phase cycle covers Contacts and contact selection, Files and shared

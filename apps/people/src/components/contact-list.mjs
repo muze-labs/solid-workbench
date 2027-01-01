@@ -113,31 +113,13 @@ export const solidPeopleList = {
             groups.set(letter, {
               letter,
               people: [],
-              toggle: { 'aria-label': 'Show letter index from ' + letter }
+              group: { 'data-zoom-key': letter }
             });
           }
           groups.get(letter).people.push(person);
         }
         this.data.swb_letterGroups = [...groups.values()];
-        const alphabet = new Set([
-          '#',
-          ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-          ...groups.keys()
-        ]);
-        this.data.solidPeopleIndexTiles = Array.from(alphabet, (letter) => ({
-          letter,
-          tile: groups.has(letter)
-            ? {
-                disabled: null,
-                'aria-disabled': null,
-                'aria-label': 'Jump to ' + letter
-              }
-            : {
-                disabled: '',
-                'aria-disabled': 'true',
-                'aria-label': 'No contacts under ' + letter
-              }
-        }));
+        this.data.swb_zoomVisibility = { hidden: groups.size ? null : '' };
       });
     },
     filterPeople(rows, search) {
@@ -542,96 +524,6 @@ export const solidPeopleList = {
   commands: {
     solidPeopleToggleSearch(button) {
       this.actions.solidPeopleToggleSearch(button);
-    },
-    solidPeopleIndex(button) {
-      const list =
-        button.closest('.swb-recipient-picker') ||
-        button
-          .closest('.solid-people-browser')
-          .querySelector('.swb-people-list');
-      list.scrollIntoView({
-        block: 'nearest',
-        inline: 'start',
-        behavior: 'instant'
-      });
-      const alphabet = list.querySelector('.swb-people-alphabet');
-      const first = alphabet.querySelector('.swb-letter:not(:disabled)');
-      if (first) {
-        this.commands.call('swb_chooseLetter', first);
-      }
-    },
-    async swb_chooseLetter(button) {
-      const alphabet = button.closest('.swb-people-alphabet');
-      const letter = button.textContent.trim();
-      const open = this.data.swb_letterNavigation?.['data-index'] !== 'open';
-      while (this.runtime.solidPeopleLetterTransition) {
-        const previous = this.runtime.solidPeopleLetterTransition;
-        previous.skipTransition();
-        await previous.finished;
-      }
-      const show = async () => {
-        this.data.swb_letterNavigation = { 'data-index': open ? 'open' : null };
-        await this.binding.whenIdle();
-        const selector = open ? '.solid-people-jump' : '.swb-letter';
-        const heading = [...alphabet.querySelectorAll(selector)].find(
-          (item) => item.textContent.trim() === letter
-        );
-        if (!heading) {
-          return;
-        }
-        heading.focus({ preventScroll: true });
-        const scroller = alphabet.closest(
-          '.solid-people-picker-scroll, .solid-people-page-scroll'
-        );
-        const group = heading.closest('[data-solid-group]');
-        if (open || !scroller || !group) {
-          heading.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-          return;
-        }
-        const viewport = scroller.getBoundingClientRect();
-        const header = scroller.querySelector('.swb-suite-header');
-        const bar = alphabet.closest('.swb-people-list')
-          ?.querySelector('.solid-pane-end');
-        const top = Math.max(
-          viewport.top, header?.getBoundingClientRect().bottom ?? viewport.top
-        );
-        const bottom = Math.min(
-          viewport.bottom, bar?.getBoundingClientRect().top ?? viewport.bottom
-        );
-        const middle = top + (Math.max(top, bottom) - top) / 2;
-        // The sticky letter can already be displaced from its group.
-        scroller.scrollBy({
-          top: group.getBoundingClientRect().top - middle + heading.offsetHeight / 2,
-          behavior: 'instant'
-        });
-      };
-      const doc = alphabet.ownerDocument;
-      const box = alphabet.closest(
-        '.swb-people-scroll, .solid-people-picker-scroll'
-      );
-      if (
-        !box ||
-        !doc.startViewTransition ||
-        doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches
-      ) {
-        await show();
-        return;
-      }
-      // Snapshot just the scrollport. The toolbar and open card stay still.
-      box.style.viewTransitionName = 'solid-letter-list';
-      doc.documentElement.dataset.solidLetters = open ? 'index' : 'list';
-      try {
-        const transition = doc.startViewTransition(show);
-        // A skipped snapshot can reject ready while its UI update still succeeds.
-        transition.ready.catch(() => {});
-        this.runtime.solidPeopleLetterTransition = transition;
-        await transition.finished;
-      }
-      finally {
-        box.style.removeProperty('view-transition-name');
-        delete doc.documentElement.dataset.solidLetters;
-        this.runtime.solidPeopleLetterTransition = null;
-      }
     },
     search(element) {
       this.actions.setSearch(element.value);

@@ -220,6 +220,7 @@ export async function checkFeatureSources(page, appName) {
         components: {
           solidPeopleBooks: owner.components.solidPeopleBooks,
           solidPeopleNavigation: owner.components.solidPeopleNavigation,
+          swbPeopleZoom: owner.components.swbPeopleZoom,
           solidPeopleList: component
         },
         templates: {
@@ -232,7 +233,7 @@ export async function checkFeatureSources(page, appName) {
         api: {
           groupPeople: owner.api.groupPeople,
           isPerson: () => true,
-          readProfile: (node) => ({ name: node.label }),
+          readProfile: (node) => ({ name: node.label, organization: '' }),
           profileLabel: (node) => node.label
         },
         runtime: { host: {}, solidPeopleExtraBooks: new Map(),

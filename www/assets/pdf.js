@@ -1,5 +1,5 @@
 import { g as getDocument, T as TextLayer, G as GlobalWorkerOptions } from './documents/pdf-engine.js';
-import { E as requireOk, D as createSolidMetroClient } from './shared/data.js';
+import { F as requireOk, E as createSolidMetroClient } from './shared/data.js';
 
 const assets = new URL('../assets/pdf/', location.href);
 GlobalWorkerOptions.workerSrc = new URL('pdf.worker.js', assets).href;

@@ -315,6 +315,7 @@ export function readCache(graph) {
     snapshot,
     keys,
     baseSnapshot: baseline ? readWorkspace(graph, baseline) : null,
+    baseDigest: text(graph, root, apps + 'baseDigest') || null,
     baseETag: text(graph, root, apps + 'baseETag') || null,
     baseUrl: iri(graph, root, apps + 'baseUrl') || null,
     dirty: boolean(graph, root, apps + 'dirty') || false
@@ -332,6 +333,11 @@ export function writeCache(graph, saved) {
   if (saved.baseSnapshot) {
     writeWorkspace(graph, baselineRoot, saved.baseSnapshot);
   }
+  graph.set(
+    root,
+    apps + 'baseDigest',
+    saved.baseDigest ? literal(saved.baseDigest) : undefined
+  );
   graph.set(
     root,
     apps + 'baseETag',

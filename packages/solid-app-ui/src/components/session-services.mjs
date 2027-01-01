@@ -19,18 +19,27 @@ export const sessionServices = {
             this.runtime.session?.disconnected)) {
         return;
       }
+      const review = text?.preferenceConflicts;
+      if (review && this.runtime.host.onOpenPreferences) {
+        // Preferences already presents both choices inline.
+        return;
+      }
       this.runtime.messageError = text instanceof Error ? text : null;
       this.data.message = this.runtime.messageError
         ? readableErrorMessage(text)
         : text;
       if (
-        this.runtime.toastMessages ||
+        review || this.runtime.toastMessages ||
         (this.runtime.errorToasts && this.runtime.messageError)
       ) {
         this.data.headerMessage = '';
         if (this.data.message) {
           this.actions.solidNotify(this.data.message, {
-            persistent: Boolean(this.runtime.messageError)
+            persistent: Boolean(this.runtime.messageError),
+            action: review ? {
+              label: 'Review',
+              run: () => this.commands.call('preferences')
+            } : null
           });
         }
       }

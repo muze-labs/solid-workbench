@@ -6,6 +6,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { startChrome, formatBrowserException } from './support/chrome.mjs';
 
 const records = new Map();
+let holdWorkspace;
+let writingWorkspace = false;
 const writes = [];
 const binaryTypes = new Map();
 const testImage = Buffer.from(
@@ -39,6 +41,10 @@ const server = http.createServer(async (request, response) => {
         condition:
           request.headers['if-match'] || request.headers['if-none-match']
       });
+      if (holdWorkspace && path.endsWith('/workspace.ttl')) {
+        writingWorkspace = true;
+        await holdWorkspace.promise;
+      }
       records.set(path, body);
       response.writeHead(201, { ETag: '"' + ++version + '"' }).end();
       return;
@@ -267,7 +273,42 @@ try {
   const initial = await run(
     'return solidLauncher.ui.runtime.persistence.snapshot.directory.active;'
   );
+  // Screen groups and shortcuts share the same collection.
+  await run('await solidLauncher.ui.actions.muzeSolidLauncherCreateScreen();');
   await openPreferences();
+  await wait('document.querySelector("[name=swb_backgroundChoice]:checked:enabled")', true);
+  await run('document.querySelector("[data-simply-command=swb_refreshWorkspace]").focus();', true);
+  async function press(key, code) {
+    for (const type of ['keyDown', 'keyUp']) {
+      await page.send('Input.dispatchKeyEvent', {
+        type, key, code: key, windowsVirtualKeyCode: code
+      });
+    }
+  }
+  await press('Tab', 9);
+  await wait('document.activeElement.name === "swb_backgroundChoice"', true);
+  holdWorkspace = Promise.withResolvers();
+  try {
+    await press('ArrowLeft', 37);
+    await wait('solidLauncher.ui.runtime.backgroundSelection.endsWith(":bg5")');
+    for (let i = 0; i < 200 && !writingWorkspace; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert(writingWorkspace, 'The previous wallpaper is still uploading');
+    await click('.prefs-bg-option:has([value=bg2]) .prefs-bg-thumb', true);
+    await wait('solidLauncher.ui.runtime.backgroundSelection.endsWith(":bg2")');
+    await wait('!swbPreferencesApp.runtime.localWrites', true);
+    assert.equal(await run(
+      'return document.querySelector("[name=swb_backgroundChoice]:checked").value;',
+      true
+    ), 'bg2');
+  }
+  finally {
+    holdWorkspace.resolve();
+    holdWorkspace = null;
+  }
+  await wait('!solidLauncher.persistence.dirty && !solidLauncher.ui.runtime.settingsSyncing');
+  assert.match(records.get('/fixture/workspace.ttl'), /background:bg2/);
   assert.equal(
     await run('return !!document.querySelector(".preferences-dialog");'),
     false

@@ -1,6 +1,6 @@
 {
   "www/assets/account/src/index.js": {
-    "gzipBytes": 8451,
+    "gzipBytes": 8438,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -16,7 +16,7 @@
     ]
   },
   "www/assets/documents/src/index.js": {
-    "gzipBytes": 55095,
+    "gzipBytes": 55079,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -40,7 +40,7 @@
     ]
   },
   "www/assets/files/src/index.js": {
-    "gzipBytes": 39227,
+    "gzipBytes": 39213,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -82,7 +82,7 @@
     ]
   },
   "www/assets/files/src/settings-entry.js": {
-    "gzipBytes": 2675,
+    "gzipBytes": 2660,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -95,7 +95,7 @@
     ]
   },
   "www/assets/hnpwa/src/index.js": {
-    "gzipBytes": 16487,
+    "gzipBytes": 16475,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -121,7 +121,7 @@
     ]
   },
   "www/assets/launcher/src/index.js": {
-    "gzipBytes": 47027,
+    "gzipBytes": 47953,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -180,7 +180,7 @@
     ]
   },
   "www/assets/notebook/src/index.js": {
-    "gzipBytes": 29009,
+    "gzipBytes": 28992,
     "imports": [
       "shared/ui.js",
       "shared/cobalt.js",
@@ -221,7 +221,7 @@
     ]
   },
   "www/assets/people/src/index.js": {
-    "gzipBytes": 65163,
+    "gzipBytes": 66638,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -238,6 +238,7 @@
       "apps/people/src/linked-address-book.mjs",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/account-view.html?template",
       "apps/people/src/people-vocabulary.mjs",
+      "apps/people/src/components/people-zoom.mjs",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/person.html?template",
       "apps/people/src/components/people-editor.mjs",
       "apps/people/src/components/people-properties.mjs",
@@ -259,6 +260,7 @@
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/components/contact-session.css",
       "apps/people/src/components/contact-session.mjs",
       "apps/people/src/components/people-organizations.mjs",
+      "apps/people/src/components/people-zoom.mjs?entries",
       "apps/people/src/components/people-editor.mjs?entries",
       "apps/people/src/components/people-properties.mjs?entries",
       "apps/people/src/components/people-books.mjs?entries",
@@ -276,7 +278,7 @@
     ]
   },
   "www/assets/preferences/src/index.js": {
-    "gzipBytes": 21128,
+    "gzipBytes": 22582,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -317,7 +319,7 @@
     ]
   },
   "www/assets/presenter/src/index.js": {
-    "gzipBytes": 31675,
+    "gzipBytes": 31658,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -353,7 +355,7 @@
     ]
   },
   "www/assets/profile/src/index.js": {
-    "gzipBytes": 10681,
+    "gzipBytes": 10674,
     "imports": [
       "shared/ui.js",
       "shared/profile.js",
@@ -376,7 +378,7 @@
     ]
   },
   "www/assets/viewer/src/index.js": {
-    "gzipBytes": 17181,
+    "gzipBytes": 17163,
     "imports": [
       "shared/ui.js",
       "shared/cobalt.js",
@@ -432,11 +434,14 @@
     ]
   },
   "www/assets/shared/ui.js": {
-    "gzipBytes": 92019,
+    "gzipBytes": 97016,
     "imports": [
       "shared/data.js"
     ],
     "modules": [
+      "node_modules/@muze-labs/simplyflow-app/src/diagnostics.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/event.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/diagnostic.mjs",
       "node_modules/@muze-labs/simplyflow-state/src/symbols.mjs",
       "node_modules/@muze-labs/simplyflow-state/src/index.mjs",
       "node_modules/@muze-labs/simplyflow-bind/src/item-key.mjs",
@@ -444,7 +449,6 @@
       "node_modules/@muze-labs/simplyflow-bind/src/dom.mjs",
       "node_modules/@muze-labs/simplyflow-bind/src/transformers.mjs",
       "node_modules/@muze-labs/simplyflow-bind/src/index.mjs",
-      "node_modules/@muze-labs/simplyflow-app/src/suggest.mjs",
       "node_modules/@muze-labs/simplyflow-app/src/route.mjs",
       "node_modules/@muze-labs/simplyflow-app/src/path.mjs",
       "node_modules/@muze-labs/simplyflow-app/src/command.mjs",
@@ -460,8 +464,10 @@
       "node_modules/@muze-labs/simplyflow-model/src/index.mjs",
       "node_modules/@muze-labs/simplyflow/src/model.mjs",
       "node_modules/@muze-labs/simplyflow/src/state.mjs",
-      "packages/simplyflow-events/src/index.mjs",
       "packages/solid-app-data/src/simply-runtime.mjs",
+      "packages/solid-preferences/src/design/languages.mjs",
+      "packages/solid-preferences/src/design/icons.mjs",
+      "packages/solid-preferences/src/design/design.mjs",
       "packages/solid-preferences/src/providers.mjs",
       "packages/solid-preferences/src/index.mjs",
       "packages/solid-app-ui/src/inspector/presentation.mjs",
@@ -549,7 +555,7 @@
     ]
   },
   "www/assets/shared/data.js": {
-    "gzipBytes": 130151,
+    "gzipBytes": 130200,
     "imports": [],
     "modules": [
       "packages/solid-app-data/src/capabilities.mjs",
@@ -681,6 +687,8 @@
       "packages/solid-app-data/src/local-account-index.mjs",
       "packages/solid-app-data/src/launch.mjs",
       "packages/solid-app-data/src/jaqt-runtime.mjs",
+      "packages/solid-app-data/src/file-copy.mjs",
+      "packages/solid-app-data/src/graph-digest.mjs",
       "packages/solid-app-data/src/workspace-broker.mjs",
       "packages/solid-app-data/src/link-metadata.mjs",
       "packages/solid-app-data/src/cobalt-fragment.mjs",
@@ -688,7 +696,6 @@
       "packages/solid-app-data/src/recipient.mjs",
       "packages/solid-app-data/src/wac-allow.mjs",
       "packages/solid-app-data/src/app-state.mjs",
-      "packages/solid-app-data/src/file-copy.mjs",
       "packages/solid-app-data/src/preference-sections.mjs",
       "packages/solid-app-data/src/text-capabilities.mjs"
     ]
@@ -736,7 +743,7 @@
     ]
   },
   "www/assets/shared/document-session.js": {
-    "gzipBytes": 1394,
+    "gzipBytes": 1393,
     "imports": [
       "shared/data.js"
     ],
@@ -756,7 +763,7 @@
     ]
   },
   "www/assets/shared/document-collections.js": {
-    "gzipBytes": 9305,
+    "gzipBytes": 9304,
     "imports": [
       "shared/data.js"
     ],
@@ -794,7 +801,7 @@
     ]
   },
   "www/assets/shared/profile.js": {
-    "gzipBytes": 11336,
+    "gzipBytes": 11339,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -851,7 +858,7 @@
     ]
   },
   "www/assets/account/src/index.min.js": {
-    "gzipBytes": 7317,
+    "gzipBytes": 7306,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -867,7 +874,7 @@
     ]
   },
   "www/assets/documents/src/index.min.js": {
-    "gzipBytes": 40652,
+    "gzipBytes": 40636,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -891,7 +898,7 @@
     ]
   },
   "www/assets/files/src/index.min.js": {
-    "gzipBytes": 29481,
+    "gzipBytes": 29467,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -933,7 +940,7 @@
     ]
   },
   "www/assets/files/src/settings-entry.min.js": {
-    "gzipBytes": 2273,
+    "gzipBytes": 2261,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -946,7 +953,7 @@
     ]
   },
   "www/assets/hnpwa/src/index.min.js": {
-    "gzipBytes": 13620,
+    "gzipBytes": 13611,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -972,7 +979,7 @@
     ]
   },
   "www/assets/launcher/src/index.min.js": {
-    "gzipBytes": 37135,
+    "gzipBytes": 37666,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1031,7 +1038,7 @@
     ]
   },
   "www/assets/notebook/src/index.min.js": {
-    "gzipBytes": 22688,
+    "gzipBytes": 22671,
     "imports": [
       "shared/ui.min.js",
       "shared/cobalt.min.js",
@@ -1072,7 +1079,7 @@
     ]
   },
   "www/assets/people/src/index.min.js": {
-    "gzipBytes": 49143,
+    "gzipBytes": 50326,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1089,6 +1096,7 @@
       "apps/people/src/linked-address-book.mjs",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/account-view.html?template",
       "apps/people/src/people-vocabulary.mjs",
+      "apps/people/src/components/people-zoom.mjs",
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/person.html?template",
       "apps/people/src/components/people-editor.mjs",
       "apps/people/src/components/people-properties.mjs",
@@ -1110,6 +1118,7 @@
       "\u0000solid-apps-text:/home/auke/git/muze-labs/solid-workbench/apps/people/src/components/contact-session.css",
       "apps/people/src/components/contact-session.mjs",
       "apps/people/src/components/people-organizations.mjs",
+      "apps/people/src/components/people-zoom.mjs?entries",
       "apps/people/src/components/people-editor.mjs?entries",
       "apps/people/src/components/people-properties.mjs?entries",
       "apps/people/src/components/people-books.mjs?entries",
@@ -1127,7 +1136,7 @@
     ]
   },
   "www/assets/preferences/src/index.min.js": {
-    "gzipBytes": 16951,
+    "gzipBytes": 18027,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1168,7 +1177,7 @@
     ]
   },
   "www/assets/presenter/src/index.min.js": {
-    "gzipBytes": 24846,
+    "gzipBytes": 24831,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1204,7 +1213,7 @@
     ]
   },
   "www/assets/profile/src/index.min.js": {
-    "gzipBytes": 8765,
+    "gzipBytes": 8755,
     "imports": [
       "shared/ui.min.js",
       "shared/profile.min.js",
@@ -1227,7 +1236,7 @@
     ]
   },
   "www/assets/viewer/src/index.min.js": {
-    "gzipBytes": 13841,
+    "gzipBytes": 13828,
     "imports": [
       "shared/ui.min.js",
       "shared/cobalt.min.js",
@@ -1283,11 +1292,14 @@
     ]
   },
   "www/assets/shared/ui.min.js": {
-    "gzipBytes": 60860,
+    "gzipBytes": 63615,
     "imports": [
       "shared/data.min.js"
     ],
     "modules": [
+      "node_modules/@muze-labs/simplyflow-app/src/diagnostics.mjs",
+      "node_modules/@muze-labs/simplyflow-app/src/event.mjs",
+      "node_modules/@muze-labs/simplyflow-bind/src/diagnostic.mjs",
       "node_modules/@muze-labs/simplyflow-state/src/symbols.mjs",
       "node_modules/@muze-labs/simplyflow-state/src/index.mjs",
       "node_modules/@muze-labs/simplyflow-bind/src/item-key.mjs",
@@ -1295,7 +1307,6 @@
       "node_modules/@muze-labs/simplyflow-bind/src/dom.mjs",
       "node_modules/@muze-labs/simplyflow-bind/src/transformers.mjs",
       "node_modules/@muze-labs/simplyflow-bind/src/index.mjs",
-      "node_modules/@muze-labs/simplyflow-app/src/suggest.mjs",
       "node_modules/@muze-labs/simplyflow-app/src/route.mjs",
       "node_modules/@muze-labs/simplyflow-app/src/path.mjs",
       "node_modules/@muze-labs/simplyflow-app/src/command.mjs",
@@ -1311,8 +1322,10 @@
       "node_modules/@muze-labs/simplyflow-model/src/index.mjs",
       "node_modules/@muze-labs/simplyflow/src/model.mjs",
       "node_modules/@muze-labs/simplyflow/src/state.mjs",
-      "packages/simplyflow-events/src/index.mjs",
       "packages/solid-app-data/src/simply-runtime.mjs",
+      "packages/solid-preferences/src/design/languages.mjs",
+      "packages/solid-preferences/src/design/icons.mjs",
+      "packages/solid-preferences/src/design/design.mjs",
       "packages/solid-preferences/src/providers.mjs",
       "packages/solid-preferences/src/index.mjs",
       "packages/solid-app-ui/src/inspector/presentation.mjs",
@@ -1400,7 +1413,7 @@
     ]
   },
   "www/assets/shared/data.min.js": {
-    "gzipBytes": 79352,
+    "gzipBytes": 79350,
     "imports": [],
     "modules": [
       "packages/solid-app-data/src/capabilities.mjs",
@@ -1532,6 +1545,8 @@
       "packages/solid-app-data/src/local-account-index.mjs",
       "packages/solid-app-data/src/launch.mjs",
       "packages/solid-app-data/src/jaqt-runtime.mjs",
+      "packages/solid-app-data/src/file-copy.mjs",
+      "packages/solid-app-data/src/graph-digest.mjs",
       "packages/solid-app-data/src/workspace-broker.mjs",
       "packages/solid-app-data/src/link-metadata.mjs",
       "packages/solid-app-data/src/cobalt-fragment.mjs",
@@ -1539,7 +1554,6 @@
       "packages/solid-app-data/src/recipient.mjs",
       "packages/solid-app-data/src/wac-allow.mjs",
       "packages/solid-app-data/src/app-state.mjs",
-      "packages/solid-app-data/src/file-copy.mjs",
       "packages/solid-app-data/src/preference-sections.mjs",
       "packages/solid-app-data/src/text-capabilities.mjs"
     ]
@@ -1645,7 +1659,7 @@
     ]
   },
   "www/assets/shared/profile.min.js": {
-    "gzipBytes": 9221,
+    "gzipBytes": 9223,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -1690,7 +1704,7 @@
     ]
   },
   "www/assets/note-editor.min.js": {
-    "gzipBytes": 258,
+    "gzipBytes": 259,
     "imports": [
       "shared/ui.min.js",
       "shared/cobalt.min.js",

@@ -383,7 +383,7 @@ test('Account snapshots contain cloneable display data and retain a WebID draft'
   assert.equal(state.owner, view.runtime.host.selectedWebId);
   assert.equal(state.statusIcon, '../assets/feather-icons.svg#cloud');
   assert.deepEqual(Object.keys(state.settings),
-    ['theme', 'textScale', 'density', 'language', 'accent']);
+    ['designLanguage', 'theme', 'textScale', 'density', 'language', 'accent']);
   assert.equal(state.controls.hidden, null);
   assert(!('session' in state));
   assert.equal(view.data.muzeSolidUiAccountFrame, undefined);

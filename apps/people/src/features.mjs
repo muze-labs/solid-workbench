@@ -1,3 +1,4 @@
+export { swbPeopleZoom } from './components/people-zoom.mjs';
 export { solidPeopleEditor } from './components/people-editor.mjs';
 export { solidPeopleProperties } from './components/people-properties.mjs';
 export { solidPeopleBooks } from './components/people-books.mjs';

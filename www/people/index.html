@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>People</title><link rel="icon" href="favicon.ico?v=maya2" sizes="16x16 24x24 32x32 48x48"><link rel="icon" href="favicon-32.png?v=maya2" type="image/png" sizes="32x32"><link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" href="../assets/solid-design.css"><link rel="stylesheet" href="../assets/people-design.css"></head><body class="ds-darkmode-auto swb-people" data-swb-app="people"><div id="app" class="swb-root solid-theme"><div class="solid-app solid-people-page">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>People</title><link rel="icon" href="favicon.ico?v=maya2" sizes="16x16 24x24 32x32 48x48"><link rel="icon" href="favicon-32.png?v=maya2" type="image/png" sizes="32x32"><link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design.fluent.css"><link rel="stylesheet" href="../assets/people-design.css"></head><body class="ds-darkmode-auto swb-people" data-swb-app="people"><div id="app" class="swb-root solid-theme"><div class="solid-app solid-people-page">
   <div class="solid-app-scroll solid-people-page-scroll">
     <div class="swb-suite-account-owner solid-people-account-owner">
       <div style="display:contents" data-feature="suite-account" data-simply-field="layout"><template id="suite-account"><header
@@ -474,43 +474,48 @@
   <div
     class="solid-list-detail solid-list-detail-page"
   >
-    <section class="swb-people-list solid-master solid-letter-list" aria-label="People">
+    <section class="swb-people-list solid-master" aria-label="People">
       <div style="display:contents" data-feature="solid-people-list" data-simply-field="layout"><template id="solid-people-list"><div class="swb-people-scroll" data-simply-behavior="solidPeopleLinks">
   <div
-    class="swb-people-alphabet swb-people-people"
-    id="solid-people-results"
-    data-simply-field="swb_letterNavigation"
-    data-simply-transform="attributes"
-    data-simply-attributes="data-index"
+    class="swb-people-people solid-semantic-zoom solid-zoom-page solid-zoom-ready"
+    id="solid-people-results" data-simply-behavior="swb_peopleZoom"
+    data-simply-field="swb_zoomVisibility" data-simply-transform="attributes"
+    data-simply-attributes="hidden"
   >
-    <nav class="solid-people-index solid-jump-index" aria-label="Jump to initial"
-  data-simply-list="solidPeopleIndexTiles">
-  <template><button type="button" class="solid-people-jump solid-jump"
-    data-simply-command="swb_chooseLetter" data-simply-field="tile"
-    data-simply-transform="attributes" data-simply-attributes="aria-label aria-disabled disabled">
-    <span data-simply-field="letter" data-simply-transform="escape_html"></span>
-  </button></template>
-</nav>
+    <div class="solid-zoom-bar">
+  <button type="button" class="solid-zoom-open"
+    data-simply-command="solidPeopleIndex"
+    data-simply-field="swb_zoomToggle" data-simply-transform="attributes"
+    data-simply-attributes="aria-expanded aria-label">
+    <span data-simply-field="swb_zoomLetter" data-simply-transform="escape_html"></span>
+  </button>
+  <button type="button" class="solid-zoom-back" disabled
+    data-simply-command="swb_zoomBack"
+    data-simply-field="swb_zoomReturn" data-simply-transform="attributes"
+    data-simply-attributes="disabled aria-label">Back</button>
+  <nav class="solid-zoom-panel" aria-label="Choose a letter" hidden
+    data-simply-field="swb_zoomPanel" data-simply-transform="attributes"
+    data-simply-attributes="hidden">
+    <p class="solid-zoom-heading">Choose a letter</p>
+    <div class="solid-zoom-grid" data-simply-list="solidPeopleIndexTiles">
+      <template>
+        <button type="button" class="solid-zoom-choice"
+          data-simply-command="swb_zoomJump" data-simply-value=":value.letter"
+          data-simply-field="tile" data-simply-transform="attributes"
+          data-simply-attributes="aria-label aria-current disabled">
+          <span data-simply-field="letter" data-simply-transform="escape_html"></span>
+        </button>
+      </template>
+    </div>
+  </nav>
+</div>
 
-    <div data-simply-list="swb_letterGroups">
+    <div class="solid-zoom-list" role="region" aria-label="People by initial"
+      tabindex="0" data-simply-list="swb_letterGroups">
       <template
-        ><section class="swb-letter-section" data-solid-group>
-          <h3 class="solid-group-letter">
-            <button
-              type="button"
-              class="swb-letter solid-jump"
-              data-simply-command="swb_chooseLetter"
-              data-simply-value=":value.letter"
-              data-simply-field="toggle"
-              data-simply-transform="attributes"
-              data-simply-attributes="aria-label"
-            >
-              <span
-                data-simply-field="letter"
-                data-simply-transform="escape_html"
-              ></span>
-            </button>
-          </h3>
+        ><section data-solid-group data-simply-field="group"
+          data-simply-transform="attributes" data-simply-attributes="data-zoom-key">
+          <h3 data-simply-field="letter" data-simply-transform="escape_html"></h3>
           <ul class="swb-person-list solid-list" data-simply-list="people">
             <template
               ><li class="swb-list-item">
@@ -2069,40 +2074,45 @@
       data-simply-transform="escape_html"
     ></p>
     <div
-      class="swb-people-alphabet"
-      id="solid-people-picker-results"
-      data-simply-field="swb_letterNavigation"
-      data-simply-transform="attributes"
-      data-simply-attributes="data-index"
+      class="solid-semantic-zoom solid-zoom-page solid-zoom-ready"
+      id="solid-people-picker-results" data-simply-behavior="swb_peopleZoom"
+      data-simply-field="swb_zoomVisibility" data-simply-transform="attributes"
+      data-simply-attributes="hidden"
     >
-      <nav class="solid-people-index solid-jump-index" aria-label="Jump to initial"
-  data-simply-list="solidPeopleIndexTiles">
-  <template><button type="button" class="solid-people-jump solid-jump"
-    data-simply-command="swb_chooseLetter" data-simply-field="tile"
-    data-simply-transform="attributes" data-simply-attributes="aria-label aria-disabled disabled">
-    <span data-simply-field="letter" data-simply-transform="escape_html"></span>
-  </button></template>
-</nav>
+      <div class="solid-zoom-bar">
+  <button type="button" class="solid-zoom-open"
+    data-simply-command="solidPeopleIndex"
+    data-simply-field="swb_zoomToggle" data-simply-transform="attributes"
+    data-simply-attributes="aria-expanded aria-label">
+    <span data-simply-field="swb_zoomLetter" data-simply-transform="escape_html"></span>
+  </button>
+  <button type="button" class="solid-zoom-back" disabled
+    data-simply-command="swb_zoomBack"
+    data-simply-field="swb_zoomReturn" data-simply-transform="attributes"
+    data-simply-attributes="disabled aria-label">Back</button>
+  <nav class="solid-zoom-panel" aria-label="Choose a letter" hidden
+    data-simply-field="swb_zoomPanel" data-simply-transform="attributes"
+    data-simply-attributes="hidden">
+    <p class="solid-zoom-heading">Choose a letter</p>
+    <div class="solid-zoom-grid" data-simply-list="solidPeopleIndexTiles">
+      <template>
+        <button type="button" class="solid-zoom-choice"
+          data-simply-command="swb_zoomJump" data-simply-value=":value.letter"
+          data-simply-field="tile" data-simply-transform="attributes"
+          data-simply-attributes="aria-label aria-current disabled">
+          <span data-simply-field="letter" data-simply-transform="escape_html"></span>
+        </button>
+      </template>
+    </div>
+  </nav>
+</div>
 
-      <div data-simply-list="swb_letterGroups">
+      <div class="solid-zoom-list" role="region" aria-label="Recipients by initial"
+        tabindex="0" data-simply-list="swb_letterGroups">
         <template
-          ><section class="swb-letter-section" data-solid-group>
-            <h3 class="solid-group-letter">
-              <button
-                type="button"
-                class="swb-letter solid-jump"
-                data-simply-command="swb_chooseLetter"
-                data-simply-value=":value.letter"
-                data-simply-field="toggle"
-                data-simply-transform="attributes"
-                data-simply-attributes="aria-label"
-              >
-                <span
-                  data-simply-field="letter"
-                  data-simply-transform="escape_html"
-                ></span>
-              </button>
-            </h3>
+          ><section data-solid-group data-simply-field="group"
+            data-simply-transform="attributes" data-simply-attributes="data-zoom-key">
+            <h3 data-simply-field="letter" data-simply-transform="escape_html"></h3>
             <ul class="swb-person-list solid-list" data-simply-list="people">
               <template
                 ><li class="swb-list-item">

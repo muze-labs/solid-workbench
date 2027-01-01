@@ -1,22 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-// Load the exact experimental package in a disposable host, without exporting
-// test-only APIs or changing the deployed application's dependency graph.
 export async function checkEventBindings(page) {
-  const [extension, definition] = await Promise.all([
-    '../../packages/simplyflow-events/src/index.mjs',
-    '../../packages/solid-app-data/src/definition.mjs'
-  ].map(async (path) => {
-    const source = await readFile(new URL(path, import.meta.url), 'utf8');
-    return 'data:text/javascript;base64,' +
-      Buffer.from(source).toString('base64');
-  }));
+  const definition = 'data:text/javascript;base64,' + Buffer.from(await readFile(
+    new URL('../../packages/solid-app-data/src/definition.mjs', import.meta.url)
+  )).toString('base64');
   const result = await page.send('Runtime.evaluate', {
-    expression: '(async () => { const { installEvents } = await import(' +
-      JSON.stringify(extension) + '); const { prepareDefinition } = await import(' +
+    expression: '(async () => { const { prepareDefinition } = await import(' +
       JSON.stringify(definition) + '); return (' + checkInBrowser.toString() +
-      ')(installEvents, prepareDefinition); })()',
+      ')(prepareDefinition); })()',
     awaitPromise: true,
     returnByValue: true
   });
@@ -25,7 +17,7 @@ export async function checkEventBindings(page) {
   assert.equal(result.result.value, true);
 }
 
-async function checkInBrowser(installEvents, prepareDefinition) {
+async function checkInBrowser(prepareDefinition) {
   function check(condition, message) {
     if (!condition) {
       throw new Error('events-test: ' + message);
@@ -40,7 +32,8 @@ async function checkInBrowser(installEvents, prepareDefinition) {
     'real account declarations composed');
   check(account.eventBindings && account.definition.overrides.events,
     'real account has installed bindings and exposed metadata');
-  const metadata = account.definition.sources.accountLifecycle.events;
+  const source = account.definition.sources.accountLifecycle;
+  const metadata = source.events ?? (await import(source.url)).default.events;
   const descriptor = Function(
     'return (' + metadata.swbAccountLaunchChange.source + ')'
   )();
@@ -115,7 +108,7 @@ async function checkInBrowser(installEvents, prepareDefinition) {
     data: { draft: 'unsaved', nativeIdentity: 'urn:fixture:subject' }
   }));
   const original = component.actions.receive;
-  const bindings = installEvents(view);
+  const bindings = view.eventBindings;
   try {
     check(view.api.service === service && view.api.label === 'Fixture',
       'component and app API entries compose without cloning the service');
@@ -167,7 +160,7 @@ async function checkInBrowser(installEvents, prepareDefinition) {
   const late = simply.app(prepareDefinition({ container: lateElement, events: {
     swbTestLate: { target: () => target, type: 'late', action: 'receive' }
   }, actions: { receive() { throw new Error('events-test: stale delivery'); } } }));
-  const lateBindings = installEvents(late);
+  const lateBindings = late.eventBindings;
   const startup = Promise.resolve().then(() => lateBindings.start());
   late.destroy();
   await startup;

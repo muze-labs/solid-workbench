@@ -1,0 +1,3 @@
+@layer component {
+.solid-floating-bar {border-radius:var(--solid-radius);background:var(--solid-frost);backdrop-filter:var(--solid-blur);box-shadow:var(--solid-popup-elevation);border:1px solid var(--solid-divider)}
+}

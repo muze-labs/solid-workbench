@@ -1,0 +1,10 @@
+@layer component {
+  .solid-record-group > .solid-properties {gap:0;background:var(--solid-pane);border-radius:var(--solid-radius);padding-inline-start:1rem}
+  .solid-record-group > .solid-properties > .solid-property {padding:.75rem 1rem .75rem 0}
+  .solid-record-group > .solid-properties > .solid-property + .solid-property {border-block-start:1px solid var(--solid-divider)}
+  .solid-form-title,.solid-record-group > .solid-record-heading {
+    font-size:.82rem;font-weight:500;letter-spacing:.02em;color:var(--solid-muted);text-transform:uppercase
+  }
+  .solid-record-group > .solid-record-heading {margin-inline-start:1rem}
+  .solid-form-group:has(> .solid-switch-field) > .solid-switch-field + .solid-switch-field {border-block-start:1px solid var(--solid-divider);padding-block-start:var(--solid-gap)}
+}

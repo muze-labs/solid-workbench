@@ -1,0 +1,50 @@
+@layer component {
+  /* Let the context scroll away. The compact title occupies the same sticky
+     strip throughout, so a group jump never changes the scroll geometry. */
+  .solid-app-header,.solid-search-bar {box-shadow:none;background:var(--pearl-bar)}
+  .solid-app-corner,.solid-app-corner:dir(rtl),.solid-app > .solid-app-corner:has(.solid-corner-marker) {
+    background:var(--pearl-bar);color:var(--solid-accent-text);box-shadow:none;border:0
+  }
+  .solid-corner-button,.solid-corner-name {color:var(--solid-accent-text)}
+  .solid-app-header>.solid-context {font-weight:500;letter-spacing:0;text-transform:none}
+  .solid-app-header>.solid-context::first-letter {text-transform:uppercase}
+  :where(body.solid-app:not(.solid-embedded)) > .solid-app-scroll:has(> .solid-app-header > .solid-context + .solid-title) {
+    --solid-sticky-top:3rem;
+    --pearl-context:2.4rem;
+    > .solid-app-header {
+      padding-block:0;inset-block-start:calc(-1 * var(--pearl-context));
+      padding-inline-end:var(--solid-inset);
+    }
+    > .solid-app-header > .solid-context {
+      box-sizing:border-box;block-size:var(--pearl-context);padding-block-start:.95rem;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    > .solid-app-header > .solid-title {
+      line-height:3rem;font-size:clamp(1.65rem,8vw,2.05rem);
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    @media (max-width:47.99rem) {
+      > .solid-app-header > :is(.solid-title,.solid-context) {
+        padding-inline-end:var(--solid-corner-inline-size);
+      }
+    }
+    @supports (animation-timeline:scroll()) {
+      @media (prefers-reduced-motion:no-preference) {
+        > .solid-app-header > .solid-title {
+          animation:pearl-compact-title linear both;
+          animation-timeline:scroll(nearest block);
+          animation-range:0px var(--pearl-context);
+        }
+      }
+    }
+  }
+  @keyframes pearl-compact-title {
+    from {font-size:clamp(1.65rem,8vw,2.05rem);font-weight:750;letter-spacing:-.04em}
+    to {font-size:1.13rem;font-weight:640;letter-spacing:-.018em}
+  }
+  .solid-reduce-motion .solid-app-scroll > .solid-app-header > .solid-title {animation:none!important}
+  @media(max-width:47.99rem) {
+    body.solid-app:has(> .solid-app-scroll > .solid-app-header) > .solid-app-corner > .solid-corner-name {display:none}
+  }
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll:has(> .solid-app-header) {--solid-sticky-top:0px}
+}

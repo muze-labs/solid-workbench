@@ -4,8 +4,15 @@ import template from '../settings.html?template' with { type: 'text' };
 export const swbWorkbenchSettings = {
   templates: { 'swb-workbench-settings': template },
   commands: {
-    swb_refreshWorkspace() {
-      return this.actions.swb_loadWorkspace();
+    async swb_refreshWorkspace() {
+      const host = this.runtime.host;
+      host.notify('Loading workspace settings…', { progress: true });
+      try {
+        await this.actions.swb_loadWorkspace({ system: true });
+      }
+      finally {
+        host.clearProgress();
+      }
     },
     swb_chooseWorkspace(select) {
       this.data.swb_workspaceId = select.value;
@@ -107,6 +114,11 @@ export const swbWorkbenchSettings = {
           operation: 'read'
         });
         this.runtime.directory = result;
+        if (this.runtime.sectionStatus) {
+          this.runtime.sectionStatus = '';
+          this.data.swb_status = '';
+        }
+        this.data.swb_retryWorkspace = { hidden: '' };
         this.data.swb_workspaces = result.entries.map((entry) => ({
           ...entry,
           option: { value: entry.id, text: entry.title }
@@ -121,15 +133,26 @@ export const swbWorkbenchSettings = {
           selected: this.data.swb_workspaceId
         };
         await this.actions.swb_showWorkspace();
+        if (['workspaces', 'storage', 'background', 'advanced'].includes(
+          this.runtime.section
+        )) {
+          this.data.swb_workspaceVisibility = { hidden: null };
+        }
         this.actions.swb_refreshSectionSummaries?.();
       }
       catch (error) {
         if (this.data.swb_app !== 'workbench') {
           return;
         }
-        this.data.swb_openWorkbench = { hidden: null };
+        this.runtime.directory = null;
+        const connected = Boolean(this.runtime.callerWorkspace);
+        this.data.swb_openWorkbench = { hidden: connected ? '' : null };
+        this.data.swb_retryWorkspace = { hidden: connected ? null : '' };
         this.data.swb_workspaceFields = { disabled: '' };
-        this.runtime.sectionStatus = 'Open Preferences from Workbench to edit this workspace.';
+        this.runtime.workspaceReadError = error;
+        this.runtime.sectionStatus = connected
+          ? 'Could not load workspace settings. Try loading them again.'
+          : 'Open Preferences from Workbench to edit this workspace.';
         this.data.swb_status = this.runtime.sectionStatus;
         this.data.swb_workspaceVisibility = { hidden: '' };
       }

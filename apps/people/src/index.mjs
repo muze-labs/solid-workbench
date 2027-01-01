@@ -83,6 +83,7 @@ import {
 import { writeDraft, readDraft } from '@muze-labs/solid-profile/state.mjs';
 import {
   solidPeopleList,
+  swbPeopleZoom,
   solidPeopleEditor,
   solidPeopleProperties,
   solidPeopleNavigation,
@@ -113,6 +114,7 @@ const definition = {
     swbBookGroups,
     swbPhoneImport,
     solidPeopleList,
+    swbPeopleZoom,
     solidPeopleEditor,
     solidPeopleProperties,
     solidPeopleNavigation,
@@ -135,7 +137,9 @@ const definition = {
     swb_recipientHeading: 'Select a recipient',
     swb_recipientDisclosure: '',
     swb_letterGroups: [],
-    swb_letterNavigation: { 'data-index': null },
+    swb_zoomVisibility: { hidden: '' },
+    swb_zoomPanel: { hidden: '' },
+    solidPeopleIndexTiles: [],
     swb_importRows: [],
     swb_importBusy: { disabled: null },
     swb_importStatus: '',
@@ -228,7 +232,6 @@ const definition = {
   runtime: { host, selected: null, solidPeopleExtraBooks: new Map() }
 };
 const ui = simply.app(prepareDefinition(definition));
-simply.installEvents(ui);
 exposeDefinition(ui, { ...profileSources, ...sources });
 host.inspectApp = ui;
 ui.definition.modules = {

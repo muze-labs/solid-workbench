@@ -1,19 +1,31 @@
 {
   "name": "@muze-labs/solid-app-ui",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.mjs",
-    "./*": "./src/*"
+    "./*": "./src/*",
+    "./build": "./build.mjs"
   },
   "dependencies": {
-    "@muze-labs/simplyflow": "^0.10.8",
+    "@muze-labs/simplyflow": "^0.11.0",
     "@muze-nl/theds": "^0.2.7",
     "@muze-labs/solid-app-data": "0.1.0",
     "@muze-labs/solid-preferences": "0.1.0",
     "@muze-labs/solid-profile": "0.1.0",
-    "@muze-labs/solid-design": "0.1.0",
-    "@muze-labs/simplyflow-events": "0.1.0"
-  }
+    "@muze-labs/solid-design": "0.1.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/muze-labs/solid-workbench.git",
+    "directory": "packages/solid-app-ui"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src",
+    "build.mjs"
+  ]
 }

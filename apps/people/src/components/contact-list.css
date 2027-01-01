@@ -65,24 +65,16 @@
     flex: 1;
     padding-block: 0.25rem 1rem;
   }
-  .solid-people-index {
-    display: none;
+  /* Only a jump to a later group needs space after the last row. */
+  .swb-people-list .solid-zoom-list > section:only-of-type {
+    min-block-size: 0;
   }
-  .swb-people-alphabet[data-index='open'] > .solid-people-index {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
-    padding-block: 0.75rem;
+  .solid-people-picker-scroll {
+    --solid-sticky-top: 0px;
+    container-type: size;
   }
-  .swb-people-alphabet[data-index='open']
-    > [data-simply-list='swb_letterGroups'] {
-    display: none;
-  }
-  .solid-people-jump {
-    aspect-ratio: 1;
-  }
-  .solid-people-jump,
-  .swb-letter {
-    border: 0;
+  .swb-people-list .solid-zoom-panel {
+    max-block-size: min(23rem, calc(100cqb - var(--solid-sticky-top) - 9rem));
   }
   .solid-people-initials::before {
     display: none;

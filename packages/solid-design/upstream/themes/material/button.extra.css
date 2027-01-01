@@ -1,0 +1,7 @@
+@layer component {
+  .solid-button {border-radius:3rem;padding-inline:1.35rem;box-shadow:none;background:transparent;color:var(--solid-accent-text)}
+  .solid-button:not(.solid-button-quiet) {border-color:var(--solid-muted)}
+  .solid-button:is(.solid-button-primary,[aria-pressed=true]) {border-color:transparent;background:var(--solid-accent);color:var(--solid-on-accent)}
+  .solid-button:hover {background:var(--solid-selected)}
+  .solid-button:is(.solid-button-primary,[aria-pressed=true]):hover {background:color-mix(in srgb,var(--solid-accent),var(--solid-on-accent) 8%);box-shadow:var(--solid-elevation)}
+}

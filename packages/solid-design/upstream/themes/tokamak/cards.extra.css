@@ -1,0 +1,3 @@
+@layer component {
+.solid-card,.solid-card-preview {border-radius:var(--solid-radius);}
+}

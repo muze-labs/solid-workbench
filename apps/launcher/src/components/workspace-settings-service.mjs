@@ -17,6 +17,7 @@ export const workspaceSettingsService = {
       }
       if (
         this.runtime.workspaceBusy ||
+        (this.runtime.settingsSyncing && input.operation !== 'background') ||
         input.revision !== this.runtime.preferencesRevision
       ) {
         throw new Error(
@@ -115,27 +116,34 @@ export const workspaceSettingsService = {
     },
     swb_preferencesSnapshot() {
       const directory = this.runtime.persistence.snapshot.directory;
+      const applications = [];
+      for (const node of this.runtime.store.collection.list()) {
+        // The collection also contains screen groups and unrelated RDF.
+        const { view } = this.actions.shortcutRow(node);
+        if (!view?.link.href) {
+          continue;
+        }
+        const capabilities = new Set();
+        for (const record of this.runtime.workspace.instances.values()) {
+          if (record.registered && record.entry.url === view.link.href) {
+            for (const capability of record.capabilities) {
+              capabilities.add(capability);
+            }
+          }
+        }
+        applications.push({
+          name: view.label,
+          url: view.link.href,
+          manifest: this.api.idOf(this.api.valueAt(node,
+            this.api.prefixes.schema + 'subjectOf')),
+          capabilities: [...capabilities],
+          live: capabilities.has(this.api.browseCapability)
+        });
+      }
       return {
         owner: this.runtime.persistence.owner,
         revision: this.runtime.preferencesRevision,
-        applications: this.runtime.store.collection.list().map((node) => {
-          const view = this.actions.shortcutRow(node).view;
-          return {
-            name: view.label,
-            url: view.link.href,
-            manifest: this.api.idOf(this.api.valueAt(node,
-              this.api.prefixes.schema + 'subjectOf')),
-            capabilities: [...new Set(
-              [...this.runtime.workspace.instances.values()]
-                .filter((record) => record.registered &&
-                  record.entry.url === view.link.href)
-                .flatMap((record) => record.capabilities)
-            )],
-            live: [...this.runtime.workspace.instances.values()].some((record) =>
-              record.registered && record.entry.url === view.link.href &&
-              record.capabilities.includes(this.api.browseCapability))
-          };
-        }),
+        applications,
         active: directory.active,
         entries: directory.entries.map(
           ({ id, title, settings, storage, background }) => ({
@@ -168,14 +176,14 @@ export const workspaceSettingsService = {
         if (!this.runtime.host.session || !navigator.onLine) {
           return;
         }
-        if (this.runtime.workspaceBusy) {
+        if (this.runtime.workspaceBusy || this.runtime.settingsSyncing) {
           this.actions.swb_queueSettingsSync();
           return;
         }
-        this.runtime.workspaceBusy = true;
+        this.runtime.settingsSyncing = true;
         try {
           await this.runtime.host.session.perform(
-            () => this.actions.saveWorkspace(),
+            () => this.actions.saveWorkspace(false, { syncing: true }),
             { interactive: false }
           );
           this.runtime.settingsSyncError = '';
@@ -185,7 +193,7 @@ export const workspaceSettingsService = {
           this.actions.workspaceFailure(error);
         }
         finally {
-          this.runtime.workspaceBusy = false;
+          this.runtime.settingsSyncing = false;
           this.actions.swb_notifyPreferences();
         }
       }, 700);

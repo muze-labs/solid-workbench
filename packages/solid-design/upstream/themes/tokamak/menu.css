@@ -1,0 +1,137 @@
+@layer component {
+  /* An anchored menu. More in docs/menu.md. */
+  .solid-menu-scope {
+    anchor-scope: --solid-menu;
+  }
+  .solid-menu-trigger {
+    anchor-name: --solid-menu;
+  }
+  .solid-menu {
+    box-sizing: border-box;
+    min-inline-size: 12rem;
+    max-inline-size: min(24rem, calc(100vw - 1rem));
+    max-block-size: calc(100dvh - 1rem);
+    margin: auto;
+    padding: 0.5rem 0;
+    border: 0;
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    box-shadow: var(--solid-popup-elevation);
+    overflow: auto;
+    transition-property: opacity, translate;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+  /* Fade out in the top layer where the browser can keep it there (overlay);
+   * elsewhere the menu closes at once rather than showing in the page. */
+  @supports (overlay: auto) {
+    .solid-menu {
+      transition-property: opacity, translate, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+  }
+  .solid-menu:popover-open {
+    opacity: 1;
+    translate: none;
+    transition-duration: var(--solid-duration);
+    transition-timing-function: var(--solid-ease);
+  }
+  @starting-style {
+    .solid-menu:popover-open {
+      opacity: 0;
+      translate: 0 -0.5rem;
+    }
+  }
+  .solid-menu > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .solid-menu li {
+    margin: 0;
+    padding: 0;
+  }
+  .solid-menu-heading {
+    margin: 0;
+    padding: 0.25rem 1rem 0.125rem;
+    font-size: 0.9375rem;
+    color: var(--solid-muted);
+    text-transform: none;
+  }
+  .solid-menu > ul + :is(ul, .solid-menu-heading) {
+    margin-block-start: 0.5rem;
+    padding-block-start: 0.5rem;
+    border-block-start: 1px solid var(--solid-divider);
+  }
+  .solid-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0.375rem 1rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1.125rem;
+    line-height: 1.2;
+    text-align: start;
+    text-decoration: none;
+    text-transform: none;
+    cursor: pointer;
+  }
+  .solid-menu-item:hover,
+  .solid-menu-item:focus-visible {
+    background: var(--solid-selected);
+  }
+  .solid-menu-item:focus-visible {
+    outline-offset: -3px;
+  }
+  .solid-menu-item[aria-current]:not([aria-current='false']) {
+    color: var(--solid-accent-text);
+  }
+  .solid-menu-item:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  @media (forced-colors: active) {
+    .solid-menu { border: 1px solid CanvasText; }
+  }
+}
+
+@supports (position-area: block-end) {
+  @layer component {
+    .solid-menu {
+      position-anchor: --solid-menu;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+      inset: auto;
+      margin: 0;
+    }
+    /* On a phone the menu spans the screen, like the application bar menu. */
+    @media (max-width: 480px) {
+      .solid-menu {
+        position-area: block-end span-all;
+        position-try-fallbacks: flip-block;
+        justify-self: stretch;
+        /* Popovers default to fit-content; let the area set the width. */
+        inline-size: auto;
+        max-inline-size: none;
+      }
+    }
+  }
+}
+
+@layer component {
+.solid-menu {background:var(--solid-frost);backdrop-filter:var(--solid-blur);border-radius:.8rem;padding:.32rem;border:1px solid var(--solid-divider)}
+.solid-menu .solid-menu-item {font-size:.9375rem;padding:.4rem .8rem;min-block-size:var(--solid-target);border-radius:.45rem;text-transform:none}
+.solid-menu-item::first-letter {text-transform:uppercase}
+.solid-menu-item:hover {background:var(--solid-glaze),var(--solid-selected)}
+.solid-menu-heading {font-size:.8125rem;font-weight:600;letter-spacing:.04em}
+.solid-menu::backdrop {background:transparent;backdrop-filter:var(--solid-veil);mask-image:radial-gradient(ellipse 20rem 18rem at var(--veil-x,50%) var(--veil-y,50%),#000,transparent);pointer-events:none}
+}

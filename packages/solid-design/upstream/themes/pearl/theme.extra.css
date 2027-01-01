@@ -1,0 +1,49 @@
+@layer theme {
+  .solid-theme {
+    --solid-font:system-ui,sans-serif;
+    --solid-light:400;
+    --solid-title-size:clamp(1.65rem,3vw,2.1rem);
+    --solid-accent:light-dark(#0063ce,#62b1ff);
+    --solid-surface:light-dark(#f2f2f7,#09090b);
+    --solid-pane:light-dark(#fff,#1c1c1e);
+    --solid-chrome:light-dark(#e9e9ef,#242427);
+    --solid-text:light-dark(#141416,#fafafa);
+    --solid-muted:light-dark(#5e5e67,#b8b8c2);
+    --solid-control-surface:light-dark(#e8e8ee,#303034);
+    --solid-frost:color-mix(in srgb,var(--solid-pane) 82%,transparent);
+    --solid-blur:blur(24px) saturate(170%);
+    --solid-well:none;
+    --solid-glaze:none;
+    --solid-elevation:0 1px 4px #090b2026,0 1px 1px #090b2015;
+    --solid-press:.965;
+    --solid-radius:.875rem;
+    --solid-target:2.75rem;
+    --solid-divider:light-dark(#d8d8dd,#414144);
+    --solid-ease:cubic-bezier(.2,.8,.2,1);
+    --solid-ease-exit:cubic-bezier(.4,0,.8,.4);
+    --pearl-bar:color-mix(in srgb,var(--solid-surface) 86%,transparent);
+  }
+  .solid-high-contrast .solid-theme,.solid-theme.solid-high-contrast {
+    --pearl-bar:var(--solid-surface);
+    --solid-frost:var(--solid-pane);
+    --solid-blur:none;
+    --solid-muted:var(--solid-text);
+    --solid-divider:var(--solid-text);
+    --solid-border:var(--solid-text);
+  }
+  @media(pointer:fine) {
+    .solid-density-compact .solid-theme,.solid-theme.solid-density-compact {--solid-target:2rem}
+  }
+  @media(prefers-reduced-motion:reduce) {.solid-theme {--solid-press:1}}
+  .solid-reduce-motion .solid-theme,.solid-theme.solid-reduce-motion {--solid-press:1}
+  @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+    .solid-theme {--pearl-bar:var(--solid-surface);--solid-frost:var(--solid-pane);--solid-blur:none}
+  }
+}
+@layer base {
+  /* Each symbol chooses its own drawing. Only selection on a direct
+     destination affects its icon, never a status inside a nested menu. */
+  :is([aria-selected=true],[aria-current]:not([aria-current=false]),[aria-pressed=true]) > svg {
+    --pearl-outline:none;--pearl-filled:inline;
+  }
+}

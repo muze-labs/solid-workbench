@@ -1,0 +1,3 @@
+@layer component {
+.solid-comment-summary,.solid-comment-body {border-radius:var(--solid-radius);}
+}

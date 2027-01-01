@@ -1,0 +1,16 @@
+@layer component {
+  .solid-command {color:var(--solid-accent-text);font-weight:500}
+  .solid-command-bar {padding-block:.42rem;background:var(--solid-frost);box-shadow:0 1px var(--solid-divider)}
+  .solid-command:is([aria-current=page],[aria-pressed=true],[aria-expanded=true]) {box-shadow:none;font-weight:600}
+  @media(max-width:47.99rem) and (min-height:30.01rem) {
+    .solid-app-bar {--solid-command-size:.78rem;gap:.12rem;padding-inline:.35rem}
+    .solid-app-bar > .solid-command,.solid-app-bar > .solid-menu-scope {flex:1 1 0;min-inline-size:0}
+    .solid-app-bar > .solid-menu-scope > .solid-command {inline-size:100%}
+    .solid-app-bar .solid-command {padding:.25rem .1rem;row-gap:.22rem;overflow-wrap:anywhere;white-space:normal}
+    .solid-app-bar .solid-command-icon {inline-size:1.42rem;block-size:1.42rem}
+    body.solid-app:not(.solid-app-fit) > .solid-app-bar {
+      margin:.4rem .75rem max(.6rem,env(safe-area-inset-bottom));border-radius:1.6rem;
+      box-shadow:0 3px 14px #00000012,0 0 0 1px var(--solid-divider);
+    }
+  }
+}

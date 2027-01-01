@@ -1,0 +1,8 @@
+@layer component {
+  .solid-command {border-radius:2rem;font-weight:500}
+  .solid-command-icon {inline-size:1.4rem;block-size:1.4rem}
+  /* Selected commands sit on a tint of the same accent. */
+  .solid-command:is([aria-current="page"], [aria-pressed="true"], [aria-expanded="true"]) {
+    color: color-mix(in srgb, var(--solid-accent-text) 85%, var(--solid-text));
+  }
+}

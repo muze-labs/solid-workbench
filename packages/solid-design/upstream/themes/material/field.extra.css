@@ -1,0 +1,8 @@
+@layer component {
+  .solid-control {border-radius:.35rem .35rem 0 0;border-color:transparent;border-bottom-color:var(--solid-muted);padding-block:.58rem}
+  .solid-control:focus {border-color:transparent;border-bottom-color:var(--solid-accent-text);box-shadow:inset 0 -1px var(--solid-accent-text)}
+  .solid-search .solid-control {border-radius:2rem;border:1px solid transparent}
+  .solid-search .solid-control:focus {border-color:var(--solid-accent-text);box-shadow:inset 0 0 0 1px var(--solid-accent-text)}
+  .solid-control:is([aria-invalid=true],:user-invalid) {border-color:var(--solid-error)}
+  .solid-choice-input {accent-color:var(--solid-accent)}
+}

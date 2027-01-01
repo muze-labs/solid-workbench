@@ -1,5 +1,5 @@
 import { r as render } from './cobalt.js';
-import { G as validateFragment, n as named, H as rdf, I as writeFragment, b as literal } from './data.js';
+import { H as validateFragment, n as named, I as rdf, J as writeFragment, b as literal } from './data.js';
 
 const format = 'http://purl.org/dc/terms/format';
 const hasFormat = 'http://purl.org/dc/terms/hasFormat';

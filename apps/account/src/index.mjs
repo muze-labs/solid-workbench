@@ -41,6 +41,5 @@ const definition = {
 };
 const ui = simply.app(prepareDefinition(definition));
 exposeDefinition(ui, sources);
-simply.installEvents(ui);
 ui.actions.swb_initializeAccount();
 globalThis.swbAccountApp = ui;

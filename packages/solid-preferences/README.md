@@ -15,9 +15,15 @@ cache contains confirmed fields, pending choices, per-field native baselines and
 incomplete drafts. Valid edits apply after local persistence. Synchronization
 loads the current remote graph, compares edited-field baselines, preserves other
 terms and writes conditionally through the existing Metro document helpers.
-Conflicting fields require an explicit local/Pod choice. Interrupted or offline
-writes retain pending choices; an already-equal remote value can acknowledge a
-lost successful response. No whole-state JSON or JSON-in-Turtle cache is used.
+An already-applied choice acknowledges a lost reply without another write.
+With a known baseline, the local interface style, theme, accent, density,
+text scale, language and launch target can win over competing scalar choices.
+The cache records which fields were present and a digest of the other triples.
+Removed terms and changes outside those settings require review before a
+pending edit can write. Provider bindings and resource links retain explicit
+conflict handling. Review is scoped to the choices shown and the Pod graph.
+A 412 causes one fresh comparison. A second refusal leaves the edit pending.
+No whole-state JSON or JSON-in-Turtle cache is used.
 
 `preferenceConsumer` loads cached choices before remote settings, applies shared
 appearance, and retains workspace-specific overrides supplied by Workbench.

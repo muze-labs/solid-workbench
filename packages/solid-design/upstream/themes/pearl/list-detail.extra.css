@@ -1,0 +1,21 @@
+@layer component {
+  .solid-list-detail-page > .solid-master {background:var(--solid-surface);padding-block-end:1rem}
+  .solid-list-detail-page > .solid-detail > .solid-actions:first-child {
+    background:var(--pearl-bar);backdrop-filter:var(--solid-blur);padding-block:.3rem;
+  }
+  .solid-list-detail-page > .solid-detail > .solid-actions:first-child > a:first-child {margin-inline-end:auto;padding-inline-start:0}
+  .solid-list-detail-page > .solid-detail > .solid-actions:first-child > a:first-child:not(:has(svg))::before {
+    content:"";width:.6rem;height:.6rem;border:solid currentColor;border-width:0 0 2px 2px;rotate:45deg
+  }
+  .solid-list-detail-page > .solid-detail > .solid-actions:first-child > a:first-child:dir(rtl):not(:has(svg))::before {rotate:-135deg}
+  /* Let the same native horizontal scroll carry both directions. Keep the
+     outgoing detail in its slot until the strip has returned to the list. */
+  @container solid-list-detail (width < 40rem) {
+    .solid-list-detail > .solid-detail:is(:target,:has(:target),[data-solid-current]) {animation:none}
+    .solid-list-detail-page > .solid-detail-empty {display:none}
+    .solid-list-detail-page:not(:has(> .solid-detail:is(:target,:has(:target),[data-solid-current]))) > .solid-detail {
+      transition:display calc(2 * var(--solid-duration)) allow-discrete;
+      pointer-events:none
+    }
+  }
+}
