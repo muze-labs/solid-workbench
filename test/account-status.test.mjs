@@ -754,6 +754,40 @@ test('Connect completion also reconciles a retained live session', (t) => {
 });
 
 
+test('only the matching live account follows a sign-in notice', (t) => {
+  const view = owner(t);
+  const webId = view.runtime.host.selectedWebId;
+  const issuer = 'https://issuer.example/';
+  const key = 'solid-apps.sign-in-required:' + issuer + '|' + webId;
+  const session = { issuer, webId, hasUsableAccessToken: true };
+  view.runtime.session = session;
+  const draft = { name: 'Still editing' };
+  view.runtime.editor = draft;
+  view.actions.notify = () => assert.fail('No extra toast in another tab');
+  view.actions.muzeSolidUiAccountStatus();
+  const notice = { key, newValue: 'notice' };
+  view.actions.accountRemoved(notice);
+  assert.equal(view.data.muzeSolidUiAccountStatus, 'Connected');
+  session.hasUsableAccessToken = false;
+  session.disconnected = true;
+  view.actions.accountRemoved(notice);
+  session.disconnected = false;
+  view.actions.accountRemoved({ ...notice, key: key + '-other' });
+  view.actions.accountRemoved({
+    ...notice, key: key.replace('issuer.', 'another.')
+  });
+  view.actions.accountRemoved({ key, newValue: null });
+  view.actions.muzeSolidUiAccountStatus();
+  assert.equal(view.data.muzeSolidUiAccountStatus, 'Public access');
+  view.actions.accountRemoved(notice);
+  assert.equal(view.data.muzeSolidUiStatusButton['aria-label'],
+    'Sign in again. Open account');
+  assert.equal(view.data.muzeSolidUiConnection.permitsPodRequests, false);
+  assert.equal(view.runtime.session, session);
+  assert.equal(view.runtime.editor, draft);
+  assert.equal(localStorage.getItem(key), null, 'No echo to the sender');
+});
+
 test('new authorization loss toasts once and retains the native retry dialog', (t) => {
   const view = owner(t);
   const notices = [];

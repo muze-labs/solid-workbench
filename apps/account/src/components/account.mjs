@@ -258,7 +258,7 @@ export const swbAccount = {
         });
       try {
         const state = await this.runtime.peer.call('ready', null);
-        this.actions.swb_accountState(state);
+        await this.actions.swb_accountState(state);
         await this.binding.whenIdle();
         await this.runtime.peer.call('present', null);
       }
@@ -400,8 +400,9 @@ export const swbAccount = {
       else {
         this.actions.swb_accountHeading();
       }
-      this.api.applyPreferences(state.settings);
+      const designReady = this.api.applyPreferences(state.settings);
       this.actions.swb_syncAccountTitleSize();
+      return designReady;
     },
     swb_beginSignIn(webId) {
       if (this.runtime.busy || !this.runtime.peer) {

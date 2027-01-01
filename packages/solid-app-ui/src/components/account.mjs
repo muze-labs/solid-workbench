@@ -1,6 +1,16 @@
 import styles from './account.css' with { type: 'text' };
 import { openInspector } from '../inspector-entry.mjs';
 const profileChangeKey = 'solid-apps.profile-change:';
+const signInRequiredKey = 'solid-apps.sign-in-required:';
+
+function signInNoticeKey({ session, host }) {
+  // A newer login can arrive before a queued notice is delivered.
+  if (!session?.issuer || session.webId !== host.selectedWebId ||
+      session.disconnected || session.hasUsableAccessToken) {
+    return null;
+  }
+  return signInRequiredKey + session.issuer + '|' + session.webId;
+}
 
 export const account = {
   styles: { 'swb-account': styles },
@@ -502,6 +512,19 @@ export const account = {
       // must wait for completion before starting its noninteractive restoration.
       localStorage.setItem('solid-apps.connected:' + webId, crypto.randomUUID());
     },
+    muzeSolidUiShareSignInRequired() {
+      const key = signInNoticeKey(this.runtime);
+      if (!key || this.runtime.connecting) {
+        return;
+      }
+      // Only a live event matters. A later startup checks its own session.
+      try {
+        localStorage.setItem(key, crypto.randomUUID());
+      }
+      catch {
+        // Local recovery still works when storage is full.
+      }
+    },
     muzeSolidUiRestoreSharedAccount() {
       const host = this.runtime.host;
       const webId = host.selectedWebId;
@@ -535,6 +558,14 @@ export const account = {
       return restoring;
     },
     accountRemoved(event) {
+      if (event.key?.startsWith(signInRequiredKey)) {
+        if (event.newValue && event.key === signInNoticeKey(this.runtime)) {
+          this.actions.muzeSolidUiAuthenticationRequired({
+            pending: false, shared: true
+          });
+        }
+        return;
+      }
       if (event.key?.startsWith(profileChangeKey)) {
         const session = this.runtime.session;
         if (event.newValue && session &&

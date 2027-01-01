@@ -1,4 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Viewer</title><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design.fluent.css"><link rel="stylesheet" href="../assets/viewer-design.css"></head><body class="ds-darkmode-auto swb-viewer" data-swb-app="viewer"><div id="app" class="swb-root solid-theme"><div class="swb-suite-account-owner">
+<!doctype html><html lang="en" data-solid-opening><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Viewer</title><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;/* Inline with the app icon so the first paint needs no theme or web font. */
+@layer utility {
+  .swb-opening {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    background: #f3f5f7;
+    color: #485563;
+    font: 500 16px/1.5 system-ui, sans-serif;
+  }
+
+  .swb-opening svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  [data-solid-opening] .swb-root,
+  [data-solid-opening] dialog::backdrop {
+    visibility: hidden;
+  }
+
+  :root:not([data-solid-opening]) .swb-opening {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-solid-opening]) .swb-opening {
+      transition: opacity 340ms ease-in-out, visibility 340ms;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .swb-opening {
+      background: #1d2228;
+      color: #dce2e8;
+    }
+  }
+}
+</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design.fluent.css"><link rel="stylesheet" href="../assets/viewer-design.css"></head><body class="ds-darkmode-auto swb-viewer" data-swb-app="viewer"><div class="swb-opening" role="status"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="square"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>
+</span>Opening Viewer…</div><div id="app" class="swb-root solid-theme"><div class="swb-suite-account-owner">
   <div style="display:contents" data-feature="suite-account" data-simply-field="layout"><template id="suite-account"><header
   class="swb-suite-header solid-app-header ds-panels-heading"
   data-simply-field="muzeSolidUiHeader"

@@ -12,8 +12,8 @@ export function announcePreferences(owner) {
 export function preferenceConsumer({ getSession, getOwner, onChange }) {
   let state;
   function apply(values) {
-    applyPreferences(values);
-    onChange(values);
+    const designReady = applyPreferences(values);
+    onChange(values, designReady);
   }
   async function select(session = getSession()) {
     const owner = session?.webId || getOwner() || '';

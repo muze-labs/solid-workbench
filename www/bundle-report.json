@@ -1,6 +1,6 @@
 {
   "www/assets/account/src/index.js": {
-    "gzipBytes": 8438,
+    "gzipBytes": 8458,
     "imports": [
       "shared/ui.js",
       "shared/data.js"
@@ -121,7 +121,7 @@
     ]
   },
   "www/assets/launcher/src/index.js": {
-    "gzipBytes": 47953,
+    "gzipBytes": 48173,
     "imports": [
       "shared/ui.js",
       "shared/data.js",
@@ -434,7 +434,7 @@
     ]
   },
   "www/assets/shared/ui.js": {
-    "gzipBytes": 97016,
+    "gzipBytes": 97526,
     "imports": [
       "shared/data.js"
     ],
@@ -858,7 +858,7 @@
     ]
   },
   "www/assets/account/src/index.min.js": {
-    "gzipBytes": 7306,
+    "gzipBytes": 7314,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js"
@@ -979,7 +979,7 @@
     ]
   },
   "www/assets/launcher/src/index.min.js": {
-    "gzipBytes": 37666,
+    "gzipBytes": 37744,
     "imports": [
       "shared/ui.min.js",
       "shared/data.min.js",
@@ -1292,7 +1292,7 @@
     ]
   },
   "www/assets/shared/ui.min.js": {
-    "gzipBytes": 63615,
+    "gzipBytes": 63891,
     "imports": [
       "shared/data.min.js"
     ],

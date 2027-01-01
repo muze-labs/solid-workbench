@@ -450,9 +450,12 @@ try {
         JSON.stringify(selector) +
         ');for(let element=target?.parentElement;element;element=element.parentElement){if(element.tagName==="DETAILS" && !element.open){element.querySelector("summary").click();}}'
     );
-    await wait(
-      `document.querySelector(${JSON.stringify(selector)}) && !document.querySelector(${JSON.stringify(selector)}).disabled && document.querySelector(${JSON.stringify(selector)}).getClientRects().length`
-    );
+    // The launcher has layout boxes while its wallpaper is still loading.
+    await wait(`(() => {
+      const target = document.querySelector(${JSON.stringify(selector)});
+      return target && !target.disabled && target.getClientRects().length &&
+        getComputedStyle(target).visibility === 'visible';
+    })()`);
     const position = await evaluate(
       `const element=document.querySelector(${JSON.stringify(selector)});element.scrollIntoView({block:"center"});const rect=element.getBoundingClientRect();return {x:rect.x+rect.width/2,y:rect.y+rect.height/2};`
     );

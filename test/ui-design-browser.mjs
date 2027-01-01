@@ -129,9 +129,17 @@ async function key(key, code, virtual, text) {
     windowsVirtualKeyCode: virtual
   });
 }
+async function waitForReveal() {
+  // Measure the settled layout after local appearance, wallpaper and fade.
+  await wait(`(() => {
+    const opening = document.querySelector('.swb-opening');
+    return !opening || getComputedStyle(opening).visibility === 'hidden';
+  })()`);
+}
 async function visit(route) {
   await page.send('Page.navigate', { url: origin + '/' + route + '/' });
   await page.ready();
+  await waitForReveal();
 }
 async function capture(name) {
   await wait('!document.getAnimations().some(a => a.playState === "running")');
@@ -189,6 +197,7 @@ try {
   page = await chrome.page();
   await page.ready();
   await wait('window.solidLauncher?.store');
+  await waitForReveal();
   await evaluate(`(async () => {
     localStorage.setItem('solid-apps.onboarding', 'local');
     if (document.querySelector('.connect-dialog')?.open) {
@@ -305,6 +314,7 @@ try {
   await page.send('Page.reload');
   await page.ready();
   await wait('window.solidLauncher?.store');
+  await waitForReveal();
   await evaluate(`(async () => {
     localStorage.setItem('solid-apps.onboarding', 'local');
     if (document.querySelector('.connect-dialog')?.open) {
@@ -513,6 +523,7 @@ try {
   await page.send('Page.reload');
   await coldLoaded;
   await wait('window.solidLauncher?.ui.data.shortcuts.length');
+  await waitForReveal();
   await evaluate(`document.querySelector('.swb-shortcut-link').focus()`);
   await page.send('Input.dispatchKeyEvent', {
     type: 'keyDown',
@@ -895,6 +906,8 @@ try {
     assert.equal(await evaluate(dock + '.open'), false, route);
     if (route !== 'account') {
       await click('.swb-account-button');
+      await wait(`document.querySelector('.swb-account-menu:popover-open')
+        ?.getAnimations().every(animation => animation.playState !== 'running')`);
     }
     await click(inspect);
     const inspectorDocument = dock + '.querySelector("iframe").contentDocument';

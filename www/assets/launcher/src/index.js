@@ -1785,7 +1785,8 @@ const launcherBackground = {
         return;
       }
       this.runtime.backgroundSelection = selection;
-      this.actions.swb_showBackground(id, owner).catch((error) => {
+      const loading = this.actions.swb_showBackground(id, owner);
+      this.runtime.backgroundReady = loading.catch((error) => {
         if (this.runtime.backgroundSelection === selection) {
           this.actions.swb_backgroundFailed();
           this.runtime.host.message(new Error(
@@ -1814,7 +1815,15 @@ const launcherBackground = {
       }
       const url = URL.createObjectURL(blob);
       this.runtime.backgroundObjectUrl = url;
-      this.data.swb_background = { hidden: null, src: url, class: 'launcher-frame launcher-image' };
+      this.data.swb_background = {
+        hidden: null, src: url, class: 'launcher-frame launcher-image'
+      };
+      // Wait for SimplyFlow to bind the blob URL to the actual wallpaper.
+      await this.binding.whenIdle();
+      const image = this.container.querySelector('.swb-launcher-background');
+      if (image?.src === url) {
+        await image.decode();
+      }
     },
     async swb_stageBackground(id) {
       this.actions.swb_requireOwner();
@@ -4676,7 +4685,7 @@ const muzeSolidLauncherCatalog = {
   }
 };
 
-var componentSources0 = { "launcherBackground": { url: new URL('../../authoring/background-launcherBackground.entries-D2ezmi8G.js', import.meta.url).href } };
+var componentSources0 = { "launcherBackground": { url: new URL('../../authoring/background-launcherBackground.entries-z7o3fGZV.js', import.meta.url).href } };
 
 var componentSources1 = { "workspaceHome": { url: new URL('../../authoring/workspace-home-workspaceHome.entries-B7oPjPNw.js', import.meta.url).href }, "workspaceMenu": { url: new URL('../../authoring/workspace-home-workspaceMenu.entries-JdYNjla9.js', import.meta.url).href } };
 
@@ -4852,7 +4861,11 @@ ui.definition.modules = {
     ]
   }
 };
-await ui.actions.initialize();
+// The active workspace chooses its photo during initialization. Let the
+// shell wait for that first image without delaying the launcher itself.
+const startup = ui.actions.initialize();
+host.openingContent = startup.then(() => ui.runtime.backgroundReady);
+await startup;
 ui.definition.instances = {
   account: host.view
 };

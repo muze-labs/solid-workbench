@@ -1,4 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Presenter</title><link rel="icon" href="favicon.ico?v=maya2" sizes="16x16 24x24 32x32 48x48"><link rel="icon" href="favicon-32.png?v=maya2" type="image/png" sizes="32x32"><link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, solid-design, component, solid-design-frame, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design-legacy.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design-legacy.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design-legacy.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design-legacy.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design-legacy.fluent.css"></head><body class="ds-darkmode-auto swb-presenter" data-swb-app="presenter"><div id="app" class="swb-root solid-theme" data-swb-legacy-design><div class="swb-suite-account-owner">
+<!doctype html><html lang="en" data-solid-opening><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Presenter</title><link rel="icon" href="favicon.ico?v=maya2" sizes="16x16 24x24 32x32 48x48"><link rel="icon" href="favicon-32.png?v=maya2" type="image/png" sizes="32x32"><link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, solid-design, component, solid-design-frame, page, utility;/* Inline with the app icon so the first paint needs no theme or web font. */
+@layer utility {
+  .swb-opening {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    background: #f3f5f7;
+    color: #485563;
+    font: 500 16px/1.5 system-ui, sans-serif;
+  }
+
+  .swb-opening svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  [data-solid-opening] .swb-root,
+  [data-solid-opening] dialog::backdrop {
+    visibility: hidden;
+  }
+
+  :root:not([data-solid-opening]) .swb-opening {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-solid-opening]) .swb-opening {
+      transition: opacity 340ms ease-in-out, visibility 340ms;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .swb-opening {
+      background: #1d2228;
+      color: #dce2e8;
+    }
+  }
+}
+</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design-legacy.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design-legacy.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design-legacy.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design-legacy.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design-legacy.fluent.css"></head><body class="ds-darkmode-auto swb-presenter" data-swb-app="presenter"><div class="swb-opening" role="status"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><title>Present</title><defs><mask id="sw-present-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" style="mask-type:luminance"><rect x="0" y="0" width="64" height="64" rx="0" fill="white"/><rect x="10" y="15" width="44" height="28" rx="3" fill="black"/></mask></defs><g mask="url(#sw-present-cut)"><rect x="5" y="10" width="54" height="38" rx="5" fill="#259CCA"/><rect x="28" y="46" width="8" height="9" rx="0" fill="#259CCA"/><rect x="22" y="54" width="20" height="4.5" rx="2.25" fill="#259CCA"/></g><rect x="14" y="19" width="16" height="6" rx="1.5" fill="#CE7162"/><rect x="14" y="33" width="28" height="5" rx="2" fill="#259CCA"/><path d="M34 19H47Q50 19 50 23V38H45V25Q45 24 44 24H34Z" fill="#259CCA"/></svg>
+</span>Opening Presenter…</div><div id="app" class="swb-root solid-theme" data-swb-legacy-design><div class="swb-suite-account-owner">
   <div style="display:contents" data-feature="suite-account" data-simply-field="layout"><template id="suite-account"><header
   class="swb-suite-header solid-app-header ds-panels-heading"
   data-simply-field="muzeSolidUiHeader"

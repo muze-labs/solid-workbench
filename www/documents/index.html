@@ -1,4 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Documents</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design.fluent.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/documents-design.css"><link rel="stylesheet" data-solid-sheet="tokamak material pearl fluent" data-solid-href="../assets/documents-design.tokamak.css"></head><body class="ds-darkmode-auto swb-documents" data-swb-app="documents"><div id="app" class="swb-root solid-theme"><div class="swb-suite-account-owner">
+<!doctype html><html lang="en" data-solid-opening><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Documents</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;/* Inline with the app icon so the first paint needs no theme or web font. */
+@layer utility {
+  .swb-opening {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    background: #f3f5f7;
+    color: #485563;
+    font: 500 16px/1.5 system-ui, sans-serif;
+  }
+
+  .swb-opening svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  [data-solid-opening] .swb-root,
+  [data-solid-opening] dialog::backdrop {
+    visibility: hidden;
+  }
+
+  :root:not([data-solid-opening]) .swb-opening {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-solid-opening]) .swb-opening {
+      transition: opacity 340ms ease-in-out, visibility 340ms;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .swb-opening {
+      background: #1d2228;
+      color: #dce2e8;
+    }
+  }
+}
+</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design.fluent.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/documents-design.css"><link rel="stylesheet" data-solid-sheet="tokamak material pearl fluent" data-solid-href="../assets/documents-design.tokamak.css"></head><body class="ds-darkmode-auto swb-documents" data-swb-app="documents"><div class="swb-opening" role="status"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="12" y="4" width="40" height="56" fill="#2675c8"/><path d="M20 18h24M20 28h24M20 38h16" stroke="white" stroke-width="4"/></svg>
+</span>Opening Documents…</div><div id="app" class="swb-root solid-theme"><div class="swb-suite-account-owner">
   <div style="display:contents" data-feature="suite-account" data-simply-field="layout"><template id="suite-account"><header
   class="swb-suite-header solid-app-header ds-panels-heading"
   data-simply-field="muzeSolidUiHeader"

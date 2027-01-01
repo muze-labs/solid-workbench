@@ -4,8 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { startChrome } from './support/chrome.mjs';
 
 let origin;
+let pearlDelay;
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, origin || 'http://127.0.0.1').pathname;
+  if (pearlDelay && path.endsWith('/solid-design.pearl.css')) {
+    await pearlDelay;
+  }
   if (path === '/fixture/profile') {
     res.setHeader('Content-Type', 'text/turtle');
     res.setHeader('ETag', '"p1"');
@@ -182,8 +186,62 @@ try {
     `), true, design + ' keeps focus, mode, accent and phone layout');
   }
 
-  // Reload Preferences and verify custom accent + dark mode persist
-  await page.send('Page.reload');
+  // Hold Pearl back on a cold phone launch. No Metro controls should
+  // become visible or receive keyboard focus before the chosen sheets.
+  await page.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await page.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }]
+  });
+  let releasePearl;
+  pearlDelay = new Promise(resolve => { releasePearl = resolve; });
+  try {
+    await page.send('Page.navigate', { url: origin + '/files/' });
+    await waitFor(`location.pathname === '/files/' &&
+      document.querySelector('link[data-solid-sheet=pearl][href]')`);
+    await page.send('Input.dispatchKeyEvent', {
+      type: 'keyDown', key: 'Tab', windowsVirtualKeyCode: 9
+    });
+    await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab' });
+    assert.equal(await evalJs(`
+      const app = document.querySelector('#app');
+      return document.body.innerText.trim() === 'Opening Files…' &&
+        !app.contains(document.activeElement) &&
+        getComputedStyle(app).visibility === 'hidden';
+    `), true);
+  }
+  finally {
+    releasePearl();
+    pearlDelay = null;
+  }
+  await waitFor(`document.documentElement.dataset.solidDesign === 'pearl' &&
+    getComputedStyle(document.querySelector('#app')).visibility === 'visible'`);
+  await waitFor(`(() => {
+    const opening = getComputedStyle(document.querySelector('.swb-opening'));
+    return opening.visibility === 'visible' && opening.opacity > 0 &&
+      opening.opacity < 1 && opening.pointerEvents === 'none';
+  })()`);
+  await waitFor(`getComputedStyle(document.querySelector('.swb-opening'))
+    .visibility === 'hidden'`);
+
+  // An unavailable stylesheet must leave the app usable without overwriting
+  // the saved choice. The next launch can use Pearl again.
+  await page.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+  });
+  await page.send('Network.setBlockedURLs', { urls: ['*solid-design.pearl.css'] });
+  await page.send('Page.navigate', { url: origin + '/profile/' });
+  await waitFor(`window.solidProfile?.ui &&
+    getComputedStyle(document.querySelector('#app')).visibility === 'visible'`);
+  assert.equal(await evalJs('return document.documentElement.dataset.solidDesign'), 'metro');
+  assert.equal(await evalJs(`
+    const opening = document.querySelector('.swb-opening');
+    return !opening.getAnimations().length &&
+      getComputedStyle(opening).visibility === 'hidden';
+  `), true);
+  await page.send('Emulation.setEmulatedMedia', { features: [] });
+  await page.send('Network.setBlockedURLs', { urls: [] });
+  await page.send('Network.setCacheDisabled', { cacheDisabled: false });
+  await page.send('Page.navigate', { url: origin + '/preferences/' });
   await page.ready();
   await waitFor('window.swbPreferencesApp?.runtime.settings');
   await waitFor('document.documentElement.classList.contains("solid-accent-custom") && document.body.classList.contains("ds-darkmode")');

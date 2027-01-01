@@ -166,6 +166,10 @@ for (const [app, example] of Object.entries(appVariants)) {
 await writeExample('preferences-design.pearl',
   path.join(themes, 'preferences-app.pearl.css'));
 
+const openingStyles = await readFile(
+  path.join(root, 'packages/solid-app-ui/src/opening.css'), 'utf8'
+);
+
 function designLinks(app) {
   const base = migratedDesignApps.includes(app)
     ? 'solid-design' : 'solid-design-legacy';
@@ -288,12 +292,34 @@ for (const name of [
     );
   }
   const migrated = migratedDesignApps.includes(name);
+  // Account is presented by its parent in a dialog with its own loading view.
+  const opening = name !== 'account';
+  const icon = opening
+    ? await readFile(path.join(root, `apps/${name}/src/icon.svg`), 'utf8')
+    : '';
+  const openingView = opening
+    ? `<div class="swb-opening" role="status"><span aria-hidden="true">${icon}</span>Opening ${pageTitle}…</div>`
+    : '';
   const designOrder = migrated
     ? 'component, solid-design'
     : 'solid-design, component, solid-design-frame';
   await writeFile(
     path.join(root, `www/${route}/index.html`),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${pageTitle}</title>${faviconLinks}<link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, ${designOrder}, page, utility;</style><link rel="stylesheet" href="../assets/theds.css">${designLinks(name)}</head><body class="ds-darkmode-auto swb-${name}" data-swb-app="${name}"><div id="app" class="swb-root solid-theme"${migrated ? '' : ' data-swb-legacy-design'}>${body}</div><script type="module" src="../assets/${name}/src/index${scriptSuffix}.js"></script></body></html>`
+    `<!doctype html><html lang="en"${opening ? ' data-solid-opening' : ''}>` +
+      '<head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      `<title>${pageTitle}</title>${faviconLinks}` +
+      '<link rel="describedby" type="text/turtle" href="manifest.ttl">' +
+      `<style>@layer reset, setup, theme, base, ${designOrder}, page, utility;` +
+      (opening ? openingStyles : '') + '</style>' +
+      '<link rel="stylesheet" href="../assets/theds.css">' +
+      designLinks(name) + '</head>' +
+      `<body class="ds-darkmode-auto swb-${name}" data-swb-app="${name}">` +
+      openingView +
+      '<div id="app" class="swb-root solid-theme"' +
+      (migrated ? '' : ' data-swb-legacy-design') + '>' + body + '</div>' +
+      `<script type="module" src="../assets/${name}/src/index${scriptSuffix}.js">` +
+      '</script></body></html>'
   );
 }
 const settingsContent = await composeTemplate(

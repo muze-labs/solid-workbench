@@ -97,12 +97,13 @@ export const sessionRecovery = {
         );
       }
     },
-    muzeSolidUiAuthenticationRequired({ pending }) {
+    muzeSolidUiAuthenticationRequired({ pending, shared = false }) {
       const wasRequired =
         this.data.muzeSolidUiRecoveryVisibility.hidden === null;
       this.data.muzeSolidUiRecoveryVisibility = { hidden: null };
       this.actions.muzeSolidUiAccountStatus();
-      if (!wasRequired) {
+      if (!wasRequired && !shared) {
+        this.actions.muzeSolidUiShareSignInRequired();
         this.actions.notify('Sign in again to continue with Solid. ' +
           'Your edits are retained.');
       }

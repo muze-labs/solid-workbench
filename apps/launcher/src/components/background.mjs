@@ -26,7 +26,8 @@ export const launcherBackground = {
         return;
       }
       this.runtime.backgroundSelection = selection;
-      this.actions.swb_showBackground(id, owner).catch((error) => {
+      const loading = this.actions.swb_showBackground(id, owner);
+      this.runtime.backgroundReady = loading.catch((error) => {
         if (this.runtime.backgroundSelection === selection) {
           this.actions.swb_backgroundFailed();
           this.runtime.host.message(new Error(
@@ -55,7 +56,15 @@ export const launcherBackground = {
       }
       const url = URL.createObjectURL(blob);
       this.runtime.backgroundObjectUrl = url;
-      this.data.swb_background = { hidden: null, src: url, class: 'launcher-frame launcher-image' };
+      this.data.swb_background = {
+        hidden: null, src: url, class: 'launcher-frame launcher-image'
+      };
+      // Wait for SimplyFlow to bind the blob URL to the actual wallpaper.
+      await this.binding.whenIdle();
+      const image = this.container.querySelector('.swb-launcher-background');
+      if (image?.src === url) {
+        await image.decode();
+      }
     },
     async swb_stageBackground(id) {
       this.actions.swb_requireOwner();
