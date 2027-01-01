@@ -1,4 +1,4 @@
-import { h as httpUrl, c as loadDocument, F as sameGraph, d as saveDocument } from './data.js';
+import { h as httpUrl, c as loadDocument, G as sameGraph, d as saveDocument } from './data.js';
 
 // One live document's save state, over the existing native storage/HTTP APIs.
 // Apps provide content(), persist() and baselineFor(url). They keep their RDF

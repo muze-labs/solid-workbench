@@ -1,5 +1,5 @@
 import { x as breadcrumbs, y as componentSources4$1, t as shell, z as readableErrorMessage, e as readProfile, A as solidToast, B as solidConfirm, w as solidDialog } from '../../shared/ui.js';
-import { E as requireOk, v as valueAt, a6 as SolidAdapter, N as loadContainerMetadata, a7 as reportedWriteAccess, S as StateGraph, a as apps, n as named, b as literal, Q as xsd, K as parentContainer, a8 as unmarkResourceDeleted, D as createSolidMetroClient, a9 as storageRoot, aa as markResourceDeleted, ab as linkTargets, U as readFile, V as copyBytes, g as prepareDefinition, ac as linkState, h as httpUrl, w as writeFragmentRoute, ad as readFragmentRoute, f as launchUrl, ae as readRecipient, $ as selectRecipientCapability, af as browseRequest, a0 as browseCapability, ag as AppState, ah as viewResourceCapability, W as WorkspaceBroker, ai as EmbeddedView, y as exposeDefinition } from '../../shared/data.js';
+import { F as requireOk, v as valueAt, a7 as SolidAdapter, O as loadContainerMetadata, a8 as reportedWriteAccess, S as StateGraph, a as apps, n as named, b as literal, R as xsd, N as parentContainer, a9 as unmarkResourceDeleted, E as createSolidMetroClient, aa as storageRoot, ab as markResourceDeleted, ac as linkTargets, V as readFile, X as copyBytes, j as prepareDefinition, ad as linkState, h as httpUrl, w as writeFragmentRoute, ae as readFragmentRoute, f as launchUrl, af as readRecipient, a0 as selectRecipientCapability, ag as browseRequest, a1 as browseCapability, ah as AppState, ai as viewResourceCapability, W as WorkspaceBroker, aj as EmbeddedView, z as exposeDefinition } from '../../shared/data.js';
 
 var fileDataSource = new URL('../../authoring/data.module-source-B3EywEde.js', import.meta.url).href;
 
@@ -3635,7 +3635,6 @@ ui.definition.modules = {
     ]
   }
 };
-simply.installEvents(ui);
 await ui.actions.initialize();
 ui.actions.muzeSolidFilesInitializeDetails();
 ui.definition.instances = {

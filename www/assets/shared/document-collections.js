@@ -1,4 +1,4 @@
-import { h as httpUrl, J as documentUrl, K as parentContainer, N as loadContainerMetadata, O as metadataState, n as named, S as StateGraph, H as rdf, b as literal, Q as xsd, s as sameTerm, l as local, c as loadDocument, F as sameGraph, d as saveDocument, z as workspace, C as collection, A as resource, B as solid, R as graph, T as strongETag, U as readFile, V as copyBytes, X as digest, E as requireOk, Y as copyDocument, p as prefixes, o as oldm$1, Z as saveLinkMetadata } from './data.js';
+import { h as httpUrl, K as documentUrl, N as parentContainer, O as loadContainerMetadata, Q as metadataState, n as named, S as StateGraph, I as rdf, b as literal, R as xsd, s as sameTerm, l as local, c as loadDocument, G as sameGraph, d as saveDocument, A as workspace, D as collection, B as resource, C as solid, T as graph, U as strongETag, V as readFile, X as copyBytes, Y as digest, F as requireOk, Z as copyDocument, p as prefixes, o as oldm$1, _ as saveLinkMetadata } from './data.js';
 
 function containers(uri) {
   const result = [];

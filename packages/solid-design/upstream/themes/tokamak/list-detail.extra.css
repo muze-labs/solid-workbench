@@ -1,0 +1,16 @@
+@layer component {
+.solid-detail-head {background:var(--solid-frost);backdrop-filter:var(--solid-blur);box-shadow:0 1px var(--solid-divider)}
+.solid-detail-head>.solid-pivot-headers>.solid-pivot-header{font-size:.9375rem}
+.solid-master {background:var(--solid-surface)}
+@media(min-width:48rem){.solid-master {box-shadow:1px 0 var(--solid-divider)}}
+}
+@layer component {
+  @container solid-list-detail (min-width:40rem){
+    .solid-list-detail-page>.solid-master {background:var(--solid-pane)}
+    .solid-list-detail-page>.solid-detail-empty {padding-block-start:2rem;color:var(--solid-muted)}
+    .solid-list-detail-page>.solid-master:has(>.solid-app-header)>.solid-app-header {order:-2}
+    .solid-list-detail-page>.solid-master:has(>.solid-app-header)>.solid-pane-end:has(>.solid-command-bar) {
+      order:-1;position:static;margin-block:0 .4rem
+    }
+  }
+}

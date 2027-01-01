@@ -1,8 +1,27 @@
-<nav class="solid-people-index solid-jump-index" aria-label="Jump to initial"
-  data-simply-list="solidPeopleIndexTiles">
-  <template><button type="button" class="solid-people-jump solid-jump"
-    data-simply-command="swb_chooseLetter" data-simply-field="tile"
-    data-simply-transform="attributes" data-simply-attributes="aria-label aria-disabled disabled">
-    <span data-simply-field="letter" data-simply-transform="escape_html"></span>
-  </button></template>
-</nav>
+<div class="solid-zoom-bar">
+  <button type="button" class="solid-zoom-open"
+    data-simply-command="solidPeopleIndex"
+    data-simply-field="swb_zoomToggle" data-simply-transform="attributes"
+    data-simply-attributes="aria-expanded aria-label">
+    <span data-simply-field="swb_zoomLetter" data-simply-transform="escape_html"></span>
+  </button>
+  <button type="button" class="solid-zoom-back" disabled
+    data-simply-command="swb_zoomBack"
+    data-simply-field="swb_zoomReturn" data-simply-transform="attributes"
+    data-simply-attributes="disabled aria-label">Back</button>
+  <nav class="solid-zoom-panel" aria-label="Choose a letter" hidden
+    data-simply-field="swb_zoomPanel" data-simply-transform="attributes"
+    data-simply-attributes="hidden">
+    <p class="solid-zoom-heading">Choose a letter</p>
+    <div class="solid-zoom-grid" data-simply-list="solidPeopleIndexTiles">
+      <template>
+        <button type="button" class="solid-zoom-choice"
+          data-simply-command="swb_zoomJump" data-simply-value=":value.letter"
+          data-simply-field="tile" data-simply-transform="attributes"
+          data-simply-attributes="aria-label aria-current disabled">
+          <span data-simply-field="letter" data-simply-transform="escape_html"></span>
+        </button>
+      </template>
+    </div>
+  </nav>
+</div>

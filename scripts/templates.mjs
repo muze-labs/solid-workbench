@@ -1,317 +1,33 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
+import * as design from '@muze-labs/solid-app-ui/build';
+import { fileURLToPath } from 'node:url';
 
-export function applicationTitle(appName) {
+export { applicationTitle, solidRdf } from '@muze-labs/solid-app-ui/build';
+
+// Use the same app-specific slots in HTML and editable templates.
+function accountSlots(appName) {
   if (appName === 'launcher') {
-    return 'Solid Workbench';
+    const menu = new URL('../apps/launcher/src/workspace-menu.html', import.meta.url);
+    return { menuFile: fileURLToPath(menu) };
   }
-  if (appName === 'people') {
-    return 'People';
+  if (appName === 'viewer') {
+    const context = new URL('../apps/viewer/src/location.html', import.meta.url);
+    return { contextFile: fileURLToPath(context) };
   }
-  if (appName === 'hnpwa') {
-    return 'Hacker News';
-  }
-  return appName[0].toUpperCase() + appName.slice(1);
+  return {};
 }
 
-// Both View Source and the editable runtime entries use these authored files.
-export async function composeTemplate(filename, options = {}) {
-  const { appName = '', useAppContext = true } = options;
-  let source = await readFile(filename, 'utf8');
-  const includes = [...source.matchAll(/\{\{include:([^}]+)\}\}/g)];
-  for (const [token, relative] of includes) {
-    source = source.replace(
-      token,
-      await composeTemplate(
-        path.resolve(path.dirname(filename), relative), options
-      )
-    );
-  }
-  const views = [...source.matchAll(/\{\{view:([^:}]+):([^}]+)\}\}/g)];
-  for (const [token, name, relative] of views) {
-    const content = await composeTemplate(
-      path.resolve(path.dirname(filename), relative),
-      options
-    );
-    source = source.replace(
-      token,
-      '<div style="display:contents" data-feature="' +
-        name +
-        '" data-simply-field="layout"><template id="' +
-        name +
-        '">' +
-        content +
-        '</template></div>'
-    );
-  }
-  if (appName) {
-    source = source.replaceAll('{{title}}', applicationTitle(appName));
-    source = source.replaceAll('{{appName}}', appName);
-    const fillsContent = ['people', 'profile', 'preferences'].includes(
-      appName
-    );
-    source = source.replaceAll(
-      '{{appLayout}}',
-      fillsContent ? 'swb-fill-content' : ''
-    );
-  }
-  if (source.includes('{{profile}}')) {
-    source = source.replace(
-      '{{profile}}',
-      await composeTemplate(
-        new URL('../packages/solid-profile/src/profile.html', import.meta.url)
-          .pathname,
-        options
-      )
-    );
-  }
-  if (source.includes('{{appMenu}}')) {
-    const menu =
-      appName === 'launcher'
-        ? await composeTemplate(
-            new URL('../apps/launcher/src/workspace-menu.html', import.meta.url)
-              .pathname,
-            options
-          )
-        : '';
-    source = source.replace('{{appMenu}}', menu);
-  }
-  if (source.includes('{{appContext}}')) {
-    const context =
-      useAppContext && appName === 'viewer'
-        ? `../apps/${appName}/src/location.html`
-        : '../packages/solid-app-ui/src/account-context.html';
-    source = source.replace(
-      '{{appContext}}',
-      await composeTemplate(new URL(context, import.meta.url).pathname, options)
-    );
-  }
-  return source;
+export function composeTemplate(filename, options = {}) {
+  return design.composeTemplate(filename, {
+    ...accountSlots(options.appName),
+    ...options
+  });
 }
 
-// Template compilation is explicit; ordinary text imports always return bytes
-// decoded as UTF-8 without composition or markup changes.
-export async function templateText(filename) {
-  const appName = /\/apps\/([^/]+)\//.exec(filename)?.[1] || '';
-  return (
-    '<div style="display:contents">' +
-    (await composeTemplate(filename, { appName })) +
-    '</div>'
-  );
+export function templateText(filename) {
+  const name = /\/apps\/([^/]+)\//.exec(filename)?.[1];
+  return design.templateText(filename, accountSlots(name));
 }
-
-const textPrefix = '\0solid-apps-text:';
 
 export function editableSources() {
-  return {
-    name: 'solid-apps-editable-sources',
-    transform(code, id) {
-      if (!code.includes('with') || !code.includes('text')) {
-        return;
-      }
-      const ast = this.parse(code);
-      let changed = false;
-      for (const node of ast.body) {
-        if (
-          node.type === 'ImportDeclaration' &&
-          node.attributes?.some(
-            (attribute) =>
-              attribute.key.name === 'type' && attribute.value.value === 'text'
-          )
-        ) {
-          // Rollup keys imports by specifier before attribute-aware resolution.
-          // Give text its own identity even when a file is also executable.
-          // Inspection-only JavaScript uses the explicit ?source import.
-          node.source.value =
-            textPrefix + path.resolve(path.dirname(id), node.source.value);
-          changed = true;
-        }
-      }
-      if (changed) {
-        return { code, ast, map: null };
-      }
-    },
-    async load(id) {
-      if (id.endsWith('?entries')) {
-        const filename = id.slice(0, -8);
-        const source = await readFile(filename, 'utf8');
-        this.addWatchFile(filename);
-        const tree = this.parse(source);
-        const imports = new Map(
-          tree.body
-            .filter((node) => node.type === 'ImportDeclaration')
-            .flatMap((node) =>
-              node.specifiers.map((spec) => [
-                spec.local.name,
-                {
-                  filename: node.source.value,
-                  text: node.attributes?.some(
-                    (attribute) =>
-                      attribute.key.name === 'type' &&
-                      attribute.value.value === 'text'
-                  )
-                }
-              ])
-            )
-        );
-        const metadataImports = [];
-        const metadataExports = [];
-        for (const statement of tree.body) {
-          if (statement.type !== 'ExportNamedDeclaration') {
-            continue;
-          }
-          if (statement.source) {
-            const name = 'componentSources' + metadataImports.length;
-            const target =
-              path.resolve(path.dirname(filename), statement.source.value) +
-              '?entries';
-            metadataImports.push(
-              'import ' + name + ' from ' + JSON.stringify(target) + ';'
-            );
-            for (const specifier of statement.specifiers) {
-              metadataExports.push(
-                JSON.stringify(specifier.exported.name) +
-                  ': ' +
-                  name +
-                  '[' +
-                  JSON.stringify(specifier.local.name) +
-                  ']'
-              );
-            }
-            continue;
-          }
-          for (const declaration of statement.declaration?.declarations || []) {
-            if (declaration.init?.type !== 'ObjectExpression') {
-              continue;
-            }
-            const sections = {};
-            for (const section of declaration.init.properties) {
-              if (section.value?.type !== 'ObjectExpression') {
-                continue;
-              }
-              const functions = {};
-              for (const entry of section.value.properties) {
-                const imported = imports.get(entry.value?.name);
-                if (imported?.text) {
-                  functions[entry.key.name || entry.key.value] = {
-                    origin: path.relative(
-                      process.cwd(),
-                      path.resolve(
-                        path.dirname(filename),
-                        imported.filename.replace(/\?template$/, '')
-                      )
-                    )
-                  };
-                  continue;
-                }
-                if (
-                  section.key.name === 'events' &&
-                  entry.value?.type === 'ObjectExpression'
-                ) {
-                  functions[entry.key.name || entry.key.value] = {
-                    kind: 'event',
-                    source: source.slice(entry.value.start, entry.value.end),
-                    origin: path.relative(process.cwd(), filename),
-                    line: source.slice(0, entry.start).split('\n').length
-                  };
-                  continue;
-                }
-                if (
-                  !['FunctionExpression', 'ArrowFunctionExpression'].includes(
-                    entry.value?.type
-                  )
-                ) {
-                  continue;
-                }
-                let text = source.slice(entry.value.start, entry.value.end);
-                if (entry.method) {
-                  text = source
-                    .slice(entry.start, entry.end)
-                    .replace(
-                      /^(async\s+)?([A-Za-z_$][\w$]*)\s*\(/,
-                      '$1function $2('
-                    );
-                }
-                functions[entry.key.name || entry.key.value] = {
-                  source: text,
-                  origin: path.relative(process.cwd(), filename),
-                  line: source.slice(0, entry.start).split('\n').length
-                };
-              }
-              if (Object.keys(functions).length) {
-                sections[section.key.name || section.key.value] = functions;
-              }
-            }
-            const reference = this.emitFile({
-              type: 'asset',
-              name:
-                path.basename(filename, '.mjs') +
-                '-' +
-                declaration.id.name +
-                '.entries.js',
-              source:
-                'export default ' + JSON.stringify(sections, null, 2) + ';\n' +
-                'export const definition = ' + JSON.stringify({
-                  source: 'export ' + statement.declaration.kind + ' ' +
-                    source.slice(declaration.start, declaration.end),
-                  origin: path.relative(process.cwd(), filename)
-                }) + ';\n'
-            });
-            metadataExports.push(
-              JSON.stringify(declaration.id.name) +
-                ': { url: import.meta.ROLLUP_FILE_URL_' +
-                reference +
-                ' }'
-            );
-          }
-        }
-        return (
-          metadataImports.join('\n') +
-          '\nexport default { ' +
-          metadataExports.join(', ') +
-          ' };'
-        );
-      }
-      if (id.endsWith('?source')) {
-        const filename = id.slice(0, -7);
-        this.addWatchFile(filename);
-        const source = await readFile(filename, 'utf8');
-        const reference = this.emitFile({
-          type: 'asset',
-          name: path.basename(filename, '.mjs') + '.module-source.js',
-          source: 'export default ' + JSON.stringify(source) + ';\n'
-        });
-        return 'export default import.meta.ROLLUP_FILE_URL_' + reference + ';';
-      }
-      if (!id.startsWith(textPrefix)) {
-        return;
-      }
-      const target = id.slice(textPrefix.length);
-      const compiled = target.endsWith('?template');
-      const filename = compiled ? target.slice(0, -9) : target;
-      this.addWatchFile(filename);
-      const source = compiled
-        ? await templateText(filename)
-        : await readFile(filename, 'utf8');
-      return 'export default ' + JSON.stringify(source) + ';';
-    },
-    resolveId(id, importer, options) {
-      if (options.attributes.type === 'text') {
-        const filename = id.startsWith(textPrefix)
-          ? id.slice(textPrefix.length)
-          : path.isAbsolute(id)
-            ? id
-            : path.resolve(path.dirname(importer), id);
-        return { id: textPrefix + filename, attributes: {} };
-      }
-      if (id.endsWith('?entries') || id.endsWith('?source')) {
-        if (path.isAbsolute(id)) {
-          return id;
-        }
-        if (id.startsWith('.')) {
-          return path.resolve(path.dirname(importer), id);
-        }
-      }
-    }
-  };
+  return design.editableSources(templateText);
 }

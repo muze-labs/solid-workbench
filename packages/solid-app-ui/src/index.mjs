@@ -233,7 +233,6 @@ export function shell({
       }
     }
   });
-  simply.installEvents(view);
   for (const name of [
     'manage',
     'message',

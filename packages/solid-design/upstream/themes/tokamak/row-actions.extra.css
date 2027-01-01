@@ -1,0 +1,3 @@
+@layer component {
+.solid-row-action,.solid-fold-trigger {border-radius:var(--solid-radius);}
+}

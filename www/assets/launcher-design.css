@@ -52,7 +52,7 @@ SOFTWARE.
   /* The page: the workspace title above the screens, over the chosen
    * background (launcher-image). */
   .launcher-page.launcher-image {
-    background: #6a3fc4 url(images/backgrounds/bg6.jpg) center / cover;
+    background: #6a3fc4 url(backgrounds/bg6.jpg) center / cover;
   }
   /* The title scrolls with the screens rather than sticking over them. */
   .launcher-page > .solid-app-scroll > .solid-app-header {

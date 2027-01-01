@@ -1,0 +1,4 @@
+@layer component {
+  .solid-context {text-transform:none;letter-spacing:0;font-weight:500}
+  .solid-title {line-height:1.2}
+}

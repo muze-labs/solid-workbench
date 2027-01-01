@@ -24,6 +24,13 @@
     display: block;
     background: var(--swb-header-background, transparent);
   }
+  /* A wallpaper runs behind the title and the home screens together.
+   * Frost the shortcut panels only, leaving the photograph continuous. */
+  .swb-launcher .swb-root:has(.launcher-image)
+    .swb-suite-header:not([data-muze-solid-ui-content-view]) {
+    backdrop-filter: none;
+    box-shadow: none;
+  }
   .swb-launcher .swb-header-title {
     min-block-size: 0;
     padding: 0;

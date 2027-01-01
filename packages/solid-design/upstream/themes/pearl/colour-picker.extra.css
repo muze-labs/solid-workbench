@@ -1,0 +1,4 @@
+@layer component {
+  .solid-colours {gap:.55rem;max-inline-size:calc(7 * var(--solid-target) + 6 * .55rem)}
+  .solid-colour {border-radius:50%}
+}

@@ -1,0 +1,36 @@
+@layer theme {
+  .solid-theme {
+    --solid-font: Roboto, "Noto Sans", system-ui, sans-serif;
+    --solid-light:400;
+    --solid-title-size:clamp(1.5rem,3vw,2rem);
+    --solid-radius:.875rem;
+    --solid-target:2.625rem;
+    --solid-accent:light-dark(#4359a6,#b7c5ff);
+    --solid-surface:color-mix(in srgb,var(--solid-accent) 4%,light-dark(white,#101014));
+    --solid-pane:color-mix(in srgb,var(--solid-accent) 7%,light-dark(white,#17171a));
+    --solid-chrome:color-mix(in srgb,var(--solid-accent) 11%,light-dark(white,#1d1c20));
+    --solid-text:light-dark(#1a1b22,#f3f1fa);
+    --solid-muted:light-dark(#484955,#c6c5d0);
+    --solid-control-surface:var(--solid-chrome);
+    --solid-selected:color-mix(in srgb,var(--solid-accent) 19%,var(--solid-surface));
+    --solid-glaze:none;
+    --solid-frost:var(--solid-chrome);
+    --solid-veil:none;
+    --solid-blur:none;
+    --solid-elevation:0 1px 3px #15172d24;
+    --solid-well:none;
+    --solid-ease:cubic-bezier(.2,0,0,1);
+  }
+}
+
+@layer component {
+  /* Keep the accent hue in a lightness range that separates the mark
+     from both the text and the surface. Limit chroma to reduce clipping. */
+  .solid-prose :is(caption, figcaption) mark {
+    color: light-dark(black, white);
+    background-color: light-dark(
+      lch(from var(--solid-accent) 55 min(c, 40) h),
+      lch(from var(--solid-accent) 48 min(c, 33) h)
+    );
+  }
+}

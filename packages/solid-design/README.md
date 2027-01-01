@@ -1,9 +1,9 @@
 # Solid design components
 
-Experimental, private `@muze-labs/solid-design` components for the suite, based on
+Experimental `@muze-labs/solid-design` components for the suite, based on
 `@muze-nl/theds`. These are ordinary SimplyFlow datasets with authored styles and
-small commands. They add no renderer or component-merging system. Publication
-and use beyond the suite require their own review.
+small commands. They add no renderer or component-merging system. The API
+may change between releases.
 
 Register the components you use in your SimplyFlow app:
 
@@ -221,3 +221,13 @@ Its default is `calc(100vw - 2rem)`; Launcher reserves its bottom-left Add actio
 Choose either `solid-label-one-line` or
 `solid-label-two-lines` for overflow ellipsis; the one-line utility
 uses block display and nowrap, and the two-line utility uses line clamping.
+
+## Metro for Notebook
+
+Load The DS first. For the Metro shell, bundle
+`@muze-labs/solid-design/css/metro/core.css`. Add
+`@muze-labs/solid-design/css/metro/notebook.css` for prose and title editing.
+These are the fixed Metro bundles from muze-labs/solid-design at f6dc15a.
+Use them in standalone builds. Workbench already supplies the shared styles.
+The editable SimplyFlow components remain available from the package root.
+The upstream license is included in css/LICENSE.

@@ -1,0 +1,295 @@
+@layer component {
+  /* App shell. More in docs/app.md. */
+  .solid-app {
+    --solid-app-header-start: 1.25rem;
+    /* The title's descenders reach about 0.11em below its line box; 2px more
+     * keeps them clear of what scrolls under the stuck header. */
+    --solid-app-header-end: calc(var(--solid-title-size) * 0.11 + 2px);
+    /* The corner's width, for what sits beside it rather than below it. The
+     * script measures it; this leaves room for a marker alone. */
+    --solid-corner-inline-size: 5rem;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    block-size: var(--solid-app-height, 100dvh);
+    margin: 0;
+    overflow: hidden;
+  }
+  .solid-app > :not(.solid-app-scroll, .solid-view) {
+    flex: none;
+  }
+  .solid-app > .solid-view {
+    flex: 1;
+    min-block-size: 0;
+  }
+  .solid-app-fit {
+    block-size: auto;
+    max-block-size: var(--solid-app-max-height, 100dvh);
+  }
+  /* Plain content in the scrolling area, aligned with the header. */
+  .solid-app-content {
+    padding-inline: var(--solid-inset);
+    padding-block: var(--solid-gap) var(--solid-inset);
+  }
+
+  /* One scroller for both axes, so sticky content works while scrolling down
+   * and while swiping a list-detail strip. More in docs/app.md. */
+  .solid-app-scroll {
+    container-type: size;
+    /* --solid-sticky-top stays 0 unless an app header sticks in here. */
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: x mandatory;
+  }
+  /* A frame sized to its content cannot contain its own size. */
+  .solid-app-fit > .solid-app-scroll {
+    flex: 0 1 auto;
+    container-type: normal;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .solid-app-scroll { scroll-behavior: smooth; }
+  }
+
+  .solid-app-scroll:has(> .solid-app-header) {
+    /* The title's line box (see .solid-title) plus the header's end padding. */
+    --solid-sticky-top: calc(var(--solid-title-size) * 1.05 + var(--solid-app-header-end));
+  }
+  .solid-app-header {
+    position: sticky;
+    /* Scroll away the top padding and the context line (.solid-context:
+     * 0.875rem at line-height 1.5); keep the title. */
+    inset-block-start: calc(-1 * (var(--solid-app-header-start) + 0.875rem * 1.5));
+    /* Stay in place while a list-detail strip scrolls sideways. */
+    inset-inline-start: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    padding-block: var(--solid-app-header-start) var(--solid-app-header-end);
+    /* Leave room on the right for the corner. */
+    padding-inline: var(--solid-inset) 5rem;
+    background: var(--solid-surface);
+  }
+
+  /* A search field for the list above it, kept at the bottom. Point the input's
+   * aria-controls at the list it filters. */
+  .solid-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem var(--solid-inset);
+    background: var(--solid-surface);
+  }
+  .solid-search-bar > .solid-search {
+    flex: 1 1 12rem;
+    max-inline-size: 24rem;
+  }
+
+  /* Stack icons on compact screens. Wide viewports use the row layout below. */
+  .solid-app-bar {
+    --solid-command-flow: column;
+    --solid-command-size: 0.75rem;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  /* Global controls in the top-right corner. More in docs/app.md. */
+  .solid-app-corner {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    block-size: 3.5rem;
+    padding-inline: 1.25rem 0.5rem;
+    background: var(--solid-close-surface);
+  }
+  /* Inside a frame (a dialog), the corner belongs to the frame, not the viewport. */
+  .solid-app > .solid-app-corner {
+    position: absolute;
+  }
+  /* Without the script: room for the longest name, status and marker. An
+   * embedded app hides its corner (below). */
+  :not(.solid-embedded) > .solid-app:not(.solid-embedded):has(> .solid-app-corner > .solid-corner-name) {
+    --solid-corner-inline-size: calc(min(12rem, 30vw) + 9rem);
+  }
+  /* With a marker button (solid-corner-marker), usually the account menu,
+   * only that button sits on the slanted surface. More in docs/app.md. */
+  .solid-app-corner:has(.solid-corner-marker) {
+    padding: 0;
+    background: transparent;
+    clip-path: none;
+  }
+  /* A lone button, such as a dialog's close button, is the slanted surface
+   * itself, so pointing at it darkens the whole shape, as on the marker.
+   * More in docs/app.md. */
+  .solid-app-corner > form {
+    display: contents;
+  }
+  .solid-app-corner:has(> .solid-corner-button:only-child, > form:only-child > .solid-corner-button:only-child) {
+    padding: 0;
+    background: transparent;
+    clip-path: none;
+  }
+  .solid-corner-button {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--solid-target);
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .solid-corner-button:hover {
+    background: var(--solid-selected);
+  }
+  /* The account name, as a button that opens the profile. Long names end in
+   * an ellipsis. */
+  .solid-corner-name {
+    display: block;
+    box-sizing: border-box;
+    max-inline-size: min(12rem, 30vw);
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0 0.5rem;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    font-size: 0.9375rem;
+    line-height: var(--solid-target);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .solid-corner-name:hover {
+    background: var(--solid-selected);
+  }
+  /* After the corner button rules, which it overrides. */
+  .solid-corner-marker,
+  :is(.solid-app-corner > .solid-corner-button, .solid-app-corner > form:only-child > .solid-corner-button):only-child {
+    box-sizing: border-box;
+    min-block-size: var(--solid-target);
+    margin-inline-start: .25rem;
+    padding-inline: .5rem;
+    background: var(--solid-close-surface);
+  }
+  :is(.solid-app-corner > .solid-corner-button, .solid-app-corner > form:only-child > .solid-corner-button):only-child {
+    margin-inline-start: 0;
+  }
+  .solid-corner-marker:is(:hover, [aria-expanded='true']),
+  :is(.solid-app-corner > .solid-corner-button, .solid-app-corner > form:only-child > .solid-corner-button):only-child:hover {
+    background: color-mix(in srgb, var(--solid-close-surface) 80%, var(--solid-text));
+  }
+  .solid-corner-button:focus-visible,
+  .solid-corner-name:focus-visible {
+    outline-offset: -3px;
+  }
+  @media (forced-colors: active) {
+    .solid-app-corner { border: 1px solid CanvasText; }
+  }
+  /* Embedded. More in docs/app.md. */
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) {
+    --solid-corner-inline-size: 0px;
+  }
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-corner {
+    display: none;
+  }
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll > .solid-app-header,
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll > .solid-list-detail-page > .solid-master > .solid-app-header {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :is(.solid-embedded > .solid-app, .solid-app.solid-embedded) > .solid-app-scroll {
+    --solid-sticky-top: 0px;
+  }
+  /* On a phone, a corner with the account name is too wide to sit beside the
+   * header's context line, so the header starts below it. */
+  @media (max-width: 30rem) {
+    .solid-app:has(> .solid-app-corner > .solid-corner-name) {
+      --solid-app-header-start: 3.75rem;
+    }
+  }
+
+  /* Low screens. More in docs/app.md. */
+  @media (max-height: 30rem) and (min-aspect-ratio: 1/1) {
+    .solid-app {
+      --solid-title-size: 2rem;
+      --solid-app-header-start: 0.5rem;
+    }
+    .solid-app:has(> .solid-app-bar) {
+      padding-inline-end: 4.5rem;
+    }
+    .solid-app > .solid-app-bar {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      box-sizing: border-box;
+      inline-size: 4.5rem;
+      flex-direction: column;
+      /* Start below the corner. */
+      padding: 3.5rem 0 0.25rem;
+      overflow-y: auto;
+    }
+    .solid-app > .solid-app-bar > .solid-menu-scope {
+      margin-inline-start: 0;
+      margin-block-start: auto;
+    }
+    .solid-search-bar {
+      padding-block: 0.25rem;
+    }
+  }
+}
+
+@layer component {
+.solid-app {--solid-app-header-start:.75rem;--solid-app-header-end:.7rem}
+.solid-app-header,.solid-app-corner, .solid-search-bar {
+ background:var(--solid-frost);backdrop-filter:var(--solid-blur);box-shadow:0 1px var(--solid-divider)
+}
+.solid-app-corner,.solid-app-corner:dir(rtl) {
+ clip-path:none;block-size:2.875rem;padding:.25rem .4rem;border-end-start-radius:.8rem;
+ box-shadow:0 0 0 1px var(--solid-divider)
+}
+.solid-corner-button, .solid-corner-name {border-radius:var(--solid-radius);font-size:.875rem}
+.solid-corner-button:hover,.solid-corner-name:hover{background:var(--solid-selected)}
+.solid-corner-button .solid-close-icon{inline-size:1.2rem;block-size:1.2rem}
+.solid-app-bar {--solid-command-size:.875rem}
+@media(min-width:48rem){
+ .solid-app-bar {--solid-command-flow:row;--solid-command-size:.9375rem}
+ body.solid-app:not(:is(.solid-embedded *, .solid-app-fit)) > .solid-command-bar.solid-app-bar {
+   order:-2;min-height:3rem;padding-inline-end:calc(var(--solid-corner-inline-size) + 1rem)
+ }
+ body.solid-app > .solid-search-bar {order:-1}
+}
+}
+@layer component {
+  .solid-app > .solid-app-corner:has(.solid-corner-marker) {
+    padding:.3rem .4rem;background:var(--solid-frost);box-sizing:border-box
+  }
+  .solid-corner-marker {background:transparent}
+  .solid-app-header>.solid-title:first-letter {text-transform:uppercase}
+  .solid-app-header>.solid-context {font-size:.8125rem;line-height:1.3125rem}
+  @media(max-width:40rem) {
+    .solid-app-scroll:has(>.solid-list-detail-page) {scrollbar-width:none}
+  }
+}
+
+@layer component {
+  @media (max-width:26rem) {
+    .solid-app:has(.solid-zoom-page) > .solid-app-corner:has(.solid-menu [commandfor="profile-dialog"]) > .solid-corner-name {display:none}
+  }
+}

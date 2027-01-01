@@ -1,0 +1,4 @@
+@layer component {
+  .solid-command {padding-inline:.5rem;font-size:.875rem}
+  .solid-command-bar {padding-block:.225rem}
+}

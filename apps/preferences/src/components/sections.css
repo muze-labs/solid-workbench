@@ -28,6 +28,13 @@
     flex-direction: column;
     overflow: hidden;
   }
+  @container solid-list-detail (min-width: 40rem) {
+    /* Pearl already supplies a responsive basis. The generic 2:3 split
+     * would add a share of the remaining width on top of that basis. */
+    [data-solid-design="pearl"] .prefs-layout > .prefs-master {
+      flex-grow: 0;
+    }
+  }
   .prefs-pivot {
     flex: 1;
     overflow: auto;

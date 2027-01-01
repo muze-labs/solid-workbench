@@ -132,7 +132,6 @@ ui.definition.modules = {
     dependencies: ['@muze-labs/solid-workspace', '@muze-labs/solid-app-data']
   }
 };
-simply.installEvents(ui);
 globalThis.muzeSolidNotebookApp = ui;
 try {
   await ui.actions.muzeSolidNotebookInitialize();

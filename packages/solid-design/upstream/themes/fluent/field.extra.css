@@ -1,0 +1,6 @@
+@layer component {
+  .solid-control {border-bottom-color:var(--solid-muted);font-size:.9rem}
+  .solid-control:focus {border-color:var(--solid-border);box-shadow:inset 0 -2px var(--solid-accent-text)}
+  .solid-control:is([aria-invalid=true],:user-invalid) {border-color:var(--solid-error)}
+  .solid-choice-input {accent-color:var(--solid-accent)}
+}

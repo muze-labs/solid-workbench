@@ -11,7 +11,7 @@ export {
   solidToast,
   solidDropdown,
   solidListDetails
-} from '../../solid-design/src/features.mjs';
+} from '@muze-labs/solid-design';
 
 export { sessionRecovery } from './components/session-recovery.mjs';
 

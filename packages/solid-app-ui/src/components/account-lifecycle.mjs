@@ -62,6 +62,14 @@ export const accountLifecycle = {
             ...values,
             ...this.runtime.workspaceContext?.settings
           };
+          const error = this.runtime.messageError;
+          if (error?.preferenceConflicts &&
+              !this.runtime.preferences.state?.pending().length) {
+            if (this.data.solidNotice?.text === this.data.message) {
+              this.actions.solidHideToast();
+            }
+            this.actions.message('');
+          }
           this.runtime.host.onPreferences?.(this.runtime.settings);
           this.actions.muzeSolidUiPublishAccount?.();
         }

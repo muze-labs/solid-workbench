@@ -89,6 +89,7 @@ export const muzeSolidUiAccountPresenter = {
         issuer: session?.issuer || '',
         controls: { hidden: this.data.logoutVisibility.hidden },
         settings: {
+          designLanguage: this.runtime.settings.designLanguage,
           theme: this.runtime.settings.theme,
           textScale: this.runtime.settings.textScale,
           density: this.runtime.settings.density,

@@ -265,3 +265,17 @@
     }
   }
 }
+
+@layer component {
+  /* Leave the title clear of the account controls as the header sticks. */
+  @media (max-width:32rem) {
+    .solid-app:has(.solid-zoom-page) > .solid-app-corner:has(.solid-menu [commandfor="profile-dialog"]) > .solid-corner-name {display:none}
+    .solid-app-scroll:has(.solid-zoom-page) > .solid-app-header > .solid-title {
+      font-size:min(var(--solid-title-size),max(1.45rem,calc((100vw - var(--solid-corner-inline-size) - 2 * var(--solid-inset)) / 5.3)));
+      line-height:calc(var(--solid-title-size) * 1.05);
+    }
+    .solid-app-scroll:has(.solid-zoom-page) > .solid-app-header > .solid-context {
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+  }
+}

@@ -1,4 +1,298 @@
-import { h as httpUrl, n as named, s as sameTerm, S as StateGraph, i as idOf, v as valueAt, p as prefixes, m as many, o as oldm$1, l as local, a as apps, b as literal, c as loadDocument, d as saveDocument, e as parseLaunchUrl, f as launchUrl, L as LocalAccountIndex, g as prepareDefinition, M as ManagedApp, w as writeFragmentRoute, W as WorkspaceBroker, j as logoutAccount, k as authorizeProvider, q as accountAddress, r as connectSession, t as capabilityError, u as editPreferencesCapability, x as editProfileCapability, P as PortConnection, y as exposeDefinition, z as workspace, A as resource, B as solid, C as collection } from './data.js';
+import { s as sameTerm, n as named, h as httpUrl, S as StateGraph, i as idOf, v as valueAt, p as prefixes, m as many, o as oldm$1, l as local, a as apps, b as literal, c as loadDocument, g as graphDigest, d as saveDocument, e as parseLaunchUrl, f as launchUrl, L as LocalAccountIndex, j as prepareDefinition, M as ManagedApp, w as writeFragmentRoute, W as WorkspaceBroker, k as logoutAccount, q as authorizeProvider, r as accountAddress, t as connectSession, u as capabilityError, x as editPreferencesCapability, y as editProfileCapability, P as PortConnection, z as exposeDefinition, A as workspace, B as resource, C as solid, D as collection } from './data.js';
+
+function diagnostic$1(module, message, topic)
+{
+    return `🌊 simplyflow/${module}: ${message}\nhttps://simplyflow.docs.muze.nl/details/${module}/${topic}/`
+}
+
+function unknown(module, name, candidates)
+{
+    const suggestion = closest(name, candidates);
+    const hint = suggestion ? `. Did you mean "${suggestion}"?` : '';
+    return diagnostic$1(module, `unknown ${module} "${name}"${hint}`, 'unknown-' + module)
+}
+
+/**
+ * Return the closest valid option name to a possibly misspelled name.
+ *
+ * Used for developer-friendly typo suggestions. Short unknown names such as
+ * `api` or `db` are ignored by default because they are common app extension
+ * properties and edit-distance suggestions are noisy for short strings.
+ *
+ * @param {string} name The unknown name to compare.
+ * @param {Iterable<string>} options Valid option names to compare against.
+ * @param {object} [settings] Optional matching settings.
+ * @param {number} [settings.maxDistance=2] Maximum edit distance to accept.
+ * @param {number} [settings.minLength=4] Minimum unknown-name length to check.
+ * @returns {string|undefined} The closest option, or undefined when no useful suggestion exists.
+ */
+function closest(name, options, { maxDistance = 2, minLength = 4 } = {})
+{
+    if (name.length < minLength) {
+        return
+    }
+
+    let result;
+    let resultDistance = Infinity;
+    for (const option of options) {
+        const distance = editDistance(name, option, maxDistance);
+        if (distance < resultDistance) {
+            result = option;
+            resultDistance = distance;
+        }
+    }
+    return resultDistance <= maxDistance ? result : undefined
+}
+
+/**
+ * Return the edit distance between two short strings.
+ *
+ * This is used only for friendly typo suggestions in developer warnings, so it
+ * intentionally caps large length differences early instead of doing extra work.
+ *
+ * @param {string} a First string to compare.
+ * @param {string} b Second string to compare.
+ * @param {number} [maxDistance=2] Maximum useful distance for the caller.
+ * @returns {number} The Levenshtein edit distance, or maxDistance + 1 when the strings are too far apart.
+ */
+function editDistance(a, b, maxDistance = 2)
+{
+    const tooFar = maxDistance + 1;
+    if (Math.abs(a.length - b.length) > maxDistance) {
+        return tooFar
+    }
+
+    const previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+    const current = new Array(b.length + 1);
+
+    for (let ai = 1; ai <= a.length; ai++) {
+        current[0] = ai;
+        for (let bi = 1; bi <= b.length; bi++) {
+            const cost = a[ai - 1] === b[bi - 1] ? 0 : 1;
+            current[bi] = Math.min(
+                previous[bi] + 1,
+                current[bi - 1] + 1,
+                previous[bi - 1] + cost
+            );
+        }
+        previous.splice(0, previous.length, ...current);
+    }
+
+    return previous[b.length]
+}
+
+const installations = new WeakMap();
+
+function fail(message, topic = 'invalid-binding') {
+    throw new TypeError(diagnostic$1('events', message, topic))
+}
+
+function throwFailures(errors) {
+    if (errors.length === 1) {
+        throw errors[0]
+    }
+    if (errors.length > 1) {
+        throw new AggregateError(errors, '🌊 simplyflow/events: multiple failures')
+    }
+}
+
+function currentAction(app, name, binding) {
+    if (!Object.hasOwn(app.actions || {}, name)) {
+        const suggestion = closest(name, Object.keys(app.actions || {}));
+        const hint = suggestion ? ` Did you mean "${suggestion}"?` : '';
+        fail(`Event "${binding}" refers to unknown action "${name}".${hint}`, 'unknown-action');
+    }
+    const definition = Object.getOwnPropertyDescriptor(app.actions, name);
+    if (typeof definition.value !== 'function') {
+        fail(binding + ': Action must be callable: ' + name);
+    }
+    return app.actions[name]
+}
+
+function validate(binding, descriptor) {
+    if (!descriptor || typeof descriptor !== 'object') {
+        fail(binding + ': Expected an event descriptor');
+    }
+    const { action, target, type, subscribe, when } = descriptor;
+    if (typeof action !== 'string' || !action) {
+        fail(binding + ': Expected an action name');
+    }
+    if (when !== undefined && typeof when !== 'function') {
+        fail(binding + ': when must be a function');
+    }
+    if (subscribe !== undefined) {
+        if (typeof subscribe !== 'function' || target !== undefined || type !== undefined) {
+            fail(binding + ': Use subscribe or target/type, exclusively');
+        }
+    } else if (
+        (target !== 'window' && typeof target !== 'function') ||
+        typeof type !== 'string' ||
+        !type
+    ) {
+        fail(binding + ': Expected target resolver or window, and event type');
+    }
+}
+
+function installEvents(app) {
+    if (app.destroyed) {
+        fail('Cannot install on a destroyed app');
+    }
+    const installed = installations.get(app);
+    if (installed) {
+        if (installed.destroyed) {
+            fail('Cannot reinstall disposed bindings');
+        }
+        return installed
+    }
+    if ('eventBindings' in app || typeof app.destroy !== 'function') {
+        fail('Expected an app with destroy and no eventBindings property');
+    }
+    let session;
+    let disposed = false;
+    let starting = false;
+    let stopping = false;
+
+    function release(binding) {
+        const cleanup = binding.cleanup;
+        binding.cleanup = undefined;
+        cleanup?.();
+    }
+
+    function stop() {
+        const previous = session;
+        session = undefined;
+        if (!previous) {
+            return
+        }
+        // Invalidate every callback before any unsubscribe can emit another event.
+        for (const binding of previous) {
+            binding.active = false;
+        }
+        const errors = [];
+        stopping = true;
+        try {
+            for (const binding of previous.slice().reverse()) {
+                try {
+                    release(binding);
+                } catch (error) {
+                    errors.push(error);
+                }
+            }
+        } finally {
+            stopping = false;
+        }
+        throwFailures(errors);
+    }
+
+    function start() {
+        if (disposed || app.destroyed || session || starting || stopping) {
+            return
+        }
+        const bindings = [];
+        starting = true;
+        session = bindings;
+        try {
+            if (!app.events || typeof app.events !== 'object' || Array.isArray(app.events)) {
+                fail('Expected a map of named events');
+            }
+            const entries = Object.entries(app.events).map(([name, descriptor]) => [
+                name,
+                descriptor && { ...descriptor }
+            ]);
+            // Check all declarations before creating any connection.
+            for (const [name, descriptor] of entries) {
+                validate(name, descriptor);
+            }
+            for (const [name, descriptor] of entries) {
+                if (session !== bindings || disposed || app.destroyed) {
+                    break
+                }
+                if (descriptor.when) {
+                    const enabled = descriptor.when.call(app);
+                    if (typeof enabled !== 'boolean') {
+                        fail(name + ': when must return a synchronous boolean');
+                    }
+                    if (!enabled) {
+                        continue
+                    }
+                }
+                if (session !== bindings || disposed || app.destroyed) {
+                    break
+                }
+                currentAction(app, descriptor.action, name);
+                const binding = { active: true };
+                bindings.push(binding);
+                const notify = (...args) => {
+                    if (binding.active && !disposed && !app.destroyed) {
+                        return currentAction(app, descriptor.action, name).apply(app, args)
+                    }
+                };
+                if (descriptor.subscribe) {
+                    binding.cleanup = descriptor.subscribe.call(app, notify);
+                    if (typeof binding.cleanup !== 'function') {
+                        binding.cleanup = undefined;
+                        fail(name + ': subscribe must return a synchronous cleanup function');
+                    }
+                } else {
+                    const ownerDocument = app.container?.ownerDocument || app.container;
+                    const target =
+                        descriptor.target === 'window'
+                            ? ownerDocument?.defaultView
+                            : descriptor.target.call(app);
+                    if (
+                        typeof target?.addEventListener !== 'function' ||
+                        typeof target?.removeEventListener !== 'function'
+                    ) {
+                        fail(name + ': target must return an EventTarget synchronously');
+                    }
+                    // A resolver can synchronously stop/destroy its owner.
+                    if (!binding.active || session !== bindings) {
+                        continue
+                    }
+                    target.addEventListener(descriptor.type, notify);
+                    binding.cleanup = () => target.removeEventListener(descriptor.type, notify);
+                }
+                // A source may synchronously notify and stop/destroy during setup.
+                if (!binding.active || session !== bindings) {
+                    release(binding);
+                }
+            }
+        } catch (error) {
+            const errors = [error];
+            // A callback may already have stopped/destroyed this activation.
+            if (session === bindings) {
+                try {
+                    stop();
+                } catch (cleanupError) {
+                    errors.push(cleanupError);
+                }
+            }
+            throwFailures(errors);
+        } finally {
+            starting = false;
+        }
+    }
+
+    const controller = {
+        start,
+        stop,
+        destroy() {
+            disposed = true;
+            stop();
+        },
+        get destroyed() {
+            return disposed
+        }
+    };
+    installations.set(app, controller);
+    app.eventBindings = controller;
+    return controller
+}
+
+function diagnostic(message, topic)
+{
+    return `🌊 simplyflow/bind: ${message}\nhttps://simplyflow.docs.muze.nl/details/bind/${topic}/`
+}
 
 const DEP = {
     ITERATE: Symbol.for('@simplyedit/simplyflow.iterate'),
@@ -73,7 +367,7 @@ function readTarget(target, property) {
 
 function bindMethod(target, receiver, value) {
     if (
-        target instanceof HTMLElement
+        (typeof HTMLElement !== 'undefined' && target instanceof HTMLElement)
         || target instanceof Number
         || target instanceof String
         || target instanceof Boolean
@@ -401,14 +695,14 @@ const signals = new WeakMap();
 function assertSignalTarget(value, name) {
     if (!isObjectLike(value)) {
         throw new TypeError(
-            `simplyflow/state: ${name}() expects an object, array, Map, Set, class instance, function, or DOM node; received ${typeof value}`
+            `🌊 simplyflow/state: ${name}() expects an object, array, Map, Set, class instance, function, or DOM node; received ${typeof value}`
         )
     }
 }
 
 function assertProxyHandler(handler, name) {
     if (!handler || typeof handler !== 'object') {
-        throw new TypeError(`simplyflow/state: ${name}() expects a Proxy handler object`)
+        throw new TypeError(`🌊 simplyflow/state: ${name}() expects a Proxy handler object`)
     }
 }
 
@@ -447,12 +741,12 @@ function registerSignal(target, proxy) {
     assertSignalTarget(rawTarget, 'registerSignal');
 
     if (!isSignal(proxy)) {
-        throw new TypeError('simplyflow/state: registerSignal() expects a signal proxy')
+        throw new TypeError('🌊 simplyflow/state: registerSignal() expects a signal proxy')
     }
 
     const existing = signals.get(rawTarget);
     if (existing && existing !== proxy) {
-        throw new Error('simplyflow/state: registerSignal() target already has a different signal')
+        throw new Error('🌊 simplyflow/state: registerSignal() target already has a different signal')
     }
 
     signals.set(rawTarget, proxy);
@@ -473,7 +767,7 @@ function createSignal(target, handler = {}, init) {
     assertSignalTarget(target, 'createSignal');
     assertProxyHandler(handler, 'createSignal');
     if (init !== undefined && typeof init !== 'function') {
-        throw new TypeError('simplyflow/state: createSignal() expects init to be a function')
+        throw new TypeError('🌊 simplyflow/state: createSignal() expects init to be a function')
     }
 
     if (isSignal(target)) {
@@ -501,7 +795,7 @@ function createSignal(target, handler = {}, init) {
 function signal$1(value = {}) {
     if (!isObjectLike(value)) {
         throw new TypeError(
-            `simplyflow/state: signal() expects an object, array, Map, Set, class instance, or function; received ${typeof value}`
+            `🌊 simplyflow/state: signal() expects an object, array, Map, Set, class instance, or function; received ${typeof value}`
         )
     }
     return createSignal(value, signalHandler)
@@ -519,6 +813,64 @@ function callTracers(kind, ...params) {
 let batchedListeners = new Set();
 let batchDepth = 0;
 
+// A bulk operation can read raw rows after declaring its dependencies.
+// Share membership across operations on the same input. A row edit only
+// visits subscriptions for the changed key, even across different models.
+const rowMembers = new WeakMap();
+const rowFields = new Map();
+const arrayContents = Symbol('array contents');
+
+/**
+ * Track structural edits and writes to the declared top-level row fields.
+ * Returns raw records for a synchronous bulk read within an effect.
+ */
+function trackRows(rows, fields) {
+    const source = raw(rows);
+    const compute = computeStack.at(-1);
+    if (!compute || !isSignal(rows) || !Array.isArray(source)) {
+        return rows
+    }
+
+    notifyGet(rows, arrayContents);
+    let index = rowMembers.get(rows);
+    if (!index) {
+        const members = new WeakSet();
+        let records = source;
+        for (let i = 0; i < source.length; i++) {
+            const row = source[i];
+            const record = raw(row);
+            // A preceding filter can return an array of proxies. Unwrap
+            // once, without changing its result or copying plain arrays.
+            if (isObjectLike(row) && row !== record) {
+                if (records === source) records = source.slice();
+                records[i] = record;
+            }
+            if (isObjectLike(record)) members.add(record);
+        }
+        index = {members, records};
+        rowMembers.set(rows, index);
+    }
+
+    compute.rowSubscriptions ??= [];
+    for (const field of fields) {
+        const key = typeof field === 'symbol' ? field : String(field);
+        if (!rowFields.has(key)) rowFields.set(key, new Set());
+        const subscription = {compute, members: index.members, key};
+        rowFields.get(key).add(subscription);
+        compute.rowSubscriptions.push(subscription);
+    }
+    return index.records
+}
+
+function clearRowSubscriptions(compute) {
+    for (const subscription of compute.rowSubscriptions) {
+        const group = rowFields.get(subscription.key);
+        group.delete(subscription);
+        if (!group.size) rowFields.delete(subscription.key);
+    }
+    delete compute.rowSubscriptions;
+}
+
 /**
  * Triggers effects that depend on the changed signal properties in context.
  *
@@ -529,14 +881,32 @@ let batchDepth = 0;
  */
 function notifySet(self, context = new Map()) {
     if (!isSignal(self)) {
-        throw new TypeError('simplyflow/state: notifySet() expects a signal as first argument')
+        throw new TypeError('🌊 simplyflow/state: notifySet() expects a signal as first argument')
     }
     if (!(context instanceof Map)) {
-        throw new TypeError('simplyflow/state: notifySet() expects context to be a Map; use makeContext()')
+        throw new TypeError('🌊 simplyflow/state: notifySet() expects context to be a Map; use makeContext()')
     }
 
     const listeners = new Set();
+    if (Array.isArray(self) && context.size) {
+        rowMembers.delete(self);
+        for (const listener of listenersFor(self, arrayContents)) {
+            addContextChange(listener, arrayContents, {});
+            listeners.add(listener);
+        }
+    }
     context.forEach((change, property) => {
+        const group = rowFields.get(property);
+        if (group) {
+            const row = raw(self);
+            for (const {compute, members} of group) {
+                if (members.has(row)) {
+                    addContextChange(compute, property, change);
+                    listeners.add(compute);
+                }
+            }
+        }
+
         for (const listener of listenersFor(self, property)) {
             // Avoid makeContext() here: notifySet() is a hot path and this loop
             // can run once per changed property per listener. Writing directly
@@ -646,6 +1016,7 @@ function setListeners(self, property, compute) {
 }
 
 function clearListeners(compute) {
+    if (compute.rowSubscriptions) clearRowSubscriptions(compute);
     const dependencies = computeMap.get(compute);
     if (!dependencies) {
         return
@@ -668,13 +1039,13 @@ const effectMap = new WeakMap();
 
 function assertFunction(fn, name) {
     if (typeof fn !== 'function') {
-        throw new TypeError(`simplyflow/state: ${name}() expects a function`)
+        throw new TypeError(`🌊 simplyflow/state: ${name}() expects a function`)
     }
 }
 
 function assertNotRecursive(fn) {
     if (effectStack.includes(fn)) {
-        throw new Error('Recursive update() call', { cause: fn })
+        throw new Error('🌊 simplyflow/state: Recursive update() call', { cause: fn })
     }
 }
 
@@ -699,7 +1070,7 @@ function setEffectResult(connectedSignal, result) {
 
 function runTracked(compute, connectedSignal, fn, effectType, args = [compute, computeStack, signalStack]) {
     if (signalStack.includes(connectedSignal)) {
-        throw new Error('Cyclical dependency in update() call', { cause: fn })
+        throw new Error('🌊 simplyflow/state: Cyclical dependency in update() call', { cause: fn })
     }
 
     clearListeners(compute);
@@ -771,7 +1142,7 @@ function effect(fn) {
  */
 function destroy(connectedSignal, { flush = false } = {}) {
     if (!isSignal(connectedSignal)) {
-        throw new TypeError('simplyflow/state: destroy() expects an effect signal')
+        throw new TypeError('🌊 simplyflow/state: destroy() expects an effect signal')
     }
 
     const compute = effectMap.get(connectedSignal);
@@ -867,7 +1238,7 @@ function scheduleTimeout(run, delay)
 function throttledEffect(fn, throttleTime, { schedule = scheduleTimeout } = {}) {
     assertFunction(fn, 'throttledEffect');
     if (!Number.isFinite(throttleTime) || throttleTime < 0) {
-        throw new TypeError('simplyflow/state: throttledEffect() expects throttleTime to be a non-negative number')
+        throw new TypeError('🌊 simplyflow/state: throttledEffect() expects throttleTime to be a non-negative number')
     }
     assertNotRecursive(fn);
     effectStack.push(fn);
@@ -970,11 +1341,6 @@ function setItemKey(node, attribute, key)
 // Dynamic :key command values use the row path to distinguish nested rows.
 const commandKeyPaths = new WeakMap();
 
-/*
- * Default renderers for data binding
- * Will be used unless overriden in the SimplyBind options parameter
- */
-
 function writesFromDom(binding, context)
 {
     return binding.options.twoway || context.edit
@@ -1015,7 +1381,7 @@ function list(context)
     // make sure this effect is triggered if the length of the array changes
     context.value.length;
     if (!context.templates?.length) {
-        console.error('No templates found in', context.element);
+        console.error('🌊 simplyflow/bind: No templates found in', context.element);
     } else {
         arrayByTemplates.call(this, context);
     }
@@ -1029,9 +1395,9 @@ function list(context)
 function map(context)
 {
     if (typeof context.value != 'object' || !context.value) {
-        console.error('Value is not an object.', context.element, context.path, context.value);
+        console.error('🌊 simplyflow/bind: Value is not an object.', context.element, context.path, context.value);
     } else if (!context.templates?.length) {
-        console.error('No templates found in', context.element);
+        console.error('🌊 simplyflow/bind: No templates found in', context.element);
     } else {
         objectByTemplates.call(this, context);
     }
@@ -1068,7 +1434,7 @@ function setValueByPath(root, path, value, options={})
                 // ignore so that data-flow-list="nonarray" will work
             } else if (part==':key') {
                 // FIXME: should change the key, not the value... not supported yet?
-                throw new Error('setting key not yet supported')
+                throw new Error('🌊 simplyflow/bind: setting key not yet supported')
                 curr = prevPart;
             } else if (part==':value') {
                 // do nothing
@@ -1118,15 +1484,19 @@ function setValueByPath(root, path, value, options={})
 
 const stableRowKeys = new WeakMap();
 
-function listKeys(values, path)
+function listKeys(values, path, host)
 {
     const seen = new Set();
-    return Array.from(values, value => {
+    return Array.from(values, (value, index) => {
         const key = getValueByPath(value, path);
-        if ((typeof key !== 'string' && !Number.isFinite(key)) || seen.has(key)) {
-            throw new Error(
-                `simplyflow/bind: list key "${path}" must give each row a unique string or finite number`
-            )
+        const duplicate = seen.has(key);
+        if (duplicate || (typeof key !== 'string' && !Number.isFinite(key))) {
+            const problem = duplicate
+                ? 'duplicates an earlier key'
+                : 'must be a string or finite number';
+            throw new Error(diagnostic(
+                `list key "${path}" at row ${index + 1} ${problem}.`, 'list-key'
+            ), { cause: host })
         }
         seen.add(key);
         return key
@@ -1153,7 +1523,7 @@ function arrayByTemplates(context)
 
     const host = context.element;
     const keyPath = host.getAttribute(attribute + '-list-key');
-    const keys = keyPath ? listKeys(context.value, keyPath) : null;
+    const keys = keyPath ? listKeys(context.value, keyPath, host) : null;
     const rowsByKey = keys ? new Map(items.map(item => [stableRowKeys.get(item), item])) : null;
     const focused = keys ? host.getRootNode().activeElement : null;
     const preserveFocus = focused && host.contains(focused);
@@ -1910,7 +2280,7 @@ function trackDomList(element)
         return getSignal(element)
     }
     if (!this.getBindingPath(element)) {
-        throw new Error('Could not find binding path for element', { cause: element })
+        throw new Error('🌊 simplyflow/bind: Could not find binding path for element', { cause: element })
     }
     const s = signal(element, {
         childList: true
@@ -1962,7 +2332,7 @@ function trackDomField(element, props, valueIsString, stringProperty = 'innerHTM
         return
     }
     if (!this.getBindingPath(element)) {
-        throw new Error('Could not find binding path for element', { cause: element })
+        throw new Error('🌊 simplyflow/bind: Could not find binding path for element', { cause: element })
     }
     const s = signal(element);
     batch(() => { // avoids cyclical dependencies - check why
@@ -2204,7 +2574,7 @@ class SimplyBind
             twoway: false
         };
         if (!options?.root) {
-            throw new Error('bind needs at least options.root set')
+            throw new Error('🌊 simplyflow/bind: bind needs at least options.root set')
         }
         this.app = options.app;
         this.options = Object.assign({}, defaultOptions, options);
@@ -2219,7 +2589,7 @@ class SimplyBind
         const getBindingAttribute = (el) => {
             const foundAttribute = bindAttributes.find(attr => el.hasAttribute(attr));
             if (!foundAttribute) {
-                console.error('No matching attribute found',el,bindAttributes);
+                console.error('🌊 simplyflow/bind: No matching attribute found',el,bindAttributes);
             }
             return foundAttribute
         };
@@ -2269,7 +2639,8 @@ class SimplyBind
                     transformers = Array.from(this.options.render.map);
                     break
                 default:
-                    throw new Error('no valid context attribute specified',context)
+                    throw new Error('🌊 simplyflow/bind: invalid binding attribute ' + context.attribute,
+                        { cause: context.element })
             }
             transformers.push(...this.getNamedTransformers(context.element)
                 .map(transformer => getTransformerPhase(transformer, 'render'))
@@ -2411,7 +2782,7 @@ class SimplyBind
         );
         if (content.childElementCount > 1 || hasRootText) {
             throw new Error(
-                'simplyflow/bind: template must be empty or contain a single root element',
+                '🌊 simplyflow/bind: template must be empty or contain a single root element',
                 { cause: template }
             )
         }
@@ -2545,7 +2916,15 @@ class SimplyBind
                     ? appTransformers[name]
                     : this.options.transformers[name];
                 if (!transformer) {
-                    console.warn('No transformer with name '+name+' configured', {cause: el});
+                    const guess = this.options.closest?.(name, [
+                        ...Object.keys(this.options.transformers),
+                        ...Object.keys(appTransformers || {})
+                    ]);
+                    const hint = guess ? ` Did you mean "${guess}"?` : '';
+                    console.warn(diagnostic(
+                        `unknown transformer "${name}".${hint} Skipping this transformer.`,
+                        'unknown-transformer'
+                    ), { cause: el });
                     return null
                 }
                 return transformer
@@ -2624,7 +3003,10 @@ class SimplyBind
             const container = this.options.container;
             const replacement = container.querySelector('template#' + CSS.escape(rel));
             if (!replacement) {
-                throw new Error('Could not find template with id '+rel)
+                throw new Error(diagnostic(
+                    `Could not find template with id ${rel} inside this binding container. Define it here or in app.templates.`,
+                    'missing-template'
+                ), { cause: template })
             }
             template = replacement;
         }
@@ -2833,75 +3215,6 @@ function getValueByPath(root, path)
     return curr
 }
 
-/**
- * Return the closest valid option name to a possibly misspelled name.
- *
- * Used for developer-friendly typo suggestions. Short unknown names such as
- * `api` or `db` are ignored by default because they are common app extension
- * properties and edit-distance suggestions are noisy for short strings.
- *
- * @param {string} name The unknown name to compare.
- * @param {Iterable<string>} options Valid option names to compare against.
- * @param {object} [settings] Optional matching settings.
- * @param {number} [settings.maxDistance=2] Maximum edit distance to accept.
- * @param {number} [settings.minLength=4] Minimum unknown-name length to check.
- * @returns {string|undefined} The closest option, or undefined when no useful suggestion exists.
- */
-function closest(name, options, { maxDistance = 2, minLength = 4 } = {})
-{
-    if (name.length < minLength) {
-        return
-    }
-
-    let result;
-    let resultDistance = Infinity;
-    for (const option of options) {
-        const distance = editDistance(name, option, maxDistance);
-        if (distance < resultDistance) {
-            result = option;
-            resultDistance = distance;
-        }
-    }
-    return resultDistance <= maxDistance ? result : undefined
-}
-
-/**
- * Return the edit distance between two short strings.
- *
- * This is used only for friendly typo suggestions in developer warnings, so it
- * intentionally caps large length differences early instead of doing extra work.
- *
- * @param {string} a First string to compare.
- * @param {string} b Second string to compare.
- * @param {number} [maxDistance=2] Maximum useful distance for the caller.
- * @returns {number} The Levenshtein edit distance, or maxDistance + 1 when the strings are too far apart.
- */
-function editDistance(a, b, maxDistance = 2)
-{
-    const tooFar = maxDistance + 1;
-    if (Math.abs(a.length - b.length) > maxDistance) {
-        return tooFar
-    }
-
-    const previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-    const current = new Array(b.length + 1);
-
-    for (let ai = 1; ai <= a.length; ai++) {
-        current[0] = ai;
-        for (let bi = 1; bi <= b.length; bi++) {
-            const cost = a[ai - 1] === b[bi - 1] ? 0 : 1;
-            current[bi] = Math.min(
-                previous[bi] + 1,
-                current[bi - 1] + 1,
-                previous[bi - 1] + cost
-            );
-        }
-        previous.splice(0, previous.length, ...current);
-    }
-
-    return previous[b.length]
-}
-
 function routes(options)
 {
     return new SimplyRoute(options)
@@ -3098,7 +3411,7 @@ class SimplyRoute
     addListener(action, route, callback)
     {
         if (['goto','match','call','finish'].indexOf(action)==-1) {
-            throw new TypeError(`simplyflow/route: unknown listener type "${action}"`)
+            throw new TypeError(`🌊 simplyflow/route: unknown listener type "${action}"`)
         }
         if (!this.listeners[action][route]) {
             this.listeners[action][route] = [];
@@ -3109,7 +3422,7 @@ class SimplyRoute
     removeListener(action, route, callback)
     {
         if (['goto','match','call','finish'].indexOf(action)==-1) {
-            throw new TypeError(`simplyflow/route: unknown listener type "${action}"`)
+            throw new TypeError(`🌊 simplyflow/route: unknown listener type "${action}"`)
         }
         if (!this.listeners[action][route]) {
             return
@@ -3134,14 +3447,17 @@ function callRouteAction(app, route, params, searchParams)
     }
 
     if (typeof route.action === 'string') {
-        const action = app.actions?.[route.action];
+        // Avoid an additional generic warning from the action proxy.
+        const action = app.actions && Object.hasOwn(app.actions, route.action)
+            ? app.actions[route.action]
+            : undefined;
         if (typeof action === 'function') {
             return action.call(app, routeActionParams(route, params, searchParams))
         }
         throw unknownRouteActionError(route, app.actions)
     }
 
-    throw new TypeError(`simplyflow/route: route "${route.path}" must use a function or action name`)
+    throw new TypeError(`🌊 simplyflow/route: route "${route.path}" must use a function or action name`)
 }
 
 const warnedRouteQueryConflicts = new Set();
@@ -3181,14 +3497,17 @@ function warnRouteQueryConflict(route, key)
         return
     }
     warnedRouteQueryConflicts.add(warningKey);
-    console.warn(`simplyflow/route: query parameter "${key}" was ignored because route "${route.path}" already provides a route parameter with that name.`);
+    console.warn(`🌊 simplyflow/route: query parameter "${key}" was ignored because route "${route.path}" already provides a route parameter with that name.`);
 }
 
 function unknownRouteActionError(route, actions)
 {
     const suggestion = closest(route.action, Object.keys(actions || {}));
     const hint = suggestion ? ` Did you mean "${suggestion}"?` : '';
-    return new TypeError(`simplyflow/route: route "${route.path}" uses unknown action "${route.action}".${hint}`)
+    return new TypeError(diagnostic$1('route',
+        `route "${route.path}" uses unknown action "${route.action}".${hint}`,
+        'unknown-action'
+    ))
 }
 
 function searchParamsForPath(path)
@@ -3269,7 +3588,7 @@ function compileRoutePattern(path, exact=false)
 function routeRegexp(route, exact=false, params=[])
 {
     if (route.includes(':*')) {
-        throw new TypeError(`simplyflow/route: route "${route}" uses the old wildcard syntax ":*". Use a named wildcard like ":path*" instead.`)
+        throw new TypeError(`🌊 simplyflow/route: route "${route}" uses the old wildcard syntax ":*". Use a named wildcard like ":path*" instead.`)
     }
     const prefix = route[0] === '#' ? '' : '^';
     const suffix = exact ? '$' : '';
@@ -3284,7 +3603,7 @@ function routeRegexpSource(route, params)
         if (route[index] === ':') {
             const match = /^:([A-Za-z_][A-Za-z0-9_]*)(\*)?/.exec(route.substring(index));
             if (!match) {
-                throw new TypeError(`simplyflow/route: invalid route parameter in "${route}"`)
+                throw new TypeError(`🌊 simplyflow/route: invalid route parameter in "${route}"`)
             }
             params.push(match[1]);
             source += match[2] ? '(.*)' : '([^/]+)';
@@ -3341,7 +3660,7 @@ const path = {
 	set: function(dataset, pointer, value) {
 		const parent = path.get(dataset, path.parent(pointer));
 		if (parent == null) {
-			throw new TypeError(`simplyflow/path: cannot set "${pointer}" because its parent path does not exist`)
+			throw new TypeError(`🌊 simplyflow/path: cannot set "${pointer}" because its parent path does not exist`)
 		}
 		parent[path.pop(pointer)] = value;
 	},
@@ -3569,12 +3888,11 @@ function warnUnknownCommand(commands, command, source)
     }
     warned.add(command);
 
-    const suggestion = closest(command, commandNames(commands));
-    const suffix = suggestion ? `. Did you mean "${suggestion}"?` : '';
+    const message = unknown('command', command, commandNames(commands));
     if (source) {
-        console.warn(`simplyflow/command: unknown command "${command}"${suffix}`, { cause: source });
+        console.warn(message, { cause: source });
     } else {
-        console.warn(`simplyflow/command: unknown command "${command}"${suffix}`);
+        console.warn(message);
     }
 }
 
@@ -3599,12 +3917,12 @@ function actions(options)
 					const result = target(...argumentsList);
 					if (result instanceof Promise) {
 						return result.catch(err => {
-							return options.app.onError.call(this, err, target)
-						})							
+							return options.app.onError(err, target)
+						})
 					}
 					return result
 				} catch(err) {
-					return options.app.onError.call(this, err, target)
+					return options.app.onError(err, target)
 				}
 			}
 		};
@@ -3645,9 +3963,7 @@ function warnUnknownAction(actions, property)
 	}
 	warned.add(property);
 
-	const suggestion = closest(property, Object.keys(actions));
-	const suffix = suggestion ? `. Did you mean "${suggestion}"?` : '';
-	console.warn(`simplyflow/action: unknown action "${property}"${suffix}`);
+	console.warn(unknown('action', property, Object.keys(actions)));
 }
 
 const shortcutState = new WeakMap();
@@ -3817,7 +4133,7 @@ const nativeEffects = {
 function encodeMetadata(meta) {
     const bytes = new TextEncoder().encode(JSON.stringify(meta));
     if (bytes.length > maxMetadataBytes) {
-        throw new RangeError('Drag metadata exceeds 512 UTF-8 bytes')
+        throw new RangeError('🌊 simplyflow/dragdrop: Drag metadata exceeds 512 UTF-8 bytes')
     }
     return metadataPrefix + Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
 }
@@ -3870,7 +4186,7 @@ function dragdrop({ app, container = app.container, drags = {}, drops = {} }) {
             if (type === 'text') type = 'text/plain';
             if (type === 'url') type = 'text/uri-list';
             if (type.startsWith(metadataPrefix) || typeof payload !== 'string') {
-                throw new TypeError('Drag data must map non-reserved formats to strings')
+                throw new TypeError('🌊 simplyflow/dragdrop: Drag data must map non-reserved formats to strings')
             }
             return [type, payload]
         }));
@@ -4115,7 +4431,7 @@ class SimplyBehaviors
         if (typeof cleanup === 'function') {
             this.cleanups.set(node, cleanup);
         } else if (typeof cleanup !== 'undefined') {
-            console.warn('simplyflow/behavior: behavior may only return a cleanup function', { cause: cleanup });
+            console.warn('🌊 simplyflow/behavior: behavior may only return a cleanup function', { cause: cleanup });
         }
     }
 
@@ -4161,9 +4477,7 @@ class SimplyBehaviors
         }
         this.unknown.add(name);
 
-        const suggestion = closest(name, Object.keys(this.behaviors));
-        const suffix = suggestion ? `. Did you mean "${suggestion}"?` : '';
-        console.warn(`simplyflow/behavior: unknown behavior "${name}"${suffix}`, { cause: node });
+        console.warn(unknown('behavior', name, Object.keys(this.behaviors)), { cause: node });
     }
 
     destroy()
@@ -4384,7 +4698,7 @@ class SimplyIncludes
             try {
                 const response = await fetch(link.href);
                 if (!response.ok) {
-                    console.warn(`simplyflow/include: failed to load "${link.href}" (${response.status})`);
+                    console.warn(`🌊 simplyflow/include: failed to load "${link.href}" (${response.status})`);
                     link.rel = 'simply-include-error';
                     continue
                 }
@@ -4395,7 +4709,7 @@ class SimplyIncludes
                 this.html(html, link);
                 link.parentNode?.removeChild(link);
             } catch (error) {
-                console.warn(`simplyflow/include: failed to load "${link.href}"`, { cause: error });
+                console.warn(`🌊 simplyflow/include: failed to load "${link.href}"`, { cause: error });
                 link.rel = 'simply-include-error';
             }
         }
@@ -4422,7 +4736,7 @@ function* componentDefinitions(components)
 {
     for (const name of Object.keys(components)) {
         if (name === 'app') {
-            throw new Error('simplyflow/app: component name "app" is reserved for the top-level app definition')
+            throw new Error('🌊 simplyflow/app: component name "app" is reserved for the top-level app definition')
         }
         const definition = components[name];
         if (!definition) {
@@ -4449,15 +4763,15 @@ function isRecord(value)
 const registryKey = Symbol.for('@muze-labs/simplyflow.mergeableMaps');
 const markedMaps = globalThis[registryKey] ??= new WeakSet();
 const sections = new Set([
-    'actions', 'behaviors', 'commands', 'drags', 'drops', 'routes',
+    'actions', 'behaviors', 'commands', 'drags', 'drops', 'events', 'routes',
     'shortcuts', 'styles', 'templates', 'transformers'
 ]);
-const groupedSections = new Set(['drops', 'shortcuts', 'transformers']);
+const groupedSections = new Set(['drops', 'events', 'shortcuts', 'transformers']);
 
 function mergeable(object)
 {
     if (!isRecord(object)) {
-        throw new TypeError('simplyflow/app: mergeable() expects an object literal or a null-prototype map')
+        throw new TypeError('🌊 simplyflow/app: mergeable() expects an object literal or a null-prototype map')
     }
     mapDescriptors(object);
     markedMaps.add(object);
@@ -4484,7 +4798,7 @@ function mapDescriptors(source)
     const descriptors = Object.getOwnPropertyDescriptors(source);
     for (const key of Reflect.ownKeys(descriptors)) {
         if (!descriptors[key].configurable) {
-            throw new TypeError(`simplyflow/app: cannot compose non-configurable property "${String(key)}" in an editable map`)
+            throw new TypeError(`🌊 simplyflow/app: cannot compose non-configurable property "${String(key)}" in an editable map`)
         }
     }
     return descriptors
@@ -4642,12 +4956,14 @@ const APP_OPTIONS = [
     'shortcuts',
     'routes',
     'actions',
+    'events',
+    'autoStartEvents',
     'transformers'
 ];
 
 const runtimeProperties = new Set([
     'commands', 'actions', 'shortcuts', 'routes', 'behaviors',
-    'binding', 'dragdrop', 'includes', 'accesskeys', 'destroy'
+    'binding', 'dragdrop', 'includes', 'accesskeys', 'destroy', 'eventBindings'
 ]);
 
 class SimplyApp
@@ -4679,7 +4995,7 @@ class SimplyApp
         this.routes = routes({ app, routes: options.routes });
         this.behaviors = behaviors({ app, container, behaviors: options.behaviors });
         this.binding = bind({
-            root: this.data, container, attribute: options.attribute || 'data-simply', app
+            root: this.data, container, closest, attribute: options.attribute || 'data-simply', app
         });
         this.dragdrop = dragdrop({ app, drags: options.drags, drops: options.drops });
         this.includes = includes({ container });
@@ -4692,6 +5008,7 @@ class SimplyApp
             if (this.destroyed) return
             this.destroyed = true;
             const dispose = [
+                () => eventBindings.destroy(),
                 () => {
                     const destroy = options.destroy;
                     if (typeof destroy === 'function') {
@@ -4722,9 +5039,10 @@ class SimplyApp
             this.accesskeys = undefined;
             if (errors.length === 1) throw errors[0]
             if (errors.length > 1) {
-                throw new AggregateError(errors, 'simplyflow/app: multiple cleanups failed')
+                throw new AggregateError(errors, '🌊 simplyflow/app: multiple cleanups failed')
             }
         };
+        const eventBindings = installEvents(this);
     }
 
     get app()
@@ -4755,7 +5073,11 @@ function warnLikelyOptionTypo(key)
 {
     const suggestion = closest(key, APP_OPTIONS);
     if (suggestion) {
-        console.warn(`simplyflow/app: unknown option "${key}". Did you mean "${suggestion}"? The option was still added to the app as "app.${key}".`);
+        console.warn(diagnostic$1('app',
+            `unknown option "${key}". Did you mean "${suggestion}"? ` +
+            `The option was still added to the app as "app.${key}".`,
+            'unknown-option'
+        ));
     }
 }
 
@@ -4791,28 +5113,47 @@ function handleAppError(app, error, context)
     throw error
 }
 
+function activate(app)
+{
+    if (app.destroyed) return
+    if (app.autoStartEvents !== false) {
+        try {
+            app.eventBindings.start();
+        } catch (error) {
+            // A failed constructor must not leave the other controllers running.
+            try {
+                app.destroy();
+            } catch (cleanup) {
+                throw new AggregateError([error, cleanup], '🌊 simplyflow/app: activation and cleanup failed')
+            }
+            throw error
+        }
+    }
+    initRoutes(app);
+}
+
 function app(options={})
 {
     const app = new SimplyApp(options);
-    if (!app.start) {
-        initRoutes(app);
-        return app
-    }
-
-    try {
-        const result = app.start.call(app);
-        if (result instanceof Promise) {
-            result.then(() => initRoutes(app)).catch(error => handleAppError(app, error, app.start));
-        } else {
-            initRoutes(app);
+    if (app.start) {
+        let result;
+        try {
+            result = app.start.call(app);
+        } catch (error) {
+            handleAppError(app, error, app.start);
+            return app
         }
-    } catch (error) {
-        handleAppError(app, error, app.start);
+        if (result instanceof Promise) {
+            result.then(() => activate(app)).catch(error => handleAppError(app, error, app.start));
+            return app
+        }
     }
+    activate(app);
     return app
 }
 
 const destroyedModels = new WeakSet();
+const cleanups = new WeakMap();
 
 /**
  * This class implements a pluggable data model, where you can
@@ -4830,10 +5171,10 @@ class SimplyFlowModel {
 	 */
 	constructor(state) {
 		if (!state) {
-			throw new Error('no options set')
+			throw new Error('🌊 simplyflow/model: no options set')
 		}
 		if (state.data==null || typeof state.data[Symbol.iterator] !== 'function') {
-			console.warn('SimplyFlowModel: options.data is not iterable');
+			console.warn('🌊 simplyflow/model: options.data is not iterable');
 		}
 		this.state = signal$1(state);
 		if (!this.state.options) {
@@ -4854,15 +5195,15 @@ class SimplyFlowModel {
 	 */
 	addEffect(fn) {
 		if (destroyedModels.has(raw(this))) {
-			throw new Error('simplyflow/model: cannot add an effect to a destroyed model')
+			throw new Error('🌊 simplyflow/model: cannot add an effect to a destroyed model')
 		}
 		if (!fn || typeof fn !=='function') {
-			throw new Error('addEffect requires an effect function as its parameter', { cause: fn })
+			throw new Error('🌊 simplyflow/model: addEffect requires an effect function as its parameter', { cause: fn })
 		}
 		const dataSignal = this.effects[this.effects.length-1];
 		const connectedSignal = fn.call(this, dataSignal);
 		if (!isSignal(connectedSignal)) {
-			throw new Error('addEffect function parameter must return a Signal', { cause: fn })
+			throw new Error('🌊 simplyflow/model: addEffect function parameter must return a Signal', { cause: fn })
 		}
 		this.view = connectedSignal;
 		this.effects.push(this.view);
@@ -4873,6 +5214,8 @@ class SimplyFlowModel {
 			return
 		}
 		destroyedModels.add(raw(this));
+		for (const cleanup of cleanups.get(raw(this)) || []) cleanup();
+		cleanups.delete(raw(this));
 		for (const output of this.effects.toReversed()) {
 			destroy(output);
 		}
@@ -4883,47 +5226,61 @@ function model(options) {
 	return new SimplyFlowModel(options)
 }
 
+// Only the built-in comparator has a known read set. Custom callbacks
+// retain ordinary signal reads unless the caller declares all their fields.
+function inputRows(data, options, sortKey) {
+	const rows = data.current;
+	const mode = options.track;
+	if (mode === 'collection') {
+		void options.revision;
+		return raw(rows)
+	}
+	// Older state packages still support the ordinary proxy path.
+	if (mode === 'field' || !trackRows) return rows
+
+	if (sortKey !== undefined) return trackRows(rows, [sortKey])
+	// Filter options are open-ended. Existing callbacks may already use
+	// an option called fields for their own purposes.
+	if (mode !== 'indexed') return rows
+	const fields = options.fields;
+	if (!Array.isArray(fields) || !fields.length) return rows
+	return trackRows(rows, fields)
+}
+
+function comparator(key, direction) {
+	const sign = direction === 'asc' ? 1 : -1;
+	return (a, b) => {
+		const x = a?.[key], y = b?.[key];
+		if (x === y) return 0
+		if (x === undefined || x > y) return sign
+		if (y === undefined || x < y) return -sign
+		return 0
+	}
+}
+
 /**
  * Returns a function for model.addEffect that sorts the input data
  * 
  * Options:
  * - direction (string) default 'asc' - change to 'desc' to sort in descending order
  * - sortBy (string) (optional) - used by the default sorting function to select the property to sort on
+ * - Built-in sorts automatically index sortBy. For custom sortFn, supply
+ *   track: 'indexed' and fields with all top-level keys.
+ * - track: 'field' forces ordinary proxy reads.
+ * - track: 'collection' reads raw rows. Replace the array or increment
+ *   state.options.sort.revision after changing records in place.
  * - sortFn (function) (required - set by default) - the sort function to use
  */
 function sort(options={}) {
 	return function(data) {
 		// initialize the sort options, only gets called once
-		this.state.options.sort = Object.assign({
-			direction: 'asc',
-			sortBy: null,
-			sortFn: ((a,b) => {
-				const sort = this.state.options.sort;
-				const sortBy = sort.sortBy;
-				if (!sort.sortBy) {
-					return 0
-				}
-				const direction = sort.sortDirection || sort.direction || 'asc';
-				const larger = direction == 'asc' ? 1 : -1;
-				const smaller = direction == 'asc' ? -1 : 1;
-				if (typeof a?.[sortBy] === 'undefined') {
-					if (typeof b?.[sortBy] === 'undefined') {
-						return 0
-					}
-					return larger
-				}
-				if (typeof b?.[sortBy] === 'undefined') {
-					return smaller
-				}
-				if (a[sortBy]<b[sortBy]) {
-					return smaller
-				} else if (a[sortBy]>b[sortBy]) {
-					return larger
-				} else {
-					return 0
-				}
-			})
-		}, options);
+		const defaultSort = (a, b) => {
+			const sort = this.state.options.sort;
+			return sort.sortBy ? comparator(sort.sortBy, sort.sortDirection || sort.direction)(a, b) : 0
+		};
+		this.state.options.sort = {
+			direction: 'asc', sortBy: null, sortFn: defaultSort, revision: 0, ...options
+		};
 		// then return the effect, which is called when
 		// either the data or the sort options change
 		return throttledEffect(() => {
@@ -4934,227 +5291,15 @@ function sort(options={}) {
 				// then call the raw comparator with the model as `this`.
 				const trackedSortFn = sort.sortFn;
 				const sortFn = raw(sort).sortFn || trackedSortFn;
-				return data.current.toSorted((a, b) => sortFn.call(this, a, b))
+				const compare = sortFn === defaultSort
+					? comparator(sort.sortBy, direction)
+					: (a, b) => sortFn.call(this, a, b);
+				const key = sortFn === defaultSort ? sort.sortBy : undefined;
+				return inputRows(data, sort, key).toSorted(compare)
 			}
 			return data.current
 		}, 50)
 	}
-}
-
-// Experimental SimplyFlow extension. Declarations remain composed by SimplyFlow.
-const installations = new WeakMap();
-
-function fail(message) {
-  throw new Error('simplyflow-events: ' + message);
-}
-
-function throwFailures(errors) {
-  if (errors.length === 1) {
-    throw errors[0];
-  }
-  if (errors.length > 1) {
-    throw new AggregateError(errors, 'simplyflow-events: Multiple failures');
-  }
-}
-
-function currentAction(app, name, binding) {
-  if (!Object.hasOwn(app.actions || {}, name)) {
-    fail(binding + ': Missing action ' + name);
-  }
-  const definition = Object.getOwnPropertyDescriptor(app.actions, name);
-  if (typeof definition.value !== 'function') {
-    fail(binding + ': Action must be callable: ' + name);
-  }
-  const action = app.actions[name];
-  if (typeof action !== 'function') {
-    fail(binding + ': Action must be callable: ' + name);
-  }
-  return action;
-}
-
-function validate(binding, descriptor) {
-  if (!descriptor || typeof descriptor !== 'object') {
-    fail(binding + ': Expected an event descriptor');
-  }
-  const { action, target, type, subscribe, when } = descriptor;
-  if (typeof action !== 'string' || !action) {
-    fail(binding + ': Expected an action name');
-  }
-  if (when !== undefined && typeof when !== 'function') {
-    fail(binding + ': when must be a function');
-  }
-  if (subscribe !== undefined) {
-    if (
-      typeof subscribe !== 'function' ||
-      target !== undefined || type !== undefined
-    ) {
-      fail(binding + ': Use subscribe or target/type, exclusively');
-    }
-  }
-  else if (
-    (target !== 'window' && typeof target !== 'function') ||
-    typeof type !== 'string' || !type
-  ) {
-    fail(binding + ': Expected target resolver or window, and event type');
-  }
-}
-
-function installEvents(app) {
-  if (app.destroyed) {
-    fail('Cannot install on a destroyed app');
-  }
-  const installed = installations.get(app);
-  if (installed) {
-    if (installed.destroyed) {
-      fail('Cannot reinstall disposed bindings');
-    }
-    return installed;
-  }
-  if ('eventBindings' in app || typeof app.destroy !== 'function') {
-    fail('Expected an app with destroy and no eventBindings property');
-  }
-  let session;
-  let disposed = false;
-  let starting = false;
-  let stopping = false;
-
-  function release(binding) {
-    const cleanup = binding.cleanup;
-    binding.cleanup = undefined;
-    cleanup?.();
-  }
-
-  function stop() {
-    const previous = session;
-    session = undefined;
-    if (!previous) {
-      return;
-    }
-    // Invalidate every callback before any unsubscribe can emit another event.
-    for (const binding of previous) {
-      binding.active = false;
-    }
-    const errors = [];
-    stopping = true;
-    try {
-      for (const binding of previous.slice().reverse()) {
-        try {
-          release(binding);
-        }
-        catch (error) {
-          errors.push(error);
-        }
-      }
-    }
-    finally {
-      stopping = false;
-    }
-    throwFailures(errors);
-  }
-
-  function start() {
-    if (disposed || app.destroyed || session || starting || stopping) {
-      return;
-    }
-    const bindings = [];
-    starting = true;
-    session = bindings;
-    try {
-      const entries = Object.entries(app.events || {}).map(
-        ([name, descriptor]) => [name, descriptor && { ...descriptor }]
-      );
-      // Check all declarations before creating any connection.
-      for (const [name, descriptor] of entries) {
-        validate(name, descriptor);
-      }
-      for (const [name, descriptor] of entries) {
-        if (session !== bindings || disposed || app.destroyed) {
-          break;
-        }
-        if (descriptor.when) {
-          const enabled = descriptor.when.call(app);
-          if (typeof enabled !== 'boolean') {
-            fail(name + ': when must return a synchronous boolean');
-          }
-          if (!enabled) {
-            continue;
-          }
-        }
-        if (session !== bindings || disposed || app.destroyed) {
-          break;
-        }
-        currentAction(app, descriptor.action, name);
-        const binding = { active: true };
-        bindings.push(binding);
-        const notify = (...args) => {
-          if (binding.active && !disposed && !app.destroyed) {
-            return currentAction(app, descriptor.action, name).apply(app, args);
-          }
-        };
-        if (descriptor.subscribe) {
-          binding.cleanup = descriptor.subscribe.call(app, notify);
-          if (typeof binding.cleanup !== 'function') {
-            binding.cleanup = undefined;
-            fail(name + ': subscribe must return a synchronous cleanup function');
-          }
-        }
-        else {
-          const ownerDocument = app.container?.ownerDocument || app.container;
-          const target = descriptor.target === 'window'
-            ? ownerDocument?.defaultView
-            : descriptor.target.call(app);
-          if (
-            typeof target?.addEventListener !== 'function' ||
-            typeof target?.removeEventListener !== 'function'
-          ) {
-            fail(name + ': target must return an EventTarget synchronously');
-          }
-          // A resolver can synchronously stop/destroy its owner.
-          if (!binding.active || session !== bindings) {
-            continue;
-          }
-          target.addEventListener(descriptor.type, notify);
-          binding.cleanup = () =>
-            target.removeEventListener(descriptor.type, notify);
-        }
-        // A source may synchronously notify and stop/destroy during setup.
-        if (!binding.active || session !== bindings) {
-          release(binding);
-        }
-      }
-    }
-    catch (error) {
-      const errors = [error];
-      // A callback may already have stopped/destroyed this activation.
-      if (session === bindings) {
-        try {
-          stop();
-        }
-        catch (cleanupError) {
-          errors.push(cleanupError);
-        }
-      }
-      throwFailures(errors);
-    }
-    finally {
-      starting = false;
-    }
-  }
-
-  const controller = {
-    start,
-    stop,
-    destroy() {
-      disposed = true;
-      stop();
-    },
-    get destroyed() {
-      return disposed;
-    }
-  };
-  installations.set(app, controller);
-  app.eventBindings = controller;
-  return controller;
 }
 
 // Use the same public names as SimplyFlow's browser entry.
@@ -5173,6 +5318,138 @@ Object.assign(globalThis.simply ??= {}, {
   untracked,
   installEvents
 });
+
+// The public design IDs and corresponding sprite basenames.
+const designLanguages = Object.freeze({
+  metro: 'feather',
+  tokamak: 'tokamak',
+  material: 'material',
+  pearl: 'pearl',
+  fluent: 'fluent'
+});
+
+const sprites = Object.values(designLanguages);
+// Keep <use href="/assets/feather-icons.svg#name"> portable. All
+// sprites live together and implement the same symbol IDs.
+// A host and its early preference script can each bundle this module.
+// They must share the observer so switching back always disconnects it.
+const watching = Symbol.for('solid-design.iconObserver');
+const pattern = new RegExp('(^|/)(?:'+sprites.join('|')+')-icons[.]svg(#[-\\w]+)$');
+function getIconSet(doc = document) {
+  const name = doc.documentElement.dataset.solidIcons;
+  return sprites.includes(name) ? name : 'feather';
+}
+function setIconSet(value, doc = document) {
+  const name = sprites.includes(value) ? value : 'feather';
+  const root = doc.documentElement;
+  const previous = getIconSet(doc);
+  root.dataset.solidIcons = name;
+  const deferred = doc.querySelector?.('link[data-solid-sheet][data-solid-href]');
+  const selector = deferred ? 'use[href], use[data-solid-href]' : 'use[href]';
+  const update = use => {
+    const href = use.dataset?.solidHref || use.getAttribute('href');
+    if (!href) return;
+    const next = href.replace(pattern, '$1'+name+'-icons.svg$2');
+    if (use.dataset?.solidHref) delete use.dataset.solidHref;
+    if (use.getAttribute('href') !== next) use.setAttribute('href',next);
+  };
+  doc[watching]?.disconnect();
+  delete doc[watching];
+  if (deferred || name!=='feather' || previous!==name) doc.querySelectorAll(selector).forEach(update);
+  // App renderers continue to emit the standard Feather references.
+  // Deferred references also need resolving on Metro.
+  if (deferred || name!=='feather') {
+    const observer = new MutationObserver(records=>{
+      for (const change of records) {
+        if (change.type==='attributes' && change.target.localName==='use') update(change.target);
+        for (const node of change.addedNodes) {
+          if (node.nodeType!==1) continue;
+          if (node.localName==='use') update(node);
+          else node.querySelectorAll(selector).forEach(update);
+        }
+      }
+    });
+    observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['href','data-solid-href']});
+    doc[watching] = observer;
+  }
+  return name;
+}
+
+// The early preference script and the application bundle share pending work.
+const request = Symbol.for('solid-design.request');
+const loading = Symbol.for('solid-design.loading');
+
+function loadSheet(sheet, initial) {
+  if (sheet[loading]) return sheet[loading];
+  if (sheet.hasAttribute('href')) return;
+
+  // Keep the current design visible during switches. On first paint the
+  // selected sheets should block rendering just like ordinary head links.
+  if (initial) sheet.setAttribute('blocking', 'render');
+  sheet.media = initial ? 'all' : 'not all';
+  sheet[loading] = new Promise((resolve, reject) => {
+    function finish(event) {
+      sheet.removeEventListener('load', finish);
+      sheet.removeEventListener('error', finish);
+      sheet.removeAttribute('blocking');
+      delete sheet[loading];
+      if (event.type === 'error') {
+        sheet.removeAttribute('href');
+        // Chromium can suppress the next load event on a failed link.
+        sheet.replaceWith(sheet.cloneNode());
+        reject(new Error('Cannot load ' + sheet.dataset.solidHref));
+      } else {
+        resolve();
+      }
+    }
+    sheet.addEventListener('load', finish);
+    sheet.addEventListener('error', finish);
+    sheet.href = sheet.dataset.solidHref;
+  });
+  return sheet[loading];
+}
+
+function setDesignLanguage(value, doc = document) {
+  const language = typeof value === 'string' && Object.hasOwn(designLanguages, value) ? value : 'metro';
+  const root = doc.documentElement;
+  const sheets = [...doc.querySelectorAll('link[rel="stylesheet"][data-solid-sheet]')];
+  if (sheets.length && !sheets.some(s => s.dataset.solidSheet === language)) {
+    throw new Error('Missing stylesheet for ' + language);
+  }
+  const selected = sheets.filter(s => s.dataset.solidSheet.split(/\s+/).includes(language));
+  const current = doc[request] = Symbol();
+  function apply() {
+    const previous = root.dataset.solidDesign;
+    for (const sheet of sheets) {
+      const media = selected.includes(sheet) ? 'all' : 'not all';
+      // Changing link.media can cause a second HTTP request in Chromium.
+      if (sheet.dataset.solidHref && sheet.sheet) {
+        sheet.sheet.media.mediaText = media;
+      } else if (sheet.media !== media) {
+        sheet.media = media;
+      }
+    }
+    root.dataset.solidDesign = language;
+    setIconSet(designLanguages[language], doc);
+    if (previous !== language) {
+      doc.dispatchEvent(new CustomEvent('solid-design-change', { detail: {language, previous} }));
+    }
+    return language;
+  }
+
+  // Existing hosts with ordinary links retain the synchronous API.
+  const lazy = selected.filter(sheet => sheet.dataset.solidHref);
+  if (!lazy.length) return apply();
+  const initial = !root.dataset.solidDesign;
+  const ready = Promise.all(lazy.map(sheet => loadSheet(sheet, initial)));
+  if (initial) apply();
+  return ready.then(() => {
+    if (doc[request] !== current) return;
+    return initial ? language : apply();
+  }, error => {
+    if (doc[request] === current) throw error;
+  });
+}
 
 const capabilityNamespace = 'https://vocab.muze.nl/capability#';
 const providerCapabilities = Object.freeze({
@@ -5349,6 +5626,7 @@ const accentNames = new Set(accentPalette.map(([name]) => name));
 const hexColour = /^#[0-9a-f]{6}$/i;
 
 const defaults = Object.freeze({
+  designLanguage: 'metro',
   theme: 'system',
   accent: 'blue',
   noteBodyProvider: null,
@@ -5449,6 +5727,9 @@ function validatePreferences(settings) {
   if (!['tab', 'window'].includes(settings.launchTarget)) {
     throw new Error('solid-preferences: Choose new tabs or new windows.');
   }
+  if (!Object.hasOwn(designLanguages, settings.designLanguage ?? 'metro')) {
+    throw new Error('solid-preferences: Choose a supported interface style.');
+  }
   if (!['system', 'light', 'dark'].includes(settings.theme)) {
     throw new Error('solid-preferences: Choose a supported theme.');
   }
@@ -5487,6 +5768,19 @@ function validatePreferences(settings) {
   return settings;
 }
 function applyPreferences(settings, root = document.documentElement) {
+  const doc = root.ownerDocument;
+  if (doc?.querySelector?.('link[data-solid-sheet]')) {
+    // The initial Metro links are already active. Later switches keep the
+    // old sheets enabled until the entire requested design is available.
+    const language = settings.designLanguage || defaults.designLanguage;
+    const initial = !root.dataset.solidDesign;
+    root.dataset.solidDesign ??= 'metro';
+    if (!initial || language !== 'metro') {
+      Promise.resolve(setDesignLanguage(language, doc)).catch((error) => {
+        console.warn('solid-preferences: Interface style unavailable.', error);
+      });
+    }
+  }
   root.lang = settings.language;
   root.style.fontSize = settings.textScale + '%';
   root.dataset.density = settings.density;
@@ -7272,12 +7566,18 @@ function value(graph, scope, key) {
     throw new Error('preferences-state: Multiple cached values for ' + key);
   }
   const entry = values[0];
-  if (Object.hasOwn(providerCapabilities, key) && scope !== 'draft' && entry) {
+  if (Object.hasOwn(providerCapabilities, key) && scope !== 'draft' &&
+      scope !== 'reviewed' && entry) {
     return entry.termType === 'NamedNode' ? providerChoice(graph, entry) : null;
   }
   return entry?.termType === 'NamedNode' ? entry.id : entry?.value;
 }
 function put(graph, scope, key, text) {
+  if (scope === 'reviewed') {
+    graph.set(subject(scope), apps + key,
+      text === undefined ? undefined : literal(text));
+    return;
+  }
   if (Object.hasOwn(providerCapabilities, key) && scope !== 'draft') {
     const suffix = key === 'browseProvider' ? 'provider' : key;
     const node = named(root + scope + ':' + suffix);
@@ -7304,6 +7604,64 @@ function lock(name, operation) {
     return navigator.locks.request(name, operation);
   }
   return operation();
+}
+
+// These choices are reversible. Never treat a link, provider binding,
+// unsupported literal or deletion as an ordinary presentation change.
+const reversible = [
+  'designLanguage', 'theme', 'accent', 'density', 'textScale', 'language',
+  'launchTarget'
+];
+const confirmed = subject('confirmed');
+const presence = apps + 'presentPreference';
+const protectedDigest = apps + 'protectedDigest';
+async function comparison(graph, url, missing) {
+  const rest = graph.clone();
+  const node = named(url + '#solid-apps');
+  const present = [];
+  for (const key of reversible) {
+    const field = rest.one(node, apps + key, 'string');
+    if (field) {
+      validatePreferences({ ...defaults, [key]: field.value });
+      present.push(key);
+      rest.set(node, apps + key, undefined);
+    }
+  }
+  return {
+    present,
+    empty: !rest.quads.length,
+    digest: missing ? 'missing' : await graphDigest(rest)
+  };
+}
+function rememberComparison(graph, comparison) {
+  graph.set(confirmed, protectedDigest, literal(comparison.digest));
+  graph.set(confirmed, presence, undefined);
+  for (const key of comparison.present) {
+    graph.add(confirmed, presence, named(apps + key));
+  }
+}
+function protectedChange(graph, next, rejected) {
+  if (rejected && (rejected.digest !== next.digest ||
+      rejected.present.some((key) => !next.present.includes(key)))) {
+    return true;
+  }
+  const previous = graph.one(confirmed, protectedDigest, 'string')?.value;
+  if (!previous) {
+    return false;
+  }
+  const removed = graph.values(confirmed, presence).some(
+    (field) => !next.present.some((key) => apps + key === field.id)
+  );
+  return removed || (previous !== next.digest &&
+    !(previous === 'missing' && next.empty));
+}
+function declined() {
+  const error = new Error(
+    'preferences-state: Your Pod declined the update. ' +
+      'Your choices are saved here. Retry sync in Preferences.'
+  );
+  error.status = 412;
+  return error;
 }
 
 // Cache native fields and baselines; remote graphs retain unknown RDF.
@@ -7384,6 +7742,7 @@ class PreferenceState {
         // No confirmed baseline means this field was not available offline.
         put(this.graph, 'baseline', key, baseline);
       }
+      put(this.graph, 'reviewed', key, undefined);
       put(this.graph, 'pending', key, text);
       const draft = value(this.graph, 'draft', key);
       if (draft === text || (Object.hasOwn(providerCapabilities, key) &&
@@ -7398,7 +7757,13 @@ class PreferenceState {
       allowMissing: true
     });
     const settings = readPreferences(document);
+    const baseline = await comparison(
+      new StateGraph(document.source || '', this.url), this.url, document.missing
+    );
     await this.update(() => {
+      if (!this.pending().length) {
+        rememberComparison(this.graph, baseline);
+      }
       for (const [key, text] of Object.entries(settings)) {
         put(this.graph, 'confirmed', key, text);
       }
@@ -7418,45 +7783,86 @@ class PreferenceState {
     this.assertOwner(session);
     return lock('preferences-sync:' + this.key, async () => {
       await this.open();
+      this.review = null;
       if (!this.pending().length) {
         await this.refresh(session);
         return;
       }
-      const remote = await loadDocument(session.client, this.url, {
-        allowMissing: true
-      });
-      const current = readPreferences(remote);
-      const patch = {};
-      await this.update(() => {
-        this.conflicts = [];
-        for (const key of this.pending()) {
-          const desired = value(this.graph, 'pending', key);
-          const baseline = value(this.graph, 'baseline', key);
-          const unchanged =
-            baseline === undefined
-              ? remote.missing || equal(key, current[key], defaults[key])
-              : equal(key, current[key], baseline);
-          if (!unchanged && !equal(key, current[key], desired)) {
-            this.conflicts.push(key);
-          }
-          patch[key] = desired;
-        }
-        for (const [key, text] of Object.entries(current)) {
-          put(this.graph, 'confirmed', key, text);
-        }
-      });
-      if (this.conflicts.length) {
-        const error = new Error(
-          'preferences-state: Changed elsewhere: ' +
-            this.conflicts.join(', ') +
-            '. Review both choices before retrying.'
-        );
-        error.code = 'document_conflict';
-        throw error;
+      await this.savePending(session);
+    });
+  }
+  async savePending(session, rejected) {
+    const remote = await loadDocument(session.client, this.url, {
+      allowMissing: !rejected || rejected.missing,
+      cache: 'reload'
+    });
+    const current = readPreferences(remote);
+    const remoteGraph = new StateGraph(remote.source || '', this.url);
+    const next = await comparison(remoteGraph, this.url, remote.missing);
+    const version = await graphDigest(remoteGraph);
+    // A fallback is not evidence of an acknowledged native write.
+    const reachedPod = (key, desired) => {
+      if (Object.hasOwn(providerCapabilities, key)) {
+        return sameProvider(current[key], desired);
       }
-      const remoteGraph = new StateGraph(remote.source || '', this.url);
-      const graph = remoteGraph.clone();
+      const terms = remoteGraph.values(
+        named(this.url + '#solid-apps'),
+        apps + key
+      );
+      if (resources.includes(key) && !desired) {
+        return terms.length === 0;
+      }
+      return terms.length === 1 && sameTerm(terms[0], term(key, desired));
+    };
+    const patch = {};
+    const conflicts = [];
+    let needsWrite = false;
+    await this.update(() => {
+      const unsafe = protectedChange(this.graph, next, rejected?.comparison);
+      const known = this.graph.values(confirmed, protectedDigest).length > 0;
+      for (const key of this.pending()) {
+        const desired = value(this.graph, 'pending', key);
+        patch[key] = desired;
+        if (reachedPod(key, desired)) {
+          continue;
+        }
+        needsWrite = true;
+        const baseline = value(this.graph, 'baseline', key);
+        const unchanged = baseline === undefined
+          ? remote.missing || equal(key, current[key], defaults[key])
+          : equal(key, current[key], baseline);
+        const reviewed = value(this.graph, 'reviewed', key) === version;
+        const preferLocal = known && reversible.includes(key);
+        if (!reviewed && (unsafe || (!unchanged && !preferLocal))) {
+          conflicts.push(key);
+        }
+      }
+      for (const [key, text] of Object.entries(current)) {
+        put(this.graph, 'confirmed', key, text);
+      }
+    });
+    if (conflicts.length) {
+      const error = new Error(
+        'preferences-state: Your Pod data changed. ' +
+          'Review your choices in Preferences.'
+      );
+      error.code = 'document_conflict';
+      error.preferenceConflicts = conflicts;
+      this.review = new Map(conflicts.map((key) => [
+        key, { local: patch[key], remote: current[key], version }
+      ]));
+      throw error;
+    }
+    const graph = remoteGraph.clone();
+    if (needsWrite) {
+      if (rejected && rejected.etag === remote.etag &&
+          rejected.missing === remote.missing) {
+        throw declined();
+      }
       for (const [key, text] of Object.entries(patch)) {
+        if (reachedPod(key, text)) {
+          continue;
+        }
         if (Object.hasOwn(providerCapabilities, key)) {
           writeProvider(graph, this.url, text, providerCapabilities[key]);
           continue;
@@ -7467,54 +7873,54 @@ class PreferenceState {
           resources.includes(key) && !text ? undefined : term(key, text)
         );
       }
-      // A fallback is not evidence of an acknowledged native write.
-      const reachedPod = (key) => {
-        if (Object.hasOwn(providerCapabilities, key)) {
-          return sameProvider(current[key], patch[key]);
-        }
-        const terms = remoteGraph.values(
-          named(this.url + '#solid-apps'),
-          apps + key
-        );
-        if (resources.includes(key) && !patch[key]) {
-          return terms.length === 0;
-        }
-        return terms.length === 1 && sameTerm(terms[0], term(key, patch[key]));
-      };
-      if (Object.keys(patch).some((key) => !reachedPod(key))) {
+      try {
         await saveDocument(session.client, { ...remote, graph });
       }
-      await this.update(() => {
-        for (const [key, text] of Object.entries(patch)) {
-          put(this.graph, 'confirmed', key, text);
-          if (equal(key, value(this.graph, 'pending', key), text)) {
-            put(this.graph, 'pending', key, undefined);
-            put(this.graph, 'baseline', key, undefined);
-          }
-          else {
-            put(this.graph, 'baseline', key, text);
-          }
+      catch (error) {
+        if (error.status !== 412) {
+          throw error;
         }
-      });
+        // Reconcile once, taking a fresh baseline even for legacy caches.
+        if (rejected) {
+          throw declined();
+        }
+        return this.savePending(session, { ...remote, comparison: next });
+      }
+    }
+    const saved = needsWrite ? await comparison(graph, this.url, false) : next;
+    await this.update(() => {
+      rememberComparison(this.graph, saved);
+      for (const [key, text] of Object.entries(patch)) {
+        put(this.graph, 'reviewed', key, undefined);
+        put(this.graph, 'confirmed', key, text);
+        if (equal(key, value(this.graph, 'pending', key), text)) {
+          put(this.graph, 'pending', key, undefined);
+          put(this.graph, 'baseline', key, undefined);
+        }
+        else {
+          put(this.graph, 'baseline', key, text);
+        }
+      }
     });
   }
   async resolve(key, keepLocal) {
-    const shownPending = value(this.graph, 'pending', key);
-    const shownRemote = value(this.graph, 'confirmed', key);
+    const shown = this.review?.get(key);
     return this.update(() => {
       if (
-        !equal(key, shownPending, value(this.graph, 'pending', key)) ||
-        !equal(key, shownRemote, value(this.graph, 'confirmed', key))
+        !shown ||
+        !equal(key, shown.local, value(this.graph, 'pending', key)) ||
+        !equal(key, shown.remote, value(this.graph, 'confirmed', key))
       ) {
         throw new Error(
           'preferences-state: These choices changed. Review them again.'
         );
       }
       if (keepLocal) {
+        put(this.graph, 'reviewed', key, shown.version);
         put(this.graph, 'baseline', key, this.confirmed(key));
       }
       else {
-        for (const scope of ['pending', 'baseline', 'draft']) {
+        for (const scope of ['pending', 'baseline', 'draft', 'reviewed']) {
           put(this.graph, scope, key, undefined);
         }
       }
@@ -8212,18 +8618,27 @@ const sessionServices = {
             this.runtime.session?.disconnected)) {
         return;
       }
+      const review = text?.preferenceConflicts;
+      if (review && this.runtime.host.onOpenPreferences) {
+        // Preferences already presents both choices inline.
+        return;
+      }
       this.runtime.messageError = text instanceof Error ? text : null;
       this.data.message = this.runtime.messageError
         ? readableErrorMessage(text)
         : text;
       if (
-        this.runtime.toastMessages ||
+        review || this.runtime.toastMessages ||
         (this.runtime.errorToasts && this.runtime.messageError)
       ) {
         this.data.headerMessage = '';
         if (this.data.message) {
           this.actions.solidNotify(this.data.message, {
-            persistent: Boolean(this.runtime.messageError)
+            persistent: Boolean(this.runtime.messageError),
+            action: review ? {
+              label: 'Review',
+              run: () => this.commands.call('preferences')
+            } : null
           });
         }
       }
@@ -8397,6 +8812,14 @@ const accountLifecycle = {
             ...values,
             ...this.runtime.workspaceContext?.settings
           };
+          const error = this.runtime.messageError;
+          if (error?.preferenceConflicts &&
+              !this.runtime.preferences.state?.pending().length) {
+            if (this.data.solidNotice?.text === this.data.message) {
+              this.actions.solidHideToast();
+            }
+            this.actions.message('');
+          }
           this.runtime.host.onPreferences?.(this.runtime.settings);
           this.actions.muzeSolidUiPublishAccount?.();
         }
@@ -9308,6 +9731,7 @@ const muzeSolidUiAccountPresenter = {
         issuer: session?.issuer || '',
         controls: { hidden: this.data.logoutVisibility.hidden },
         settings: {
+          designLanguage: this.runtime.settings.designLanguage,
           theme: this.runtime.settings.theme,
           textScale: this.runtime.settings.textScale,
           density: this.runtime.settings.density,
@@ -9564,9 +9988,9 @@ var componentSources1 = { "account": { url: new URL('../authoring/account-accoun
 
 var componentSources2$1 = { "muzeSolidUiAppToolbar": { url: new URL('../authoring/app-toolbar-muzeSolidUiAppToolbar.entries-D7kbqHK_.js', import.meta.url).href } };
 
-var componentSources3$1 = { "sessionServices": { url: new URL('../authoring/session-services-sessionServices.entries-dM2-4GAE.js', import.meta.url).href } };
+var componentSources3$1 = { "sessionServices": { url: new URL('../authoring/session-services-sessionServices.entries-Bg7USct0.js', import.meta.url).href } };
 
-var componentSources4$2 = { "accountLifecycle": { url: new URL('../authoring/account-lifecycle-accountLifecycle.entries-aCUPLNIm.js', import.meta.url).href } };
+var componentSources4$2 = { "accountLifecycle": { url: new URL('../authoring/account-lifecycle-accountLifecycle.entries-CkMCidmZ.js', import.meta.url).href } };
 
 var componentSources5$1 = { "muzeSolidUiCapabilityDialog": { url: new URL('../authoring/capability-dialog-muzeSolidUiCapabilityDialog.entries-BEvty01L.js', import.meta.url).href } };
 
@@ -9584,7 +10008,7 @@ var componentSources4 = { "solidDialog": componentSources0["solidDialog"], "soli
 
 var componentSources7 = { "sessionRecovery": { url: new URL('../authoring/session-recovery-sessionRecovery.entries-DEJMeO0K.js', import.meta.url).href } };
 
-var componentSources8 = { "muzeSolidUiAccountPresenter": { url: new URL('../authoring/account-presenter-muzeSolidUiAccountPresenter.entries-CYi8RI84.js', import.meta.url).href } };
+var componentSources8 = { "muzeSolidUiAccountPresenter": { url: new URL('../authoring/account-presenter-muzeSolidUiAccountPresenter.entries-3VK5QS8L.js', import.meta.url).href } };
 
 var componentSources9 = { "muzeSolidUiPopoverLifecycle": { url: new URL('../authoring/popover-lifecycle-muzeSolidUiPopoverLifecycle.entries-UzfdLCxJ.js', import.meta.url).href } };
 
@@ -9780,7 +10204,6 @@ function shell({
       }
     }
   });
-  simply.installEvents(view);
   for (const name of [
     'manage',
     'message',
@@ -10758,5 +11181,5 @@ async function recoverCollection(name, localKey) {
   await destination.save(graph.write());
 }
 
-export { solidToast as A, solidConfirm as B, announcePreferences as C, PreferenceState as D, shortcutMetadataEndpoint as E, recoverCollection as F, openCollection as G, providerCapabilities as H, requireSingleReference as I, applyProfileEdits as J, contactWebIds as K, scalarPredicates as L, validProfileInput as M, contactSortKey as N, contactListLabel as O, PreferenceDrafts as P, isPerson as Q, defaults as R, accentPalette as S, solidTheme as T, profileInitials as a, profileLabel as b, colourTiles as c, defaultProfileActions as d, readProfile as e, fields as f, addressFields as g, getInspectorPresentation as h, requestInspectorWindow as i, setInspectorPresentation as j, componentSources0$1 as k, openInspector as l, applyPreferences as m, normalizeHex as n, otherSavedNames as o, pictureColorStyle as p, suiteAppearance as q, readAddresses as r, solidListDetails as s, shell as t, solidDropdown as u, solidToolbar as v, solidDialog as w, breadcrumbs as x, componentSources4 as y, readableErrorMessage as z };
+export { solidToast as A, solidConfirm as B, announcePreferences as C, PreferenceState as D, shortcutMetadataEndpoint as E, recoverCollection as F, openCollection as G, providerCapabilities as H, requireSingleReference as I, applyProfileEdits as J, contactWebIds as K, scalarPredicates as L, validProfileInput as M, contactSortKey as N, contactListLabel as O, PreferenceDrafts as P, isPerson as Q, defaults as R, accentPalette as S, setDesignLanguage as T, solidTheme as U, profileInitials as a, profileLabel as b, colourTiles as c, defaultProfileActions as d, readProfile as e, fields as f, addressFields as g, getInspectorPresentation as h, requestInspectorWindow as i, setInspectorPresentation as j, componentSources0$1 as k, openInspector as l, applyPreferences as m, normalizeHex as n, otherSavedNames as o, pictureColorStyle as p, suiteAppearance as q, readAddresses as r, solidListDetails as s, shell as t, solidDropdown as u, solidToolbar as v, solidDialog as w, breadcrumbs as x, componentSources4 as y, readableErrorMessage as z };
 //# sourceMappingURL=ui.js.map

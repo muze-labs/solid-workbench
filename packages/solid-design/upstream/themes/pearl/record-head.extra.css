@@ -1,0 +1,11 @@
+@layer component {
+  .solid-record-head {align-items:center}
+  .solid-record-picture {border-radius:50%}
+  .solid-detail > .solid-record-head:has(.solid-record-titles > h2):not(:has(input)) {
+    grid-template-columns:1fr;justify-items:center;text-align:center;gap:.62rem;margin-block:1rem 1.5rem;
+    --solid-record-picture:5.75rem;
+  }
+  .solid-record-titles>.solid-section-title {font-size:1.55rem}
+  .solid-record-titles>.solid-context {font-size:.79rem;text-transform:uppercase;font-weight:500}
+  .solid-record-subtitle {color:var(--solid-muted)}
+}

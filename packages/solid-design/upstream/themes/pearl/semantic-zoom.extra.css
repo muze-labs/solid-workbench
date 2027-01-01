@@ -1,0 +1,18 @@
+@layer component {
+  .solid-semantic-zoom,.solid-zoom-panel {border-radius:1.15rem;box-shadow:none}
+  .solid-zoom-bar {background:var(--solid-pane)}
+  .solid-zoom-page .solid-zoom-bar {background:var(--pearl-bar);backdrop-filter:var(--solid-blur);border-block-end:0}
+  .solid-semantic-zoom .solid-zoom-open,.solid-zoom-grid .solid-zoom-choice {
+    border-color:transparent;box-shadow:none;border-radius:var(--solid-radius);
+    background:var(--solid-control-surface);color:var(--solid-accent-text)
+  }
+  .solid-semantic-zoom .solid-zoom-open {background:var(--solid-pane);font-weight:650}
+  .solid-semantic-zoom .solid-zoom-back:enabled {color:var(--solid-accent-text)}
+  .solid-zoom-page .solid-zoom-list > section > :first-child {padding-inline-start:1rem;color:var(--solid-muted);font-size:.89rem}
+  .solid-zoom-panel {
+    background:var(--solid-pane);box-shadow:var(--solid-popup-elevation);transform-origin:12% 0;
+    animation:pearl-expand var(--solid-duration) var(--solid-ease);
+  }
+  .solid-zoom-panel:dir(rtl) {transform-origin:88% 0}
+  @keyframes pearl-expand {from {transform:translateY(-.7rem) scale(.8);opacity:0}}
+}

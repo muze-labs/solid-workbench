@@ -1,0 +1,3 @@
+@layer component {
+.solid-side {border-radius:var(--solid-radius);}
+}

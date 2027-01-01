@@ -364,6 +364,7 @@ try {
     true
   );
   remoteChange('dark', 'compact');
+  body = body.replace('"keep"', '"keep external metadata"');
   readStatus = 503;
   await change('theme', 'system');
   await wait('swbPreferencesApp.data.swb_status.includes("retained")', true);
@@ -374,12 +375,33 @@ try {
     1
   );
   assert.equal(writes.length, 3);
-  await run(
-    'await swbPreferencesApp.actions.swb_resolveConflict("theme",true);',
-    true
-  );
+  await run('await solidPeople.host.view.actions.muzeSolidUiCheckCapabilityClose();');
+  await wait('!document.querySelector(".muze-solid-ui-capability-dialog").open');
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, mobile: true, deviceScaleFactor: 1
+  });
+  await run('await solidPeople.host.view.actions.swb_refreshPreferences();');
+  await wait(`[...document.querySelectorAll(".solid-toast-action")].some(
+    button => button.checkVisibility() && button.textContent.trim() === 'Review'
+  )`);
+  await run(`[...document.querySelectorAll(".solid-toast-action")].find(
+    button => button.checkVisibility() && button.textContent.trim() === 'Review'
+  ).click();`);
+  await wait('document.querySelector("iframe")?.contentWindow.swbPreferencesApp?.runtime.request');
+  await wait('document.activeElement.matches(".swb-prefs-conflicts")', true);
+  await wait(`(() => {
+    const rect = document.querySelector(".swb-prefs-conflicts button").getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+  })()`, true);
+  assert.match(await run(
+    'return document.querySelector(".swb-prefs-conflicts").textContent;', true
+  ), /Theme[\s\S]*Browser default[\s\S]*Dark/);
+  await key('Tab');
+  await wait('document.activeElement.dataset.simplyCommand === "swb_keepLocal"', true);
+  await key('Enter');
+  await wait('!swbPreferencesApp.data.swb_conflicts.length', true);
   assert.equal(writes.length, 4);
-  assert(body.includes('compact') && body.includes('keep'));
+  assert(body.includes('compact') && body.includes('keep external metadata'));
   getValidator = false;
   await change('theme', 'light');
   await wait(
@@ -535,6 +557,8 @@ try {
     await run('document.querySelector("[data-solid-section=appearance]").focus();', true);
     await key('Enter');
     await selectedSection('appearance');
+    await key('Tab');
+    await wait('document.activeElement.name==="swb_designLanguage"', true);
     await key('Tab');
     await wait('document.activeElement.name==="swb_themeCard"', true);
     const point = await run(

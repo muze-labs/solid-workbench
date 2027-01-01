@@ -142,8 +142,12 @@ test('a failed local stage rolls back before acknowledging or synchronizing', as
 test('Preferences receives saved app metadata and verified live support for a nonempty Launcher', (t) => {
   const f = fixture(t);
   const saved = { id: 'urn:saved-app' };
-  f.runtime.store.collection.list = () => [saved];
+  const screen = { id: 'urn:screen' };
+  f.runtime.store.collection.list = () => [screen, saved];
   f.context.actions.shortcutRow = (node) => {
+    if (node === screen) {
+      return { application: false };
+    }
     assert.equal(node, saved);
     return { view: { label: 'Picker', link: { href: 'https://apps.example/picker/' } } };
   };

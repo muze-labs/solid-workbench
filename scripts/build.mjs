@@ -1,6 +1,6 @@
 import { composeTemplate, applicationTitle } from './templates.mjs';
 import { bundleApplications } from './bundle.mjs';
-import { mkdir, copyFile, readFile, writeFile, rm, cp } from 'node:fs/promises';
+import { readdir, mkdir, copyFile, readFile, writeFile, rm, cp } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -53,7 +53,7 @@ const sharedDesignComponents = [
   'button', 'command-bar', 'menu', 'toolbar', 'field', 'choices',
   'record-head', 'action-rows', 'record', 'colour-picker', 'form',
   'grouped-list', 'comments', 'pivot', 'collections', 'row-actions', 'cards', 'strip',
-  'reorder', 'jump-index', 'list-detail', 'side-panel', 'app', 'view',
+  'reorder', 'semantic-zoom', 'list-detail', 'side-panel', 'app', 'view',
   'embed', 'progress', 'toast', 'sync', 'alert', 'empty', 'panel'
 ];
 const designAppExamples = {
@@ -80,44 +80,117 @@ function hoistAtProperty(source) {
   );
   return { properties, stripped };
 }
-const sharedSheets = await Promise.all(
-  sharedDesignComponents.map((name) =>
-    readFile(path.join(designSources, name + '.css'), 'utf8')
-  )
-);
-const hoistedProperties = [];
-const layeredSharedSheets = sharedSheets.map((sheet) => {
-  const { properties, stripped } = hoistAtProperty(sheet);
-  hoistedProperties.push(...properties);
-  return stripped;
+const themes = path.join(designSources, 'themes');
+const alternatives = ['tokamak', 'material', 'pearl', 'fluent'];
+const assetsDirectory = path.join(root, 'www/assets');
+await cp(path.join(designSources, 'sprites'), assetsDirectory, {
+  recursive: true
 });
-const designHeader = '/*! ' + designLicense + ' */\n' +
-  hoistedProperties.join('\n') + '\n@layer solid-design {\n';
-const designComponents = layeredSharedSheets.join('\n');
-const frameComponents = ['app', 'panel', 'view'].map((name) =>
-  layeredSharedSheets[sharedDesignComponents.indexOf(name)]
-).join('\n').replace(/^(\s*)(\.solid-(?:form-dialog|frame-dialog|dialog-wide))/gm,
-  '$1:scope$2');
-await Promise.all([
-  writeFile(path.join(root, 'www/assets/solid-design.css'),
-    designHeader + designComponents + '\n}\n'),
-  writeFile(path.join(root, 'www/assets/solid-design-legacy.css'),
-    designHeader + '@scope ([data-swb-legacy-design] .swb-suite-account-owner) {\n' +
-    designComponents + '\n}\n}\n' +
+
+// Follow Solid Design's inheritance for the components Workbench uses.
+// A full sheet replaces the parent component. An extra sheet extends it.
+async function componentSheets(directory, parent = {}) {
+  const files = await readdir(directory);
+  const sheets = {};
+  for (const name of sharedDesignComponents) {
+    const file = name + '.css';
+    const extra = name + '.extra.css';
+    sheets[name] = files.includes(file)
+      ? await readFile(path.join(directory, file), 'utf8')
+      : parent[name];
+    if (files.includes(extra)) {
+      sheets[name] += '\n' + await readFile(path.join(directory, extra), 'utf8');
+    }
+  }
+  return sheets;
+}
+
+async function writeDesign(sheets, suffix) {
+  const properties = [];
+  const components = {};
+  for (const [name, sheet] of Object.entries(sheets)) {
+    const result = hoistAtProperty(sheet);
+    properties.push(...result.properties);
+    components[name] = result.stripped;
+  }
+  const header = '/*! ' + designLicense + ' */\n' +
+    properties.join('\n') + '\n@layer solid-design {\n';
+  const shared = Object.values(components).join('\n');
+  const frames = ['app', 'panel', 'view'].map((name) =>
+    components[name]
+  ).join('\n').replace(/^(\s*)(\.solid-(?:form-dialog|frame-dialog|dialog-wide))/gm,
+    '$1:scope$2');
+  await writeFile(path.join(assetsDirectory, 'solid-design' + suffix + '.css'),
+    header + shared + '\n}\n');
+  await writeFile(
+    path.join(assetsDirectory, 'solid-design-legacy' + suffix + '.css'),
+    header + '@scope ([data-swb-legacy-design] .swb-suite-account-owner) {\n' +
+    shared + '\n}\n}\n' +
     '@layer solid-design-frame {\n' +
     '@scope ([data-swb-legacy-design] dialog.solid-frame-dialog) {\n' +
-    frameComponents + '\n}\n}\n')
-]);
-for (const [app, example] of Object.entries(designAppExamples)) {
-  const sheet = await readFile(
-    path.join(designSources, example + '.css'),
-    'utf8'
+    frames + '\n}\n}\n'
   );
+}
+
+const metro = await componentSheets(designSources);
+await writeDesign(metro, '');
+const tokamak = await componentSheets(path.join(themes, 'tokamak'), metro);
+await writeDesign(tokamak, '.tokamak');
+for (const name of ['material', 'pearl', 'fluent']) {
+  await writeDesign(await componentSheets(path.join(themes, name), tokamak),
+    '.' + name);
+}
+
+async function writeExample(name, source) {
+  const sheet = await readFile(source, 'utf8');
   await writeFile(
-    path.join(root, 'www/assets', app + '-design.css'),
+    path.join(assetsDirectory, name + '.css'),
     '/*! ' + designLicense + ' */\n@layer solid-design {\n' +
-      sheet + '\n}\n'
+      sheet.replaceAll('url(images/backgrounds/', 'url(backgrounds/') + '\n}\n'
   );
+}
+for (const [app, example] of Object.entries(designAppExamples)) {
+  await writeExample(app + '-design', path.join(designSources, example + '.css'));
+}
+const appVariants = {
+  launcher: 'launcher',
+  hnpwa: 'bookmarks',
+  preferences: 'preferences-app',
+  documents: 'documents',
+  files: 'files'
+};
+for (const [app, example] of Object.entries(appVariants)) {
+  await writeExample(app + '-design.tokamak',
+    path.join(themes, example + '.tokamak.css'));
+}
+await writeExample('preferences-design.pearl',
+  path.join(themes, 'preferences-app.pearl.css'));
+
+function designLinks(app) {
+  const base = migratedDesignApps.includes(app)
+    ? 'solid-design' : 'solid-design-legacy';
+  const links = [];
+  function add(file, designs = '') {
+    const marker = designs ? ' data-solid-sheet="' + designs + '"' : '';
+    const href = designs && designs !== 'metro' ? 'data-solid-href' : 'href';
+    links.push('<link rel="stylesheet"' + marker + ' ' + href +
+      '="../assets/' + file + '.css">');
+  }
+  add(base, 'metro');
+  for (const design of alternatives) {
+    add(base + '.' + design, design);
+  }
+  if (designAppExamples[app]) {
+    const replace = ['preferences', 'documents', 'files'].includes(app);
+    add(app + '-design', replace ? 'metro' : '');
+  }
+  if (appVariants[app]) {
+    add(app + '-design.tokamak', alternatives.join(' '));
+  }
+  if (app === 'preferences') {
+    add('preferences-design.pearl', 'pearl');
+  }
+  return links.join('');
 }
 const designExamples = path.join(root, 'www/design-examples');
 await mkdir(designExamples, { recursive: true });
@@ -218,14 +291,9 @@ for (const name of [
   const designOrder = migrated
     ? 'component, solid-design'
     : 'solid-design, component, solid-design-frame';
-  const designFile = migrated ? 'solid-design.css' : 'solid-design-legacy.css';
-  const designSheet = `<link rel="stylesheet" href="../assets/${designFile}">`;
-  const exampleSheet = designAppExamples[name]
-    ? `<link rel="stylesheet" href="../assets/${name}-design.css">`
-    : '';
   await writeFile(
     path.join(root, `www/${route}/index.html`),
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${pageTitle}</title>${faviconLinks}<link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, ${designOrder}, page, utility;</style><link rel="stylesheet" href="../assets/theds.css">${designSheet}${exampleSheet}</head><body class="ds-darkmode-auto swb-${name}" data-swb-app="${name}"><div id="app" class="swb-root solid-theme"${migrated ? '' : ' data-swb-legacy-design'}>${body}</div><script type="module" src="../assets/${name}/src/index${scriptSuffix}.js"></script></body></html>`
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${pageTitle}</title>${faviconLinks}<link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, ${designOrder}, page, utility;</style><link rel="stylesheet" href="../assets/theds.css">${designLinks(name)}</head><body class="ds-darkmode-auto swb-${name}" data-swb-app="${name}"><div id="app" class="swb-root solid-theme"${migrated ? '' : ' data-swb-legacy-design'}>${body}</div><script type="module" src="../assets/${name}/src/index${scriptSuffix}.js"></script></body></html>`
   );
 }
 const settingsContent = await composeTemplate(
@@ -234,7 +302,7 @@ const settingsContent = await composeTemplate(
 );
 const settingsShell = await composeTemplate(
   path.join(root, 'packages/solid-app-ui/src/shell.html'),
-  { appName: 'files', useAppContext: false }
+  { appName: 'files' }
 );
 await writeFile(
   path.join(root, 'www/files/settings.html'),
@@ -243,7 +311,7 @@ await writeFile(
     '<title>Files settings</title><style>@layer reset, setup, theme, base, ' +
     'solid-design, component, solid-design-frame, page, utility;</style>' +
     '<link rel="stylesheet" href="../assets/theds.css">' +
-    '<link rel="stylesheet" href="../assets/solid-design-legacy.css">' +
+    designLinks('files-settings') +
     '</head><body class="ds-darkmode-auto" data-swb-app="files"><div id="app" class="swb-root solid-theme" data-swb-legacy-design>' +
     settingsShell.replace('{{content}}', settingsContent) +
     '</div><script type="module" src="../assets/files/src/settings-entry' +

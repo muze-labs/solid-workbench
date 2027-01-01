@@ -957,7 +957,7 @@ try {
   );
   await account('connectDialog');
   await wait('!document.querySelector(".muze-solid-ui-account-frame").contentDocument.querySelector("[data-swb-account-view=connection]").hidden');
-  await clickAccount(page, '[data-simply-value=signin]');
+  await clickAccount(page, '[data-swb-account-view=connection] [data-simply-value=signin]');
   assert.deepEqual(await evaluate(`
     const doc = document.querySelector('.muze-solid-ui-account-frame').contentDocument;
     return [

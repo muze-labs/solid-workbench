@@ -1,0 +1,3 @@
+@layer component {
+.solid-reorder-item {border-radius:var(--solid-radius);}
+}

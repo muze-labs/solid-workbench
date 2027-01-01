@@ -1,0 +1,5 @@
+@layer component {
+  .solid-group-title {letter-spacing:0;text-transform:none;color:var(--solid-accent-text);font-size:.94rem}
+  .solid-row {padding-block:.7rem}
+  .solid-row[aria-current=true] {border-radius:1.6rem;box-shadow:none}
+}

@@ -1,4 +1,4 @@
-import { installEvents } from '@muze-labs/simplyflow-events';
+import { installEvents } from '@muze-labs/simplyflow/app';
 import { prepareDefinition } from '../packages/solid-app-data/src/definition.mjs';
 import { fileEditing } from '../apps/files/src/components/file-editing.mjs';
 import { fileNavigation } from '../apps/files/src/components/file-navigation.mjs';
@@ -126,6 +126,7 @@ test('existing account listeners use current actions once and stop after cleanup
   owner.container = { ownerDocument };
   const definition = prepareDefinition({ events: owner.events });
   owner.destroy = () => {
+    owner.eventBindings?.destroy();
     owner.destroyed = true;
     definition.destroy.call(owner);
   };

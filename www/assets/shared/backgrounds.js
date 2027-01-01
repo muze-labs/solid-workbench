@@ -1,4 +1,4 @@
-import { h as httpUrl, D as createSolidMetroClient, E as requireOk } from './data.js';
+import { h as httpUrl, E as createSolidMetroClient, F as requireOk } from './data.js';
 
 const presetPrefix = 'urn:muze:solid-workbench:background:';
 const fileTypes = {

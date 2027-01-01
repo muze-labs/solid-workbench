@@ -1,0 +1,3 @@
+@layer component {
+.solid-thumb,.solid-thumb-preview {border-radius:var(--solid-radius);}
+}

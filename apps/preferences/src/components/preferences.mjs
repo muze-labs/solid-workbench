@@ -1,3 +1,15 @@
+const settingNames = {
+  designLanguage: 'Interface style',
+  theme: 'Theme',
+  textScale: 'Text size',
+  accent: 'Accent colour',
+  filesRoot: 'Files starting folder'
+};
+function settingName(id) {
+  const words = id.replace(/[A-Z]/g, (letter) => ' ' + letter.toLowerCase());
+  return settingNames[id] || words[0].toUpperCase() + words.slice(1);
+}
+
 export const preferences = {
   events: {
     swbPreferencesInput: {
@@ -24,6 +36,43 @@ export const preferences = {
     swb_changeSetting(input) {
       return this.actions.swb_applySetting(input.name, input.value);
     },
+    async swb_pickDesign(input) {
+      const host = this.runtime.host;
+      const language = input.value;
+      const request = Symbol();
+      this.runtime.designRequest = request;
+      this.data.designLanguage = language;
+      host.notify('Loading interface style…', { progress: true });
+      try {
+        // Save only after the new sheets load. A newer choice supersedes
+        // this request without changing the open apps or the saved value.
+        const selected = await this.api.setDesignLanguage(language);
+        if (request !== this.runtime.designRequest) {
+          return;
+        }
+        if (selected) {
+          await this.actions.swb_applySetting('designLanguage', selected);
+        }
+        const settings = this.runtime.settings.settings();
+        if (settings.designLanguage !== selected) {
+          this.data.designLanguage = settings.designLanguage;
+          this.api.applyPreferences(settings);
+        }
+      }
+      catch (error) {
+        if (request === this.runtime.designRequest) {
+          this.data.designLanguage = document.documentElement.dataset.solidDesign;
+          host.notify(
+            'Could not load this style. Check your connection and try again.'
+          );
+        }
+      }
+      finally {
+        if (request === this.runtime.designRequest) {
+          host.clearProgress();
+        }
+      }
+    },
     swb_pickTheme(input) {
       return this.actions.swb_applySetting('theme', input.value);
     },
@@ -34,9 +83,15 @@ export const preferences = {
       }
     },
     async swb_retrySync() {
-      await this.actions.swb_synchronize({ interactive: true });
-      if (this.runtime.directory) {
-        await this.actions.swb_workspaceOperation('sync');
+      this.runtime.host.notify('Syncing preferences…', { progress: true });
+      try {
+        await this.actions.swb_synchronize({ interactive: true });
+        if (this.runtime.directory?.message) {
+          await this.actions.swb_workspaceOperation('sync');
+        }
+      }
+      finally {
+        this.runtime.host.clearProgress();
       }
     },
     swb_keepLocal(_button, id) {
@@ -122,6 +177,9 @@ export const preferences = {
         await this.actions.swb_selectSection('appearance');
       }
       this.eventBindings.start();
+      if (this.data.swb_conflicts.length) {
+        await this.actions.swb_focusReview();
+      }
     },
     swb_refreshAppearanceControls() {
       const accent = String(this.data.accent || 'blue').toLowerCase();
@@ -240,6 +298,7 @@ export const preferences = {
         host.session?.preferencesUrl ||
         localStorage.getItem('solid-apps.preferences-url:' + owner) ||
         '';
+      this.data.swb_conflicts = [];
       this.runtime.settings = new this.api.PreferenceState({ owner, url });
       this.runtime.drafts = new this.api.PreferenceDrafts(owner);
       await this.runtime.drafts.open();
@@ -386,42 +445,54 @@ export const preferences = {
         this.data.swb_status = connectionRequired
           ? ''
           : 'Your choices are retained. ' + error.message;
-        const state = this.runtime.settings.conflicts?.length ? 'conflict' :
+        const conflicts = error.preferenceConflicts || [];
+        if (conflicts.length) {
+          this.data.swb_status =
+            'Your Pod data changed. Choose which settings to keep.';
+        }
+        const state = conflicts.length ? 'conflict' :
           connectionRequired ? 'signin' : 'failed';
         const marks = {
-          conflict: ['changed in two places', 'alert-triangle'],
+          conflict: ['review choices', 'alert-triangle'],
           signin: ['sign in to sync', 'log-in'],
           failed: ['not saved to your pod', 'alert-circle']
         };
-        this.actions.swb_setSyncMark?.(state, ...marks[state], true);
+        this.actions.swb_setSyncMark?.(state, ...marks[state], !conflicts.length);
         this.runtime.syncError = error;
         this.runtime.syncErrorMessage = this.data.swb_status;
-        this.data.swb_conflicts = (this.runtime.settings.conflicts || []).map(
-          (id) => ({
+        this.data.swb_conflicts = conflicts.map((id) => {
+          const { local, remote } = this.runtime.settings.review.get(id);
+          const device = this.actions.swb_preferenceLabel(id, local);
+          const pod = this.actions.swb_preferenceLabel(id, remote);
+          return {
             id,
-            label:
-              id +
-              ': your choice “' +
-              this.actions.swb_preferenceLabel(
-                id,
-                this.runtime.settings.settings()[id]
-              ) +
-              '”; Pod choice “' +
-              this.actions.swb_preferenceLabel(
-                id,
-                this.runtime.settings.confirmed(id)
-              ) +
-              '”.'
-          })
-        );
+            name: settingName(id),
+            label: 'On this device “' + device + '”. On your Pod “' + pod + '”.'
+          };
+        });
       }
     },
+    async swb_focusReview() {
+      await this.binding.whenIdle();
+      const list = this.container.querySelector('.swb-prefs-conflicts');
+      list.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      list.focus({ preventScroll: true });
+    },
     swb_preferenceLabel(id, value) {
+      if (id === 'theme' && value === 'system') {
+        return 'Browser default';
+      }
+      if (id === 'theme' || id === 'designLanguage') {
+        return value[0].toUpperCase() + value.slice(1);
+      }
       return Object.hasOwn(this.api.providerCapabilities, id)
         ? this.actions.swb_providerLabel(value, id)
         : String(value);
     },
     async swb_resolveConflict(id, keepLocal) {
+      const host = this.runtime.host;
+      host.notify('Saving your choice…', { progress: true });
+      this.actions.swb_localWriteStarted();
       try {
         await this.runtime.settings.resolve(id, keepLocal);
         Object.assign(
@@ -437,7 +508,21 @@ export const preferences = {
       catch (error) {
         this.data.swb_status = error.message;
       }
-      await this.actions.swb_synchronize();
+      finally {
+        this.actions.swb_localWriteFinished();
+      }
+      try {
+        await this.actions.swb_synchronize({ interactive: true });
+        if (this.data.swb_conflicts.length) {
+          await this.actions.swb_focusReview();
+        }
+        else {
+          this.actions.swb_showSectionDetail();
+        }
+      }
+      finally {
+        host.clearProgress();
+      }
     }
   }
 };

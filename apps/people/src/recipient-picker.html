@@ -39,32 +39,18 @@
       data-simply-transform="escape_html"
     ></p>
     <div
-      class="swb-people-alphabet"
-      id="solid-people-picker-results"
-      data-simply-field="swb_letterNavigation"
-      data-simply-transform="attributes"
-      data-simply-attributes="data-index"
+      class="solid-semantic-zoom solid-zoom-page solid-zoom-ready"
+      id="solid-people-picker-results" data-simply-behavior="swb_peopleZoom"
+      data-simply-field="swb_zoomVisibility" data-simply-transform="attributes"
+      data-simply-attributes="hidden"
     >
       {{include:./letter-index.html}}
-      <div data-simply-list="swb_letterGroups">
+      <div class="solid-zoom-list" role="region" aria-label="Recipients by initial"
+        tabindex="0" data-simply-list="swb_letterGroups">
         <template
-          ><section class="swb-letter-section" data-solid-group>
-            <h3 class="solid-group-letter">
-              <button
-                type="button"
-                class="swb-letter solid-jump"
-                data-simply-command="swb_chooseLetter"
-                data-simply-value=":value.letter"
-                data-simply-field="toggle"
-                data-simply-transform="attributes"
-                data-simply-attributes="aria-label"
-              >
-                <span
-                  data-simply-field="letter"
-                  data-simply-transform="escape_html"
-                ></span>
-              </button>
-            </h3>
+          ><section data-solid-group data-simply-field="group"
+            data-simply-transform="attributes" data-simply-attributes="data-zoom-key">
+            <h3 data-simply-field="letter" data-simply-transform="escape_html"></h3>
             <ul class="swb-person-list solid-list" data-simply-list="people">
               <template
                 ><li class="swb-list-item">

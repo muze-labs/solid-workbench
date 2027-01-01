@@ -148,12 +148,56 @@ try {
   await evalJs(`document.querySelector('input[name="swb_themeCard"][value="dark"]').click();`);
   await waitFor('document.body.classList.contains("ds-darkmode")');
 
+  const designPicker = '[name=swb_designLanguage]';
+  const chooseDesign = async (value) => {
+    await evalJs(`
+      const picker = document.querySelector('${designPicker}');
+      picker.focus();
+      picker.value = '${value}';
+      picker.dispatchEvent(new Event('change', { bubbles: true }));
+    `);
+  };
+  assert.equal(await evalJs(`
+    return performance.getEntriesByType('resource').some(({name}) =>
+      /solid-design[.](pearl|tokamak|fluent|material)[.]css/.test(name)
+    );
+  `), false, 'Initial Metro does not fetch alternative styles');
+  await page.send('Network.enable');
+  await page.send('Network.setBlockedURLs', { urls: ['*solid-design.pearl.css'] });
+  await chooseDesign('pearl');
+  await waitFor('document.querySelector(".solid-toast").textContent.includes("Could not load")');
+  assert.equal(await evalJs('return document.documentElement.dataset.solidDesign'), 'metro');
+  await waitFor('document.querySelector("[name=swb_designLanguage]").value === "metro"');
+  await page.send('Network.setBlockedURLs', { urls: [] });
+  for (const design of ['tokamak', 'material', 'fluent', 'metro', 'pearl']) {
+    await chooseDesign(design);
+    await waitFor(`document.documentElement.dataset.solidDesign === '${design}' &&
+      swbPreferencesApp.runtime.settings.settings().designLanguage === '${design}'`);
+    assert.equal(await evalJs(`
+      const picker = document.querySelector('${designPicker}');
+      return document.activeElement === picker &&
+        document.documentElement.scrollWidth <= innerWidth &&
+        document.body.classList.contains('ds-darkmode') &&
+        document.documentElement.style.getPropertyValue('--solid-custom-accent') === '#22aa88';
+    `), true, design + ' keeps focus, mode, accent and phone layout');
+  }
+
   // Reload Preferences and verify custom accent + dark mode persist
   await page.send('Page.reload');
   await page.ready();
   await waitFor('window.swbPreferencesApp?.runtime.settings');
   await waitFor('document.documentElement.classList.contains("solid-accent-custom") && document.body.classList.contains("ds-darkmode")');
 
+  await waitFor('document.documentElement.dataset.solidDesign === "pearl"');
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 1280, height: 900, deviceScaleFactor: 1, mobile: false
+  });
+  await waitFor('document.querySelector(".prefs-master").offsetWidth <= 384');
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, deviceScaleFactor: 1, mobile: true
+  });
+  await chooseDesign('metro');
+  await waitFor('swbPreferencesApp.runtime.settings.settings().designLanguage === "metro"');
   // 2. Verify Profile solid-design UI on phone (390x844) and desktop (1280x900)
   await page.send('Page.navigate', { url: origin + '/profile/' });
   await page.ready();

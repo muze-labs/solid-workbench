@@ -1,0 +1,4 @@
+@layer component {
+  .solid-menu {border-radius:1.65rem}
+  .solid-menu .solid-menu-item {border-radius:1.2rem}
+}

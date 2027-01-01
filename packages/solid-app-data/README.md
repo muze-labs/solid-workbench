@@ -31,17 +31,23 @@ Native state and selected descriptions have no inherited 64 KiB cap. Unknown
 RDF, including retired instance grants, remains preserved and uninterpreted.
 `workspace-state.mjs` uses the published Solid Workspace
 IndexedDB source for local state and native RDF for conditional Pod checkpoints.
-A successful workspace PUT can omit its ETag. That checkpoint stays acknowledged;
-its old validator is discarded. A later explicit write refreshes the native
-resource/validator, comparing its snapshot with the target-scoped acknowledged
-baseline to distinguish pending local edits from concurrent remote edits.
-Validator refresh for a write preserves the caller's snapshot rather than
-silently adopting a different remote workspace. Closure requires an already
-prepared valid conditional body. Live updates do not write the Pod. `reviewConflict(session, url)` loads the
-current native Pod document; `resolveConflict(session, url, 'local' | 'pod')`
-requires that review. Keeping local prepares a conditional save against the
-reviewed ETag; using Pod changes the local snapshot without a PUT. A subsequent
-412 revokes the review. Remote preparation errors do not poison local updates. Credentials and reconnect keys are excluded
+A successful workspace PUT can omit its ETag. That checkpoint stays
+acknowledged. The next explicit write refreshes its validator. A local
+digest covers the full target graph so a change to an unknown term can
+trigger review even after a reload. Blank node renaming alone may also
+trigger a conservative review across reloads.
+
+After a 412, a fresh read matching the proposed graph acknowledges the
+save. If the original graph is unchanged and the Pod supplies a different
+strong validator, an ordinary checkpoint can retry once. Retired snapshot
+cleanup always requires an explicit save. Changes in flight remain local.
+Closing skips duplicate writes during an active save.
+
+`reviewConflict(session, url)` loads the current native Pod document.
+`resolveConflict(session, url, 'local' | 'pod')` requires that review.
+Keeping local prepares a conditional save against the reviewed ETag.
+Using Pod changes the local snapshot without a PUT. An unresolved
+412 revokes review. Credentials and reconnect keys are excluded
 from public snapshots. See the [workspace guide](../../broker/README.md) and
 [design](../../design/solid-managed-workspace.md). These are experimental suite
 interfaces; capability routing grants no Solid authorization.

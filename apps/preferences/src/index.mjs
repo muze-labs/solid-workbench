@@ -25,6 +25,7 @@ import {
   prepareDefinition
 } from '@muze-labs/solid-app-data/definition.mjs';
 import { editPreferencesCapability } from '@muze-labs/solid-app-data/capabilities.mjs';
+import { setDesignLanguage } from '@muze-labs/solid-preferences/design/design.mjs';
 import { PreferenceDrafts } from '@muze-labs/solid-preferences/drafts.mjs';
 import { PreferenceState } from '@muze-labs/solid-preferences/state.mjs';
 import { announcePreferences } from '@muze-labs/solid-preferences/consumer.mjs';
@@ -103,6 +104,7 @@ const definition = {
     swb_workspaceId: '',
     swb_workspaceVisibility: { hidden: '' },
     swb_openWorkbench: { hidden: '' },
+    swb_retryWorkspace: { hidden: '' },
     swb_scope: '',
     swb_status: '',
     swb_conflicts: [],
@@ -135,6 +137,7 @@ const definition = {
     PreferenceDrafts,
     announcePreferences,
     applyPreferences,
+    setDesignLanguage,
     defaults,
     accentPalette,
     editPreferencesCapability,
@@ -145,7 +148,6 @@ const definition = {
 const ui = simply.app(prepareDefinition(definition));
 exposeDefinition(ui, sources);
 host.inspectApp = ui;
-simply.installEvents(ui);
 host.onOpenPreferences = () => ui.actions.swb_selectSection('appearance');
 await ui.actions.swb_initializePreferences();
 globalThis.swbPreferencesApp = ui;

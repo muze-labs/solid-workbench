@@ -1,0 +1,257 @@
+@layer component {
+  /* Flat two-tone panels: the heading on the page surface, controls on chrome. */
+  .solid-panel,
+  .solid-form-dialog {
+    box-sizing: border-box;
+    padding: 0;
+    border: 1px solid var(--solid-divider);
+    border-radius: var(--solid-radius);
+    background: var(--solid-chrome);
+    color: var(--solid-text);
+    font: inherit;
+    min-inline-size: 0;
+  }
+  .solid-panel {
+    container-type: inline-size;
+  }
+  .solid-panel-floating {
+    margin: 1rem;
+    box-shadow: var(--solid-elevation);
+  }
+  .solid-panel-docked {
+    margin: 0;
+    border-inline: 0;
+    border-block-end: 0;
+    box-shadow: none;
+  }
+  .solid-panel-header {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    min-block-size: 3.625rem;
+    padding-inline-start: var(--solid-inset);
+    background: var(--solid-surface);
+    border-block-end: 1px solid var(--solid-divider);
+  }
+  .solid-panel-title {
+    align-self: center;
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    margin: 0;
+    padding-block: 0.75rem;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: var(--solid-semibold);
+  }
+  .solid-panel-action {
+    align-self: center;
+  }
+  .solid-panel-content {
+    display: grid;
+    gap: var(--solid-gap);
+    min-inline-size: 0;
+    padding: var(--solid-inset);
+  }
+  .solid-panel-footer {
+    padding: calc(var(--solid-inset) * 0.5)
+      var(--solid-inset);
+    border-block-start: 1px solid var(--solid-divider);
+    background: var(--solid-surface);
+  }
+  .solid-close {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    flex: none;
+    min-inline-size: 3.375rem;
+    min-block-size: var(--solid-target);
+    margin: 0;
+    padding: 0.5rem 0.5625rem 0.5rem 1.25rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--solid-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  /* Sizes The DS Feather icon (ds-icon ds-icon-feather) inside the close button. */
+  .solid-close-icon {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+  /* Clip the decorative background, not the button or its focus indicator. */
+  .solid-close::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--solid-close-surface);
+    clip-path: polygon(0 0, 15px 100%, 100% 100%, 100% 0);
+  }
+  .solid-close:dir(rtl)::before {
+    clip-path: polygon(0 0, 0 100%, calc(100% - 15px) 100%, 100% 0);
+  }
+  .solid-close:hover::before {
+    background: color-mix(in srgb, var(--solid-close-surface) 80%, var(--solid-text));
+  }
+  .solid-close:focus-visible {
+    outline-offset: -3px;
+  }
+  /* A dialog uses the page surface throughout, for header and body alike.
+   * More in docs/panel.md. */
+  .solid-form-dialog {
+    background: var(--solid-surface);
+    inline-size: min(34rem, calc(100% - 2rem));
+    max-inline-size: calc(100% - 2rem);
+    max-block-size: calc(100dvh - 2rem);
+    margin: auto;
+    overflow: auto;
+    /* Scrolling past the dialog's end does not move the page behind it. */
+    overscroll-behavior: contain;
+    box-shadow: var(--solid-elevation);
+    transition-property: opacity, translate;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  /* On a single surface, the header needs no rule between it and the body. */
+  .solid-form-dialog .solid-panel-header {
+    border-block-end: 0;
+  }
+  /* A dialog built from the app frame (solid-app). More in docs/panel.md. */
+  .solid-frame-dialog {
+    --solid-title-size: clamp(2rem, 6vw, 2.75rem);
+    --solid-app-height: min(36rem, calc(100dvh - 2rem));
+    --solid-app-max-height: calc(100dvh - 2rem);
+    overflow: hidden;
+  }
+  /* A wider frame dialog for split-pane views such as preferences. */
+  .solid-dialog-wide {
+    inline-size: min(56rem, calc(100% - 2rem));
+    --solid-app-height: min(44rem, calc(100dvh - 2rem));
+  }
+  /* While a dialog is modal, the page behind it does not scroll, also when
+   * the wheel is used over a dialog with nothing to scroll. More in
+   * docs/panel.md. */
+  :root:has(.solid-form-dialog:modal):not(:has(> body.solid-app)) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  .solid-form-dialog:not([open]) {
+    display: none;
+    opacity: 0;
+    translate: 0 1rem;
+  }
+  .solid-form-dialog[open] {
+    display: block;
+    transition-duration: var(--solid-duration);
+    transition-timing-function: var(--solid-ease);
+  }
+  @starting-style {
+    .solid-form-dialog[open] {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+  }
+  .solid-form-dialog[data-solid-closing] {
+    opacity: 0;
+    translate: 0 1rem;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  /* The backdrop fades with exactly the dialog's timing, so neither lingers. */
+  .solid-form-dialog::backdrop {
+    background: #0009;
+    transition-property: background-color;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  .solid-form-dialog[open]::backdrop {
+    transition-duration: var(--solid-duration);
+    transition-timing-function: var(--solid-ease);
+  }
+  .solid-form-dialog:not([open])::backdrop,
+  .solid-form-dialog[data-solid-closing]::backdrop {
+    background: transparent;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  /* A dialog opened from another one takes its place, like a new page. More
+   * in docs/panel.md. */
+  .solid-form-dialog[data-solid-covered] {
+    opacity: 0;
+    translate: 0 1rem;
+    visibility: hidden;
+    transition-property: opacity, translate, visibility;
+    transition-duration: var(--solid-duration-exit);
+    transition-timing-function: var(--solid-ease-exit);
+  }
+  /* The backdrop inherits from its dialog; the covered one keeps dimming. */
+  .solid-form-dialog[data-solid-covered]::backdrop {
+    visibility: visible;
+  }
+  .solid-form-dialog[data-solid-stacked]::backdrop {
+    background: transparent;
+  }
+  /* Keep a closing dialog rendered, and in the top layer, while it fades
+   * out. More in docs/panel.md. */
+  @supports (overlay: auto) {
+    .solid-form-dialog {
+      transition-property: opacity, translate, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+    .solid-form-dialog::backdrop {
+      transition-property: background-color, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+  }
+  @starting-style {
+    .solid-form-dialog[open]::backdrop {
+      background: transparent;
+    }
+  }
+  /* On a phone, a dialog spans the top of the screen. */
+  @media (max-width: 480px) {
+    .solid-form-dialog {
+      inline-size: 100%;
+      max-inline-size: 100%;
+      max-block-size: 100dvh;
+      margin: 0 0 auto;
+      border-inline: 0;
+      border-block-start: 0;
+    }
+    /* A list dialog takes the whole screen. */
+    .solid-frame-dialog {
+      --solid-app-height: 100dvh;
+      --solid-app-max-height: 100dvh;
+    }
+  }
+}
+
+@layer component {
+  .solid-disclosure {
+    box-sizing: border-box;
+    min-block-size: var(--solid-target);
+    padding: 0.75rem var(--solid-inset);
+    background: var(--solid-surface);
+    color: var(--solid-text);
+    font-weight: var(--solid-semibold);
+    cursor: pointer;
+  }
+}
+
+@layer component {
+.solid-panel,.solid-form-dialog {border:1px solid var(--solid-divider);border-radius:.85rem;box-shadow:var(--solid-elevation);background:var(--solid-chrome)}
+.solid-form-dialog,.solid-panel-floating {background:var(--solid-frost);backdrop-filter:var(--solid-blur);box-shadow:var(--solid-popup-elevation)}
+.solid-panel-header,.solid-panel-footer {background:transparent}
+.solid-panel-header {min-block-size:3rem}
+.solid-panel-title {font-weight:600;font-size:1.1rem}
+.solid-close {margin-inline:.35rem; padding:.25rem;min-inline-size:var(--solid-target);border-radius:.5rem}
+.solid-close::before {display:none}
+.solid-close:hover {color:var(--solid-error);background:color-mix(in srgb,var(--solid-error) 10%,transparent)}
+.solid-close-icon {inline-size:1.2rem;block-size:1.2rem}
+.solid-form-dialog::backdrop {background:#0b1c351c;backdrop-filter:var(--solid-veil)}
+.solid-form-dialog {--solid-title-size:1.35rem}
+}

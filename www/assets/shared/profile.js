@@ -1,5 +1,5 @@
 import { p as pictureColorStyle, d as defaultProfileActions, a as profileInitials, c as colourTiles, n as normalizeHex, f as fields, o as otherSavedNames, b as profileLabel, r as readAddresses, e as readProfile, g as addressFields } from './ui.js';
-import { h as httpUrl, D as createSolidMetroClient, E as requireOk, g as prepareDefinition, y as exposeDefinition, _ as selectionUrl, $ as selectRecipientCapability, a0 as browseCapability, f as launchUrl, n as named, a1 as stateRoot, a as apps, a2 as rdfError, a3 as stateScope } from './data.js';
+import { h as httpUrl, E as createSolidMetroClient, F as requireOk, j as prepareDefinition, z as exposeDefinition, $ as selectionUrl, a0 as selectRecipientCapability, a1 as browseCapability, f as launchUrl, n as named, a2 as stateRoot, a as apps, a3 as rdfError, a4 as stateScope } from './data.js';
 
 const PHOTO_MEDIA_TYPES = Object.freeze([
   'image/png',

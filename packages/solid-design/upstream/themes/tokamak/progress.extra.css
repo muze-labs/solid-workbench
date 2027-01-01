@@ -1,0 +1,3 @@
+@layer component {
+.solid-progress-bar{border-radius:1rem;overflow:hidden}.solid-progress-dot {border-radius:50%}
+}

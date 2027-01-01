@@ -36,7 +36,7 @@ services using those contracts. Follow the
 ### Observed boundary
 
 Workbench supplies an experimental
-[events extension](../packages/simplyflow-events/src/index.mjs). It validates
+[events extension](https://github.com/muze-labs/solid-workbench/blob/4e892f6550bf7c17dbc0fe9f2f8f7c6c82ef169b/packages/simplyflow-events/src/index.mjs). It validates
 declarations, activates subscriptions, resolves current actions, handles partial
 setup and disposes bindings. It wraps `app.destroy()`. The separate
 [definition adapter](../packages/solid-app-data/src/definition.mjs) also wraps

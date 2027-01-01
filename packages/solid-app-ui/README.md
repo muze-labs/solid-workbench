@@ -56,3 +56,38 @@ The connected account's WebID dialog includes Log out. Logging out clears sessio
 credentials and the remembered WebID, then reloads to discard connected handles.
 A storage event disconnects other suite tabs on the same origin. Local data stays
 in IndexedDB; the logout control is hidden before a connection is established.
+
+## Building outside Workbench
+
+Install `@muze-labs/solid-app-ui` and any packages you import directly,
+such as `@muze-labs/solid-app-data` and `@muze-labs/solid-design`.
+Use Rollup 4 and @rollup/plugin-node-resolve 16 in your build.
+
+```js
+import { nodeResolve } from '@rollup/plugin-node-resolve';
+import { editableSources, solidRdf } from '@muze-labs/solid-app-ui/build';
+
+export default {
+  input: 'app.mjs',
+  plugins: [editableSources(), solidRdf(), nodeResolve({ browser: true })],
+  output: { dir: 'dist', format: 'es' }
+};
+```
+
+The plugins compose text and template imports, emit optional inspection
+assets and select oldm-turtle for the application graph. Plain esbuild
+text loaders alone do not handle these imports. Serve the emitted files
+together. To prepare the shell HTML at build time, use Node 22.13 or later.
+
+```js
+import { fileURLToPath } from 'node:url';
+import { composeTemplate } from '@muze-labs/solid-app-ui/build';
+
+const file = import.meta.resolve('@muze-labs/solid-app-ui/shell.html');
+const shell = await composeTemplate(fileURLToPath(file), { appName: 'notebook' });
+const body = shell.replace('{{content}}', () => appMarkup);
+```
+
+Use trusted, authored app markup. Supply the host styles, icons, app
+mount point and deployment routes. This package does not install a server
+or the Notebook application. The public API is experimental.

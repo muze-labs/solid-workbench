@@ -1,5 +1,5 @@
 import { E as shortcutMetadataEndpoint, A as solidToast, y as componentSources4$1, t as shell, F as recoverCollection, G as openCollection, H as providerCapabilities, z as readableErrorMessage, u as solidDropdown, v as solidToolbar, s as solidListDetails, w as solidDialog } from '../../shared/ui.js';
-import { D as createSolidMetroClient, J as documentUrl, h as httpUrl, p as prefixes, v as valueAt, i as idOf, ak as readLaunchContext, f as launchUrl, c as loadDocument, l as local, S as StateGraph, n as named, b as literal, a as apps, Q as xsd, H as rdf, a2 as rdfError, F as sameGraph, al as validateAppState, am as ownedQuads, a3 as stateScope, an as workspaceSettingKeys, E as requireOk, g as prepareDefinition, ad as readFragmentRoute, e as parseLaunchUrl, _ as selectionUrl, $ as selectRecipientCapability, a0 as browseCapability, u as editPreferencesCapability, x as editProfileCapability, W as WorkspaceBroker, ah as viewResourceCapability, y as exposeDefinition } from '../../shared/data.js';
+import { E as createSolidMetroClient, K as documentUrl, h as httpUrl, p as prefixes, v as valueAt, i as idOf, al as readLaunchContext, f as launchUrl, c as loadDocument, l as local, S as StateGraph, n as named, b as literal, a as apps, R as xsd, I as rdf, a3 as rdfError, G as sameGraph, am as validateAppState, an as ownedQuads, a4 as stateScope, ao as workspaceSettingKeys, F as requireOk, g as graphDigest, U as strongETag, j as prepareDefinition, ae as readFragmentRoute, e as parseLaunchUrl, $ as selectionUrl, a0 as selectRecipientCapability, a1 as browseCapability, x as editPreferencesCapability, y as editProfileCapability, W as WorkspaceBroker, ai as viewResourceCapability, z as exposeDefinition } from '../../shared/data.js';
 import { b as backgrounds } from '../../shared/backgrounds.js';
 
 function droppedWebUrl(transfer) {
@@ -833,6 +833,7 @@ function readCache(graph) {
     snapshot,
     keys,
     baseSnapshot: baseline ? readWorkspace(graph, baseline) : null,
+    baseDigest: text(graph, root, apps + 'baseDigest') || null,
     baseETag: text(graph, root, apps + 'baseETag') || null,
     baseUrl: iri(graph, root, apps + 'baseUrl') || null,
     dirty: boolean(graph, root, apps + 'dirty') || false
@@ -850,6 +851,11 @@ function writeCache(graph, saved) {
   if (saved.baseSnapshot) {
     writeWorkspace(graph, baselineRoot, saved.baseSnapshot);
   }
+  graph.set(
+    root,
+    apps + 'baseDigest',
+    saved.baseDigest ? literal(saved.baseDigest) : undefined
+  );
   graph.set(
     root,
     apps + 'baseETag',
@@ -1247,8 +1253,8 @@ var accountTemplate = "<div style=\"display:contents\"><header\n  class=\"swb-su
 
 function conflictError() {
   const error = new Error(
-    'workspace-state: Your workspace was also changed on another device or ' +
-      'browser. Both versions are kept until you choose one.'
+    'workspace-state: Your workspace is saved on this device. ' +
+      'Review the Pod version before saving.'
   );
   error.code = 'workspace-conflict';
   return error;
@@ -1338,6 +1344,7 @@ class WorkspaceState {
       this.snapshot = validateWorkspace(saved.snapshot);
       this.keys = saved.keys || {};
       this.baseETag = saved.baseETag || null;
+      this.baseDigest = saved.baseDigest;
       this.baseSnapshot = saved.baseSnapshot || null;
       this.baseUrl = saved.baseUrl || null;
       this.dirty = Boolean(saved.dirty);
@@ -1349,6 +1356,7 @@ class WorkspaceState {
       snapshot: this.snapshot,
       keys: this.keys,
       baseETag: this.baseETag,
+      baseDigest: this.baseDigest,
       baseSnapshot: this.baseSnapshot,
       baseUrl: this.baseUrl,
       dirty: this.dirty
@@ -1400,6 +1408,7 @@ class WorkspaceState {
     const changedTarget = previousTarget && previousTarget !== url;
     if (changedTarget) {
       this.baseETag = null;
+      this.baseDigest = null;
       this.baseSnapshot = null;
     }
     this.session = session;
@@ -1408,17 +1417,18 @@ class WorkspaceState {
     this.prepared = null;
     this.reviewedDocument = null;
     const response = await session.client.get(url, {
+      cache: 'reload',
       headers: { Accept: 'text/turtle' }
     });
     const missing = response.status === 404;
-    if (
+    const recoverDefault =
       missing &&
       !forWrite &&
       !this.dirty &&
       this.baseUrl === url &&
       this.baseSnapshot?.directory &&
-      this.snapshot.directory
-    ) {
+      this.snapshot.directory;
+    if (recoverDefault) {
       // Keep a native local recovery copy before rebuilding externally deleted
       // default configuration. Failed reads never enter this branch.
       const backup = cacheRoot + '/recovered/' + crypto.randomUUID();
@@ -1452,16 +1462,16 @@ class WorkspaceState {
     }
     const equal = remote && sameWorkspace(remote, this.snapshot);
     const remoteSnapshot = remote ? structuredClone(remote) : null;
-    const sameBaseline =
-      this.baseUrl === url &&
-      this.baseSnapshot !== null &&
-      sameWorkspace(remoteSnapshot, this.baseSnapshot);
+    // A workspace projection omits unrelated subjects and unknown terms.
+    // They matter when deciding whether it is safe to write after reload.
+    document.digest = missing ? 'missing' : await graphDigest(document.graph);
+    const known = this.baseUrl === url && this.baseDigest;
+    const changed = known
+      ? document.digest !== this.baseDigest
+      : remote && (this.baseUrl !== url || !document.etag ||
+          document.etag !== this.baseETag);
     this.conflict = Boolean(
-      remote &&
-        (this.dirty || forWrite) &&
-        !equal &&
-        document.etag !== this.baseETag &&
-        !sameBaseline
+      !recoverDefault && (this.dirty || forWrite) && !equal && changed
     );
     if (this.conflict) {
       this.dirty = true;
@@ -1489,6 +1499,7 @@ class WorkspaceState {
     this.needsValidatorRefresh = false;
     this.remoteSnapshot = remote;
     if (!this.conflict) {
+      this.baseDigest = document.digest;
       this.baseETag = document.etag;
       this.baseSnapshot = remoteSnapshot;
     }
@@ -1551,6 +1562,7 @@ class WorkspaceState {
     this.conflict = false;
     this.reviewedDocument = null;
     this.baseETag = this.document.etag;
+    this.baseDigest = this.document.digest;
     this.baseSnapshot = this.remoteSnapshot
       ? structuredClone(this.remoteSnapshot)
       : null;
@@ -1563,7 +1575,7 @@ class WorkspaceState {
     if (!this.document || this.conflict || this.needsValidatorRefresh) {
       return;
     }
-    if (!this.document.missing && !this.document.etag) {
+    if (!this.document.missing && !strongETag(this.document.etag)) {
       throw new Error(
         'workspace-state: Pod GET supplied no ETag for a safe ' +
           'write at ' +
@@ -1635,10 +1647,45 @@ class WorkspaceState {
     await this.prepare();
     this.checkTarget(session, url);
     const prepared = this.prepared;
-    const response = await session.client.put(url, {
-      headers: prepared.headers,
-      body: prepared.body
-    });
+    this.saving = true;
+    try {
+      return await this.writePrepared(session, prepared);
+    }
+    finally {
+      this.saving = false;
+    }
+  }
+  async writePrepared(session, prepared) {
+    const { url, body, headers } = prepared;
+    const original = this.document;
+    let response = await session.client.put(url, { headers, body });
+    if (response.status === 412) {
+      // Do not reuse this validator, including on exit if the read fails.
+      this.needsValidatorRefresh = true;
+      this.prepared = null;
+      const latest = await session.client.get(url, {
+        cache: 'reload',
+        headers: { Accept: 'text/turtle' }
+      });
+      if (latest.status !== 404) {
+        requireOk(latest);
+        const source = await latest.text();
+        const etag = latest.headers.get('ETag');
+        if (sameGraph(source, body, url)) {
+          // A lost response or overlapping save already applied this edit.
+          response = latest;
+        }
+        else if (!original.missing && !prepared.discardsRetiredSnapshot &&
+            strongETag(etag) && etag !== original.etag &&
+            sameGraph(source, original.graph.write(), url)) {
+          // Only the validator changed. Retry once with that validator.
+          response = await session.client.put(url, {
+            headers: { ...headers, 'If-Match': etag },
+            body
+          });
+        }
+      }
+    }
     if (response.status === 412) {
       this.conflict = true;
       this.reviewedDocument = null;
@@ -1651,11 +1698,13 @@ class WorkspaceState {
     this.document = {
       ...prepared.draft,
       missing: false,
-      etag: response.headers.get('ETag')
+      etag: response.headers.get('ETag'),
+      digest: await graphDigest(prepared.draft.graph)
     };
+    this.baseDigest = this.document.digest;
     this.baseETag = this.document.etag;
     this.baseSnapshot = prepared.snapshot;
-    this.needsValidatorRefresh = !this.document.etag;
+    this.needsValidatorRefresh = !strongETag(this.document.etag);
     this.dirty = !sameWorkspace(prepared.snapshot, this.snapshot);
     await this.persist();
     await this.prepare();
@@ -1665,6 +1714,7 @@ class WorkspaceState {
     if (
       !this.dirty ||
       this.skipExit ||
+      this.saving ||
       this.prepared?.discardsRetiredSnapshot
     ) {
       return;
@@ -1708,7 +1758,7 @@ class WorkspaceState {
 
 var template$2 = "<div style=\"display: contents\">\n  <img\n    class=\"swb-launcher-background\"\n    alt=\"\"\n    aria-hidden=\"true\"\n    hidden\n    data-simply-field=\"swb_background\"\n    data-simply-transform=\"attributes\"\n    data-simply-attributes=\"src hidden\"\n  />\n</div>\n";
 
-var styles$5 = "@layer page {\n  .swb-launcher .swb-root {\n    --swb-main-padding: 0;\n    --solid-app-header-start: 1.25rem;\n    --solid-app-header-end: calc(var(--solid-title-size) * 0.11 + 2px);\n    --solid-toast-available-width: calc(100vw - 104px);\n    overflow-y: auto;\n    overscroll-behavior: contain;\n  }\n  .swb-launcher .swb-suite-main,\n  .swb-launcher-layout,\n  .swb-saved-apps,\n  .swb-saved-apps > .launcher-frame {\n    display: flex;\n    flex-direction: column;\n    flex: 1 0 auto;\n  }\n  .swb-launcher .swb-suite-main {\n    overflow: visible;\n  }\n  .swb-launcher .swb-suite-header:not([data-muze-solid-ui-content-view]) {\n    position: relative;\n    inset: auto;\n    display: block;\n    background: var(--swb-header-background, transparent);\n  }\n  .swb-launcher .swb-header-title {\n    min-block-size: 0;\n    padding: 0;\n  }\n  .swb-launcher .solid-corner-button > svg {\n    inline-size: 1.75rem;\n    block-size: 1.75rem;\n  }\n  .swb-launcher .swb-account-button::before { content: none; }\n  .swb-launcher .swb-account-button { block-size: 100%; }\n  .swb-launcher .swb-account-link { justify-content: start; }\n  .swb-workspace-menu {\n    border-block-start: 1px solid var(--solid-divider);\n  }\n  .swb-launcher-background {\n    position: fixed;\n    inset: 0;\n    width: 100%;\n    height: 100%;\n    object-fit: cover;\n    pointer-events: none;\n  }\n  .swb-saved-apps {\n    position: relative;\n  }\n  .swb-launcher .swb-root:has(.launcher-image)\n    :is(.solid-app-context, .swb-header-title, .swb-home-empty,\n        .swb-account-name, .muze-solid-ui-account-status) {\n    color: white;\n    text-shadow: 0 0 1px black, 0 1px 4px black;\n  }\n  .swb-launcher .swb-root:has(.launcher-image) .muze-solid-ui-account-status svg {\n    filter: drop-shadow(0 1px 1px black) drop-shadow(0 0 1px black);\n  }\n  .swb-launcher .solid-dialog {\n    --solid-title-size: 1.25rem;\n  }\n  .swb-launcher .solid-dialog.solid-form-dialog[open] {\n    display: flex;\n    flex-direction: column;\n  }\n  .swb-launcher .solid-form-dialog .solid-dialog-close {\n    position: relative;\n    inset: auto;\n  }\n  .swb-launcher .solid-form-dialog .solid-panel-header {\n    padding-inline-end: 0;\n  }\n  .swb-launcher .solid-toast { transform: none; }\n  .swb-launcher-layout dialog .solid-toasts {\n    position: static;\n    align-self: end;\n    flex: none;\n    max-inline-size: 100%;\n  }\n  .swb-root:has(.swb-launcher-layout dialog:modal) .swb-suite-account-owner .solid-toasts {\n    display: none;\n  }\n  @media (max-width: 30rem) {\n    .swb-launcher .swb-root:has(.swb-account-name span:not(:empty)) {\n      --solid-app-header-start: 3.75rem;\n    }\n  }\n  @media (max-height: 30rem) and (min-aspect-ratio: 1/1) {\n    .swb-launcher .swb-root {\n      --solid-title-size: 2rem;\n      --solid-app-header-start: 0.5rem;\n    }\n  }\n}\n";
+var styles$5 = "@layer page {\n  .swb-launcher .swb-root {\n    --swb-main-padding: 0;\n    --solid-app-header-start: 1.25rem;\n    --solid-app-header-end: calc(var(--solid-title-size) * 0.11 + 2px);\n    --solid-toast-available-width: calc(100vw - 104px);\n    overflow-y: auto;\n    overscroll-behavior: contain;\n  }\n  .swb-launcher .swb-suite-main,\n  .swb-launcher-layout,\n  .swb-saved-apps,\n  .swb-saved-apps > .launcher-frame {\n    display: flex;\n    flex-direction: column;\n    flex: 1 0 auto;\n  }\n  .swb-launcher .swb-suite-main {\n    overflow: visible;\n  }\n  .swb-launcher .swb-suite-header:not([data-muze-solid-ui-content-view]) {\n    position: relative;\n    inset: auto;\n    display: block;\n    background: var(--swb-header-background, transparent);\n  }\n  /* A wallpaper runs behind the title and the home screens together.\n   * Frost the shortcut panels only, leaving the photograph continuous. */\n  .swb-launcher .swb-root:has(.launcher-image)\n    .swb-suite-header:not([data-muze-solid-ui-content-view]) {\n    backdrop-filter: none;\n    box-shadow: none;\n  }\n  .swb-launcher .swb-header-title {\n    min-block-size: 0;\n    padding: 0;\n  }\n  .swb-launcher .solid-corner-button > svg {\n    inline-size: 1.75rem;\n    block-size: 1.75rem;\n  }\n  .swb-launcher .swb-account-button::before { content: none; }\n  .swb-launcher .swb-account-button { block-size: 100%; }\n  .swb-launcher .swb-account-link { justify-content: start; }\n  .swb-workspace-menu {\n    border-block-start: 1px solid var(--solid-divider);\n  }\n  .swb-launcher-background {\n    position: fixed;\n    inset: 0;\n    width: 100%;\n    height: 100%;\n    object-fit: cover;\n    pointer-events: none;\n  }\n  .swb-saved-apps {\n    position: relative;\n  }\n  .swb-launcher .swb-root:has(.launcher-image)\n    :is(.solid-app-context, .swb-header-title, .swb-home-empty,\n        .swb-account-name, .muze-solid-ui-account-status) {\n    color: white;\n    text-shadow: 0 0 1px black, 0 1px 4px black;\n  }\n  .swb-launcher .swb-root:has(.launcher-image) .muze-solid-ui-account-status svg {\n    filter: drop-shadow(0 1px 1px black) drop-shadow(0 0 1px black);\n  }\n  .swb-launcher .solid-dialog {\n    --solid-title-size: 1.25rem;\n  }\n  .swb-launcher .solid-dialog.solid-form-dialog[open] {\n    display: flex;\n    flex-direction: column;\n  }\n  .swb-launcher .solid-form-dialog .solid-dialog-close {\n    position: relative;\n    inset: auto;\n  }\n  .swb-launcher .solid-form-dialog .solid-panel-header {\n    padding-inline-end: 0;\n  }\n  .swb-launcher .solid-toast { transform: none; }\n  .swb-launcher-layout dialog .solid-toasts {\n    position: static;\n    align-self: end;\n    flex: none;\n    max-inline-size: 100%;\n  }\n  .swb-root:has(.swb-launcher-layout dialog:modal) .swb-suite-account-owner .solid-toasts {\n    display: none;\n  }\n  @media (max-width: 30rem) {\n    .swb-launcher .swb-root:has(.swb-account-name span:not(:empty)) {\n      --solid-app-header-start: 3.75rem;\n    }\n  }\n  @media (max-height: 30rem) and (min-aspect-ratio: 1/1) {\n    .swb-launcher .swb-root {\n      --solid-title-size: 2rem;\n      --solid-app-header-start: 0.5rem;\n    }\n  }\n}\n";
 
 const launcherBackground = {
   templates: { 'swb-background': template$2 },
@@ -1793,9 +1843,14 @@ const launcherBackground = {
           );
           const previous = structuredClone(this.runtime.persistence.snapshot);
           const next = structuredClone(previous);
-          next.directory.entries.find(
+          const target = next.directory.entries.find(
             (item) => item.id === entry.id
-          ).background = uploaded;
+          );
+          // Selecting another photo while uploading supersedes this one.
+          if (target?.background !== entry.background) {
+            continue;
+          }
+          target.background = uploaded;
           try {
             await this.runtime.persistence.stage(next);
           }
@@ -2255,7 +2310,7 @@ const workspaceControls = {
         message = 'Preparing workspace…'
       } = {}
     ) {
-      if (this.runtime.workspaceBusy) {
+      if (this.runtime.workspaceBusy || this.runtime.settingsSyncing) {
         return;
       }
       this.runtime.workspaceBusy = true;
@@ -2266,7 +2321,7 @@ const workspaceControls = {
         }
         if (network && this.runtime.persistence.conflict && !allowConflict) {
           throw new Error(
-            'launcher: Your workspace was changed in two places. Review ' +
+            'launcher: Your local workspace is saved. Review ' +
               'both versions before saving.'
           );
         }
@@ -2402,7 +2457,7 @@ const workspaceControls = {
       }
       return { session, url };
     },
-    saveWorkspace: async function (close = false) {
+    saveWorkspace: async function (close = false, { syncing = false } = {}) {
       this.actions.workspaceMessage('Collecting the latest app state…');
       await this.runtime.workspace.checkpoint();
       const { session, url } = await this.actions.preparePod({
@@ -2424,6 +2479,11 @@ const workspaceControls = {
       }
       this.actions.render();
       if (!(await this.runtime.persistence.save(session, url))) {
+        if (syncing) {
+          // A newer selection is already local. Checkpoint it next.
+          this.actions.swb_queueSettingsSync();
+          return;
+        }
         throw new Error(
           'launcher: State changed during saving. Save again before closing.'
         );
@@ -3365,7 +3425,7 @@ const shortcutMenu = {
   }
 };
 
-var styles$1 = "/* DS adapter: resolve host values at this component boundary. */\n@layer theme {\n  .swb-saved-apps,\n  .muze-solid-launcher-suite-apps {\n    --swb-shortcuts-space: var(--ds-space);\n    --swb-shortcuts-accent: var(--ds-primary);\n    --swb-shortcuts-surface: var(--ds-color-background);\n  }\n}\n\n@layer page {\n  .swb-app-grid {\n    display: grid;\n    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n    gap: var(--swb-shortcuts-space);\n  }\n  .swb-app-card {\n    padding: var(--swb-shortcuts-space);\n    border-block-start: 0.25rem solid var(--swb-shortcuts-accent);\n    background: var(--swb-shortcuts-surface);\n  }\n  .swb-app-card-title {\n    margin-block-start: 0;\n  }\n  .swb-app-card-action {\n    margin-bottom: 0;\n  }\n\n  .muze-solid-launcher-navigation, .muze-solid-launcher-screen-list {\n    display: contents;\n  }\n  .swb-saved-apps .launcher {\n    flex: 1 0 auto;\n    padding-block-end: 5rem;\n  }\n  .muze-solid-launcher-chevron {\n    position: fixed;\n  }\n  .swb-shortcut > .swb-muted:empty {\n    display: none;\n  }\n  .swb-shortcut > .swb-muted:not(:empty) {\n    margin: 0;\n    font-size: 0.75rem;\n    overflow: auto;\n  }\n  /* Built-in artwork keeps its own colours, even on a similar tile fill. */\n  .launcher-shortcut-tile img {\n    filter: drop-shadow(0 0 1px black) drop-shadow(0 1px 1px black);\n  }\n  .swb-shortcut-menu {\n    /* Shortcut menus open at the chosen link rather than the account corner. */\n    position: fixed;\n    position-area: none;\n    inset: auto;\n    margin: 0;\n    max-inline-size: calc(100vw - 16px);\n    max-block-size: calc(100dvh - 16px);\n    text-shadow: none;\n  }\n  .muze-solid-launcher-screens-dragging,\n  .muze-solid-launcher-screens-moving {\n    scroll-snap-type: none;\n    --muze-solid-launcher-end-display: inline-flex;\n  }\n  :is(.muze-solid-launcher-screens-dragging,\n      .muze-solid-launcher-screens-moving) .launcher-screen {\n    outline: 2px dashed currentColor;\n    outline-offset: -2px;\n    min-block-size: 8rem;\n  }\n  .muze-solid-launcher-screen-end {\n    display: var(--muze-solid-launcher-end-display, none);\n    min-inline-size: var(--solid-target);\n    min-block-size: var(--solid-target);\n  }\n  .muze-solid-launcher-screens-moving {\n    --muze-solid-launcher-move-label-display: inline;\n  }\n  .muze-solid-launcher-move-label {\n    display: var(--muze-solid-launcher-move-label-display, none);\n  }\n  .swb-home-empty {\n    position: absolute;\n    inset-block-start: 0.5rem;\n    margin: 0 var(--solid-inset);\n    pointer-events: none;\n  }\n  .swb-add-shortcut {\n    position: fixed;\n    inset-inline-start: max(16px, env(safe-area-inset-left));\n    inset-block-end: max(16px, env(safe-area-inset-bottom));\n    z-index: 4;\n    inline-size: 56px;\n    block-size: 56px;\n    min-inline-size: 56px;\n    padding: 0;\n    border: 0;\n    border-radius: 50%;\n    justify-content: center;\n  }\n}\n";
+var styles$1 = "/* DS adapter: resolve host values at this component boundary. */\n@layer theme {\n  .swb-saved-apps,\n  .muze-solid-launcher-suite-apps {\n    --swb-shortcuts-space: var(--ds-space);\n    --swb-shortcuts-accent: var(--ds-primary);\n    --swb-shortcuts-surface: var(--ds-color-background);\n  }\n}\n\n@layer page {\n  .swb-app-grid {\n    display: grid;\n    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n    gap: var(--swb-shortcuts-space);\n  }\n  .swb-app-card {\n    padding: var(--swb-shortcuts-space);\n    border-block-start: 0.25rem solid var(--swb-shortcuts-accent);\n    background: var(--swb-shortcuts-surface);\n  }\n  .swb-app-card-title {\n    margin-block-start: 0;\n  }\n  .swb-app-card-action {\n    margin-bottom: 0;\n  }\n\n  .muze-solid-launcher-navigation, .muze-solid-launcher-screen-list {\n    display: contents;\n  }\n  .swb-saved-apps .launcher {\n    flex: 1 0 auto;\n    padding-block-end: 5rem;\n  }\n  .muze-solid-launcher-chevron {\n    position: fixed;\n  }\n  .swb-shortcut > .swb-muted:empty {\n    display: none;\n  }\n  .swb-shortcut > .swb-muted:not(:empty) {\n    margin: 0;\n    font-size: 0.75rem;\n    overflow: auto;\n  }\n  /* Built-in artwork keeps its own colours, even on a similar tile fill. */\n  .launcher-shortcut-tile img {\n    filter: drop-shadow(0 0 1px black) drop-shadow(0 1px 1px black);\n  }\n  .swb-shortcut-menu {\n    /* Shortcut menus open at the chosen link rather than the account corner. */\n    position: fixed;\n    position-area: none;\n    inset: auto;\n    margin: 0;\n    max-inline-size: calc(100vw - 16px);\n    max-block-size: calc(100dvh - 16px);\n    text-shadow: none;\n  }\n  .muze-solid-launcher-screens-dragging,\n  .muze-solid-launcher-screens-moving {\n    scroll-snap-type: none;\n    --muze-solid-launcher-end-display: inline-flex;\n  }\n  :is(.muze-solid-launcher-screens-dragging,\n      .muze-solid-launcher-screens-moving) .launcher-screen {\n    outline: 2px dashed currentColor;\n    outline-offset: -2px;\n    min-block-size: 8rem;\n  }\n  .muze-solid-launcher-screen-end {\n    display: var(--muze-solid-launcher-end-display, none);\n    min-inline-size: var(--solid-target);\n    min-block-size: var(--solid-target);\n  }\n  .muze-solid-launcher-screens-moving {\n    --muze-solid-launcher-move-label-display: inline;\n  }\n  .muze-solid-launcher-move-label {\n    display: var(--muze-solid-launcher-move-label-display, none);\n  }\n  /* The first screen is also the drop target on an empty workspace. */\n  .swb-saved-apps .launcher-screen:has(.launcher-grid):not(:has(.swb-shortcut)) {\n    background: transparent;\n    border-color: transparent;\n    box-shadow: none;\n    backdrop-filter: none;\n  }\n  .swb-home-empty {\n    position: absolute;\n    inset-block-start: 0.5rem;\n    margin: 0 var(--solid-inset);\n    pointer-events: none;\n  }\n  .swb-add-shortcut {\n    position: fixed;\n    inset-inline-start: max(16px, env(safe-area-inset-left));\n    inset-block-end: max(16px, env(safe-area-inset-bottom));\n    z-index: 4;\n    inline-size: 56px;\n    block-size: 56px;\n    min-inline-size: 56px;\n    padding: 0;\n    border: 0;\n    border-radius: 50%;\n    justify-content: center;\n  }\n}\n";
 
 var sourceLauncherNavigation = "<div style=\"display: contents\">\n  <details class=\"muze-solid-launcher-suite-apps\">\n    <summary>Suite apps</summary>\n    <div class=\"swb-app-grid\">\n      <article class=\"swb-app-card\">\n        <h2 class=\"swb-app-card-title\">People</h2>\n        <p>Your address book and contact profiles</p>\n        <a\n          class=\"ds-button swb-app-card-action\"\n          href=\"../people/\"\n          target=\"_blank\"\n          rel=\"opener\"\n          data-simply-command=\"launchApp\"\n          data-simply-field=\"contactsLink\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href\"\n          >Open contacts</a\n        >\n      </article>\n      <article class=\"swb-app-card\">\n        <h2 class=\"swb-app-card-title\">Files</h2>\n        <p>Browse and manage your Solid files</p>\n        <a\n          class=\"ds-button swb-app-card-action\"\n          href=\"../files/\"\n          target=\"_blank\"\n          rel=\"opener\"\n          data-simply-command=\"launchApp\"\n          data-simply-field=\"filesLink\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href\"\n          >Open files</a\n        >\n      </article>\n      <article class=\"swb-app-card\">\n        <h2 class=\"swb-app-card-title\">Profile</h2>\n        <p>View and edit profiles</p>\n        <a\n          class=\"ds-button swb-app-card-action\"\n          href=\"../profile/\"\n          target=\"_blank\"\n          rel=\"opener\"\n          data-simply-command=\"launchApp\"\n          data-simply-field=\"profileLink\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href\"\n          >Open profile</a\n        >\n      </article>\n      <article class=\"swb-app-card\">\n        <h2 class=\"swb-app-card-title\">Presenter</h2>\n        <p>Create and present slides with text and images</p>\n        <a\n          class=\"ds-button swb-app-card-action\"\n          href=\"../presenter/\"\n          data-simply-field=\"presenterLink\"\n          data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href\"\n          target=\"_blank\"\n          rel=\"opener\"\n          data-simply-command=\"launchApp\"\n          >Open Presenter</a\n        >\n      </article>\n      <article class=\"swb-app-card\">\n        <h2 class=\"swb-app-card-title\">Notebook</h2>\n        <p>Write and save rich-text notebook documents</p>\n        <a class=\"ds-button swb-app-card-action\" href=\"../notebook/\"\n          data-simply-field=\"notebookLink\" data-simply-transform=\"attributes\"\n          data-simply-attributes=\"href\"\n          target=\"_blank\" rel=\"opener\" data-simply-command=\"launchApp\"\n          >Open Notebook</a>\n      </article>\n    </div>\n  </details>\n</div>\n";
 
@@ -4117,6 +4177,7 @@ const workspaceSettingsService = {
       }
       if (
         this.runtime.workspaceBusy ||
+        (this.runtime.settingsSyncing && input.operation !== 'background') ||
         input.revision !== this.runtime.preferencesRevision
       ) {
         throw new Error(
@@ -4215,27 +4276,34 @@ const workspaceSettingsService = {
     },
     swb_preferencesSnapshot() {
       const directory = this.runtime.persistence.snapshot.directory;
+      const applications = [];
+      for (const node of this.runtime.store.collection.list()) {
+        // The collection also contains screen groups and unrelated RDF.
+        const { view } = this.actions.shortcutRow(node);
+        if (!view?.link.href) {
+          continue;
+        }
+        const capabilities = new Set();
+        for (const record of this.runtime.workspace.instances.values()) {
+          if (record.registered && record.entry.url === view.link.href) {
+            for (const capability of record.capabilities) {
+              capabilities.add(capability);
+            }
+          }
+        }
+        applications.push({
+          name: view.label,
+          url: view.link.href,
+          manifest: this.api.idOf(this.api.valueAt(node,
+            this.api.prefixes.schema + 'subjectOf')),
+          capabilities: [...capabilities],
+          live: capabilities.has(this.api.browseCapability)
+        });
+      }
       return {
         owner: this.runtime.persistence.owner,
         revision: this.runtime.preferencesRevision,
-        applications: this.runtime.store.collection.list().map((node) => {
-          const view = this.actions.shortcutRow(node).view;
-          return {
-            name: view.label,
-            url: view.link.href,
-            manifest: this.api.idOf(this.api.valueAt(node,
-              this.api.prefixes.schema + 'subjectOf')),
-            capabilities: [...new Set(
-              [...this.runtime.workspace.instances.values()]
-                .filter((record) => record.registered &&
-                  record.entry.url === view.link.href)
-                .flatMap((record) => record.capabilities)
-            )],
-            live: [...this.runtime.workspace.instances.values()].some((record) =>
-              record.registered && record.entry.url === view.link.href &&
-              record.capabilities.includes(this.api.browseCapability))
-          };
-        }),
+        applications,
         active: directory.active,
         entries: directory.entries.map(
           ({ id, title, settings, storage, background }) => ({
@@ -4268,14 +4336,14 @@ const workspaceSettingsService = {
         if (!this.runtime.host.session || !navigator.onLine) {
           return;
         }
-        if (this.runtime.workspaceBusy) {
+        if (this.runtime.workspaceBusy || this.runtime.settingsSyncing) {
           this.actions.swb_queueSettingsSync();
           return;
         }
-        this.runtime.workspaceBusy = true;
+        this.runtime.settingsSyncing = true;
         try {
           await this.runtime.host.session.perform(
-            () => this.actions.saveWorkspace(),
+            () => this.actions.saveWorkspace(false, { syncing: true }),
             { interactive: false }
           );
           this.runtime.settingsSyncError = '';
@@ -4285,7 +4353,7 @@ const workspaceSettingsService = {
           this.actions.workspaceFailure(error);
         }
         finally {
-          this.runtime.workspaceBusy = false;
+          this.runtime.settingsSyncing = false;
           this.actions.swb_notifyPreferences();
         }
       }, 700);
@@ -4608,11 +4676,11 @@ const muzeSolidLauncherCatalog = {
   }
 };
 
-var componentSources0 = { "launcherBackground": { url: new URL('../../authoring/background-launcherBackground.entries-BUqwjsf_.js', import.meta.url).href } };
+var componentSources0 = { "launcherBackground": { url: new URL('../../authoring/background-launcherBackground.entries-D2ezmi8G.js', import.meta.url).href } };
 
 var componentSources1 = { "workspaceHome": { url: new URL('../../authoring/workspace-home-workspaceHome.entries-B7oPjPNw.js', import.meta.url).href }, "workspaceMenu": { url: new URL('../../authoring/workspace-home-workspaceMenu.entries-JdYNjla9.js', import.meta.url).href } };
 
-var componentSources2 = { "workspaceControls": { url: new URL('../../authoring/workspace-controls-workspaceControls.entries-L8yvp2-4.js', import.meta.url).href } };
+var componentSources2 = { "workspaceControls": { url: new URL('../../authoring/workspace-controls-workspaceControls.entries-DnCDKTAo.js', import.meta.url).href } };
 
 var componentSources3 = { "resourceSelection": { url: new URL('../../authoring/resource-selection-resourceSelection.entries-BYW0IS7H.js', import.meta.url).href } };
 
@@ -4620,7 +4688,7 @@ var componentSources4 = { "shortcuts": { url: new URL('../../authoring/shortcuts
 
 var componentSources5 = { "lifecycle": { url: new URL('../../authoring/lifecycle-lifecycle.entries-LlcVYhd0.js', import.meta.url).href } };
 
-var componentSources7 = { "workspaceSettingsService": { url: new URL('../../authoring/workspace-settings-service-workspaceSettingsService.entries-CMu4J0nV.js', import.meta.url).href } };
+var componentSources7 = { "workspaceSettingsService": { url: new URL('../../authoring/workspace-settings-service-workspaceSettingsService.entries-C5goxfJF.js', import.meta.url).href } };
 
 var componentSources9 = { "muzeSolidLauncherCatalog": { url: new URL('../../authoring/catalog-muzeSolidLauncherCatalog.entries-CvR8XzSF.js', import.meta.url).href } };
 
@@ -4740,7 +4808,6 @@ const definition = {
 const ui = simply.app(prepareDefinition(definition));
 exposeDefinition(ui, sources);
 host.inspectApp = ui;
-simply.installEvents(ui);
 ui.definition.modules = {
   launcherGroups: {
     sourceUrl: groupSource,

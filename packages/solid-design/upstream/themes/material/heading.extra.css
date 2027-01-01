@@ -1,0 +1,4 @@
+@layer component {
+  .solid-title,.solid-section-title {font-weight:500;letter-spacing:0}
+  .solid-context {text-transform:none;letter-spacing:.01em}
+}

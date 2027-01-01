@@ -266,7 +266,6 @@ ui.definition.modules = {
     ]
   }
 };
-simply.installEvents(ui);
 await ui.actions.initialize();
 ui.actions.muzeSolidFilesInitializeDetails();
 ui.definition.instances = {

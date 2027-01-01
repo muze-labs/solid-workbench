@@ -1,6 +1,6 @@
 import './shared/ui.js';
 import { f as fragmentFromHtml, e as edit, c as createLinkAnnotationTag } from './shared/cobalt.js';
-import { G as validateFragment } from './shared/data.js';
+import { H as validateFragment } from './shared/data.js';
 import { c as cobaltBody } from './shared/cobalt-html.js';
 
 function openNoteEditor(surface, html, fragment) {

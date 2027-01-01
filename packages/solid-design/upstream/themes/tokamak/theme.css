@@ -1,0 +1,173 @@
+@layer reset, setup, theme, base, component, page, utility;
+
+/* Registered colours resolve light-dark() on the theme element. More in
+ * docs/theme.md. */
+@property --solid-control-surface { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --solid-border { syntax: '<color>'; inherits: true; initial-value: #767676; }
+@property --solid-accent { syntax: '<color>'; inherits: true; initial-value: #0050ef; }
+@property --solid-on-accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --solid-accent-text { syntax: '<color>'; inherits: true; initial-value: #0050ef; }
+@property --solid-error { syntax: '<color>'; inherits: true; initial-value: #c50f00; }
+
+@layer theme {
+  /* The DS adapter: keep all --ds-* references in this section. More in
+   * docs/theme.md. */
+  .solid-theme {
+    --solid-font: "Noto Sans", system-ui, sans-serif;
+    --solid-light: 450;
+    --solid-semibold: 600;
+    --solid-title-size: clamp(1.25rem, 2.4vw, 1.65rem);
+    --solid-accent: light-dark(#236fc8, #78bafa);
+    --solid-on-accent: light-dark(#fff, #091f36);
+    --solid-accent-text: light-dark(oklch(from var(--solid-accent) min(l,.495) c h), oklch(from var(--solid-accent) max(l,.78) c h));
+    --solid-surface: color-mix(in srgb,var(--solid-accent) 3%,light-dark(#fcfdff,#171a20));
+    --solid-chrome: color-mix(in srgb,var(--solid-accent) 5%,light-dark(#f3f5f8,#23272d));
+    --solid-pane: color-mix(in srgb,var(--solid-accent) 2%,light-dark(#fff,#22252d));
+    --solid-text: light-dark(#202934,#eff4fc);
+    --solid-muted: light-dark(#526173,#b2c0d0);
+    --solid-divider: color-mix(in srgb,var(--solid-text) 16%,var(--solid-surface));
+    --solid-close-surface: var(--solid-chrome);
+    --solid-selected: color-mix(in srgb,var(--solid-accent) 15%,transparent);
+    --solid-error: light-dark(#b22338,#ff8997);
+    --solid-warning: light-dark(#855103,#ffcb71);
+    --solid-success: light-dark(#126b43,#65dfb0);
+    --solid-focus: var(--solid-accent-text);
+    --solid-control-surface: color-mix(in srgb,var(--solid-accent) 4%,light-dark(#f4f6fb,#10141b));
+    --solid-control-focus-surface: light-dark(#fff,#181d24);
+    --solid-control-text: var(--solid-text);
+    --solid-control-hint: var(--solid-muted);
+    --solid-border: color-mix(in srgb,var(--solid-text) 29%,var(--solid-surface));
+    --solid-space: 1.25rem;
+    --solid-radius: .5rem;
+    --solid-stroke: 1px;
+    --solid-target: 2.25rem;
+    --solid-gap: calc(var(--solid-space)*.66);
+    --solid-inset: var(--solid-space);
+    --solid-sticky-top: 0px;
+    --solid-elevation: 0 1px 3px #001c4410, 0 1px 1px #001c440b;
+    --solid-popup-elevation: 0 14px 42px #041e422b, 0 2px 6px #04172d15;
+    --solid-frost: color-mix(in srgb,var(--solid-chrome) 90%,transparent);
+    --solid-blur: blur(25px) saturate(155%) brightness(1.04) contrast(1.04);
+    --solid-veil: blur(3px) saturate(.62);
+    --solid-well: inset 0 1px 3px #00163213, inset 0 0 0 1px #17202f04;
+    --solid-glaze: radial-gradient(ellipse 7rem 3.75rem at var(--solid-x,50%) var(--solid-y,0%),#ffffff32,transparent),linear-gradient(#ffffff0e,#00000008);
+    --solid-ease: linear(0, .144 10%, .383 20%, .593 30%, .745 40%, .844 50%, .911 60%, .95 70%, .975 80%, .992 90%, 1);
+    --solid-ease-exit: var(--solid-ease);
+    --solid-duration: 240ms;
+    --solid-duration-exit: 170ms;
+    --solid-fade: 130ms;
+    --solid-press: .985;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    .solid-theme { color-scheme: dark; }
+  }
+  .solid-theme.ds-lightmode,
+  :where(.ds-lightmode) .solid-theme {
+    color-scheme: light;
+  }
+  .solid-theme.ds-darkmode,
+  :where(.ds-darkmode) .solid-theme {
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .solid-theme {
+      --solid-duration: 0s;
+    --solid-duration-exit: 0s;
+    --solid-fade: 0s;
+      --solid-press: 1;
+    }
+  }
+  /* Explicit preference overrides: density, reduced motion and high contrast. */
+  .solid-theme.solid-density-compact,
+  :where(.solid-density-compact) .solid-theme {
+    --solid-space: .92rem;
+    --solid-target: 2rem;
+  }
+  .solid-theme.solid-reduce-motion,
+  :where(.solid-reduce-motion) .solid-theme {
+    --solid-duration: 0s;
+    --solid-duration-exit: 0s;
+    --solid-fade: 0s;
+    --solid-press: 1;
+  }
+  .solid-theme.solid-high-contrast,
+  :where(.solid-high-contrast) .solid-theme {
+    --solid-muted: var(--solid-text);
+    --solid-divider: var(--solid-text);
+    --solid-border: var(--solid-text);
+  }
+}
+
+@layer base {
+  .solid-theme {
+    font-family: var(--solid-font);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--solid-text);
+    background: var(--solid-surface);
+  }
+  /* The DS colours links per state; keep every state in the accent text colour. */
+  :where(.solid-theme) a,
+  :where(.solid-theme) a:is(:link, :visited, :hover, :active) { color: var(--solid-accent-text); }
+  :where(.solid-theme) :focus-visible {
+    outline: 2px solid var(--solid-focus);
+    outline-offset: 2px;
+  }
+  /* New views slide up into place. */
+  @keyframes solid-enter {
+    from { opacity: 0; translate: 0 1rem; }
+  }
+}
+
+@layer utility {
+  .solid-theme [hidden] { display: none !important; }
+  /* Text for assistive technology only. */
+  .solid-sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@layer theme {
+  @media (pointer:coarse) { .solid-theme.solid-theme { --solid-target: 2.75rem } }
+  .solid-theme.solid-high-contrast, :where(.solid-high-contrast) .solid-theme {
+    --solid-frost:var(--solid-surface); --solid-veil:none; --solid-blur:none; --solid-glaze:none;
+  }
+  @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+    .solid-theme { --solid-frost:var(--solid-surface); --solid-veil:none; --solid-blur:none; --solid-glaze:none; }
+  }
+}
+@layer base {
+  .solid-theme, .solid-theme * { scrollbar-width:thin; scrollbar-color:color-mix(in srgb,var(--solid-muted) 50%,transparent) transparent }
+  .solid-theme .ds-icon-feather { stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; fill:color-mix(in srgb,currentColor 8%,transparent) }
+  .solid-theme :where(button, input, select, textarea) { font-family:inherit }
+  .solid-theme :where(a,button,input,summary,select,textarea,[tabindex]):focus-visible { outline:2px solid var(--solid-focus);outline-offset:2px }
+}
+@layer utility {
+  .solid-reduce-motion *, .solid-reduce-motion *::before, .solid-reduce-motion *::after {animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  @media(prefers-reduced-motion:reduce){
+    .solid-theme *, .solid-theme *::before, .solid-theme *::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  }
+}
+@layer theme {
+  .solid-theme {
+    --solid-icon-accent:var(--solid-accent-text);
+    --solid-icon-success:var(--solid-success);
+    --solid-icon-warning:var(--solid-warning);
+    --solid-icon-error:var(--solid-error);
+  }
+  .solid-theme :is(.solid-button-primary,[aria-current=page],.solid-embed-frame) {
+    --solid-icon-accent:currentColor;
+    --solid-icon-success:currentColor;
+    --solid-icon-warning:currentColor;
+    --solid-icon-error:currentColor;
+  }
+}

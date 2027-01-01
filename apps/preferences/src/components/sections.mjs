@@ -234,7 +234,9 @@ export const sections = {
       if (id === 'appearance') {
         const mode = themeNames[this.data.theme] || 'browser default';
         const accent = this.data.accent || 'blue';
-        return mode + ' · ' + accent;
+        const style = this.data.designLanguage || 'metro';
+        const title = style[0].toUpperCase() + style.slice(1);
+        return title + ' · ' + mode + ' · ' + accent;
       }
       if (id === 'language') {
         return this.data.language || 'en';
@@ -263,6 +265,9 @@ export const sections = {
     async swb_focusSelectedSection(previousFocus) {
       // Let the containing dialog reveal the iframe before moving focus.
       await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (!previousFocus && this.data.swb_conflicts.length) {
+        return this.actions.swb_focusReview();
+      }
       const doc = this.container.ownerDocument;
       if (previousFocus && doc.activeElement !== previousFocus &&
           doc.activeElement !== doc.body) {
@@ -401,12 +406,16 @@ export const sections = {
       this.data.swb_workspaceVisibility = {
         hidden: workspaceSection && this.runtime.directory ? null : ''
       };
+      const unavailable = workspaceSection && !this.runtime.directory;
       this.data.swb_openWorkbench = {
-        hidden: workspaceSection && !this.runtime.directory ? null : ''
+        hidden: unavailable && !this.runtime.callerWorkspace ? null : ''
+      };
+      this.data.swb_retryWorkspace = {
+        hidden: unavailable && this.runtime.callerWorkspace ? null : ''
       };
       const scopes = {
         providers: 'These settings apply across your workspaces under the selected WebID.',
-        appearance: 'Theme and highlight colour apply across all apps and workspaces.',
+        appearance: 'Interface style, theme and highlight colour apply across all apps and workspaces.',
         workspaces: 'Each workspace has its own home screen, storage pods and default collections.',
         storage: 'These settings apply to apps the next time they open in this workspace.',
         advanced: 'System information and workspace recovery.',

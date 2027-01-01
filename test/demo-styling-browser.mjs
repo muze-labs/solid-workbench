@@ -269,23 +269,33 @@ try {
   assert.ok(Math.abs(await evaluate(
     'document.querySelector(".swb-people-toolbar").getBoundingClientRect().top'
   ) - searchPosition.top) < 1, 'The command bar stays in place within fractional rounding');
-  await click('[data-simply-command=solidPeopleIndex]');
-  await wait('document.activeElement.matches(".solid-people-jump")');
-  await wait('!muzeSolidPeopleApp.runtime.solidPeopleLetterTransition');
-  await click('.swb-people-list .solid-people-jump[aria-label="Jump to V"]');
-  await wait('document.activeElement.matches(".swb-letter") && document.activeElement.textContent.trim() === "V"');
-  await wait('!muzeSolidPeopleApp.runtime.solidPeopleLetterTransition');
-  const letterPosition = await evaluate(`(() => {
-    const item = document.activeElement.getBoundingClientRect();
-    const top = document.querySelector('.swb-suite-header').getBoundingClientRect().bottom;
-    const bottom = document.querySelector('.solid-pane-end').getBoundingClientRect().top;
-    return { top, bottom, letterTop: item.top, letterBottom: item.bottom };
+  const beforeJump = await evaluate(
+    'document.querySelector(".solid-people-page-scroll").scrollTop'
+  );
+  await evaluate('document.querySelector(".swb-people-list .solid-zoom-open").focus()');
+  await key('Enter', 'Enter', 13, '\r');
+  await wait('document.activeElement.matches(".solid-zoom-choice[aria-current]")');
+  await key('End', 'End', 35);
+  await wait('document.activeElement.textContent.trim() === "Z"');
+  await key('ArrowLeft', 'ArrowLeft', 37);
+  await wait('document.activeElement.textContent.trim() === "W"');
+  await key('ArrowLeft', 'ArrowLeft', 37);
+  await key('Enter', 'Enter', 13, '\r');
+  await wait('document.activeElement.matches(".solid-zoom-open") && document.activeElement.textContent.trim() === "V"');
+  await wait('document.querySelector(".swb-people-list .solid-zoom-panel").hidden && !document.querySelector(".swb-people-list .solid-zoom-back").disabled');
+  const position = await evaluate(`(() => {
+    const bar = document.activeElement.closest('.solid-zoom-bar');
+    const group = document.querySelector('.swb-people-list [data-zoom-key=V]');
+    return group.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
   })()`);
-  assert.ok(letterPosition.letterTop > letterPosition.top &&
-    letterPosition.letterBottom < letterPosition.bottom &&
-    Math.abs(letterPosition.letterTop + letterPosition.letterBottom -
-      letterPosition.top - letterPosition.bottom) < 80,
-  'The V heading lands near the center of the unobscured list: ' + JSON.stringify(letterPosition));
+  assert.ok(Math.abs(position) < 3, 'V starts below the sticky bar: ' + position);
+  await key('Tab', 'Tab', 9);
+  await wait('document.activeElement.matches(".solid-zoom-back")');
+  await key('Enter', 'Enter', 13, '\r');
+  await wait('document.activeElement.matches(".solid-zoom-open")');
+  assert.ok(Math.abs(await evaluate(
+    'document.querySelector(".solid-people-page-scroll").scrollTop'
+  ) - beforeJump) < 2, 'Back restores the previous position');
   await evaluate(
     'solidPeople.ui.data.peopleModel.state.data = muzeSolidContactsTestRows'
   );
@@ -307,39 +317,23 @@ try {
   await evaluate("solidPeople.host.notify('Background operation finished.')");
   assert.equal(await evaluate("document.querySelector('.swb-toast-text').textContent"), 'Address book access denied.');
   await capture('contacts-error-toast-phone');
-  await evaluate("document.querySelector('.swb-people-list .swb-letter').focus()");
+  await evaluate("document.querySelector('.swb-people-list .solid-zoom-open').focus()");
   await evaluate("document.querySelector('.swb-toast-dismiss').focus()");
   await key('Enter', 'Enter', 13, '\r');
-  await wait("document.querySelector('.solid-toast').hidden && document.activeElement.matches('.swb-letter')");
+  await wait("document.querySelector('.solid-toast').hidden && document.activeElement.matches('.solid-zoom-open')");
 
-  for (const [selector, direction] of [
-    ['.swb-people-list .swb-letter', 'index'],
-    ['.swb-people-list .solid-people-jump:not(:disabled)', 'list']
-  ]) {
-    const transition = await evaluate(`(async () => {
-      document.querySelector('${selector}').click();
-      const moving = muzeSolidPeopleApp.runtime.solidPeopleLetterTransition;
-      await moving.ready;
-      const root = document.documentElement;
-      const name = type => getComputedStyle(root,
-        '::view-transition-' + type + '(solid-letter-list)').animationName;
-      const result = [root.dataset.solidLetters, name('old'), name('new')];
-      await moving.finished;
-      return result;
-    })()`);
-    const back = 'solid-letters-back', front = 'solid-letters-front';
-    assert.deepEqual(transition, direction === 'index'
-      ? ['index', back, front] : ['list', front, back]);
-    assert.equal(await evaluate('document.activeElement.textContent.trim()'), 'D');
-  }
+  await key('Enter', 'Enter', 13, '\r');
+  await wait('document.activeElement.matches(".solid-zoom-choice[aria-current]")');
+  await key('Escape', 'Escape', 27);
+  await wait('document.activeElement.matches(".solid-zoom-open")');
+  await wait('document.activeElement.ariaExpanded === "false"');
   await page.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
   });
-  await click('.swb-people-list .swb-letter');
-  await wait("document.activeElement.matches('.solid-people-jump')");
-  assert.equal(await evaluate('Boolean(muzeSolidPeopleApp.runtime.solidPeopleLetterTransition)'), false);
-  await click('.swb-people-list .solid-people-jump:not(:disabled)');
-  await wait("document.activeElement.matches('.swb-letter')");
+  await click('.swb-people-list .solid-zoom-open');
+  await wait("document.activeElement.matches('.solid-zoom-choice')");
+  await click('.swb-people-list .solid-zoom-choice:not(:disabled)');
+  await wait("document.activeElement.matches('.solid-zoom-open')");
   await page.send('Emulation.setEmulatedMedia', { features: [] });
 
   await click('[aria-controls=solid-people-search]');
@@ -417,11 +411,9 @@ try {
   await click('[data-simply-command=cancelProfile]');
   await wait('!document.querySelector(".swb-profile-form").checkVisibility()');
   await click('[data-simply-command=solidPeopleIndex]');
-  await wait('document.activeElement.matches(".solid-people-jump")');
-  await wait('!muzeSolidPeopleApp.runtime.solidPeopleLetterTransition');
-  await click('.swb-people-list .solid-people-jump:not(:disabled)');
-  await wait('document.activeElement.matches(".swb-letter")');
-  await wait('!muzeSolidPeopleApp.runtime.solidPeopleLetterTransition');
+  await wait('document.activeElement.matches(".solid-zoom-choice")');
+  await click('.swb-people-list .solid-zoom-choice:not(:disabled)');
+  await wait('document.activeElement.matches(".solid-zoom-open")');
   await click('.swb-contact-select');
   await wait('document.activeElement.matches(".swb-contact-details")');
   await click('[aria-controls=solid-people-search]');
@@ -601,7 +593,7 @@ try {
   assert.deepEqual(await evaluate(`Array.from(
     document.querySelectorAll('[aria-label="Folder actions"] .solid-command'),
     command => command.textContent.trim()
-  )`), ['Up', 'New folder', 'Upload', 'Search']);
+  )`), ['Up', 'New folder', 'Upload', 'Trash', 'Search', 'Sort']);
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: 320,
     height: 480,

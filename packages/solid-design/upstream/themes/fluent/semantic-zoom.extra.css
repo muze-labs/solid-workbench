@@ -1,0 +1,4 @@
+@layer component {
+  .solid-semantic-zoom,.solid-zoom-panel {border-radius:.5rem}
+  .solid-semantic-zoom .solid-zoom-open,.solid-zoom-grid .solid-zoom-choice {box-shadow:none;border-radius:var(--solid-radius)}
+}

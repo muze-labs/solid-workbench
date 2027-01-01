@@ -84,9 +84,14 @@ export const launcherBackground = {
           );
           const previous = structuredClone(this.runtime.persistence.snapshot);
           const next = structuredClone(previous);
-          next.directory.entries.find(
+          const target = next.directory.entries.find(
             (item) => item.id === entry.id
-          ).background = uploaded;
+          );
+          // Selecting another photo while uploading supersedes this one.
+          if (target?.background !== entry.background) {
+            continue;
+          }
+          target.background = uploaded;
           try {
             await this.runtime.persistence.stage(next);
           }

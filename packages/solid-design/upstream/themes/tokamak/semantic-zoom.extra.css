@@ -1,0 +1,17 @@
+@layer component {
+  .solid-semantic-zoom {box-shadow:0 1px 3px #162b450c;border-radius:.9rem}
+  .solid-zoom-bar {background:var(--solid-chrome)}
+  .solid-semantic-zoom .solid-zoom-open {
+    font-weight:600;box-shadow:var(--solid-elevation);color:var(--solid-accent-text);
+    border-color:var(--solid-divider);background:var(--solid-glaze),var(--zoom-paper);
+  }
+  .solid-zoom-panel {
+    background:var(--solid-frost);backdrop-filter:var(--solid-blur);border-radius:.7rem;
+    box-shadow:0 5px 19px #071c3b25,0 1px 3px #071c3b1a;
+  }
+  .solid-zoom-grid .solid-zoom-choice {
+    color:var(--solid-accent-text);background:var(--zoom-paper);border-color:var(--solid-divider);
+  }
+  .solid-zoom-grid .solid-zoom-choice:disabled {background:transparent;border-color:transparent}
+  .solid-semantic-zoom .solid-zoom-choice[aria-current] {background:var(--solid-accent);color:var(--solid-on-accent)}
+}

@@ -1,0 +1,7 @@
+@layer component {
+  .solid-group-title {text-transform:none;letter-spacing:0;font-size:.875rem;color:var(--solid-text)}
+  .solid-row {font-size:.925rem}
+  .solid-row[aria-current=true] {box-shadow:inset 3px 0 var(--solid-accent-text)}
+  .solid-row[aria-current=true]:dir(rtl) {box-shadow:inset -3px 0 var(--solid-accent-text)}
+  .solid-row > .solid-row-picture {inline-size:2.5rem;block-size:2.5rem;font-size:1rem}
+}

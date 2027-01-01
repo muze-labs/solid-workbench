@@ -1,0 +1,88 @@
+/*! MIT License
+
+Copyright (c) 2026 Muze.nl
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ */
+@layer solid-design {
+@layer page {
+  .prefs-layout {--solid-inset:clamp(.85rem,2vw,1.35rem)}
+  .prefs-layout > .prefs-master {background:var(--solid-surface)}
+  .prefs-detail-body {gap:1.55rem;padding-block-start:.9rem;margin-inline:auto}
+  .prefs-detail-body > :empty {display:none}
+  .prefs-detail-head {gap:.5rem}
+  .prefs-detail-head .solid-section-title {font-size:1.65rem;letter-spacing:-.04em}
+  .prefs-detail-body > .solid-form-group {
+    position:relative;gap:.75rem;margin:0;border:0;box-shadow:none;padding:1rem;
+    background:transparent;isolation:isolate;
+  }
+  .prefs-detail-body > .solid-form-group::before {
+    content:"";position:absolute;inset:0;background:var(--solid-pane);
+    border-radius:var(--solid-radius);z-index:-1;
+  }
+  .prefs-detail-body > .solid-form-group > .solid-form-title {
+    float:none;margin:0 0 .45rem;line-height:1.1rem;letter-spacing:.025em;font-size:.81rem;
+  }
+  .prefs-detail-body > .solid-form-group > .solid-field:has(> select) {
+    display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  }
+  .prefs-detail-body > .solid-form-group > .solid-field > select {width:auto;max-width:100%;margin:0;color:var(--solid-accent-text)}
+  .prefs-detail-body .solid-label {font-size:1rem}
+  .prefs-theme-choices {grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+  .prefs-theme-card {padding:.25rem;text-align:center;background:transparent;border-color:transparent;font-size:.9rem}
+  .prefs-theme-card:has(input:checked) {background:transparent}
+  .prefs-theme-card .prefs-theme-swatch {border-radius:.7rem;block-size:3.75rem}
+  .prefs-theme-name {font-size:.875rem;overflow-wrap:anywhere}
+  .prefs-pivot > .solid-pivot-headers {margin-block:.35rem .65rem}
+  .prefs-pivot > .solid-pivot-headers > .solid-pivot-header {font-size:.9rem;padding-inline:.5rem;min-block-size:2.18rem}
+  .prefs-pivot .solid-row {font-size:1rem}
+  .prefs-pivot [data-prefs-list=system] > li > .solid-row,.prefs-back-bar a {text-transform:capitalize}
+  .prefs-pivot .solid-row-note {text-transform:none}
+  .prefs-accent-preview {border:0;border-radius:.9rem;background:var(--solid-surface);padding:.6rem}
+  .prefs-accent-chip {border-radius:.7rem}
+  .prefs-theme-card .prefs-theme-swatch::before,.prefs-theme-card .prefs-theme-swatch::after {border-radius:.25rem}
+  .prefs-detail-body .solid-colours {max-inline-size:none}
+  .prefs-layout > .prefs-master > .solid-pane-end > .solid-command-bar {padding-inline:1rem}
+  @container solid-list-detail (width < 40rem) {
+    .prefs-layout > .prefs-master > .solid-pane-end > .solid-command-bar {
+      margin:.4rem .8rem max(.7rem,env(safe-area-inset-bottom));border-radius:1.6rem;
+      background:var(--solid-frost);box-shadow:0 3px 14px #00000012,0 0 0 1px var(--solid-divider);
+    }
+  }
+  .prefs-pivot .solid-row-icon {
+    box-sizing:border-box;inline-size:1.9rem;block-size:1.9rem;padding:.27rem;
+    border-radius:.47rem;color:white;background:var(--prefs-icon,#4b62b2)
+  }
+  .prefs-pivot a[href="#appearance"] {--prefs-icon:#0b6dce}
+  .prefs-pivot a[href="#accessibility"] {--prefs-icon:#5361c6}
+  .prefs-pivot a[href="#workspaces"] {--prefs-icon:#af4b20}
+  .prefs-pivot a[href="#language"] {--prefs-icon:#007a72}
+  .prefs-pivot a[href="#apps-default"] {--prefs-icon:#8c43c1}
+  .prefs-pivot a[href="#storage"] {--prefs-icon:#586d81}
+  .prefs-pivot a[href="#about"] {--prefs-icon:#626271}
+  .prefs-pivot .solid-row .solid-row-note {font-size:.845rem;line-height:1.35}
+  .prefs-master .solid-command-bar {background:var(--pearl-bar);box-shadow:none}
+  @container solid-list-detail (min-width:40rem) {
+    .prefs-layout > .prefs-master {flex-basis:clamp(18.5rem,32%,24rem)}
+    .prefs-pivot .solid-row[aria-current=true] {background:var(--solid-selected)}
+  }
+  @media(forced-colors:active) {.prefs-pivot .solid-row-icon {color:ButtonText}}
+}
+
+}

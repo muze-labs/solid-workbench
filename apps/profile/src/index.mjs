@@ -79,7 +79,6 @@ const definition = {
 };
 const ui = simply.app(prepareDefinition(definition));
 exposeDefinition(ui, { ...profileSources, ...sources });
-simply.installEvents(ui);
 host.inspectApp = ui;
 // The account corner asks this: showing your own profile, its name opens
 // Account rather than a second copy of the same profile.

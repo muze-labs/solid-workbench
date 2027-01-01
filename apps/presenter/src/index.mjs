@@ -150,6 +150,5 @@ ui.definition.modules = {
     ]
   }
 };
-simply.installEvents(ui);
 await ui.actions.muzeSolidPresenterInitialize();
 globalThis.muzeSolidPresenterApp = ui;

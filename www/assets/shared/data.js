@@ -656,15 +656,6 @@ function markDefinitionMaps(definition) {
   if (definition.api) {
     simply.mergeable(definition.api);
   }
-  const events = definition.events;
-  if (events) {
-    simply.mergeable(events);
-    for (const descriptor of Object.values(events)) {
-      if (descriptor) {
-        simply.mergeable(descriptor);
-      }
-    }
-  }
   for (const component of Object.values(definition.components || {})) {
     if (component) {
       markDefinitionMaps(component);
@@ -673,32 +664,14 @@ function markDefinitionMaps(definition) {
 }
 
 function destroyWorkbenchApp() {
-  const errors = [];
-  try {
-    this.eventBindings?.destroy();
-  }
-  catch (error) {
-    errors.push(error);
-  }
-  try {
-    if (Object.hasOwn(this.actions || {}, 'cleanup')) {
-      this.actions.cleanup();
-    }
-  }
-  catch (error) {
-    errors.push(error);
-  }
-  if (errors.length === 1) {
-    throw errors[0];
-  }
-  if (errors.length > 1) {
-    throw new AggregateError(errors, 'solid-app-data: App cleanup failed');
+  if (Object.hasOwn(this.actions || {}, 'cleanup')) {
+    this.actions.cleanup();
   }
 }
 
 function prepareDefinition(definition) {
   markDefinitionMaps(definition);
-  return { destroy: destroyWorkbenchApp, ...definition };
+  return { autoStartEvents: false, destroy: destroyWorkbenchApp, ...definition };
 }
 
 // SimplyFlow owns composition, bindings and runtime feature definitions.
@@ -15985,6 +15958,75 @@ function writeFragmentRoute(
 
 globalThis.jaqt = jaqt$1;
 
+// Reading a whole file and writing it at another address, shared by the
+// resource lifecycle (Presenter, Notebook) and the Files trash.
+
+async function digest(bytes) {
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(hash)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+}
+// Reads a whole file with its strong ETag; null when it does not exist.
+async function readFile(client, url) {
+  const response = await client.get(url, {
+    redirect: 'error',
+    headers: { Accept: '*/*' }
+  });
+  if (response.status === 404) {
+    return null;
+  }
+  requireOk(response);
+  const etag = response.headers.get('ETag');
+  if (!strongETag(etag)) {
+    throw new Error(
+      'resource-lifecycle: This server supplies no strong file validator. No content was removed.'
+    );
+  }
+  const type =
+    response.headers.get('Content-Type') || 'application/octet-stream';
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  return { bytes, etag, type, digest: await digest(bytes) };
+}
+// The bytes to write when a file read from operation.source is stored at
+// operation.target. Turtle is re-based so its addresses keep their meaning;
+// other RDF formats that may hold relative addresses are refused.
+function copyBytes(content, operation) {
+  const type = content.type.split(';')[0].trim().toLowerCase();
+  if (type === 'text/turtle') {
+    const graph = new StateGraph(
+      new TextDecoder('utf-8', { fatal: true }).decode(content.bytes),
+      operation.source
+    );
+    graph.base = operation.target;
+    return new TextEncoder().encode(graph.write());
+  }
+  if (
+    [
+      'text/n3',
+      'application/trig',
+      'application/n-quads',
+      'application/rdf+xml',
+      'application/ld+json'
+    ].includes(type)
+  ) {
+    throw new Error(
+      'resource-lifecycle: This RDF format cannot be relocated safely here. The source is retained.'
+    );
+  }
+  return content.bytes;
+}
+
+// A local comparison aid, never a validator for a Pod write. Renamed
+// blank nodes can require review. For two available graphs use sameGraph.
+function graphDigest(graph) {
+  const statements = graph.quads.map(({ subject, predicate, object }) =>
+    [subject, predicate, object].map(termText).join(' ')
+  );
+  const text = [...new Set(statements)].sort().join('\n');
+  return digest(new TextEncoder().encode(text));
+}
+
 class WorkspaceBroker {
   constructor({
     snapshot = { version: 2, apps: [], launcher: {} },
@@ -17442,65 +17484,6 @@ class AppState {
   }
 }
 
-// Reading a whole file and writing it at another address, shared by the
-// resource lifecycle (Presenter, Notebook) and the Files trash.
-
-async function digest(bytes) {
-  const hash = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(hash)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
-// Reads a whole file with its strong ETag; null when it does not exist.
-async function readFile(client, url) {
-  const response = await client.get(url, {
-    redirect: 'error',
-    headers: { Accept: '*/*' }
-  });
-  if (response.status === 404) {
-    return null;
-  }
-  requireOk(response);
-  const etag = response.headers.get('ETag');
-  if (!strongETag(etag)) {
-    throw new Error(
-      'resource-lifecycle: This server supplies no strong file validator. No content was removed.'
-    );
-  }
-  const type =
-    response.headers.get('Content-Type') || 'application/octet-stream';
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  return { bytes, etag, type, digest: await digest(bytes) };
-}
-// The bytes to write when a file read from operation.source is stored at
-// operation.target. Turtle is re-based so its addresses keep their meaning;
-// other RDF formats that may hold relative addresses are refused.
-function copyBytes(content, operation) {
-  const type = content.type.split(';')[0].trim().toLowerCase();
-  if (type === 'text/turtle') {
-    const graph = new StateGraph(
-      new TextDecoder('utf-8', { fatal: true }).decode(content.bytes),
-      operation.source
-    );
-    graph.base = operation.target;
-    return new TextEncoder().encode(graph.write());
-  }
-  if (
-    [
-      'text/n3',
-      'application/trig',
-      'application/n-quads',
-      'application/rdf+xml',
-      'application/ld+json'
-    ].includes(type)
-  ) {
-    throw new Error(
-      'resource-lifecycle: This RDF format cannot be relocated safely here. The source is retained.'
-    );
-  }
-  return content.bytes;
-}
-
 const editPreferenceSectionCapability =
   'https://vocab.muze.nl/capabilities/edit-preference-section';
 
@@ -17584,5 +17567,5 @@ function textDraft(value) {
   return { version: 1, access: 'host-draft', id: value.id, text: value.text };
 }
 
-export { selectRecipientCapability as $, resource as A, solid as B, collection as C, createSolidMetroClient as D, requireOk as E, sameGraph as F, validateFragment as G, rdf as H, writeFragment as I, documentUrl as J, parentContainer as K, LocalAccountIndex as L, ManagedApp as M, loadContainerMetadata as N, metadataState as O, PortConnection as P, xsd as Q, graph as R, StateGraph as S, strongETag as T, readFile as U, copyBytes as V, WorkspaceBroker as W, digest as X, copyDocument as Y, saveLinkMetadata as Z, selectionUrl as _, apps as a, browseCapability as a0, stateRoot as a1, rdfError as a2, stateScope as a3, readFragment as a4, cobalt as a5, SolidAdapter as a6, reportedWriteAccess as a7, unmarkResourceDeleted as a8, storageRoot as a9, handleRedirect as aA, markResourceDeleted as aa, linkTargets as ab, linkState as ac, readFragmentRoute as ad, readRecipient as ae, browseRequest as af, AppState as ag, viewResourceCapability as ah, EmbeddedView as ai, editPreferenceSectionCapability as aj, readLaunchContext as ak, validateAppState as al, ownedQuads as am, workspaceSettingKeys as an, describeRecipient as ao, acceptsN3Patch as ap, recipientId as aq, preferenceSections as ar, textDraft as as, editTextCapability as at, createTextCapability as au, viewTextCapability as av, termText as aw, profileSubject as ax, viewPresentation as ay, viewAppearance as az, literal as b, loadDocument as c, saveDocument as d, parseLaunchUrl as e, launchUrl as f, prepareDefinition as g, httpUrl as h, idOf as i, logoutAccount as j, authorizeProvider as k, local as l, many as m, named as n, oldm$1 as o, prefixes as p, accountAddress as q, connectSession as r, sameTerm as s, capabilityError as t, editPreferencesCapability as u, valueAt as v, writeFragmentRoute as w, editProfileCapability as x, exposeDefinition as y, workspace as z };
+export { selectionUrl as $, workspace as A, resource as B, solid as C, collection as D, createSolidMetroClient as E, requireOk as F, sameGraph as G, validateFragment as H, rdf as I, writeFragment as J, documentUrl as K, LocalAccountIndex as L, ManagedApp as M, parentContainer as N, loadContainerMetadata as O, PortConnection as P, metadataState as Q, xsd as R, StateGraph as S, graph as T, strongETag as U, readFile as V, WorkspaceBroker as W, copyBytes as X, digest as Y, copyDocument as Z, saveLinkMetadata as _, apps as a, selectRecipientCapability as a0, browseCapability as a1, stateRoot as a2, rdfError as a3, stateScope as a4, readFragment as a5, cobalt as a6, SolidAdapter as a7, reportedWriteAccess as a8, unmarkResourceDeleted as a9, viewAppearance as aA, handleRedirect as aB, storageRoot as aa, markResourceDeleted as ab, linkTargets as ac, linkState as ad, readFragmentRoute as ae, readRecipient as af, browseRequest as ag, AppState as ah, viewResourceCapability as ai, EmbeddedView as aj, editPreferenceSectionCapability as ak, readLaunchContext as al, validateAppState as am, ownedQuads as an, workspaceSettingKeys as ao, describeRecipient as ap, acceptsN3Patch as aq, recipientId as ar, preferenceSections as as, textDraft as at, editTextCapability as au, createTextCapability as av, viewTextCapability as aw, termText as ax, profileSubject as ay, viewPresentation as az, literal as b, loadDocument as c, saveDocument as d, parseLaunchUrl as e, launchUrl as f, graphDigest as g, httpUrl as h, idOf as i, prepareDefinition as j, logoutAccount as k, local as l, many as m, named as n, oldm$1 as o, prefixes as p, authorizeProvider as q, accountAddress as r, sameTerm as s, connectSession as t, capabilityError as u, valueAt as v, writeFragmentRoute as w, editPreferencesCapability as x, editProfileCapability as y, exposeDefinition as z };
 //# sourceMappingURL=data.js.map

@@ -1,4 +1,6 @@
 import '@muze-labs/solid-app-data/oldm.mjs';
+import { designLanguages } from './design/languages.mjs';
+import { setDesignLanguage } from './design/design.mjs';
 import { workspaceSettingKeys } from '@muze-labs/solid-app-data/workspace-settings.mjs';
 import {
   idOf, prefixes, valueAt, loadDocument, saveDocument, httpUrl
@@ -41,6 +43,7 @@ const accentNames = new Set(accentPalette.map(([name]) => name));
 const hexColour = /^#[0-9a-f]{6}$/i;
 
 export const defaults = Object.freeze({
+  designLanguage: 'metro',
   theme: 'system',
   accent: 'blue',
   noteBodyProvider: null,
@@ -140,6 +143,9 @@ export function validatePreferences(settings) {
   }
   if (!['tab', 'window'].includes(settings.launchTarget)) {
     throw new Error('solid-preferences: Choose new tabs or new windows.');
+  }
+  if (!Object.hasOwn(designLanguages, settings.designLanguage ?? 'metro')) {
+    throw new Error('solid-preferences: Choose a supported interface style.');
   }
   if (!['system', 'light', 'dark'].includes(settings.theme)) {
     throw new Error('solid-preferences: Choose a supported theme.');
@@ -261,6 +267,19 @@ export async function savePreferences(session, document, settings, workspace) {
   };
 }
 export function applyPreferences(settings, root = document.documentElement) {
+  const doc = root.ownerDocument;
+  if (doc?.querySelector?.('link[data-solid-sheet]')) {
+    // The initial Metro links are already active. Later switches keep the
+    // old sheets enabled until the entire requested design is available.
+    const language = settings.designLanguage || defaults.designLanguage;
+    const initial = !root.dataset.solidDesign;
+    root.dataset.solidDesign ??= 'metro';
+    if (!initial || language !== 'metro') {
+      Promise.resolve(setDesignLanguage(language, doc)).catch((error) => {
+        console.warn('solid-preferences: Interface style unavailable.', error);
+      });
+    }
+  }
   root.lang = settings.language;
   root.style.fontSize = settings.textScale + '%';
   root.dataset.density = settings.density;

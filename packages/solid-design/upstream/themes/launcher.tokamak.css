@@ -1,0 +1,22 @@
+@layer page {
+  .launcher-page.launcher-image,.launcher-image .launcher-preview-cell {
+    background:linear-gradient(100deg,#15295880,#37276533),url(images/backgrounds/bg6.jpg) center/cover
+  }
+  .launcher-image>.solid-app-scroll>.solid-app-header {
+    background:#0b153447;backdrop-filter:var(--solid-blur);box-shadow:0 1px #ffffff42
+  }
+  .launcher-image>.solid-app-corner:has(.solid-corner-marker){background:#111c3c6b}
+  .launcher {padding-block:1.35rem}
+  .launcher-screen {padding:.72rem;border-radius:1.25rem;background:var(--solid-control-surface);align-self:flex-start}
+  .launcher-image .launcher-screen {background:#0e1c4138;border:1px solid #ffffff50;backdrop-filter:blur(19px) saturate(135%);box-shadow:0 4px 15px #10112c28}
+  .launcher-widget,.launcher-shortcut,.launcher-preview-cell {border-radius:.9rem;overflow:hidden}
+  .launcher-widget,.launcher-shortcut-tile,.launcher-shortcut-picture {box-shadow:var(--solid-elevation);position:relative}
+  .launcher-widget:after,.launcher-shortcut-tile:after {
+    content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    box-shadow:inset 0 0 0 1px #ffffff42;background:linear-gradient(155deg,#ffffff22,transparent 58%,#01081713)
+  }
+  .launcher-shortcut {transition:background var(--solid-fade), scale var(--solid-duration) var(--solid-ease)}
+  .launcher-image .launcher-item .launcher-shortcut:not(.launcher-shortcut-tile):hover {background:#ffffff30}
+  .launcher-shortcut:not(.launcher-shortcut-tile)>.launcher-shortcut-icon>img:not(.launcher-shortcut-cover) {background:#fafbffed;border-radius:26%;padding:.32rem;box-sizing:content-box}
+  .launcher-shortcut-label {font-size:.77rem}
+}

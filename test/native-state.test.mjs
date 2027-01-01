@@ -516,7 +516,10 @@ test('a conflict during retired-snapshot cleanup retains local state and retries
   body = body.replace('original', 'updated externally');
   tag = '"fresh"';
   fail = false;
-  await state.bind(session, url, { forWrite: true });
+  await assert.rejects(state.bind(session, url, { forWrite: true }),
+    { code: 'workspace-conflict' });
+  await state.reviewConflict(session, url);
+  await state.resolveConflict(session, url, 'local');
   assert.equal(await state.save(session, url), true);
   assert.equal(puts[1].headers['If-Match'], '"fresh"');
   assert.match(body, /updated externally/);

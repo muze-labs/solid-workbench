@@ -1,0 +1,5 @@
+@layer theme {
+  .solid-accent-blue.solid-accent-blue, :where(.solid-accent-blue) .solid-theme {
+    --solid-accent:light-dark(#0063ce,#62b1ff);
+  }
+}

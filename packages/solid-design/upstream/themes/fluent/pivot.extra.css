@@ -1,0 +1,8 @@
+@layer component {
+  .solid-pivot-headers {background:transparent;gap:.45rem;padding-inline:0}
+  .solid-pivot-header,.solid-pivot-header:is(:link,:visited) {flex:0 0 auto;padding-inline:.6rem;font-size:.9rem}
+  .solid-pivot-headers .solid-pivot-header:is([aria-selected=true],[aria-pressed=true],[aria-current=page]),
+  .solid-pivot:not(:has(> .solid-pivot-panel:target, > .solid-pivot-panel :target)) .solid-pivot-header:first-child:not([aria-selected]) {
+    background:transparent;border-color:transparent;font-weight:600;box-shadow:inset 0 -3px var(--solid-accent-text)
+  }
+}

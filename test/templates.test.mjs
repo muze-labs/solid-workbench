@@ -182,3 +182,27 @@ test('authoring sources are optional, inert, versioned assets with re-export ide
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('installed shell composes toast and account without host app files', async () => {
+  const { composeTemplate } = await import('@muze-labs/solid-app-ui/build');
+  const shellFile = import.meta.resolve('@muze-labs/solid-app-ui/shell.html');
+  const shell = await composeTemplate(fileURLToPath(shellFile), {
+    appName: 'notebook'
+  });
+  assert.match(shell, /data-feature="solid-toast"/);
+  assert.match(shell, /muzeSolidUiContext/);
+  assert.doesNotMatch(shell.replace('{{content}}', ''), /\{\{/);
+  assert.doesNotMatch(shell, /swb_workspaceMenu|muzeSolidViewerPod/);
+});
+
+test('editable account templates retain the host menu and location', async () => {
+  const { templateText } = await import('../scripts/templates.mjs');
+  for (const [app, field] of [
+    ['launcher', 'swb_workspaceMenu'],
+    ['viewer', 'muzeSolidViewerPod']
+  ]) {
+    const file = new URL('../apps/' + app + '/src/account-view.html', import.meta.url);
+    const html = await templateText(fileURLToPath(file));
+    assert.ok(html.includes(field), app);
+  }
+});
