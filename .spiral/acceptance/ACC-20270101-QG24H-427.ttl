@@ -1,0 +1,14 @@
+@prefix sd: <https://muze.nl/ns/spiral-developer#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix project: <urn:muze-labs:solid-apps:spiral:> .
+
+project:ACC-20270101-QG24H-427 a sd:AcceptanceEvidence ;
+    dcterms:identifier "ACC-20270101-QG24H-427" ;
+    sd:repositoryPath ".spiral/acceptance/ACC-20270101-QG24H-427.md" ;
+    sd:status sd:Accepted ;
+    sd:accepts [ a sd:ArtifactReference ;
+        sd:artifact project:IMP-20261223-QG24H-425 ;
+        sd:gitCommit "ab0942de88fbc0d4b11c2b24d825d211d0ac823a" ],
+      [ a sd:ArtifactReference ;
+        sd:artifact project:EVD-20261223-QG24H-426 ;
+        sd:gitCommit "eb3d58123cb22bde68691b527f78899db60e9a50" ] .
