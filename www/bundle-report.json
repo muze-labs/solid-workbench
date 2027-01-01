@@ -432,7 +432,7 @@
     ]
   },
   "www/assets/shared/ui.js": {
-    "gzipBytes": 91987,
+    "gzipBytes": 92019,
     "imports": [
       "shared/data.js"
     ],
@@ -1283,7 +1283,7 @@
     ]
   },
   "www/assets/shared/ui.min.js": {
-    "gzipBytes": 60882,
+    "gzipBytes": 60860,
     "imports": [
       "shared/data.min.js"
     ],
