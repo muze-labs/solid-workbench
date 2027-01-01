@@ -3,7 +3,7 @@
   "node": "24.7.0",
   "apps": {
     "launcher": {
-      "gzipBytes": 182985,
+      "gzipBytes": 182963,
       "scripts": [
         "www/assets/launcher/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -14,7 +14,7 @@
       ]
     },
     "people": {
-      "gzipBytes": 228456,
+      "gzipBytes": 228434,
       "scripts": [
         "www/assets/people/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -27,7 +27,7 @@
       ]
     },
     "files": {
-      "gzipBytes": 174121,
+      "gzipBytes": 174099,
       "scripts": [
         "www/assets/files/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -37,7 +37,7 @@
       ]
     },
     "profile": {
-      "gzipBytes": 162626,
+      "gzipBytes": 162604,
       "scripts": [
         "www/assets/profile/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -48,7 +48,7 @@
       ]
     },
     "preferences": {
-      "gzipBytes": 162801,
+      "gzipBytes": 162779,
       "scripts": [
         "www/assets/preferences/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -59,7 +59,7 @@
       ]
     },
     "account": {
-      "gzipBytes": 151957,
+      "gzipBytes": 151935,
       "scripts": [
         "www/assets/account/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -69,7 +69,7 @@
       ]
     },
     "viewer": {
-      "gzipBytes": 166994,
+      "gzipBytes": 166972,
       "scripts": [
         "www/assets/viewer/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -81,7 +81,7 @@
       ]
     },
     "presenter": {
-      "gzipBytes": 191155,
+      "gzipBytes": 191133,
       "scripts": [
         "www/assets/presenter/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -97,7 +97,7 @@
       ]
     },
     "notebook": {
-      "gzipBytes": 191725,
+      "gzipBytes": 191703,
       "scripts": [
         "www/assets/notebook/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -114,7 +114,7 @@
       ]
     },
     "documents": {
-      "gzipBytes": 763024,
+      "gzipBytes": 763002,
       "scripts": [
         "www/assets/documents/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -134,7 +134,7 @@
       }
     },
     "hnpwa": {
-      "gzipBytes": 158260,
+      "gzipBytes": 158238,
       "scripts": [
         "www/assets/hnpwa/src/index.min.js",
         "www/assets/shared/ui.min.js",
@@ -146,7 +146,7 @@
   },
   "readableApps": {
     "launcher": {
-      "gzipBytes": 276761,
+      "gzipBytes": 276793,
       "scripts": [
         "www/assets/launcher/src/index.js",
         "www/assets/shared/ui.js",
@@ -157,7 +157,7 @@
       ]
     },
     "people": {
-      "gzipBytes": 369848,
+      "gzipBytes": 369880,
       "scripts": [
         "www/assets/people/src/index.js",
         "www/assets/shared/ui.js",
@@ -170,7 +170,7 @@
       ]
     },
     "files": {
-      "gzipBytes": 267248,
+      "gzipBytes": 267280,
       "scripts": [
         "www/assets/files/src/index.js",
         "www/assets/shared/ui.js",
@@ -180,7 +180,7 @@
       ]
     },
     "profile": {
-      "gzipBytes": 250038,
+      "gzipBytes": 250070,
       "scripts": [
         "www/assets/profile/src/index.js",
         "www/assets/shared/ui.js",
@@ -191,7 +191,7 @@
       ]
     },
     "preferences": {
-      "gzipBytes": 250862,
+      "gzipBytes": 250894,
       "scripts": [
         "www/assets/preferences/src/index.js",
         "www/assets/shared/ui.js",
@@ -202,7 +202,7 @@
       ]
     },
     "account": {
-      "gzipBytes": 236472,
+      "gzipBytes": 236504,
       "scripts": [
         "www/assets/account/src/index.js",
         "www/assets/shared/ui.js",
@@ -212,7 +212,7 @@
       ]
     },
     "viewer": {
-      "gzipBytes": 257687,
+      "gzipBytes": 257719,
       "scripts": [
         "www/assets/viewer/src/index.js",
         "www/assets/shared/ui.js",
@@ -224,7 +224,7 @@
       ]
     },
     "presenter": {
-      "gzipBytes": 289819,
+      "gzipBytes": 289851,
       "scripts": [
         "www/assets/presenter/src/index.js",
         "www/assets/shared/ui.js",
@@ -240,7 +240,7 @@
       ]
     },
     "notebook": {
-      "gzipBytes": 290643,
+      "gzipBytes": 290675,
       "scripts": [
         "www/assets/notebook/src/index.js",
         "www/assets/shared/ui.js",
@@ -257,7 +257,7 @@
       ]
     },
     "documents": {
-      "gzipBytes": 1067808,
+      "gzipBytes": 1067840,
       "scripts": [
         "www/assets/documents/src/index.js",
         "www/assets/shared/ui.js",
@@ -277,7 +277,7 @@
       }
     },
     "hnpwa": {
-      "gzipBytes": 244508,
+      "gzipBytes": 244540,
       "scripts": [
         "www/assets/hnpwa/src/index.js",
         "www/assets/shared/ui.js",

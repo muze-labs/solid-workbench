@@ -1,0 +1,32 @@
+@prefix sd: <https://muze.nl/ns/spiral-developer#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix project: <urn:muze-labs:solid-apps:spiral:> .
+
+project:IMP-20261223-QG24H-425 a sd:Implementation ;
+    dcterms:identifier "IMP-20261223-QG24H-425" ;
+    sd:repositoryPath ".spiral/implementations/IMP-20261223-QG24H-425.md" ;
+    sd:status sd:Active ;
+    sd:implementationLocation "apps/account/package.json",
+        "apps/documents/package.json",
+        "apps/files/package.json",
+        "apps/hnpwa/package.json",
+        "apps/launcher/package.json",
+        "apps/notebook/package.json",
+        "apps/people/package.json",
+        "apps/preferences/package.json",
+        "apps/presenter/package.json",
+        "apps/profile/package.json",
+        "apps/viewer/package.json",
+        "package-lock.json",
+        "packages/solid-app-data/package.json",
+        "packages/solid-app-ui/package.json",
+        "packages/solid-preferences/package.json",
+        "packages/solid-profile/package.json",
+        "www/assets/shared/ui.js",
+        "www/assets/shared/ui.js.map",
+        "www/assets/shared/ui.min.js",
+        "www/assets/shared/ui.min.js.map",
+        "www/bundle-report.json",
+        "www/size-report.json" ;
+    dcterms:references project:SRC-20261223-QG24H-424 ;
+    sd:forCycle project:CYC-20261223-QG24H-423 .
