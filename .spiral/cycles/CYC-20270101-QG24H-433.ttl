@@ -5,4 +5,4 @@
 project:CYC-20270101-QG24H-433 a sd:Cycle ;
     dcterms:identifier "CYC-20270101-QG24H-433" ;
     sd:repositoryPath ".spiral/cycles/CYC-20270101-QG24H-433.md" ;
-    sd:status sd:Active .
+    sd:status sd:Accepted .
