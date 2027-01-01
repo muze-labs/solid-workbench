@@ -1,0 +1,44 @@
+/* Inline with the app icon so the first paint needs no theme or web font. */
+@layer utility {
+  .swb-opening {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    background: #f3f5f7;
+    color: #485563;
+    font: 500 16px/1.5 system-ui, sans-serif;
+  }
+
+  .swb-opening svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  [data-solid-opening] .swb-root,
+  [data-solid-opening] dialog::backdrop {
+    visibility: hidden;
+  }
+
+  :root:not([data-solid-opening]) .swb-opening {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-solid-opening]) .swb-opening {
+      transition: opacity 340ms ease-in-out, visibility 340ms;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .swb-opening {
+      background: #1d2228;
+      color: #dce2e8;
+    }
+  }
+}

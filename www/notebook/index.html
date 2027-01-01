@@ -1,4 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Notebook</title><link rel="icon" href="favicon.ico?v=maya2" sizes="16x16 24x24 32x32 48x48"><link rel="icon" href="favicon-32.png?v=maya2" type="image/png" sizes="32x32"><link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, solid-design, component, solid-design-frame, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design-legacy.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design-legacy.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design-legacy.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design-legacy.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design-legacy.fluent.css"></head><body class="ds-darkmode-auto swb-notebook" data-swb-app="notebook"><div id="app" class="swb-root solid-theme" data-swb-legacy-design><div class="swb-suite-account-owner">
+<!doctype html><html lang="en" data-solid-opening><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Notebook</title><link rel="icon" href="favicon.ico?v=maya2" sizes="16x16 24x24 32x32 48x48"><link rel="icon" href="favicon-32.png?v=maya2" type="image/png" sizes="32x32"><link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, solid-design, component, solid-design-frame, page, utility;/* Inline with the app icon so the first paint needs no theme or web font. */
+@layer utility {
+  .swb-opening {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    background: #f3f5f7;
+    color: #485563;
+    font: 500 16px/1.5 system-ui, sans-serif;
+  }
+
+  .swb-opening svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  [data-solid-opening] .swb-root,
+  [data-solid-opening] dialog::backdrop {
+    visibility: hidden;
+  }
+
+  :root:not([data-solid-opening]) .swb-opening {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-solid-opening]) .swb-opening {
+      transition: opacity 340ms ease-in-out, visibility 340ms;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .swb-opening {
+      background: #1d2228;
+      color: #dce2e8;
+    }
+  }
+}
+</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design-legacy.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design-legacy.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design-legacy.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design-legacy.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design-legacy.fluent.css"></head><body class="ds-darkmode-auto swb-notebook" data-swb-app="notebook"><div class="swb-opening" role="status"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><title>Notebook</title><defs><mask id="sw-notebook-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" style="mask-type:luminance"><rect x="0" y="0" width="64" height="64" rx="0" fill="white"/><path d="M20 2V61" fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 24H20M4 39H20" fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 53H49V41H38V47H43" fill="none" stroke="black" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 2H46V32L37.5 25L29 32Z" fill="black"/></mask></defs><g mask="url(#sw-notebook-cut)"><rect x="7" y="5" width="50" height="54" rx="8" fill="#259CCA"/></g><path d="M31 5H44V27L37.5 22L31 27Z" fill="#CE7162"/></svg>
+</span>Opening Notebook…</div><div id="app" class="swb-root solid-theme" data-swb-legacy-design><div class="swb-suite-account-owner">
   <div style="display:contents" data-feature="suite-account" data-simply-field="layout"><template id="suite-account"><header
   class="swb-suite-header solid-app-header ds-panels-heading"
   data-simply-field="muzeSolidUiHeader"

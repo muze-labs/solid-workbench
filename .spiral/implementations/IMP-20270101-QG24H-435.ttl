@@ -1,0 +1,66 @@
+@prefix sd: <https://muze.nl/ns/spiral-developer#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix project: <urn:muze-labs:solid-apps:spiral:> .
+
+project:IMP-20270101-QG24H-435 a sd:Implementation ;
+    dcterms:identifier "IMP-20270101-QG24H-435" ;
+    sd:repositoryPath ".spiral/implementations/IMP-20270101-QG24H-435.md" ;
+    sd:status sd:Active ;
+    sd:implementationLocation "apps/account/src/components/account.mjs",
+        "apps/launcher/src/components/background.mjs",
+        "apps/launcher/src/index.mjs",
+        "packages/solid-app-ui/src/components/account-lifecycle.mjs",
+        "packages/solid-app-ui/src/components/account-presenter.mjs",
+        "packages/solid-app-ui/src/components/account.mjs",
+        "packages/solid-app-ui/src/components/session-recovery.mjs",
+        "packages/solid-app-ui/src/opening.css",
+        "packages/solid-preferences/src/consumer.mjs",
+        "packages/solid-preferences/src/index.mjs",
+        "scripts/build.mjs",
+        "test/account-status.test.mjs",
+        "test/browser.mjs",
+        "test/design-profile-preferences-browser.mjs",
+        "test/session-browser.mjs",
+        "test/ui-design-browser.mjs",
+        "test/workspaces-browser.mjs",
+        "www/assets/account/src/index.js",
+        "www/assets/account/src/index.js.map",
+        "www/assets/account/src/index.min.js",
+        "www/assets/account/src/index.min.js.map",
+        "www/assets/authoring/account-account.entries-Bvc_rrJm.js",
+        "www/assets/authoring/account-account.entries-CLBXhTiR.js",
+        "www/assets/authoring/account-lifecycle-accountLifecycle.entries-CkMCidmZ.js",
+        "www/assets/authoring/account-lifecycle-accountLifecycle.entries-DIKY8Rfx.js",
+        "www/assets/authoring/account-presenter-muzeSolidUiAccountPresenter.entries-3VK5QS8L.js",
+        "www/assets/authoring/account-presenter-muzeSolidUiAccountPresenter.entries-CY_CiLOb.js",
+        "www/assets/authoring/account-swbAccount.entries-B8smboTo.js",
+        "www/assets/authoring/account-swbAccount.entries-BL7BwbnC.js",
+        "www/assets/authoring/background-launcherBackground.entries-D2ezmi8G.js",
+        "www/assets/authoring/background-launcherBackground.entries-z7o3fGZV.js",
+        "www/assets/authoring/session-recovery-sessionRecovery.entries-DEJMeO0K.js",
+        "www/assets/authoring/session-recovery-sessionRecovery.entries-DpU4u9My.js",
+        "www/assets/launcher/src/index.js",
+        "www/assets/launcher/src/index.js.map",
+        "www/assets/launcher/src/index.min.js",
+        "www/assets/launcher/src/index.min.js.map",
+        "www/assets/shared/ui.js",
+        "www/assets/shared/ui.js.map",
+        "www/assets/shared/ui.min.js",
+        "www/assets/shared/ui.min.js.map",
+        "www/bundle-report.json",
+        "www/documents/index.html",
+        "www/files/index.html",
+        "www/hnpwa/index.html",
+        "www/notebook/index.html",
+        "www/people/index.html",
+        "www/preferences/index.html",
+        "www/presenter/index.html",
+        "www/profile/index.html",
+        "www/size-report.json",
+        "www/viewer/index.html",
+        "www/workbench/index.html" ;
+    sd:shapedBy [ a sd:ArtifactReference ;
+        sd:artifact <https://muze.nl/ns/spiral-developer/culture/CUL-MUZE-LIB-001> ;
+        sd:gitCommit "b3c1bceb3a5a9d93c08797d12bfb5ff7ba144fc3" ] ;
+    dcterms:references project:SRC-20270101-QG24H-434 ;
+    sd:forCycle project:CYC-20270101-QG24H-433 .

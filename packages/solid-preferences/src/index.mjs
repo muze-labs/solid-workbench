@@ -268,6 +268,7 @@ export async function savePreferences(session, document, settings, workspace) {
 }
 export function applyPreferences(settings, root = document.documentElement) {
   const doc = root.ownerDocument;
+  let designReady;
   if (doc?.querySelector?.('link[data-solid-sheet]')) {
     // The initial Metro links are already active. Later switches keep the
     // old sheets enabled until the entire requested design is available.
@@ -275,9 +276,10 @@ export function applyPreferences(settings, root = document.documentElement) {
     const initial = !root.dataset.solidDesign;
     root.dataset.solidDesign ??= 'metro';
     if (!initial || language !== 'metro') {
-      Promise.resolve(setDesignLanguage(language, doc)).catch((error) => {
-        console.warn('solid-preferences: Interface style unavailable.', error);
-      });
+      designReady = Promise.resolve(setDesignLanguage(language, doc))
+        .catch((error) => {
+          console.warn('solid-preferences: Interface style unavailable.', error);
+        });
     }
   }
   root.lang = settings.language;
@@ -307,4 +309,5 @@ export function applyPreferences(settings, root = document.documentElement) {
         ? 'ds-darkmode'
         : 'ds-lightmode'
   );
+  return designReady;
 }

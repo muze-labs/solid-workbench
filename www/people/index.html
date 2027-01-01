@@ -1,4 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>People</title><link rel="icon" href="favicon.ico?v=maya2" sizes="16x16 24x24 32x32 48x48"><link rel="icon" href="favicon-32.png?v=maya2" type="image/png" sizes="32x32"><link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design.fluent.css"><link rel="stylesheet" href="../assets/people-design.css"></head><body class="ds-darkmode-auto swb-people" data-swb-app="people"><div id="app" class="swb-root solid-theme"><div class="solid-app solid-people-page">
+<!doctype html><html lang="en" data-solid-opening><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>People</title><link rel="icon" href="favicon.ico?v=maya2" sizes="16x16 24x24 32x32 48x48"><link rel="icon" href="favicon-32.png?v=maya2" type="image/png" sizes="32x32"><link rel="icon" href="icon.svg" type="image/svg+xml" sizes="any"><link rel="describedby" type="text/turtle" href="manifest.ttl"><style>@layer reset, setup, theme, base, component, solid-design, page, utility;/* Inline with the app icon so the first paint needs no theme or web font. */
+@layer utility {
+  .swb-opening {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    background: #f3f5f7;
+    color: #485563;
+    font: 500 16px/1.5 system-ui, sans-serif;
+  }
+
+  .swb-opening svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  [data-solid-opening] .swb-root,
+  [data-solid-opening] dialog::backdrop {
+    visibility: hidden;
+  }
+
+  :root:not([data-solid-opening]) .swb-opening {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-solid-opening]) .swb-opening {
+      transition: opacity 340ms ease-in-out, visibility 340ms;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .swb-opening {
+      background: #1d2228;
+      color: #dce2e8;
+    }
+  }
+}
+</style><link rel="stylesheet" href="../assets/theds.css"><link rel="stylesheet" data-solid-sheet="metro" href="../assets/solid-design.css"><link rel="stylesheet" data-solid-sheet="tokamak" data-solid-href="../assets/solid-design.tokamak.css"><link rel="stylesheet" data-solid-sheet="material" data-solid-href="../assets/solid-design.material.css"><link rel="stylesheet" data-solid-sheet="pearl" data-solid-href="../assets/solid-design.pearl.css"><link rel="stylesheet" data-solid-sheet="fluent" data-solid-href="../assets/solid-design.fluent.css"><link rel="stylesheet" href="../assets/people-design.css"></head><body class="ds-darkmode-auto swb-people" data-swb-app="people"><div class="swb-opening" role="status"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><title>People</title><defs><mask id="sw-contacts-tabs-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" style="mask-type:luminance"><rect x="0" y="0" width="64" height="64" rx="0" fill="white"/><circle cx="54" cy="17.5" r="2.5" fill="black"/><circle cx="54" cy="40.5" r="2.5" fill="black"/></mask></defs><g mask="url(#sw-contacts-tabs-cut)"><rect x="48" y="10" width="13" height="15" rx="4" fill="#CE7162"/><rect x="48" y="33" width="13" height="15" rx="4" fill="#CE7162"/></g><defs><mask id="sw-contacts-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" style="mask-type:luminance"><rect x="0" y="0" width="64" height="64" rx="0" fill="white"/><path d="M36 19H47Q50 19 51 22L55 30Q56 32 53 32H50V40Q50 42 48 42H40V48H32V55H23V48H16Q11 48 11 43V32Q11 26 17 26H29Q29 19 36 19Z" fill="black"/></mask></defs><g mask="url(#sw-contacts-cut)"><rect x="7" y="7" width="43" height="50" rx="9" fill="#259CCA"/></g><rect x="37" y="23" width="10" height="3.6" rx="1.8" fill="#259CCA"/><defs><mask id="sw-contacts-ear-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" style="mask-type:luminance"><rect x="0" y="0" width="64" height="64" rx="0" fill="white"/><path d="M18 44V33H27V40H23" fill="none" stroke="black" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><g mask="url(#sw-contacts-ear-cut)"><rect x="14" y="29" width="17" height="16" rx="2" fill="#259CCA"/></g></svg>
+</span>Opening People…</div><div id="app" class="swb-root solid-theme"><div class="solid-app solid-people-page">
   <div class="solid-app-scroll solid-people-page-scroll">
     <div class="swb-suite-account-owner solid-people-account-owner">
       <div style="display:contents" data-feature="suite-account" data-simply-field="layout"><template id="suite-account"><header

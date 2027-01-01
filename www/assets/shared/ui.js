@@ -5769,6 +5769,7 @@ function validatePreferences(settings) {
 }
 function applyPreferences(settings, root = document.documentElement) {
   const doc = root.ownerDocument;
+  let designReady;
   if (doc?.querySelector?.('link[data-solid-sheet]')) {
     // The initial Metro links are already active. Later switches keep the
     // old sheets enabled until the entire requested design is available.
@@ -5776,9 +5777,10 @@ function applyPreferences(settings, root = document.documentElement) {
     const initial = !root.dataset.solidDesign;
     root.dataset.solidDesign ??= 'metro';
     if (!initial || language !== 'metro') {
-      Promise.resolve(setDesignLanguage(language, doc)).catch((error) => {
-        console.warn('solid-preferences: Interface style unavailable.', error);
-      });
+      designReady = Promise.resolve(setDesignLanguage(language, doc))
+        .catch((error) => {
+          console.warn('solid-preferences: Interface style unavailable.', error);
+        });
     }
   }
   root.lang = settings.language;
@@ -5808,6 +5810,7 @@ function applyPreferences(settings, root = document.documentElement) {
         ? 'ds-darkmode'
         : 'ds-lightmode'
   );
+  return designReady;
 }
 
 const presentationKey = 'solid-apps.inspector-presentation';
@@ -7939,8 +7942,8 @@ function announcePreferences(owner) {
 function preferenceConsumer({ getSession, getOwner, onChange }) {
   let state;
   function apply(values) {
-    applyPreferences(values);
-    onChange(values);
+    const designReady = applyPreferences(values);
+    onChange(values, designReady);
   }
   async function select(session = getSession()) {
     const owner = session?.webId || getOwner() || '';
@@ -7983,6 +7986,16 @@ function preferenceConsumer({ getSession, getOwner, onChange }) {
 var styles$3 = "/* DS adapter: resolve host values at this component boundary. */\n@layer theme {\n  .swb-suite-header,\n  .swb-suite-account-chrome {\n    --swb-header-space-small: var(--ds-space-d2);\n    --swb-header-space: var(--ds-space);\n    --swb-header-surface: var(--ds-color-background);\n    --swb-header-marker: var(--ds-grey-70);\n    --swb-header-accent: var(--ds-primary);\n    --swb-header-space-tiny: var(--ds-space-d4);\n    --swb-header-border: var(--ds-grey-medium);\n    --swb-header-hover: var(--ds-grey-low);\n  }\n}\n\n@layer component {\n  .solid-app-context:empty { display: none; }\n  .swb-suite-account-chrome {\n    display: contents;\n  }\n  .swb-suite-header {\n    position: sticky;\n    top: 0;\n    z-index: 30;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 0;\n    padding: 0;\n    background: var(--swb-header-background, transparent);\n    overflow: visible;\n  }\n  .swb-header-title {\n    color: var(--solid-text, CanvasText);\n    display: var(--swb-header-title-display, flex);\n    align-items: center;\n    flex: 0 1 auto;\n    min-inline-size: 0;\n    min-block-size: 2.75rem;\n    margin: 0;\n    padding-inline: 0.75rem;\n    font: inherit;\n    font-size: var(--swb-header-title-size, 1.25rem);\n    font-weight: 500;\n    line-height: 1.4;\n    background: transparent;\n    text-shadow: var(--swb-header-text-shadow, none);\n  }\n  /* The DS heading mask belongs to horizontally scrolling panel headings. */\n  /* Content views use the host's chrome. Keep their status and request-specific\n     recovery available without allocating an empty toolbar. */\n  .swb-suite-header[data-muze-solid-ui-content-view] {\n    display: contents;\n  }\n  .swb-suite-header::after {\n    content: none;\n  }\n  .swb-account {\n    --swb-dropdown-link-padding: var(--swb-header-space-small, 0.5rem);\n    display: flex;\n    align-items: center;\n    gap: 0;\n    position: static;\n    margin-inline-start: auto;\n    z-index: 100;\n    anchor-scope: --swb-account-menu-trigger;\n  }\n  [data-swb-legacy-design] .muze-solid-ui-account-status {\n    display: inline-grid;\n    place-items: center;\n    padding: 0;\n    min-width: 2.75rem;\n    min-height: 2.75rem;\n    margin: 0;\n    color: var(--swb-header-text, inherit);\n  }\n  .swb-account-button {\n    position: relative;\n    isolation: isolate;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    height: 2.75rem;\n    padding: 0 15px 0 30px;\n    background: transparent;\n    color: white;\n    margin: 0;\n    min-height: 2.75rem;\n    anchor-name: --swb-account-menu-trigger;\n  }\n  .swb-account-menu {\n    position: fixed;\n    position-anchor: --swb-account-menu-trigger;\n    position-area: none;\n    inset: auto;\n    inset-block-start: 3.25rem;\n    inset-inline-end: calc(var(--swb-app-end-inset, 0px) + 0.5rem);\n    inset-block-start: calc(anchor(bottom, 2.75rem) + 0.5rem);\n    inset-inline-end: calc(anchor(end, var(--swb-app-end-inset, 0px)) + 0.5rem);\n    margin: 0;\n    width: min(14rem, calc(100vw - 1rem));\n    max-height: calc(100dvh - 4rem);\n    overflow: auto;\n  }\n  .swb-suite-status {\n    background: var(--swb-status-background, transparent);\n    color: var(--swb-header-text, inherit);\n    text-shadow: var(--swb-header-text-shadow, none);\n    flex-basis: 100%;\n    box-sizing: border-box;\n    min-inline-size: 0;\n    margin: 0;\n    padding: var(--swb-header-space-tiny, 0.25rem)\n      var(--swb-header-space-small, 0.5rem);\n    border-inline-start: 0.25rem solid var(--swb-header-accent, Highlight);\n    font-size: 0.85em;\n    overflow-wrap: anywhere;\n  }\n  .swb-suite-status:empty {\n    display: none;\n  }\n  /* The compact title width is shared at phone and desktop sizes. */\n  .swb-account-name {\n    display: var(--swb-header-name-display, inline-block);\n    max-width: min(16rem, 35vw);\n    overflow: hidden;\n    white-space: nowrap;\n    text-overflow: ellipsis;\n    font-size: 0.9rem;\n\n    appearance: none;\n    border: 0;\n    border-radius: 0;\n    background: transparent;\n    color: var(--swb-header-text, inherit);\n    text-shadow: var(--swb-header-text-shadow, none);\n    text-decoration: none;\n    font-family: inherit;\n    line-height: 1.4;\n    padding: 0.5rem;\n    margin: 0;\n    min-height: 2.75rem;\n    cursor: pointer;\n  }\n  .swb-suite-header:has(.muze-solid-ui-embedded:not([hidden])) {\n    --swb-header-title-display: none;\n    --swb-header-name-display: none;\n  }\n\n  .swb-account-name:hover {\n    background: var(\n      --swb-header-name-hover,\n      var(--swb-header-hover, ButtonFace)\n    );\n  }\n  .swb-account-name:focus-visible {\n    outline: 2px solid var(--swb-header-focus-color, currentColor);\n    outline-offset: var(--swb-header-focus-offset, -2px);\n    box-shadow: var(--swb-header-focus-shadow, none);\n  }\n\n  @media (max-width: 720px) {\n    .swb-account-name {\n      max-width: 25vw;\n    }\n  }\n}\n\n@layer page {\n  /* Embedded chrome takes only its visible children's space. Keep the header\n     rendered so its status, app actions and recovery dialog remain usable. */\n  .swb-suite-header:has(> .muze-solid-ui-embedded:not([hidden])) {\n    min-block-size: 0;\n    margin: 0;\n    padding: 0;\n  }\n  /* The shared account menu items also carry .solid-button, which centers flex\n     children. Keep menu items start-aligned across migrated apps. */\n  .swb-account-link.solid-menu-item {\n    justify-content: start;\n  }\n}\n";
 
 const profileChangeKey = 'solid-apps.profile-change:';
+const signInRequiredKey = 'solid-apps.sign-in-required:';
+
+function signInNoticeKey({ session, host }) {
+  // A newer login can arrive before a queued notice is delivered.
+  if (!session?.issuer || session.webId !== host.selectedWebId ||
+      session.disconnected || session.hasUsableAccessToken) {
+    return null;
+  }
+  return signInRequiredKey + session.issuer + '|' + session.webId;
+}
 
 const account = {
   styles: { 'swb-account': styles$3 },
@@ -8484,6 +8497,19 @@ const account = {
       // must wait for completion before starting its noninteractive restoration.
       localStorage.setItem('solid-apps.connected:' + webId, crypto.randomUUID());
     },
+    muzeSolidUiShareSignInRequired() {
+      const key = signInNoticeKey(this.runtime);
+      if (!key || this.runtime.connecting) {
+        return;
+      }
+      // Only a live event matters. A later startup checks its own session.
+      try {
+        localStorage.setItem(key, crypto.randomUUID());
+      }
+      catch {
+        // Local recovery still works when storage is full.
+      }
+    },
     muzeSolidUiRestoreSharedAccount() {
       const host = this.runtime.host;
       const webId = host.selectedWebId;
@@ -8517,6 +8543,14 @@ const account = {
       return restoring;
     },
     accountRemoved(event) {
+      if (event.key?.startsWith(signInRequiredKey)) {
+        if (event.newValue && event.key === signInNoticeKey(this.runtime)) {
+          this.actions.muzeSolidUiAuthenticationRequired({
+            pending: false, shared: true
+          });
+        }
+        return;
+      }
       if (event.key?.startsWith(profileChangeKey)) {
         const session = this.runtime.session;
         if (event.newValue && session &&
@@ -8804,10 +8838,28 @@ const accountLifecycle = {
       root.style.setProperty('--solid-corner-inline-size', width + 'px');
     },
     initialize() {
+      const page = this.runtime.root.ownerDocument?.documentElement;
+      let showApp;
+      if (page?.hasAttribute('data-solid-opening')) {
+        this.runtime.opening = new Promise((resolve) => {
+          // A stalled store, stylesheet or image must not lock out the app.
+          const timeout = setTimeout(() => showApp(), 5000);
+          showApp = () => {
+            clearTimeout(timeout);
+            page.removeAttribute('data-solid-opening');
+            showApp = null;
+            resolve();
+          };
+        });
+      }
       this.runtime.preferences = this.api.preferenceConsumer({
         getSession: () => this.runtime.session,
         getOwner: () => this.runtime.host.selectedWebId,
-        onChange: (values) => {
+        onChange: (values, designReady) => {
+          if (showApp) {
+            Promise.allSettled([designReady, this.runtime.host.openingContent])
+              .then(() => showApp?.());
+          }
           this.runtime.settings = {
             ...values,
             ...this.runtime.workspaceContext?.settings
@@ -8842,7 +8894,10 @@ const accountLifecycle = {
       this.actions.muzeSolidUiAccountStatus();
       this.runtime.preferences
         .refresh()
-        .catch((error) => this.actions.message(error));
+        .catch((error) => {
+          showApp?.();
+          this.actions.message(error);
+        });
 
       const localAccount = window.top !== window
         ? Promise.resolve()
@@ -9622,12 +9677,13 @@ const sessionRecovery = {
         );
       }
     },
-    muzeSolidUiAuthenticationRequired({ pending }) {
+    muzeSolidUiAuthenticationRequired({ pending, shared = false }) {
       const wasRequired =
         this.data.muzeSolidUiRecoveryVisibility.hidden === null;
       this.data.muzeSolidUiRecoveryVisibility = { hidden: null };
       this.actions.muzeSolidUiAccountStatus();
-      if (!wasRequired) {
+      if (!wasRequired && !shared) {
+        this.actions.muzeSolidUiShareSignInRequired();
         this.actions.notify('Sign in again to continue with Solid. ' +
           'Your edits are retained.');
       }
@@ -9755,7 +9811,7 @@ const muzeSolidUiAccountPresenter = {
       const generation = (this.runtime.accountGeneration || 0) + 1;
       this.runtime.accountGeneration = generation;
       // Workbench can request controls while a previous presentation is closing.
-      await this.runtime.accountClosing;
+      await Promise.all([this.runtime.accountClosing, this.runtime.opening]);
       if (generation !== this.runtime.accountGeneration) {
         return;
       }
@@ -9984,13 +10040,13 @@ const muzeSolidUiPopoverLifecycle = {
   }
 };
 
-var componentSources1 = { "account": { url: new URL('../authoring/account-account.entries-Bvc_rrJm.js', import.meta.url).href } };
+var componentSources1 = { "account": { url: new URL('../authoring/account-account.entries-CLBXhTiR.js', import.meta.url).href } };
 
 var componentSources2$1 = { "muzeSolidUiAppToolbar": { url: new URL('../authoring/app-toolbar-muzeSolidUiAppToolbar.entries-D7kbqHK_.js', import.meta.url).href } };
 
 var componentSources3$1 = { "sessionServices": { url: new URL('../authoring/session-services-sessionServices.entries-Bg7USct0.js', import.meta.url).href } };
 
-var componentSources4$2 = { "accountLifecycle": { url: new URL('../authoring/account-lifecycle-accountLifecycle.entries-CkMCidmZ.js', import.meta.url).href } };
+var componentSources4$2 = { "accountLifecycle": { url: new URL('../authoring/account-lifecycle-accountLifecycle.entries-DIKY8Rfx.js', import.meta.url).href } };
 
 var componentSources5$1 = { "muzeSolidUiCapabilityDialog": { url: new URL('../authoring/capability-dialog-muzeSolidUiCapabilityDialog.entries-BEvty01L.js', import.meta.url).href } };
 
@@ -10006,9 +10062,9 @@ var componentSources5 = { "solidToolbar": { url: new URL('../authoring/toolbar-s
 
 var componentSources4 = { "solidDialog": componentSources0["solidDialog"], "solidListDetails": componentSources2["solidListDetails"], "solidDropdown": componentSources3["solidDropdown"], "solidToast": componentSources4$1["solidToast"], "solidToolbar": componentSources5["solidToolbar"]};
 
-var componentSources7 = { "sessionRecovery": { url: new URL('../authoring/session-recovery-sessionRecovery.entries-DEJMeO0K.js', import.meta.url).href } };
+var componentSources7 = { "sessionRecovery": { url: new URL('../authoring/session-recovery-sessionRecovery.entries-DpU4u9My.js', import.meta.url).href } };
 
-var componentSources8 = { "muzeSolidUiAccountPresenter": { url: new URL('../authoring/account-presenter-muzeSolidUiAccountPresenter.entries-3VK5QS8L.js', import.meta.url).href } };
+var componentSources8 = { "muzeSolidUiAccountPresenter": { url: new URL('../authoring/account-presenter-muzeSolidUiAccountPresenter.entries-CY_CiLOb.js', import.meta.url).href } };
 
 var componentSources9 = { "muzeSolidUiPopoverLifecycle": { url: new URL('../authoring/popover-lifecycle-muzeSolidUiPopoverLifecycle.entries-UzfdLCxJ.js', import.meta.url).href } };
 

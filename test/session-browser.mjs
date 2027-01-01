@@ -1067,6 +1067,49 @@ try {
   console.log(
     'Session browser: sign-in with nonce, refresh, recovery, cancel, conditional writes, preservation, first Connect and disconnected Workbench restoration passed.'
   );
+
+  // Files discovers the loss of authorization on its first protected read.
+  // Keep Workbench in the background so it cannot rediscover it on focus.
+  publicPreferences = false;
+  await page.send('Page.navigate', { url: origin + '/workbench/' });
+  await wait(() => window.solidLauncher?.host.session?.hasUsableAccessToken &&
+    Boolean(document.querySelector('.swb-shortcut-link[title^=Files]')));
+  await page.evaluate(async () => { await solidLauncher.host.ready; });
+  const beforeLaunch = calls.length;
+  access.clear();
+  refresh.clear();
+  await page.evaluate(() =>
+    document.querySelector('.swb-shortcut-link[title^=Files]').click()
+  );
+  await wait(() => window.muzeSolidUiSessionFixturePopup?.document
+    .querySelector('.muze-solid-ui-account-status')?.title === 'Sign in again');
+  await wait(() => solidLauncher.host.view.data.muzeSolidUiAccountStatus ===
+    'Sign in again');
+  const launchCalls = calls.slice(beforeLaunch);
+  assert(launchCalls.some(call => call.path === '/fixture/preferences'));
+  assert(launchCalls.some(call => call.grant === 'refresh_token'));
+  assert(!launchCalls.some(call => call.path === '/authorize' || call.write));
+  assert.equal(await page.evaluate(() =>
+    solidLauncher.host.connection.permitsPodRequests), false);
+  const filesTarget = (await page.send('Target.getTargets')).targetInfos
+    .find(target => target.url.startsWith(origin + '/files/'));
+  const files = await browser.page(filesTarget.targetId);
+  try {
+    await files.evaluate(() =>
+      document.querySelector('.muze-solid-ui-account-status').click()
+    );
+    await submitAccount(files, { webId: origin + '/fixture/profile#me' });
+    await wait(() => solidLauncher.host.view.data.muzeSolidUiAccountStatus ===
+      'Connected' && window.muzeSolidUiSessionFixturePopup.document
+        .querySelector('.muze-solid-ui-account-status')?.title === 'Connected');
+    assert.equal(calls.slice(beforeLaunch)
+      .filter(call => call.path === '/authorize').length, 1);
+  }
+  finally {
+    files.close();
+  }
+  console.log('PASS Files and background Workbench share sign-in loss and recovery.');
+
   // Use a fresh browser profile so this really is the first sign-in on the device.
   page.close();
   await browser.close();

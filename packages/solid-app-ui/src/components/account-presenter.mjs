@@ -113,7 +113,7 @@ export const muzeSolidUiAccountPresenter = {
       const generation = (this.runtime.accountGeneration || 0) + 1;
       this.runtime.accountGeneration = generation;
       // Workbench can request controls while a previous presentation is closing.
-      await this.runtime.accountClosing;
+      await Promise.all([this.runtime.accountClosing, this.runtime.opening]);
       if (generation !== this.runtime.accountGeneration) {
         return;
       }

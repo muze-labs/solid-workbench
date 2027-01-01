@@ -54,10 +54,28 @@ export const accountLifecycle = {
       root.style.setProperty('--solid-corner-inline-size', width + 'px');
     },
     initialize() {
+      const page = this.runtime.root.ownerDocument?.documentElement;
+      let showApp;
+      if (page?.hasAttribute('data-solid-opening')) {
+        this.runtime.opening = new Promise((resolve) => {
+          // A stalled store, stylesheet or image must not lock out the app.
+          const timeout = setTimeout(() => showApp(), 5000);
+          showApp = () => {
+            clearTimeout(timeout);
+            page.removeAttribute('data-solid-opening');
+            showApp = null;
+            resolve();
+          };
+        });
+      }
       this.runtime.preferences = this.api.preferenceConsumer({
         getSession: () => this.runtime.session,
         getOwner: () => this.runtime.host.selectedWebId,
-        onChange: (values) => {
+        onChange: (values, designReady) => {
+          if (showApp) {
+            Promise.allSettled([designReady, this.runtime.host.openingContent])
+              .then(() => showApp?.());
+          }
           this.runtime.settings = {
             ...values,
             ...this.runtime.workspaceContext?.settings
@@ -92,7 +110,10 @@ export const accountLifecycle = {
       this.actions.muzeSolidUiAccountStatus();
       this.runtime.preferences
         .refresh()
-        .catch((error) => this.actions.message(error));
+        .catch((error) => {
+          showApp?.();
+          this.actions.message(error);
+        });
 
       const localAccount = window.top !== window
         ? Promise.resolve()

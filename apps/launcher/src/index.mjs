@@ -228,7 +228,11 @@ ui.definition.modules = {
     ]
   }
 };
-await ui.actions.initialize();
+// The active workspace chooses its photo during initialization. Let the
+// shell wait for that first image without delaying the launcher itself.
+const startup = ui.actions.initialize();
+host.openingContent = startup.then(() => ui.runtime.backgroundReady);
+await startup;
 ui.definition.instances = {
   account: host.view
 };

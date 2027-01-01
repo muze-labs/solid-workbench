@@ -223,7 +223,13 @@ async function change(selector, value) {
     true
   );
 }
+async function waitForHome() {
+  await wait(
+    `getComputedStyle(document.querySelector('#app')).visibility === 'visible'`
+  );
+}
 async function openPreferences() {
+  await waitForHome();
   await click('.swb-account-button');
   await click('[data-simply-command=preferences]');
   await wait(
@@ -257,6 +263,11 @@ try {
     'window.solidLauncher?.ui.runtime.persistence?.snapshot.directory?.entries[0].seeded'
   );
   await wait('document.querySelectorAll(".swb-shortcut-list>li").length>=2');
+  await waitForHome();
+  assert.equal(await run(`
+    const image = document.querySelector('.swb-launcher-background');
+    return !image.hidden && image.complete && image.naturalWidth > 0;
+  `), true, 'Workbench reveals the selected photo with its shortcuts');
   console.log(
     'Cold usable phone/home:',
     await run(
